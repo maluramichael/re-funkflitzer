@@ -12,3 +12,4 @@ build/
 reccmp-user.yml
 reccmp-build.yml
 __pycache__/
+.venv/

@@ -1,0 +1,8 @@
+targets:
+  RCRACERS:
+    filename: RCRacers.exe
+    source-root: src
+    hash:
+      sha256: 3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72
+    data-sources:
+      - data/library.csv

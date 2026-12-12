@@ -1,0 +1,18 @@
+#ifndef VECTOR3_H
+#define VECTOR3_H
+
+struct Vector3 {
+    float x;
+    float y;
+    float z;
+
+    Vector3& Scale(float p_factor);
+    float Length();
+};
+
+// 3x3, the element [column * 3 + row] layout is what Transform reads
+struct Matrix3 {
+    float m[9];
+};
+
+#endif
