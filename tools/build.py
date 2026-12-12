@@ -4,6 +4,7 @@ Toolchain: .local/tc/sp3 (override with RCR_TC). Run: uv run tools/build.py
 """
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -31,10 +32,17 @@ def run(cmd):
         sys.exit(done.returncode)
 
 
+def first_address(src):
+    """Lowest annotated address in a source file, files without one link last."""
+    found = re.findall(r"// (?:FUNCTION|SYNTHETIC): RCRACERS (0x[0-9a-fA-F]+)", src.read_text(encoding="utf-8"))
+    return min((int(a, 16) for a in found), default=0xFFFFFFFF), src.as_posix()
+
+
 def main():
     BUILD.mkdir(exist_ok=True)
     objs = []
-    for src in sorted((ROOT / "src").rglob("*.cpp")):
+    # link in the original's order: reccmp pairs same-named initializers ($E1, $E3) by position
+    for src in sorted((ROOT / "src").rglob("*.cpp"), key=first_address):
         obj = src.stem + ".obj"
         run([str(TC / "BIN/CL.EXE"), *CFLAGS, f"/I{ROOT / 'src'}", f"/Fo{obj}", str(src)])
         objs.append(obj)

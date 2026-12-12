@@ -17,7 +17,7 @@ RECCMP = [str(ROOT / ".venv/Scripts/reccmp-reccmp.exe"), "--target", "RCRACERS"]
 def annotated():
     found = {}
     for src in (ROOT / "src").rglob("*.cpp"):
-        for address in re.findall(r"// FUNCTION: RCRACERS (0x[0-9a-fA-F]+)", src.read_text(encoding="utf-8")):
+        for address in re.findall(r"// (?:FUNCTION|SYNTHETIC): RCRACERS (0x[0-9a-fA-F]+)", src.read_text(encoding="utf-8")):
             found[int(address, 16)] = src.relative_to(ROOT).as_posix()
     return found
 
