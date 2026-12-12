@@ -130,7 +130,13 @@ public:
     Flag m_stipple;     // 0x48, fill every second pixel only
     Flag m_transparent; // 0x49, texels of colour 0 are skipped
     Flag m_keepDepth;   // 0x4a, depth is tested but not written
-    const unsigned char* m_colorMap; // 0x4c, colour translation of the tinted blitters
+};
+
+// The field behind Surface that the tinted blitters read. It is not declared in Surface itself: one more
+// member there changes the register allocation of DrawTexturedPolygon (77.77 % drops to 49.51 %).
+class TintedSurface : public Surface {
+public:
+    const unsigned char* m_colorMap; // 0x4c, colour translation
 };
 
 // the surface the software renderer currently draws into

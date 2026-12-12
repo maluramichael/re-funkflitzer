@@ -82,3 +82,4 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `if (fehler) { release; zeiger = 0; } else if (zeiger) {...} return zeiger;` behält den eigenen Block `mov eax, ecx`, ein `return 0;` faltet VC6 zusammen.
 - Zeiger als Ausgabeparameter vorher auf 0 setzen und den zweiten erst im `if` anlegen ergibt die zwei Stores des Originals (`DiCreateDevice`).
 - Daten aus `dinput.lib` (`c_dfDIJoystick`) liegen mitten in `.text`, `build.py` linkt `dinput.lib` und `dxguid.lib`.
+- Ein zusätzliches Datenfeld in einer Klasse kann die Registerwahl in fremden Funktionen ändern, die nur den Header einbinden. Nach Header-Änderungen auch die Prozentwerte der offenen Funktionen vergleichen.

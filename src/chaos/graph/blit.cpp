@@ -515,7 +515,7 @@ void Surface::DrawTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_depth, 
                     unsigned char color = data[sourceX >> 16];
 
                     if (color) {
-                        *pixel = m_colorMap[color];
+                        *pixel = ((TintedSurface*) this)->m_colorMap[color];
                     }
                 }
 
