@@ -87,6 +87,8 @@ def main():
     # "Type Class::Name(" or "Type Name(" in the first signature after the marker
     name = re.search(r"(?:(\w+)::)?(\w+)\s*\(", original[start + len(marker) :])
     symbol = f"?{name[2]}@{name[1]}@@" if name[1] else f"?{name[2]}@@"
+    if name[1] == name[2]:
+        symbol = f"??0{name[1]}@@"  # constructors have their own mangling
     size = function_size(address)
     best = []
     build.BUILD.mkdir(exist_ok=True)

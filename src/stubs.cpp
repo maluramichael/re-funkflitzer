@@ -31,38 +31,82 @@ void File::Close()
 // GLOBAL: RCRACERS 0x010f4288
 LineTable g_screen;
 
-// STUB: RCRACERS 0x0044cfc0
-GameInput::GameInput()
-{
-}
-
-// STUB: RCRACERS 0x0044d030
-GameInput::~GameInput()
-{
-}
-
-// STUB: RCRACERS 0x0044d970
-bool GameInput::IsKeyDown(unsigned int p_key)
+// STUB: RCRACERS 0x0044d660
+BOOL __stdcall OnJoystickFound(const void* p_device, void* p_context)
 {
     return 0;
 }
 
 // STUB: RCRACERS 0x0044db50
-bool GameInput::IsButtonDown(unsigned int p_device, unsigned int p_button)
+bool GameInputManager::IsButtonDown(unsigned int p_device, unsigned int p_button)
 {
     return 0;
 }
 
 // STUB: RCRACERS 0x0044db90
-float GameInput::GetAxis(unsigned int p_device, unsigned int p_axis)
+float GameInputManager::GetAxis(unsigned int p_device, unsigned int p_axis)
 {
     return 0;
 }
 
 // STUB: RCRACERS 0x0044dbc0
-unsigned char GameInput::GetHat(unsigned int p_device)
+unsigned char GameInputManager::GetHat(unsigned int p_device)
 {
     return 0;
+}
+
+// GLOBAL: RCRACERS 0x010dbefc
+HWND g_window;
+
+// GLOBAL: RCRACERS 0x010f4c40
+MessageRouter g_inputListeners;
+
+// STUB: RCRACERS 0x0044dc00
+bool MessageRouter::Dispatch(const Message& p_message)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00452f00
+void JoyOpen(HWND p_window)
+{
+}
+
+// STUB: RCRACERS 0x00452f20
+void JoyClose()
+{
+}
+
+// STUB: RCRACERS 0x00452f40
+unsigned int JoyEnum(JoystickCallback p_callback, JoystickInfo* p_joysticks)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00452f60
+bool JoyGetState(int p_joystick, JoystickState* p_state)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00453e80
+void JoySetForceA(int p_joystick, float p_value)
+{
+}
+
+// STUB: RCRACERS 0x00453eb0
+void JoySetForceVector(int p_joystick, float p_x, float p_y, float p_z)
+{
+}
+
+// STUB: RCRACERS 0x00453ee0
+void JoySetForceB(int p_joystick, float p_value)
+{
+}
+
+// STUB: RCRACERS 0x00453f10
+void JoySetForceC(int p_joystick, float p_value)
+{
 }
 
 // STUB: RCRACERS 0x0044de70
