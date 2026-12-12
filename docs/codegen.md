@@ -54,3 +54,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Große Blitter: `height += y; for (int line = y; line < height; line++)` und Byte-Variablen am Funktionsanfang heben die Übereinstimmung stark (30 auf 78 %), die Registerzuteilung bleibt der Rest.
 - Rect-Aufbau in `Bitmap::Draw`: `rect.right = x + w; rect.SetEnd(rect.right, y + h);` mit `width`/`height` in Variablen traf am besten (75 auf 94 %).
 - Ab etwa 500 Byte lohnt eine automatische Suche über Schreibvarianten (parallele CL-Läufe, etwa 30 Varianten je Sekunde) mehr als Handversuche.
+- Statische Variable in einer Funktion: VC6 schreibt dafür kein Symbol ins PDB, reccmp kann sie nicht zuordnen. In eine `inline`-Funktion gelegt wird sie öffentlich, dann Wächter (`??_B...`), Variable (`...@4U2@A`) und `atexit`-Thunk (`...@$AU1@A`) mit Symbolnamen in `data/manual.csv` eintragen (`ControlMap::NextMessage`).
+- Tabellenschleife mit Zähler und eigenem Zeiger (`info++`) behält `cmp zähler, n`; mit `g_table[i]` ersetzt VC6 den Zähler durch den Zeigervergleich.
+- `new T(x)` mit eigenem `operator new` prüft auf Null, auch beim impliziten Copy-Konstruktor. Ohne Test im Original: Knoten über eine Hilfsfunktion holen und zuweisen (`*node = x`).
+- Freiliste entnehmen: erst `T** next = &s_free->m_next;`, dann `result = s_free; s_free = *next;` ergibt das `lea` auf den Next-Zeiger.
+- `if (liste) { ans Ende hängen } else { kopf = knoten }` legt den else-Block hinter die Schleife, die umgekehrte Bedingung nicht.
+- Objekte mit byteweiser Kopie: Felder einzeln im Konstruktor zuweisen, die implizite Kopie lädt ganze Dwords.

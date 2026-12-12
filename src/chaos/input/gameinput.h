@@ -14,6 +14,7 @@ public:
     bool IsDown();
     const char* GetName();
     bool Parse(unsigned int p_device, const char* p_name);
+    int Equals(const Binding& p_other) const;
 
     unsigned char m_device;  // 0x00, 0 = keyboard, 1 = mouse, 2 and up = joystick
     unsigned char m_type;    // 0x01, 0 = key, 1 = button, 2 = axis, 3 = hat

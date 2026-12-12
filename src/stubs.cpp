@@ -213,3 +213,9 @@ int StepEdge(Edge* p_edge)
 {
     return 0;
 }
+
+// STUB: RCRACERS 0x00452b50
+bool Surface::ClipLine(Point& p_from, Point& p_to)
+{
+    return 0;
+}

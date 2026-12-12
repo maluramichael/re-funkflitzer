@@ -88,6 +88,12 @@ public:
     bool ClipLine(LinePoint& p_from, LinePoint& p_to);
     void DrawLine(const LinePoint& p_from, const LinePoint& p_to, unsigned char p_color);
 
+    // the same without depth test
+    bool ClipLine(Point& p_from, Point& p_to);
+    void DrawLine(const Point& p_from, const Point& p_to, unsigned char p_color);
+    void DrawLine(int p_x, int p_y, int p_toX, int p_toY, unsigned char p_color);
+    void DrawFrame(const Rect* p_rect, int p_color);
+
     // blitters for the pixel formats of Bitmap; p_w and p_h cut out a part of it
     void DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y);
     void DrawPlainPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size);
@@ -107,5 +113,9 @@ public:
 
 // the surface the software renderer currently draws into
 extern Surface g_screen;
+
+// into g_screen, no clipping
+void DrawHorizontalLine(int p_x, int p_y, int p_length, int p_color);
+void DrawVerticalLine(int p_x, int p_y, int p_length, unsigned char p_color);
 
 #endif

@@ -77,6 +77,13 @@ unsigned int g_mouseButtons;
 // GLOBAL: RCRACERS 0x0046382c
 extern const float g_axisDeadZone = 0.1f;
 
+// FUNCTION: RCRACERS 0x0044cbc0
+int Binding::Equals(const Binding& p_other) const
+{
+    return p_other.m_device == m_device && p_other.m_type == m_type && p_other.m_code == m_code &&
+           p_other.m_subType == m_subType && p_other.m_scale == m_scale;
+}
+
 // FUNCTION: RCRACERS 0x0044cc10
 float Binding::GetAxisValue()
 {
