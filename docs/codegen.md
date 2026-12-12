@@ -40,3 +40,17 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `bool failed = 1; ... return !failed;` ergibt `mov bl,1` und `test bl,bl; sete al`, VC6 nutzt `bl` auch als Konstante 1 (`test bl,dl` für `p_mode & 1`).
 - `unsigned char pressed = flags & 1;` ergibt `mov al,bl; and al,1`, `!pressed` dann `sete cl`.
 - Methodenaufruf auf einem globalen Objekt wird direkt aufgerufen, auch wenn die Methode virtuell ist (`g_inputListeners.OnMessage`).
+- Fehlerflag im `if` setzen und danach testen (`bool failed = 0; if (...) { failed = r == -1; } CountError(failed);`) ergibt `sete cl; test cl,cl`, der direkte Test `cmp; jne`.
+- Inline `CountError(bool)` mit `!ok | (len != n)` ergibt `sete; setne; or dl,cl`, dafür `bool failed = !ReadFile(...)` statt `BOOL ok` und später `!ok`.
+- `GetFreeSpace` ist ein Makro aus windows.h und darf kein eigener Funktionsname sein.
+- Kettenzuweisung `m[1] = m[4] = 0.0f;` speichert von rechts nach links.
+- `unsigned short` als `int`-Argument ergibt `and edx,0xffff`.
+- Feldweise Kopie (`from.x = p.x; ...`) statt Struct-Zuweisung traf `DrawLine` auf 100 %.
+- `while (length-- >= 0)` ergibt `mov eax,edi; dec edi; test eax,eax; jl` und Zähler `length + 2`.
+- `if (minX > x)` und `if (x < minX)` tauschen die Operanden im `cmp`.
+- `memset` mit `char`-Füllwert erweitert per `movsx`, mit `unsigned char` per `and eax,0xff`, mit `int` lädt es nur das Byte.
+- `while (1) { lesen; if (count) { ...; continue; } break; }` wird nicht rotiert, `for (;;) { ...; if (!count) break; ... }` schon.
+- Überspring-Schleife als ein `do { if (count) {...} else if (!--skip) break; } while (1);` bleibt unrotiert.
+- Große Blitter: `height += y; for (int line = y; line < height; line++)` und Byte-Variablen am Funktionsanfang heben die Übereinstimmung stark (30 auf 78 %), die Registerzuteilung bleibt der Rest.
+- Rect-Aufbau in `Bitmap::Draw`: `rect.right = x + w; rect.SetEnd(rect.right, y + h);` mit `width`/`height` in Variablen traf am besten (75 auf 94 %).
+- Ab etwa 500 Byte lohnt eine automatische Suche über Schreibvarianten (parallele CL-Läufe, etwa 30 Varianten je Sekunde) mehr als Handversuche.

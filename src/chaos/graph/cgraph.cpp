@@ -9,7 +9,7 @@
 // the part of one row between p_left and p_right
 inline void FillRow(int p_left, int p_right, int p_y, int p_color)
 {
-    unsigned char* row = g_screen.m_pixels + g_screen.m_lines[p_y] + p_left;
+    unsigned char* row = g_screen.m_first.m_pixels + g_screen.m_first.m_lines[p_y] + p_left;
 
     // VC6 turns the loop into an inline memset behind a "p_left <= p_right" test
     for (int x = p_left; x <= p_right; x++) {
@@ -94,12 +94,12 @@ void Surface::SetSize(int p_width, int p_height)
 // FUNCTION: RCRACERS 0x0044c0d0
 void Surface::Clear(int p_color)
 {
-    unsigned char* row = g_screen.m_pixels + g_screen.m_lines[0];
+    unsigned char* row = g_screen.m_first.m_pixels + g_screen.m_first.m_lines[0];
     int height = m_first.m_height;
 
     while (height-- > 0) {
         memset(row, p_color, m_first.m_width);
-        row += g_screen.m_pitch;
+        row += g_screen.m_first.m_pitch;
     }
 }
 
@@ -123,20 +123,20 @@ void Surface::FillRect(const Rect* p_rect, int p_color)
             int width = rect.right - rect.x + 1;
             int y = rect.y;
             int height = rect.bottom - rect.y + 1;
-            unsigned char* row = g_screen.m_pixels + g_screen.m_lines[rect.y] + rect.x;
+            unsigned char* row = g_screen.m_first.m_pixels + g_screen.m_first.m_lines[rect.y] + rect.x;
 
             for (; height > 0; height--, y++) {
                 StippleRow(row, rect.x, y, width, p_color);
-                row += g_screen.m_pitch;
+                row += g_screen.m_first.m_pitch;
             }
         } else {
-            unsigned char* row = g_screen.m_pixels + g_screen.m_lines[rect.y] + rect.x;
+            unsigned char* row = g_screen.m_first.m_pixels + g_screen.m_first.m_lines[rect.y] + rect.x;
             int width = rect.right - rect.x + 1;
             int height = rect.bottom - rect.y + 1;
 
             while (height-- > 0) {
                 memset(row, p_color, width);
-                row += g_screen.m_pitch;
+                row += g_screen.m_first.m_pitch;
             }
         }
     }
@@ -188,19 +188,19 @@ void FillCircleRows(int p_x, int p_y, int p_dx, int p_dy, int p_color)
         right = 0;
     }
 
-    if (left >= g_screen.m_width) {
-        left = g_screen.m_width - 1;
+    if (left >= g_screen.m_first.m_width) {
+        left = g_screen.m_first.m_width - 1;
     }
 
     if (right >= left) {
         int lower = p_y + p_dy;
         int upper = p_y - p_dy;
 
-        if (lower < g_screen.m_height && lower >= 0) {
+        if (lower < g_screen.m_first.m_height && lower >= 0) {
             FillRow(left, right, lower, p_color);
         }
 
-        if (upper != lower && upper < g_screen.m_height && upper >= 0) {
+        if (upper != lower && upper < g_screen.m_first.m_height && upper >= 0) {
             FillRow(left, right, upper, p_color);
         }
     }

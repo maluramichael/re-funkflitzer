@@ -1,20 +1,9 @@
 // LZO-packed resources
 #include "chaos/common.h"
+#include "chaos/io/unpack.h"
 #include "lzo.h"
 
 #define SOURCE_FILE "c:\\rcracing\\Dev\\chaos\\io\\UNPACK.CPP"
-
-// SIZE unknown
-struct PackedData {
-    unsigned int m_packedSize; // 0x00
-    unsigned int m_size;       // 0x04
-    unsigned char m_data[1];   // 0x08
-};
-
-struct UnpackBuffer {
-    unsigned int m_capacity; // 0x00
-    unsigned char* m_data;   // 0x04
-};
 
 // GLOBAL: RCRACERS 0x0046e568
 int g_lzoNeedsInit = 1;

@@ -15,4 +15,9 @@ struct Matrix3 {
     float m[9];
 };
 
+struct Vector2 {
+    float x;
+    float y;
+};
+
 #endif

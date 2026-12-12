@@ -78,7 +78,7 @@ int Font::DrawChar(int p_x, int p_y, unsigned char p_char)
                     drawWidth = (height >> 3) + width;
                 }
 
-                if (p_x < 0 || p_y < 0 || p_x + drawWidth > g_screen.m_width || p_y + height > g_screen.m_height) {
+                if (p_x < 0 || p_y < 0 || p_x + drawWidth > g_screen.m_first.m_width || p_y + height > g_screen.m_first.m_height) {
                     return width;
                 }
 
@@ -88,7 +88,7 @@ int Font::DrawChar(int p_x, int p_y, unsigned char p_char)
                 int color = g_charColor;
 
                 for (int y = 0; y < height; y++, bits++) {
-                    unsigned char* dest = g_screen.m_pixels + g_screen.m_lines[p_y + y] + p_x;
+                    unsigned char* dest = g_screen.m_first.m_pixels + g_screen.m_first.m_lines[p_y + y] + p_x;
                     int pending = 0; // shadow pixels still to set behind the last bold pixel
                     unsigned char mask = 0x80;
 

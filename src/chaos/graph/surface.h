@@ -61,6 +61,21 @@ public:
     LineTable m_second; // 0x14
 };
 
+// plain data, so it can be passed by value
+struct Size {
+    int width;
+    int height;
+};
+
+struct Bitmap;
+
+// end of a line, z is compared with the depth table
+struct LinePoint {
+    int x;
+    int y;
+    int z;
+};
+
 class Surface : public LineTablePair {
 public:
     void Create(int p_width, int p_height, int p_pitch);
@@ -70,13 +85,27 @@ public:
     void FillBox(int p_x, int p_y, int p_width, int p_height, int p_color);
     void FillCircle(int p_x, int p_y, int p_radius, int p_color);
     bool ClipRect(Rect* p_rect);
+    bool ClipLine(LinePoint& p_from, LinePoint& p_to);
+    void DrawLine(const LinePoint& p_from, const LinePoint& p_to, unsigned char p_color);
+
+    // blitters for the pixel formats of Bitmap; p_w and p_h cut out a part of it
+    void DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y);
+    void DrawPlainPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size);
+    void DrawRuns(const Bitmap* p_bitmap, int p_x, int p_y);
+    void DrawRunsPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size);
+    void DrawTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size);
+    void DrawRunsTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size);
+    void DrawMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, int p_y);
+    void DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, int p_y);
 
     Rect m_clip;             // 0x28
     Rect m_bounds;           // 0x38
     unsigned char m_stipple; // 0x48, fill every second pixel only
+    unsigned char m_unk0x49;
+    unsigned char m_keepDepth; // 0x4a, depth is tested but not written
 };
 
 // the surface the software renderer currently draws into
-extern LineTable g_screen;
+extern Surface g_screen;
 
 #endif

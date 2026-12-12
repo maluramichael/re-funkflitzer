@@ -1,5 +1,6 @@
 // Placeholders for functions that matched code calls but that are not rebuilt yet.
 // They only give reccmp a name for the call target.
+#include "chaos/graph/polygon.h"
 #include "chaos/common.h"
 #include "chaos/graph/surface.h"
 #include "chaos/input/gameinput.h"
@@ -9,7 +10,7 @@
 
 // defined here so that its initializer does not come before the matched ones
 // GLOBAL: RCRACERS 0x010f4288
-LineTable g_screen;
+Surface g_screen;
 
 // STUB: RCRACERS 0x0044d660
 BOOL __stdcall OnJoystickFound(const void* p_device, void* p_context)
@@ -159,7 +160,56 @@ void SimGroup::Remove(SimObject* p_object)
 {
 }
 
-// STUB: RCRACERS 0x0044e2a0
-void File::SetRange(int p_counted, int p_start, int p_length)
+// STUB: RCRACERS 0x00451900
+void Surface::DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y)
 {
+}
+
+// STUB: RCRACERS 0x00451cd0
+void Surface::DrawMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, int p_y)
+{
+}
+
+// STUB: RCRACERS 0x00452110
+void Surface::DrawPlainPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size)
+{
+}
+
+// STUB: RCRACERS 0x00452280
+void Surface::DrawTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size)
+{
+}
+
+// STUB: RCRACERS 0x00452470
+void Surface::DrawRunsPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size)
+{
+}
+
+// STUB: RCRACERS 0x00452780
+void Surface::DrawRunsTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size)
+{
+}
+
+// STUB: RCRACERS 0x00452cf0
+bool Surface::ClipLine(LinePoint& p_from, LinePoint& p_to)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00450e40
+bool IsClockwise(const LinePoint& p_a, const LinePoint& p_b, const LinePoint& p_c)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00451150
+int NextEdge(Edge* p_edge, int p_index)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00451260
+int StepEdge(Edge* p_edge)
+{
+    return 0;
 }
