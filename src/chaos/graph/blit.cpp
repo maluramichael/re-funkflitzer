@@ -34,8 +34,11 @@ void Surface::DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y)
 // FUNCTION: RCRACERS 0x00451970
 void Surface::DrawRuns(const Bitmap* p_bitmap, int p_x, int p_y)
 {
-    int width = p_bitmap->m_width;
+    unsigned char code;
+    unsigned char count;
+    unsigned char color;
     int height = p_bitmap->m_height;
+    int width = p_bitmap->m_width;
 
     if (p_x >= g_screen.m_first.m_width || p_y >= g_screen.m_first.m_height || p_x + width <= 0 || p_y + height <= 0) {
         return;
@@ -46,12 +49,12 @@ void Surface::DrawRuns(const Bitmap* p_bitmap, int p_x, int p_y)
 
     if (y < 0) {
         int skip = -y;
-        y += skip;
         height -= skip;
+        y += skip;
 
         do {
-            unsigned char code = *data++;
-            unsigned char count = code & 0x7f;
+            code = *data++;
+            count = code & 0x7f;
 
             if (count) {
                 if (code & 0x80) {
@@ -66,10 +69,6 @@ void Surface::DrawRuns(const Bitmap* p_bitmap, int p_x, int p_y)
             }
         } while (1);
     }
-
-    unsigned char code;
-    unsigned char count;
-    unsigned char color;
 
     unsigned char* row = m_first.m_pixels + m_first.m_lines[y] + p_x;
 
@@ -258,24 +257,28 @@ void Surface::DrawMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, 
 // FUNCTION: RCRACERS 0x00451db0
 void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, int p_y)
 {
-    unsigned char color;
-    unsigned char count;
+    int y;
+    int bottom;
     unsigned char code;
-    int height = p_bitmap->m_height;
+    unsigned char count;
+    unsigned char color;
+    int right;
     int width = p_bitmap->m_width;
+    int height = p_bitmap->m_height;
 
-    if (p_x >= g_screen.m_first.m_width || p_y >= g_screen.m_first.m_height || p_x + width <= 0 || p_y + height <= 0) {
+    if (p_x >= g_screen.m_first.m_width || p_y >= g_screen.m_first.m_height || (right = p_x + width) <= 0 ||
+        p_y + height <= 0) {
         return;
     }
 
-    int y = p_y;
+    y = p_y;
     const unsigned char* data = (const unsigned char*) p_bitmap->GetData();
     const unsigned short* mask = (const unsigned short*) p_mask->GetData();
 
     if (y < 0) {
         int skip = -y;
-        height -= skip;
         y += skip;
+        height -= skip;
 
         do {
             code = *data++;
@@ -291,7 +294,9 @@ void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p
                 }
                 else {
                     for (; count > 0; count--) {
-                        if (*data++) {
+                        color = *data++;
+
+                        if (color) {
                             mask++;
                         }
                     }
@@ -303,17 +308,13 @@ void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p
         } while (1);
     }
 
-    unsigned char* row = m_first.m_pixels + m_first.m_lines[y] + p_x;
+    unsigned char* row = m_first.m_lines[y] + m_first.m_pixels + p_x;
     unsigned short* depthRow = (unsigned short*) (m_second.m_pixels + m_second.m_lines[y]) + p_x;
 
-    if (p_x >= 0 && p_x + width <= g_screen.m_first.m_width) {
-        int bottom = y + height;
+    if (p_x >= 0 && right <= g_screen.m_first.m_width) {
+        bottom = y + height;
 
-        for (int line = y; line < bottom; line++) {
-            if (line >= g_screen.m_first.m_height) {
-                break;
-            }
-
+        for (int line = y; line < bottom && line < g_screen.m_first.m_height; line++) {
             unsigned char* pixel = row;
             unsigned short* depth = depthRow;
 
@@ -325,8 +326,8 @@ void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p
                     if (code & 0x80) {
                         color = *data++;
 
-                        if (color != 0) {
-                            for (; count > 0; count--) {
+                        if (color) {
+                            for (; count; count--) {
                                 if (*depth >= *mask++) {
                                     *pixel = color;
                                 }
@@ -341,7 +342,7 @@ void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p
                         }
                     }
                     else {
-                        for (; count > 0; count--) {
+                        for (; count; count--) {
                             color = *data++;
 
                             if (color && *depth >= *mask++) {
@@ -362,13 +363,9 @@ void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p
         }
     }
     else {
-        int bottom = y + height;
+        bottom = y + height;
 
-        for (int line = y; line < bottom; line++) {
-            if (line >= g_screen.m_first.m_height) {
-                break;
-            }
-
+        for (int line = y; line < bottom && line < g_screen.m_first.m_height; line++) {
             unsigned char* pixel = row;
             unsigned short* depth = depthRow;
             int column = p_x;
@@ -381,9 +378,9 @@ void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p
                     if (code & 0x80) {
                         color = *data++;
 
-                        if (color != 0) {
-                            for (; count > 0; count--) {
-                                unsigned short value = *mask++;
+                        if (color) {
+                            for (; count; count--) {
+                                unsigned int value = *mask++;
 
                                 if (*depth >= value && column >= 0 && column < g_screen.m_first.m_width) {
                                     *pixel = color;
@@ -401,7 +398,7 @@ void Surface::DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p
                         }
                     }
                     else {
-                        for (; count > 0; count--) {
+                        for (; count; count--) {
                             color = *data++;
 
                             if (color && *depth >= *mask++ && column >= 0 && column < g_screen.m_first.m_width) {

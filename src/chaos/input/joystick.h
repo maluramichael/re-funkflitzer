@@ -6,6 +6,7 @@
 // joysticks through DirectInput (with force feedback) or, without it, through winmm
 
 struct IDirectInputDevice2A;
+struct IDirectInputEffect;
 
 // what GameInputManager keeps of a joystick
 struct JoystickInfo {
@@ -46,10 +47,10 @@ void JoyOpen(HWND p_window);
 void JoyClose();
 unsigned int JoyEnum(JoystickCallback p_callback, JoystickInfo* p_joysticks);
 bool JoyGetState(int p_joystick, JoystickState* p_state);
-void JoySetForceA(int p_joystick, float p_value);
+void JoySetSpring(int p_joystick, float p_value);
 void JoySetForceVector(int p_joystick, float p_x, float p_y, float p_z);
 void JoySetForceB(int p_joystick, float p_value);
-void JoySetForceC(int p_joystick, float p_value);
+void JoySetDamper(int p_joystick, float p_value);
 
 // the winmm side
 bool MmGetCaps(unsigned int p_joystick, JoystickCaps* p_caps);
@@ -63,6 +64,37 @@ unsigned int DiEnum(JoystickCallback p_callback, void* p_context);
 bool DiGetState(int p_joystick, JoystickState* p_state);
 JoystickDevice* DiGetDevice(unsigned int p_index);
 void DiReleaseDevice(JoystickDevice* p_device);
+void DiReleaseDevices();
+IDirectInputDevice2A* DiCreateDevice(const GUID& p_guid);
+unsigned int DiEnumNone();
+bool DiReadState(JoystickDevice* p_device, JoystickState* p_state);
+bool DiSetupDevice(JoystickDevice* p_device);
+
+// force feedback: spring, directed force, a second directed effect (only its gain
+// changes) and damper for the device in use
+void DiReleaseEffects(IDirectInputDevice2A* p_device);
+void DiCreateEffects(JoystickDevice* p_device);
+IDirectInputEffect* DiCreateSpring(IDirectInputDevice2A* p_device);
+void DiSetSpring(IDirectInputEffect* p_effect, float p_value);
+IDirectInputEffect* DiCreateVectorEffect(IDirectInputDevice2A* p_device);
+void DiSetVectorEffect(IDirectInputEffect* p_effect, float p_x, float p_y);
+IDirectInputEffect* DiCreateEffectB(IDirectInputDevice2A* p_device);
+void DiSetEffectB(IDirectInputEffect* p_effect, float p_value);
+IDirectInputEffect* DiCreateDamper(IDirectInputDevice2A* p_device);
+void DiSetDamper(IDirectInputEffect* p_effect, float p_value);
+
+// effect helpers, not rebuilt yet (0x454340 to 0x4548a0)
+long FfSetGain(IDirectInputEffect* p_effect, long p_magnitude);
+long FfSetDirected(IDirectInputEffect* p_effect, long p_magnitude, unsigned long p_direction);
+long FfCreateCustomForce(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b);
+long FfCreateDirected(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, const GUID& p_guid, int p_a,
+                      int p_b, int p_c, int p_d);
+long FfCreateSpring(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
+                    int p_d, int p_e, int p_f);
+long FfCreateDamper(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
+                    int p_d, int p_e, int p_f);
+long FfCreateConstant(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
+                      int p_d, int p_e, int p_f, int p_g, int p_h);
 
 extern JoystickDevice g_joyDevices[32];
 extern unsigned int g_joyDeviceCount;

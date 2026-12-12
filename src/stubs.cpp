@@ -23,26 +23,6 @@ int __stdcall OnJoystickFound(int p_index, const JoystickCaps* p_caps, void* p_c
 // GLOBAL: RCRACERS 0x010dbefc
 HWND g_window;
 
-// STUB: RCRACERS 0x00453e80
-void JoySetForceA(int p_joystick, float p_value)
-{
-}
-
-// STUB: RCRACERS 0x00453eb0
-void JoySetForceVector(int p_joystick, float p_x, float p_y, float p_z)
-{
-}
-
-// STUB: RCRACERS 0x00453ee0
-void JoySetForceB(int p_joystick, float p_value)
-{
-}
-
-// STUB: RCRACERS 0x00453f10
-void JoySetForceC(int p_joystick, float p_value)
-{
-}
-
 // STUB: RCRACERS 0x00460f80
 int lzo1x_decompress(const unsigned char* p_src, unsigned int p_srcLength, unsigned char* p_dst,
                      unsigned int* p_dstLength, void* p_work)
@@ -80,19 +60,48 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x00453440
-void DiClose()
-{
-}
-
-// STUB: RCRACERS 0x004536b0
-unsigned int DiEnum(JoystickCallback p_callback, void* p_context)
+// STUB: RCRACERS 0x00454340
+long FfSetGain(IDirectInputEffect* p_effect, long p_magnitude)
 {
     return 0;
 }
 
-// STUB: RCRACERS 0x004538f0
-bool DiGetState(int p_joystick, JoystickState* p_state)
+// STUB: RCRACERS 0x00454390
+long FfSetDirected(IDirectInputEffect* p_effect, long p_magnitude, unsigned long p_direction)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00454420
+long FfCreateCustomForce(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004544f0
+long FfCreateDirected(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, const GUID& p_guid, int p_a,
+                      int p_b, int p_c, int p_d)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004545f0
+long FfCreateSpring(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
+                    int p_d, int p_e, int p_f)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00454630
+long FfCreateDamper(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
+                    int p_d, int p_e, int p_f)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004548a0
+long FfCreateConstant(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
+                      int p_d, int p_e, int p_f, int p_g, int p_h)
 {
     return 0;
 }

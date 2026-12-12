@@ -263,10 +263,10 @@ void GameInputManager::SetForceA(float p_value)
     if (g_inputOpen) {
         for (unsigned int i = 0; i < m_joystickCount; i++) {
             if (g_forceEnabled) {
-                JoySetForceA(i, p_value);
+                JoySetSpring(i, p_value);
             }
             else {
-                JoySetForceA(i, 0.0f);
+                JoySetSpring(i, 0.0f);
             }
         }
     }
@@ -308,10 +308,10 @@ void GameInputManager::SetForceC(float p_value)
     if (g_inputOpen) {
         for (unsigned int i = 0; i < m_joystickCount; i++) {
             if (g_forceEnabled) {
-                JoySetForceC(i, p_value);
+                JoySetDamper(i, p_value);
             }
             else {
-                JoySetForceC(i, 0.0f);
+                JoySetDamper(i, 0.0f);
             }
         }
     }

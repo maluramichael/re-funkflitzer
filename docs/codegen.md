@@ -76,3 +76,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `void* result = 0;` vor dem Aufruf und `return result;` ergibt `mov eax,ebp` als Rückgabe (`ReadWholeFile`).
 - `GetFileSize` in eine lokale Variable vor `CreateFileMappingA`, sonst wandert das `push 0` davor.
 - reccmp zeigt die Adresse hinter einem Array-Ende als Rohwert, gleicher Code zählt dann nicht als 100 % (`DiOpen`).
+- Fließkomma-Negation `-atan2(y, x) * k + c` wird zu `fsubr`; erst `double angle = -atan2(y, x);` ergibt `fchs; fmul; fadd`.
+- Clamp als Inline-Funktion, die den Parameter selbst ändert (`if (v < 0) v = 0; else if (v > max) v = max; return v;`): das Ergebnis bleibt in `eax`, mehrere `return` darin landen direkt im Zielregister (`DiSetVectorEffect`).
+- `x - x / 36000u * 36000` behält die Multiplikation mit dem Kehrwert, `x %= 36000u` wird zu `div`.
+- `if (fehler) { release; zeiger = 0; } else if (zeiger) {...} return zeiger;` behält den eigenen Block `mov eax, ecx`, ein `return 0;` faltet VC6 zusammen.
+- Zeiger als Ausgabeparameter vorher auf 0 setzen und den zweiten erst im `if` anlegen ergibt die zwei Stores des Originals (`DiCreateDevice`).
+- Daten aus `dinput.lib` (`c_dfDIJoystick`) liegen mitten in `.text`, `build.py` linkt `dinput.lib` und `dxguid.lib`.
