@@ -1,0 +1,14 @@
+.local/
+build/
+*.exe
+*.dll
+*.obj
+*.lib
+*.pdb
+*.iso
+*.rbx
+*.tbv
+*.cs.bak
+reccmp-user.yml
+reccmp-build.yml
+__pycache__/
