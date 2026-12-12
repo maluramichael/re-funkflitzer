@@ -16,12 +16,15 @@ public:
     int m_unk0x04; // 0x04
 };
 
-// passes a message to the registered objects until one of them takes it
-class MessageRouter {
+// up to 8 objects, name from the RTTI of the original
+class SimGroup : public SimObject {
 public:
-    bool Dispatch(const Message& p_message);
+    SimGroup();
+    virtual bool OnMessage(const Message& p_message);
+    virtual bool Unk0x04(int p_unused);
+    virtual void Add(SimObject* p_object);    // vtable+0x08
+    virtual void Remove(SimObject* p_object); // vtable+0x0c
 
-    char m_unk0x00[8];
     SimObject* m_objects[8]; // 0x08
     int m_count;             // 0x28
 };

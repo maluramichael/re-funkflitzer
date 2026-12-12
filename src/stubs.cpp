@@ -3,29 +3,9 @@
 #include "chaos/common.h"
 #include "chaos/graph/surface.h"
 #include "chaos/input/gameinput.h"
+#include "chaos/io/inifile.h"
 #include "chaos/io/resblock.h"
 #include "lzo.h"
-
-// STUB: RCRACERS 0x0044e020
-File::File()
-{
-}
-
-// STUB: RCRACERS 0x0044e030
-File::~File()
-{
-}
-
-// STUB: RCRACERS 0x0044e040
-bool File::Open(const char* p_path, int p_mode)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0044e0d0
-void File::Close()
-{
-}
 
 // defined here so that its initializer does not come before the matched ones
 // GLOBAL: RCRACERS 0x010f4288
@@ -37,35 +17,8 @@ BOOL __stdcall OnJoystickFound(const void* p_device, void* p_context)
     return 0;
 }
 
-// STUB: RCRACERS 0x0044db50
-bool GameInputManager::IsButtonDown(unsigned int p_device, unsigned int p_button)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0044db90
-float GameInputManager::GetAxis(unsigned int p_device, unsigned int p_axis)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0044dbc0
-unsigned char GameInputManager::GetHat(unsigned int p_device)
-{
-    return 0;
-}
-
 // GLOBAL: RCRACERS 0x010dbefc
 HWND g_window;
-
-// GLOBAL: RCRACERS 0x010f4c40
-MessageRouter g_inputListeners;
-
-// STUB: RCRACERS 0x0044dc00
-bool MessageRouter::Dispatch(const Message& p_message)
-{
-    return 0;
-}
 
 // STUB: RCRACERS 0x00452f00
 void JoyOpen(HWND p_window)
@@ -106,17 +59,6 @@ void JoySetForceB(int p_joystick, float p_value)
 
 // STUB: RCRACERS 0x00453f10
 void JoySetForceC(int p_joystick, float p_value)
-{
-}
-
-// STUB: RCRACERS 0x0044de70
-char* __cdecl Format(const char* p_format, ...)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0044de90
-void Assert(const char* p_file, int p_line, const char* p_message, int p_fatal)
 {
 }
 
@@ -170,4 +112,54 @@ int lzo1x_decompress(const unsigned char* p_src, unsigned int p_srcLength, unsig
 int lzo_init()
 {
     return 0;
+}
+
+// STUB: RCRACERS 0x0040a040
+int __fastcall LoadProfileInt(const char* p_section, const char* p_key, int p_default, const char* p_path)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040a170
+bool __fastcall SaveProfileInt(const char* p_section, const char* p_key, int p_value, const char* p_path)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040a1b0
+bool __fastcall SaveProfileString(const char* p_section, const char* p_key, const char* p_value, const char* p_path)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00450240
+SimGroup::SimGroup()
+{
+}
+
+// STUB: RCRACERS 0x00450340
+bool SimGroup::OnMessage(const Message& p_message)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00450380
+bool SimGroup::Unk0x04(int p_unused)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00450280
+void SimGroup::Add(SimObject* p_object)
+{
+}
+
+// STUB: RCRACERS 0x004502e0
+void SimGroup::Remove(SimObject* p_object)
+{
+}
+
+// STUB: RCRACERS 0x0044e2a0
+void File::SetRange(int p_counted, int p_start, int p_length)
+{
 }

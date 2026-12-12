@@ -25,6 +25,14 @@ public:
 // message 0xc9
 struct InputEvent : public Message, public Binding {};
 
+// passes input events to the registered objects until one of them takes it
+// VTABLE: RCRACERS 0x0046387c
+class GameInputConsumers : public SimGroup {
+public:
+    GameInputConsumers();
+    virtual bool OnMessage(const Message& p_message);
+};
+
 // values of one device
 struct DeviceState {
     float m_axis[6];         // 0x00
@@ -60,6 +68,7 @@ public:
     void ResetKeyQueue();
     void PressKey(unsigned char p_key);
     void ReleaseKey(unsigned char p_key);
+    void SetMouseState(int p_x, int p_y, unsigned int p_buttons);
 
     DeviceState m_devices[6];       // 0x08
     bool m_keys[0x100];             // 0xb0
@@ -70,7 +79,7 @@ public:
 };
 
 extern GameInputManager g_input;
-extern MessageRouter g_inputListeners;
+extern GameInputConsumers g_inputListeners;
 extern HWND g_window;
 
 #endif

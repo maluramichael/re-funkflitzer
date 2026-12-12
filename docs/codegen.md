@@ -36,3 +36,7 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Das Original ist mit `/GR` gebaut (RTTI-Zeiger vor der vtable), `build.py` setzt das noch nicht.
 - Offen: bei Zeigertabellen mit String-Initialisierern legt unser `.obj` `.data` vor die Strings, im Original liegen die Strings davor (`Binding::Parse`).
 - Das Original ist mit `/GR` (RTTI) gebaut, `build.py` nutzt es.
+- Ein `bool`-artiger Parameter, den das Original mit `mov al, byte ptr` prüft, ist kein `int`: `Assert` nimmt `p_fatal` als `unsigned char`.
+- `bool failed = 1; ... return !failed;` ergibt `mov bl,1` und `test bl,bl; sete al`, VC6 nutzt `bl` auch als Konstante 1 (`test bl,dl` für `p_mode & 1`).
+- `unsigned char pressed = flags & 1;` ergibt `mov al,bl; and al,1`, `!pressed` dann `sete cl`.
+- Methodenaufruf auf einem globalen Objekt wird direkt aufgerufen, auch wenn die Methode virtuell ist (`g_inputListeners.OnMessage`).

@@ -2,6 +2,7 @@
 class Random {
 public:
     unsigned int Step();
+    int Range(int p_min, int p_max);
 
     unsigned int m_state; // 0x00
 };
@@ -14,4 +15,14 @@ unsigned int Random::Step()
                (state & 0xffffffc0))
                   << 25 ^
               (state & 0x80000000) | (state >> 1);
+}
+
+// FUNCTION: RCRACERS 0x0044dfe0
+int Random::Range(int p_min, int p_max)
+{
+    if (p_min < p_max) {
+        return Step() % (p_max - p_min + 1) + p_min;
+    }
+
+    return p_min;
 }

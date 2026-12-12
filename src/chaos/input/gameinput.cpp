@@ -68,6 +68,12 @@ char g_inputOpen;
 // GLOBAL: RCRACERS 0x010f4620
 GameInputManager g_input;
 
+// GLOBAL: RCRACERS 0x010f4c40
+GameInputConsumers g_inputListeners;
+
+// GLOBAL: RCRACERS 0x010f4c78
+unsigned int g_mouseButtons;
+
 // GLOBAL: RCRACERS 0x0046382c
 extern const float g_axisDeadZone = 0.1f;
 
@@ -492,7 +498,7 @@ bool GameInputManager::OnInput(const Message& p_message)
         break;
     }
 
-    g_inputListeners.Dispatch(event);
+    g_inputListeners.OnMessage(event);
     return 1;
 }
 
@@ -654,4 +660,99 @@ void GameInputManager::ReleaseKey(unsigned char p_key)
     event.m_subType = 1;
     event.m_scale = 0.0f;
     g_input.OnMessage(event);
+}
+
+// FUNCTION: RCRACERS 0x0044da30
+void GameInputManager::SetMouseState(int p_x, int p_y, unsigned int p_buttons)
+{
+    InputEvent move;
+    move.m_id = 0xc9;
+    move.m_device = 1;
+    move.m_type = 2;
+    move.m_subType = 2;
+    move.m_code = 0;
+    move.m_scale = (float)p_x;
+    g_input.OnMessage(move);
+    move.m_code = 1;
+    move.m_scale = (float)p_y;
+    g_input.OnMessage(move);
+
+    if (g_mouseButtons != p_buttons) {
+        if ((g_mouseButtons ^ p_buttons) & 1) {
+            InputEvent event;
+            unsigned char pressed = p_buttons & 1;
+            event.m_id = 0xc9;
+            event.m_device = 1;
+            event.m_type = 1;
+            event.m_code = 0;
+            event.m_subType = !pressed;
+            event.m_scale = pressed ? 1.0f : 0.0f;
+            g_input.OnMessage(event);
+        }
+
+        if ((g_mouseButtons ^ p_buttons) & 2) {
+            InputEvent event;
+            unsigned char pressed = (p_buttons >> 1) & 1;
+            event.m_id = 0xc9;
+            event.m_device = 1;
+            event.m_type = 1;
+            event.m_code = 1;
+            event.m_subType = !pressed;
+            event.m_scale = pressed ? 1.0f : 0.0f;
+            g_input.OnMessage(event);
+        }
+
+        g_mouseButtons = p_buttons;
+    }
+}
+
+// FUNCTION: RCRACERS 0x0044db50
+bool GameInputManager::IsButtonDown(unsigned int p_device, unsigned int p_button)
+{
+    if (p_device < 6 && p_button < 8) {
+        unsigned int mask = 1 << p_button;
+        return (m_devices[p_device].m_buttons & mask) == mask;
+    }
+
+    return 0;
+}
+
+// FUNCTION: RCRACERS 0x0044db90
+float GameInputManager::GetAxis(unsigned int p_device, unsigned int p_axis)
+{
+    if (p_device < 6 && p_axis < 6) {
+        return m_devices[p_device].m_axis[p_axis];
+    }
+
+    return 0.0f;
+}
+
+// FUNCTION: RCRACERS 0x0044dbc0
+unsigned char GameInputManager::GetHat(unsigned int p_device)
+{
+    if (p_device < 6) {
+        return m_devices[p_device].m_hat;
+    }
+
+    return 0;
+}
+
+// FUNCTION: RCRACERS 0x0044dbe0
+GameInputConsumers::GameInputConsumers()
+{
+    m_unk0x04 = 0xca;
+}
+
+// FUNCTION: RCRACERS 0x0044dc00
+bool GameInputConsumers::OnMessage(const Message& p_message)
+{
+    if (p_message.m_id == 0xc9) {
+        for (SimObject** object = m_objects; object != m_objects + m_count; object++) {
+            if ((*object)->OnMessage(p_message)) {
+                return 1;
+            }
+        }
+    }
+
+    return 0;
 }
