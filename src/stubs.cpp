@@ -3,6 +3,7 @@
 #include "chaos/graph/polygon.h"
 #include "chaos/common.h"
 #include "chaos/graph/surface.h"
+#include "chaos/graph/texture.h"
 #include "chaos/input/gameinput.h"
 #include "chaos/io/inifile.h"
 #include "chaos/io/resblock.h"
@@ -63,27 +64,6 @@ void JoySetForceC(int p_joystick, float p_value)
 {
 }
 
-// STUB: RCRACERS 0x00451300
-ResBlock::ResBlock()
-{
-}
-
-// STUB: RCRACERS 0x00451320
-ResBlock::~ResBlock()
-{
-}
-
-// STUB: RCRACERS 0x00451410
-bool ResBlock::Open(const char* p_name, const char** p_paths)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004514f0
-void ResBlock::Close()
-{
-}
-
 // STUB: RCRACERS 0x00451730
 bool ResBlock::OpenFile(const char* p_name, File* p_file)
 {
@@ -133,33 +113,6 @@ bool __fastcall SaveProfileString(const char* p_section, const char* p_key, cons
     return 0;
 }
 
-// STUB: RCRACERS 0x00450240
-SimGroup::SimGroup()
-{
-}
-
-// STUB: RCRACERS 0x00450340
-bool SimGroup::OnMessage(const Message& p_message)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00450380
-bool SimGroup::Unk0x04(int p_unused)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00450280
-void SimGroup::Add(SimObject* p_object)
-{
-}
-
-// STUB: RCRACERS 0x004502e0
-void SimGroup::Remove(SimObject* p_object)
-{
-}
-
 // STUB: RCRACERS 0x00451900
 void Surface::DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y)
 {
@@ -196,26 +149,25 @@ bool Surface::ClipLine(LinePoint& p_from, LinePoint& p_to)
     return 0;
 }
 
-// STUB: RCRACERS 0x00450e40
-bool IsClockwise(const LinePoint& p_a, const LinePoint& p_b, const LinePoint& p_c)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00451150
-int NextEdge(Edge* p_edge, int p_index)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00451260
-int StepEdge(Edge* p_edge)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00452b50
 bool Surface::ClipLine(Point& p_from, Point& p_to)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00451610
+bool ResBlock::Map()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00451690
+void ResBlock::Unmap()
+{
+}
+
+// STUB: RCRACERS 0x00454040
+int __cdecl FixedDiv(int p_a, int p_b)
 {
     return 0;
 }

@@ -17,6 +17,7 @@ public:
 };
 
 // up to 8 objects, name from the RTTI of the original
+// VTABLE: RCRACERS 0x004639a0
 class SimGroup : public SimObject {
 public:
     SimGroup();
@@ -24,6 +25,7 @@ public:
     virtual bool Unk0x04(int p_unused);
     virtual void Add(SimObject* p_object);    // vtable+0x08
     virtual void Remove(SimObject* p_object); // vtable+0x0c
+    void Clear();
 
     SimObject* m_objects[8]; // 0x08
     int m_count;             // 0x28

@@ -23,6 +23,9 @@ struct Bitmap {
     unsigned short m_packed; // 0x0e, 0 = plain pixels, low nibble 0xd = runs, packed with type m_packed >> 4
 };
 
+// decompression target of Bitmap, also used for textures
+extern UnpackBuffer g_unpackBuffer;
+
 // a header of 0xc bytes followed by one Bitmap per frame
 struct BitmapSet {
     Bitmap* GetFrame(int p_index);

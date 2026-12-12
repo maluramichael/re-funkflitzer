@@ -68,12 +68,27 @@ struct Size {
 };
 
 struct Bitmap;
+struct TexPoint;
 
 // end of a line, z is compared with the depth table
 struct LinePoint {
     int x;
     int y;
     int z;
+};
+
+// A switch of the renderer. A plain unsigned char does not give the same code: VC6 then reads two
+// neighbouring ones with one load.
+struct Flag {
+    Flag() {}
+    operator unsigned char() const { return m_value; }
+    Flag& operator=(unsigned char p_value)
+    {
+        m_value = p_value;
+        return *this;
+    }
+
+    unsigned char m_value;
 };
 
 class Surface : public LineTablePair {
@@ -94,6 +109,12 @@ public:
     void DrawLine(int p_x, int p_y, int p_toX, int p_toY, unsigned char p_color);
     void DrawFrame(const Rect* p_rect, int p_color);
 
+    // three corners each, p_points may be reordered
+    void FillTriangle(LinePoint** p_points, int p_color);
+    void DrawTexturedTriangle(LinePoint** p_points, TexPoint** p_uv);
+    bool HasTexture();
+    void SetTexture(const Bitmap* p_bitmap);
+
     // blitters for the pixel formats of Bitmap; p_w and p_h cut out a part of it
     void DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y);
     void DrawPlainPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size);
@@ -106,9 +127,9 @@ public:
 
     Rect m_clip;             // 0x28
     Rect m_bounds;           // 0x38
-    unsigned char m_stipple; // 0x48, fill every second pixel only
-    unsigned char m_unk0x49;
-    unsigned char m_keepDepth; // 0x4a, depth is tested but not written
+    Flag m_stipple;     // 0x48, fill every second pixel only
+    Flag m_transparent; // 0x49, texels of colour 0 are skipped
+    Flag m_keepDepth;   // 0x4a, depth is tested but not written
 };
 
 // the surface the software renderer currently draws into

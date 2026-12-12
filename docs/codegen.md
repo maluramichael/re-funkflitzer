@@ -60,3 +60,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Freiliste entnehmen: erst `T** next = &s_free->m_next;`, dann `result = s_free; s_free = *next;` ergibt das `lea` auf den Next-Zeiger.
 - `if (liste) { ans Ende hängen } else { kopf = knoten }` legt den else-Block hinter die Schleife, die umgekehrte Bedingung nicht.
 - Objekte mit byteweiser Kopie: Felder einzeln im Konstruktor zuweisen, die implizite Kopie lädt ganze Dwords.
+- Zwei benachbarte Byte-Schalter in `&&`/`||` liest VC6 mit einem Wort-Load (`test ah, ah`), auch bei `bool`, Inline-Zugriff oder `#pragma pack(1)`. Als Mini-Klasse mit Konstruktor und `operator unsigned char` (`Flag`) bleiben es einzelne Byte-Loads wie im Original.
+- Differenzvektoren über eine Inline-Funktion mit Ausgabeparameter (`Subtract(u, b, a)`) trafen `IsClockwise` auf 100 %, lokale `int`-Differenzen nur 34 %.
+- Schreiben beide Zweige eines `if` dasselbe Feld und hat das Original nur einen Store dahinter: lokale Variable setzen und danach einmal zuweisen (`NextEdge`).
+- `int` als `bool` zurückgeben (`return m_frames % 60;`) ergibt `neg; sbb; neg`.
+- Zwei Null-Initialisierungen: die Deklarationsreihenfolge bestimmt die `xor`-Reihenfolge, der Schleifenzähler dafür vor die Schleife (`SimGroup::Remove`).
+- `for (i = 0; p[i]; i++)` wird zur Zeigerschleife, die den Test über `mov eax, esi` neu aufbaut, `for (; *p; p++)` nicht.
+- Fehlt an einer Klasse `// VTABLE:`, bleibt ihr Konstruktor unter 100 %.
+- Vergleicht das Original 16 Bit (`cmp ax, word ptr [...]`), speichert den Wert aber als 32 Bit: `unsigned int value = (unsigned short) (z >> 16);` statt `unsigned short value` (`DrawTexturedPolygon`).
