@@ -68,3 +68,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `for (i = 0; p[i]; i++)` wird zur Zeigerschleife, die den Test über `mov eax, esi` neu aufbaut, `for (; *p; p++)` nicht.
 - Fehlt an einer Klasse `// VTABLE:`, bleibt ihr Konstruktor unter 100 %.
 - Vergleicht das Original 16 Bit (`cmp ax, word ptr [...]`), speichert den Wert aber als 32 Bit: `unsigned int value = (unsigned short) (z >> 16);` statt `unsigned short value` (`DrawTexturedPolygon`).
+- Skalierende Blitter: eigener Zeiger `unsigned char* pixel = row;` mit `pixel++` statt `row[x - p_x]`. VC6 zieht dann `row - p_x` vor die Schleife, mit Index-Schreibweise bleibt die Übereinstimmung weit unter 100 % (`DrawTinted` 32 auf 100 %).
+- Stack-Slots lokaler Variablen folgen teils der Deklaration: `int right; int y; int length;` am Funktionsanfang traf `DrawRunsPart`, Deklaration bei der ersten Zuweisung nicht.
+- Byte-Füllschleife mit `unsigned char`-Zähler (`for (; count > 0; count--) *out++ = color;`) wird zu `rep stosd`/`rep stosb`, `memset` legt hier eine Variable anders.
+- Zeiger-Parameter, die getauscht werden, sind im Original Zeiger, keine Referenzen mit Zeigerkopien: `ClipLine(Point* p_from, Point* p_to)` traf, `Point&` blieb bei 82 %.
+- Binärsuche: `while (result == -1) { if (low > high) break; ... }`.
+- `void* result = 0;` vor dem Aufruf und `return result;` ergibt `mov eax,ebp` als Rückgabe (`ReadWholeFile`).
+- `GetFileSize` in eine lokale Variable vor `CreateFileMappingA`, sonst wandert das `push 0` davor.
+- reccmp zeigt die Adresse hinter einem Array-Ende als Rohwert, gleicher Code zählt dann nicht als 100 % (`DiOpen`).

@@ -5,6 +5,7 @@
 #include "chaos/graph/surface.h"
 #include "chaos/graph/texture.h"
 #include "chaos/input/gameinput.h"
+#include "chaos/input/joystick.h"
 #include "chaos/io/inifile.h"
 #include "chaos/io/resblock.h"
 #include "lzo.h"
@@ -14,35 +15,13 @@
 Surface g_screen;
 
 // STUB: RCRACERS 0x0044d660
-BOOL __stdcall OnJoystickFound(const void* p_device, void* p_context)
+int __stdcall OnJoystickFound(int p_index, const JoystickCaps* p_caps, void* p_context)
 {
     return 0;
 }
 
 // GLOBAL: RCRACERS 0x010dbefc
 HWND g_window;
-
-// STUB: RCRACERS 0x00452f00
-void JoyOpen(HWND p_window)
-{
-}
-
-// STUB: RCRACERS 0x00452f20
-void JoyClose()
-{
-}
-
-// STUB: RCRACERS 0x00452f40
-unsigned int JoyEnum(JoystickCallback p_callback, JoystickInfo* p_joysticks)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00452f60
-bool JoyGetState(int p_joystick, JoystickState* p_state)
-{
-    return 0;
-}
 
 // STUB: RCRACERS 0x00453e80
 void JoySetForceA(int p_joystick, float p_value)
@@ -62,24 +41,6 @@ void JoySetForceB(int p_joystick, float p_value)
 // STUB: RCRACERS 0x00453f10
 void JoySetForceC(int p_joystick, float p_value)
 {
-}
-
-// STUB: RCRACERS 0x00451730
-bool ResBlock::OpenFile(const char* p_name, File* p_file)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004517b0
-void* ReadWholeFile(File* p_file, void* p_buffer, unsigned int p_capacity)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00451530
-int ResBlock::FindIndex(const char* p_name)
-{
-    return 0;
 }
 
 // STUB: RCRACERS 0x00460f80
@@ -113,61 +74,25 @@ bool __fastcall SaveProfileString(const char* p_section, const char* p_key, cons
     return 0;
 }
 
-// STUB: RCRACERS 0x00451900
-void Surface::DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y)
-{
-}
-
-// STUB: RCRACERS 0x00451cd0
-void Surface::DrawMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, int p_y)
-{
-}
-
-// STUB: RCRACERS 0x00452110
-void Surface::DrawPlainPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size)
-{
-}
-
-// STUB: RCRACERS 0x00452280
-void Surface::DrawTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size)
-{
-}
-
-// STUB: RCRACERS 0x00452470
-void Surface::DrawRunsPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size)
-{
-}
-
-// STUB: RCRACERS 0x00452780
-void Surface::DrawRunsTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size)
-{
-}
-
-// STUB: RCRACERS 0x00452cf0
-bool Surface::ClipLine(LinePoint& p_from, LinePoint& p_to)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00452b50
-bool Surface::ClipLine(Point& p_from, Point& p_to)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00451610
-bool ResBlock::Map()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00451690
-void ResBlock::Unmap()
-{
-}
-
 // STUB: RCRACERS 0x00454040
 int __cdecl FixedDiv(int p_a, int p_b)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00453440
+void DiClose()
+{
+}
+
+// STUB: RCRACERS 0x004536b0
+unsigned int DiEnum(JoystickCallback p_callback, void* p_context)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004538f0
+bool DiGetState(int p_joystick, JoystickState* p_state)
 {
     return 0;
 }

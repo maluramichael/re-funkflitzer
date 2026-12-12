@@ -100,11 +100,11 @@ public:
     void FillBox(int p_x, int p_y, int p_width, int p_height, int p_color);
     void FillCircle(int p_x, int p_y, int p_radius, int p_color);
     bool ClipRect(Rect* p_rect);
-    bool ClipLine(LinePoint& p_from, LinePoint& p_to);
+    bool ClipLine(LinePoint* p_from, LinePoint* p_to);
     void DrawLine(const LinePoint& p_from, const LinePoint& p_to, unsigned char p_color);
 
     // the same without depth test
-    bool ClipLine(Point& p_from, Point& p_to);
+    bool ClipLine(Point* p_from, Point* p_to);
     void DrawLine(const Point& p_from, const Point& p_to, unsigned char p_color);
     void DrawLine(int p_x, int p_y, int p_toX, int p_toY, unsigned char p_color);
     void DrawFrame(const Rect* p_rect, int p_color);
@@ -117,11 +117,11 @@ public:
 
     // blitters for the pixel formats of Bitmap; p_w and p_h cut out a part of it
     void DrawPlain(const Bitmap* p_bitmap, int p_x, int p_y);
-    void DrawPlainPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size);
+    void DrawPlainPart(const Bitmap* p_bitmap, int p_x, int p_y, int p_width, int p_height);
     void DrawRuns(const Bitmap* p_bitmap, int p_x, int p_y);
-    void DrawRunsPart(const Bitmap* p_bitmap, int p_x, int p_y, Size p_size);
-    void DrawTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size);
-    void DrawRunsTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_color, Size p_size);
+    void DrawRunsPart(const Bitmap* p_bitmap, int p_x, int p_y, int p_width, int p_height);
+    void DrawTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_depth, int p_width, int p_height);
+    void DrawRunsTinted(const Bitmap* p_bitmap, int p_x, int p_y, int p_depth, int p_width, int p_height);
     void DrawMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, int p_y);
     void DrawRunsMasked(const Bitmap* p_bitmap, const Bitmap* p_mask, int p_x, int p_y);
 
@@ -130,6 +130,7 @@ public:
     Flag m_stipple;     // 0x48, fill every second pixel only
     Flag m_transparent; // 0x49, texels of colour 0 are skipped
     Flag m_keepDepth;   // 0x4a, depth is tested but not written
+    const unsigned char* m_colorMap; // 0x4c, colour translation of the tinted blitters
 };
 
 // the surface the software renderer currently draws into

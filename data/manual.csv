@@ -6,3 +6,4 @@ address|type|symbol
 010f4ea8|global|??_B?1??GetMessageBuffer@@YIPAUControlMessage@@XZ@51
 010f4eb0|global|?message@?1??GetMessageBuffer@@YIPAUControlMessage@@XZ@4U2@A
 0044fc90|function|?message@?1??GetMessageBuffer@@YIPAUControlMessage@@XZ@$AU1@A
+00460ed0|library|__strupr

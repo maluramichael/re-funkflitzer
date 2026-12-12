@@ -5,7 +5,7 @@
 
 // SIZE 0x10
 struct ResEntry {
-    char m_unk0x00[0x0c];
+    char m_name[0x0c]; // upper case, padded with zeros; the entries are sorted by it
     int m_offset; // 0x0c, into the block's data
 };
 
@@ -22,6 +22,8 @@ public:
     bool OpenFile(const char* p_name, File* p_file);
     int FindIndex(const char* p_name);
     void* Find(const char* p_name, unsigned char p_required);
+    // a copy of the resource, in p_buffer or allocated
+    void* Read(const char* p_name, unsigned char p_required, void* p_buffer, unsigned int p_capacity);
 
     unsigned char m_isOpen; // 0x00
     int m_count;            // 0x04

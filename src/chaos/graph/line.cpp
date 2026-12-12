@@ -23,7 +23,7 @@ void Surface::DrawLine(const Point& p_from, const Point& p_to, unsigned char p_c
         to.y = p_from.y;
     }
 
-    if (!ClipLine(from, to)) {
+    if (!ClipLine(&from, &to)) {
         return;
     }
 
@@ -138,7 +138,7 @@ void Surface::DrawLine(const LinePoint& p_from, const LinePoint& p_to, unsigned 
         to.z = p_from.z;
     }
 
-    if (!ClipLine(from, to)) {
+    if (!ClipLine(&from, &to)) {
         return;
     }
 

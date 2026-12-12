@@ -83,7 +83,7 @@ void Bitmap::Draw(const Point& p_position, const Size* p_size) const
                 image.SetData(g_unpackBuffer.m_data);
 
                 if (p_size) {
-                    g_screen.DrawRunsPart(&image, p_position.x, p_position.y, *p_size);
+                    g_screen.DrawRunsPart(&image, p_position.x, p_position.y, p_size->width, p_size->height);
                 }
                 else {
                     g_screen.DrawRuns(&image, p_position.x, p_position.y);
@@ -91,7 +91,7 @@ void Bitmap::Draw(const Point& p_position, const Size* p_size) const
             }
             else {
                 if (p_size) {
-                    g_screen.DrawRunsPart(this, p_position.x, p_position.y, *p_size);
+                    g_screen.DrawRunsPart(this, p_position.x, p_position.y, p_size->width, p_size->height);
                 }
                 else {
                     g_screen.DrawRuns(this, p_position.x, p_position.y);
@@ -105,7 +105,7 @@ void Bitmap::Draw(const Point& p_position, const Size* p_size) const
             image.SetData(g_unpackBuffer.m_data);
 
             if (p_size) {
-                g_screen.DrawPlainPart(&image, p_position.x, p_position.y, *p_size);
+                g_screen.DrawPlainPart(&image, p_position.x, p_position.y, p_size->width, p_size->height);
             }
             else {
                 g_screen.DrawPlain(&image, p_position.x, p_position.y);
@@ -114,7 +114,7 @@ void Bitmap::Draw(const Point& p_position, const Size* p_size) const
     }
     else {
         if (p_size) {
-            g_screen.DrawPlainPart(this, p_position.x, p_position.y, *p_size);
+            g_screen.DrawPlainPart(this, p_position.x, p_position.y, p_size->width, p_size->height);
         }
         else {
             g_screen.DrawPlain(this, p_position.x, p_position.y);
@@ -148,21 +148,21 @@ void Bitmap::DrawTinted(const Point& p_position, unsigned short p_color, const S
                 Bitmap image = *this;
                 Unpack(type, data, &g_unpackBuffer);
                 image.SetData(g_unpackBuffer.m_data);
-                g_screen.DrawRunsTinted(&image, p_position.x, p_position.y, p_color, *p_size);
+                g_screen.DrawRunsTinted(&image, p_position.x, p_position.y, p_color, p_size->width, p_size->height);
             }
             else {
-                g_screen.DrawRunsTinted(this, p_position.x, p_position.y, p_color, *p_size);
+                g_screen.DrawRunsTinted(this, p_position.x, p_position.y, p_color, p_size->width, p_size->height);
             }
         }
         else {
             Bitmap image = *this;
             Unpack(m_packed, data, &g_unpackBuffer);
             image.SetData(g_unpackBuffer.m_data);
-            g_screen.DrawTinted(&image, p_position.x, p_position.y, p_color, *p_size);
+            g_screen.DrawTinted(&image, p_position.x, p_position.y, p_color, p_size->width, p_size->height);
         }
     }
     else {
-        g_screen.DrawTinted(this, p_position.x, p_position.y, p_color, *p_size);
+        g_screen.DrawTinted(this, p_position.x, p_position.y, p_color, p_size->width, p_size->height);
     }
 }
 
