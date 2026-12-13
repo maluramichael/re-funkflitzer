@@ -1,45 +1,71 @@
 // breaks a text into lines; the result of the last call is kept
 #include "chaos/gui/textlayout.h"
 
-// the fields of the TextBox of the last call, m_vtable stands for the vtable pointer
-struct CachedBox {
-    void* m_vtable;
-    TextArea m_area;
-    const char* m_text;
-    unsigned int m_flags;
-    int m_firstLine;
+// the box of the last call; novtable: it is set up by the constructor of the base class alone
+class __declspec(novtable) CachedTextControl : public TBTextControl {
+public:
+    CachedTextControl() : TBTextControl(0, 7) {}
+    // ponytail: a static without effect, it is what puts the guard of the original into the destructor thunk
+    ~CachedTextControl() { static int s_destroyed = s_destroyed; }
 };
 
 // GLOBAL: RCRACERS 0x010df230
-TextLayout g_cachedLayout;
+TextLayout g_cachedLayout(0, 0);
 
 // GLOBAL: RCRACERS 0x010df23c
 const char* g_lines[501];
 
 // GLOBAL: RCRACERS 0x010dfa10
-CachedBox g_cachedBox;
+CachedTextControl g_cachedBox;
 
-static inline int Bottom(TextBox* p_box, int p_extra)
+// SYNTHETIC: RCRACERS 0x00449af0
+// $E2
+
+// SYNTHETIC: RCRACERS 0x00449b00
+// $E1
+
+// SYNTHETIC: RCRACERS 0x00449b10
+// $E7
+
+// SYNTHETIC: RCRACERS 0x00449b20
+// $E4
+
+// SYNTHETIC: RCRACERS 0x00449b30
+// $E6
+
+// SYNTHETIC: RCRACERS 0x00449b40
+// $E5
+
+static inline int Bottom(TBTextControl* p_box, int p_extra)
 {
-    return p_box->m_area.height + p_extra;
+    return p_box->m_height + p_extra;
+}
+
+// FUNCTION: RCRACERS 0x00449b60
+TextLayout::TextLayout(TBTextControl* p_box, bool p_force)
+{
+    m_width = 0;
+    m_height = 0;
+    m_lines = 0;
+    Arrange(p_box, p_force);
 }
 
 // FUNCTION: RCRACERS 0x00449b90
-bool TextLayout::Arrange(TextBox* p_box, bool p_force)
+bool TextLayout::Arrange(TBTextControl* p_box, bool p_force)
 {
     if (!p_box || !p_box->m_text) {
         return false;
     }
 
-    if (!p_force && g_cachedBox.m_area.width == p_box->m_area.width
-        && g_cachedBox.m_area.height == p_box->m_area.height && g_cachedBox.m_flags == p_box->m_flags
+    if (!p_force && g_cachedBox.m_width == p_box->m_width
+        && g_cachedBox.m_height == p_box->m_height && g_cachedBox.m_flags == p_box->m_flags
         && g_cachedBox.m_firstLine == p_box->m_firstLine && g_cachedBox.m_text == p_box->m_text
-        && g_lines[0] == p_box->m_text && g_cachedBox.m_vtable == *(void**) p_box) {
+        && g_lines[0] == p_box->m_text && *(void**) &g_cachedBox == *(void**) p_box) {
         *this = g_cachedLayout;
         return true;
     }
 
-    g_cachedBox.m_area = p_box->m_area;
+    *(TBRect*) &g_cachedBox.m_x = *(const TBRect*) &p_box->m_x;
     g_cachedBox.m_text = p_box->m_text;
     g_cachedBox.m_flags = p_box->m_flags;
     g_cachedBox.m_firstLine = p_box->m_firstLine;
@@ -70,7 +96,7 @@ bool TextLayout::Arrange(TextBox* p_box, bool p_force)
             break;
         }
 
-        if ((lineWidth || y) && wordWidth + lineWidth > p_box->m_area.width) {
+        if ((lineWidth || y) && wordWidth + lineWidth > p_box->m_width) {
             if (skip) {
                 skip--;
                 start = cursor;

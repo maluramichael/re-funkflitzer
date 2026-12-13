@@ -15,6 +15,7 @@ public:
     int ReadString(char* p_buffer, int p_size);
     // reads a block that may be compressed, *p_dest is allocated if it is 0
     unsigned int ReadPacked(unsigned char** p_dest, unsigned int p_capacity, bool p_mayBeStored);
+    unsigned int Write(const void* p_buffer, unsigned int p_length);
 
     char m_unk0x04[0x18];
 };

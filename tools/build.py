@@ -17,7 +17,7 @@ ORIG = ROOT / ".local/orig/RCRacers.exe"
 # /Gr: free functions take ecx/edx in the original. /GX: it has C++ EH frames.
 CFLAGS = "/nologo /c /MT /W3 /GX /O2 /Gr /GR /Zi /DWIN32 /DNDEBUG /D_WINDOWS".split()
 LDFLAGS = "/nologo /debug /incremental:no /opt:noref /opt:noicf /subsystem:windows /machine:IX86".split()
-LIBS = "kernel32.lib user32.lib gdi32.lib winmm.lib advapi32.lib dinput.lib dxguid.lib ddraw.lib".split()
+LIBS = "kernel32.lib user32.lib gdi32.lib winmm.lib advapi32.lib dinput.lib dxguid.lib ddraw.lib comdlg32.lib".split()
 
 
 def run(cmd):

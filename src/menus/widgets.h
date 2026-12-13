@@ -1,42 +1,15 @@
 #ifndef WIDGETS_H
 #define WIDGETS_H
 
-#include "chaos/graph/palette.h"
 #include "chaos/graph/surface.h"
+#include "chaos/graph/tbbuffer.h"
 #include "chaos/gui/button.h"
+#include "chaos/gui/textlayout.h"
 #include "menus/tracklist.h"
 #include "sim/track.h"
 
 // The parts of the library that the menus of the game use, not rebuilt yet.
 // Class names from the RTTI of the original, method names invented.
-
-// TBPalette of chaos/graph/palette.h, one more declaration there changes the code of Track::OnLoading
-struct TBPaletteSearch : public TBPalette {
-    // the entry closest to p_color among p_count entries from p_first on
-    int FindNearest(const tagPALETTEENTRY* p_color, int p_first, int p_count); // 0x439c20
-};
-
-// a surface that can be drawn into, g_winBuffer points to the current one
-class TBBuffer {
-public:
-    virtual void Unk0x00();
-    virtual void Unk0x04();
-    virtual void Unk0x08();
-    virtual void Unk0x0c();
-    virtual void Unk0x10();
-    virtual void Unk0x14();
-    virtual void DrawRect(TBRect* p_rect);
-
-    void SetColor(int p_color);  // 0x436820
-    void SetMode(int p_mode);    // 0x4368e0
-    void ClearMode(int p_mode);  // 0x436960
-    TBBuffer* Select();          // 0x434c90, returns the previous one
-
-    void DrawControl(class TBTextControl* p_control);
-
-    char m_unk0x04[0x0c];
-    TBPaletteSearch* m_palette; // 0x10
-};
 
 // a font resource
 class TBFont {
@@ -47,22 +20,6 @@ public:
     void DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y, int p_length); // 0x433f50
 };
 
-// a text in a box
-class TBTextControl : public TBRect {
-public:
-    TBTextControl(const char* p_text, unsigned int p_flags); // 0x43d060
-    ~TBTextControl() {}
-
-    virtual void Unk0x00();
-    virtual void Unk0x04();
-    virtual void Unk0x08();
-    virtual void Draw();
-
-    const char* m_text;   // 0x14
-    unsigned int m_flags; // 0x18
-    int m_firstLine;      // 0x1c
-};
-
 // VTABLE: RCRACERS 0x00462468
 class TBFontTextControl : public TBTextControl {
 public:
@@ -71,8 +28,9 @@ public:
         m_font = p_font;
     }
 
-    virtual void Unk0x04();
-    virtual void Unk0x08();
+    ~TBFontTextControl() {}
+    virtual int GetWidth(const char* p_text, int p_length);
+    virtual int GetHeight(const char* p_text, int p_length);
 
     TBFont* m_font; // 0x20
 };

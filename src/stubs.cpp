@@ -13,6 +13,9 @@
 #include "chaos/misc/memory.h"
 #include "chaos/graph/bmtable.h"
 #include "chaos/gui/button.h"
+#include "chaos/graph/tbbuffer.h"
+#include "chaos/gui/editbutton.h"
+#include "chaos/gui/textlayout.h"
 #include "chaos/misc/frameclock.h"
 #include "chaos/graph/font.h"
 #include "sim/messages.h"
@@ -890,18 +893,21 @@ TBBuffer* TBBuffer::Select()
 }
 
 // STUB: RCRACERS 0x00436820
-void TBBuffer::SetColor(int p_color)
+int TBBuffer::SetColor(int p_color)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x004368e0
-void TBBuffer::SetMode(int p_mode)
+unsigned int TBBuffer::SetMode(int p_mode)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x00436960
-void TBBuffer::ClearMode(int p_mode)
+unsigned int TBBuffer::ClearMode(int p_mode)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x00439c20
@@ -917,13 +923,15 @@ int __fastcall Wait(int p_time, int p_iconified)
 }
 
 // STUB: RCRACERS 0x0043cd30
-void TBFontTextControl::Unk0x04()
+int TBFontTextControl::GetWidth(const char* p_text, int p_length)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x0043ce00
-void TBFontTextControl::Unk0x08()
+int TBFontTextControl::GetHeight(const char* p_text, int p_length)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x0043d060
@@ -932,18 +940,21 @@ TBTextControl::TBTextControl(const char* p_text, unsigned int p_flags)
 }
 
 // STUB: RCRACERS 0x0043d0a0
-void TBTextControl::Unk0x00()
+int TBTextControl::NextWord(const char* p_text, int* p_width, int* p_height)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x0043d0f0
-void TBTextControl::Unk0x04()
+int TBTextControl::GetWidth(const char* p_text, int p_length)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x0043d120
-void TBTextControl::Unk0x08()
+int TBTextControl::GetHeight(const char* p_text, int p_length)
 {
+    return 0;
 }
 
 // STUB: RCRACERS 0x0043d130
@@ -953,6 +964,130 @@ void TBTextControl::Draw()
 
 // STUB: RCRACERS 0x0043daa0
 int __fastcall SetButtonFrame(int p_id, int p_frame)
+{
+    return 0;
+}
+
+// the edit fields and what they call
+
+// STUB: RCRACERS 0x0043d510
+void TBIButton::Draw()
+{
+}
+
+// STUB: RCRACERS 0x0043d600
+unsigned int TBIButton::OnInput(unsigned int p_input)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043d640
+void TBIButton::OnRelease(int p_flags)
+{
+}
+
+// STUB: RCRACERS 0x0043da00
+void TBIButton::Move(int p_dx, int p_dy, unsigned char p_keepOrigin)
+{
+}
+
+// STUB: RCRACERS 0x0043da40
+void TBIButton::Resize(int p_dx, int p_dy, unsigned char p_keepOrigin)
+{
+}
+
+// STUB: RCRACERS 0x0043da60
+void TBIButton::Unk0x18()
+{
+}
+
+// the next two are folded with other empty functions in the original
+void TBIButton::Enable(unsigned char p_enable)
+{
+}
+
+int TBIButton::GetPropertyPage(_PROPSHEETPAGEA* p_page)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043d6a0
+bool TBIButton::Save(TBFile* p_file)
+{
+    return false;
+}
+
+// STUB: RCRACERS 0x00437490
+void DestroyControl(HWND p_window)
+{
+}
+
+// STUB: RCRACERS 0x00439270
+int SetPointer(int p_pointer, unsigned int p_priority)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00432f00
+TBIButton* __fastcall FindButton(int p_id, int p_unk0x28)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043a050
+TBWinBuffer::TBWinBuffer(HWND p_window, int p_bitsPerPixel, int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x0043a5b0
+TBWinBuffer* FindWinBuffer(HWND p_window)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004393e0
+void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+}
+
+// STUB: RCRACERS 0x0043ba90
+unsigned int TBFile::Write(const void* p_buffer, unsigned int p_length)
+{
+    return 0;
+}
+
+// GLOBAL: RCRACERS 0x010dae14
+TBIButton* g_activeButton;
+
+// GLOBAL: RCRACERS 0x010dbee0
+HPALETTE g_palette;
+
+// GLOBAL: RCRACERS 0x010dbee4
+int g_unk0x010dbee4;
+
+// GLOBAL: RCRACERS 0x010dbf4c
+int g_unk0x010dbf4c;
+
+// GLOBAL: RCRACERS 0x010dbf78
+TBBuffer* g_unk0x010dbf78;
+
+// GLOBAL: RCRACERS 0x010dbf88
+int g_unk0x010dbf88;
+
+// GLOBAL: RCRACERS 0x010dbf8c
+int g_unk0x010dbf8c;
+
+// GLOBAL: RCRACERS 0x010dca10
+HINSTANCE g_instance;
+
+// GLOBAL: RCRACERS 0x010dd31c
+int g_fileVersion;
+
+// GLOBAL: RCRACERS 0x010dee00
+int g_unk0x010dee00;
+
+// STUB: RCRACERS 0x0043c830
+int __fastcall StringToInt(const char* p_text)
 {
     return 0;
 }

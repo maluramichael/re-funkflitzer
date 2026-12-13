@@ -1,0 +1,66 @@
+#ifndef TBBUFFER_H
+#define TBBUFFER_H
+
+#include <windows.h>
+
+#include "chaos/graph/palette.h"
+#include "chaos/gui/button.h"
+
+// TBPalette of chaos/graph/palette.h, one more declaration there changes the code of Track::OnLoading
+struct TBPaletteSearch : public TBPalette {
+    // the entry closest to p_color among p_count entries from p_first on
+    int FindNearest(const tagPALETTEENTRY* p_color, int p_first, int p_count); // 0x439c20
+};
+
+class TBTextControl;
+
+// drawing surface of the library, name from the RTTI, not rebuilt yet; novtable: its vtable stays in the original
+class __declspec(novtable) TBBuffer {
+public:
+    virtual ~TBBuffer();                           // vtable+0x00
+    virtual void Show(const TBRect* p_rect);       // vtable+0x04
+    virtual void Unk0x08();                        // vtable+0x08
+    virtual void Unk0x0c();                        // vtable+0x0c
+    virtual void Unk0x10();                        // vtable+0x10
+    virtual void SetPalette(TBPalette* p_palette); // vtable+0x14
+    virtual void DrawRect(TBRect* p_rect);         // vtable+0x18
+    virtual void Unk0x1c();                        // vtable+0x1c
+    virtual void Unk0x20();                        // vtable+0x20
+    virtual HWND GetWindow();                      // vtable+0x24
+
+    // returns the colour that was set before
+    int SetColor(int p_color); // 0x436820
+    // both return the flags that were set before
+    unsigned int SetMode(int p_mode);   // 0x4368e0
+    unsigned int ClearMode(int p_mode); // 0x436960
+    TBBuffer* Select();                 // 0x434c90, returns the previous one
+
+    void DrawControl(TBTextControl* p_control);
+
+    char m_unk0x04[0x0c];
+    TBPaletteSearch* m_palette; // 0x10, 0 with 16 bit colours
+    char m_unk0x14[0x1c];
+    int m_width;         // 0x30
+    int m_height;        // 0x34
+    int m_bytesPerPixel; // 0x38
+    int m_originX;       // 0x3c
+    int m_originY;       // 0x40
+    char m_unk0x44[0x0c];
+};
+
+// buffer behind a window, SIZE 0x6c
+class __declspec(novtable) TBWinBuffer : public TBBuffer {
+public:
+    TBWinBuffer(HWND p_window, int p_bitsPerPixel, int p_unk);
+
+    int m_unk0x50; // 0x50
+    char m_unk0x54[0x18];
+};
+
+// the surface the buttons sit on
+class TBIPage : public TBWinBuffer {};
+
+// the buffer that draws into p_window, 0 if there is none
+TBWinBuffer* FindWinBuffer(HWND p_window);
+
+#endif
