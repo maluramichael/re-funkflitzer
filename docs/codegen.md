@@ -202,3 +202,14 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 
 - Überflüssige Klammern ändern den erzeugten Code, stabil und wiederholbar (belegt an `Vehicle::Tilt`, `0x00424230`, eine Zeile mit Gleitkommarechnung).
 - Eine Zwischenvariable, die nur einen Wert weiterreicht, kann den Unterschied zwischen 96 und 100 % ausmachen (`Vehicle::UpdateForces`, `Vehicle::GetCorners`). Die Kurzform fällt zurück.
+
+## Funde aus dem ersten Paket zu 95 % (13.12.2026)
+
+- Schon die Zahl der Deklarationen in einem gemeinsamen Header kann die Operandenreihenfolge in fremden Funktionen kippen (`Track::OnLoading`). Neue Methoden notfalls in eine eigene oder abgeleitete Klasse legen.
+- reccmp zeigt Konstanten im Adressbereich der EXE (etwa `0xfcfcfc`) als Symbol, das sind Scheinabweichungen.
+- Zuweisung im Konstruktorrumpf statt in der Initialisierungsliste legt den Store hinter den vtable-Store.
+- Leere Inline-Rümpfe virtueller Funktionen setzt VC6 bei lokalen Objekten ein, der Aufruf fehlt dann. Stubs außerhalb der Klasse definieren.
+- Ein implizit erzeugter Destruktor schreibt keinen vfptr, ein selbst geschriebener leerer schon.
+- Ein neues globales Objekt mit Konstruktor braucht `SYNTHETIC`-Zeilen mit den `$E`-Namen, sonst fallen alte Initializer auf 0 %.
+- `LOBYTE(x) < 4` ergibt `cmp al`, `(int)(x & 0xff) < 4` ergibt `and`/`cmp`/`jge`. `GetGValue(x)` erzeugt `mov cl,ah`, `x >> 8` nicht.
+- `0x4033d0` ist im Original für zwei Funktionen zusammengelegt (`Trace`, `~TBHotspot`), reccmp kennt nur einen Namen: `ReadStream` bleibt deshalb bei 98,59 %.
