@@ -213,3 +213,20 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Ein neues globales Objekt mit Konstruktor braucht `SYNTHETIC`-Zeilen mit den `$E`-Namen, sonst fallen alte Initializer auf 0 %.
 - `LOBYTE(x) < 4` ergibt `cmp al`, `(int)(x & 0xff) < 4` ergibt `and`/`cmp`/`jge`. `GetGValue(x)` erzeugt `mov cl,ah`, `x >> 8` nicht.
 - `0x4033d0` ist im Original für zwei Funktionen zusammengelegt (`Trace`, `~TBHotspot`), reccmp kennt nur einen Namen: `ReadStream` bleibt deshalb bei 98,59 %.
+
+## Funde aus dem zweiten Paket zu 95 % (13.12.2026)
+
+- `dynamic_cast`: reccmp braucht die Typnamen `??_R0?AV...@@8` in `data/manual.csv`.
+- Ein Global, das über mehrere Aufrufe verglichen wird, gehört in eine lokale Variable.
+- `x &= ~0x100; break;` ergibt `and esi`, `return x & ~0x100;` dagegen `and ah`.
+- Ein geschachteltes `?:` legt den gemeinsamen Null-Zweig ans Ende.
+- `?:` als Argument ergibt `setcc`, `if/else` mit zwei Aufrufen die Verzweigung des Originals.
+- `max(a, b)` und `a < b ? b : a` erzeugen verschiedene Sprünge (`jg`/`jge`).
+- Ein Inline-Zugriff als Objekt eines Aufrufs lädt `this` vor den Argumenten, ein Makro nicht.
+- `x + (s ? n - 1 : 0)` verdoppelt die Addition in beide Zweige.
+- Vektoren elementweise kopieren: `m_position = p` geht über ein Adressregister (`add ecx, 4`).
+- In Schleifen den Zeiger mitlaufen lassen (`i++, sound++`) und ein `int`-Ergebnis erst in eine Variable legen.
+- `return false` und danach ein eigenes `if` legt die Ausgänge zusammen.
+- Auch die Stelle einer lokalen Deklaration zählt.
+- Globales Objekt mit leerem Konstruktor: `$E`-Wrapper plus `ret`-Rumpf, ohne Destruktor `$E2` und `$E1`. Namen liefert `LINK /dump /disasm` auf der `.obj`, beide als `SYNTHETIC` annotieren.
+- Neue Deklarationen in einem Header verschieben fremden Code. Abhilfe: Schalter je Übersetzungseinheit, andere Include-Reihenfolge oder eigene Datei.
