@@ -125,7 +125,7 @@ bool Redbook::OpenDevice()
 
     MCI_SET_PARMS set;
     set.dwTimeFormat = MCI_FORMAT_MILLISECONDS;
-    error = mciSendCommandA(m_device, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD) &set);
+    error = mciSendCommandA(open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD) &set);
     if (error) {
         ShowError(error);
         Close();

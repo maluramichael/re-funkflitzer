@@ -42,8 +42,8 @@ int ScriptCircleProp(int p_count, int* p_values)
 {
     Prop* prop = g_props.Get(p_values[0]);
     float radius = p_values[2] * 0.001f;
+    const TrackPart& part = g_trackParts.m_parts[p_values[1]];
     float height = p_values[3] * 0.001f;
-    const TrackPart* part = &g_trackParts.m_parts[p_values[1]];
 
     Vector3 rotation;
     rotation.x = prop->m_rotation.x;
@@ -58,9 +58,9 @@ int ScriptCircleProp(int p_count, int* p_values)
     position.z = height;
     position.x = (float) cos(angle) * radius;
     position.y = (float) sin(angle) * radius;
-    position.x += part->m_position.x;
-    position.y += part->m_position.y;
-    position.z += part->m_position.z;
+    position.x += part.m_position.x;
+    position.y += part.m_position.y;
+    position.z += part.m_position.z;
 
     prop->SetPosition(&position);
     prop->SetRotation(&rotation);

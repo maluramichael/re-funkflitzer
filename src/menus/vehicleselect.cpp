@@ -189,8 +189,8 @@ void __fastcall DrawGarageTitle(TBIButton* p_control)
         char text[80];
         sprintf(text, "%s, W\xc4HLEN  SIE  IHR   FAHRZEUG", g_profile.m_name);
         int x = (p_control->m_width - g_garageFont->GetWidth(text, -1, 1)) / 2 + p_control->m_x;
-        int y = (p_control->m_height - g_garageFont->GetHeight(text, -1)) / 2 + p_control->m_y + 2;
-        DrawStyledText(g_garageFont, text, x, y, g_profileNumber);
+        int y = (p_control->m_height - g_garageFont->GetHeight(text, -1)) / 2 + p_control->m_y;
+        DrawStyledText(g_garageFont, text, x, y + 2, g_profileNumber);
     }
 }
 

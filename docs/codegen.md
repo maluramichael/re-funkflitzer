@@ -251,3 +251,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `int n = count; while (n--)` legt die Zählerkopie per `lea edx,[esi]` an, `do { } while (--n)` zählt im Register des Parameters.
 - `if (a) x = f(); else x = g(); nach();` verdoppelt den Aufruf dahinter: erster Zweig `call; ret`, zweiter `jmp`. Mit `return` im ersten Zweig kommt es umgekehrt heraus.
 - Endet eine Schleife über ein `static`-Array auf dem falschen Folge-Global: beide Arrays mit `= {0}` definieren, dann gilt die Deklarationsreihenfolge (`wave.cpp`).
+## Funde aus der Probe mit mittleren Funktionen (13.12.2026)
+
+- Statische Arrays mit `= {0}` liegen in Deklarationsreihenfolge, der Vergleich auf das Array-Ende nennt dann das richtige Folgesymbol (`FindSound`).
+- `TBRect dest; if (!skaliert) dest = rect; else {...}` statt `TBRect dest = rect; if (skaliert) {...}` (`TBWinBuffer::Show` 59 auf 100 %).
+- Felder eines `RECT` einzeln in lokale Variablen lesen und `int result = 0;` davor deklarieren (`ClipLineToEdges` 74 auf 97 %).
+- `y + 2` erst im Argument statt in der Variable: das letzte Argument wird dann nach der Rechnung geschoben (`DrawGarageTitle`).

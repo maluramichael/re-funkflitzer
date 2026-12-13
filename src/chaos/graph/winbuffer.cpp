@@ -282,8 +282,10 @@ void TBWinBuffer::Show(const TBRect* p_rect)
         return;
     }
 
-    TBRect dest = rect;
-    if (m_mode & 0x40) {
+    TBRect dest;
+    if (!(m_mode & 0x40)) {
+        dest = rect;
+    } else {
         RECT client;
         GetClientRect(m_window, &client);
         dest.m_x = client.right * rect.m_x / m_width;

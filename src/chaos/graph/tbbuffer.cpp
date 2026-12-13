@@ -1110,22 +1110,25 @@ void TBBuffer::AddClip(const TBRect* p_rect, unsigned char p_useClip)
 // FUNCTION: RCRACERS 0x00436b40
 int __fastcall ClipLineToEdges(Point* p_from, Point* p_to, const RECT* p_edges)
 {
-    RECT edges = *p_edges;
+    int result = 0;
+    int right = p_edges->right;
+    int left = p_edges->left;
+    int top = p_edges->top;
+    int bottom = p_edges->bottom;
     int toY = p_to->y;
     int fromX = p_from->x;
     int fromY = p_from->y;
     int toX = p_to->x;
-    int result = 0;
     int enter = 0;
     int leave = 0x10000;
     int dx = toX - fromX;
     int roundX = dx < 0 ? -0x8000 : 0x8000;
-    if (ClipParameter(-dx, fromX - edges.left, &enter, &leave)
-        && ClipParameter(dx, edges.right - fromX, &enter, &leave)) {
+    if (ClipParameter(-dx, fromX - left, &enter, &leave)
+        && ClipParameter(dx, right - fromX, &enter, &leave)) {
         int dy = toY - fromY;
         int roundY = dy < 0 ? -0x8000 : 0x8000;
-        if (ClipParameter(-dy, fromY - edges.top, &enter, &leave)
-            && ClipParameter(dy, edges.bottom - fromY, &enter, &leave)) {
+        if (ClipParameter(-dy, fromY - top, &enter, &leave)
+            && ClipParameter(dy, bottom - fromY, &enter, &leave)) {
             if (leave < 0x10000) {
                 toX = (dx * leave + roundX) / 0x10000 + fromX;
                 toY = (dy * leave + roundY) / 0x10000 + fromY;
