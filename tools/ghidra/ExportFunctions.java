@@ -1,6 +1,6 @@
 // Headless post script: name library functions from libmatch.csv, then export
 // functions.tsv and one decompiled file per function below the CRT.
-// Args: <libmatch.csv> <out dir> <first CRT address>
+// Args: <libmatch.csv> <out dir> <first CRT address> [funktionen.csv, to create what Ghidra missed]
 //@category FunkFlitzer
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.script.GhidraScript;
@@ -47,6 +47,16 @@ public class ExportFunctions extends GhidraScript {
             }
         }
         println("library names applied: " + named);
+
+        if (args.length > 3) {
+            for (String line : Files.readAllLines(new File(args[3]).toPath())) {
+                String[] c = line.split(",");
+                if (c.length > 3 && c[3].equals("spiel") && getFunctionAt(toAddr(Long.decode(c[0]))) == null) {
+                    disassemble(toAddr(Long.decode(c[0])));
+                    createFunction(toAddr(Long.decode(c[0])), null);
+                }
+            }
+        }
 
         DecompInterface decompiler = new DecompInterface();
         decompiler.openProgram(currentProgram);
