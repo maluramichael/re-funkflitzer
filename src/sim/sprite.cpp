@@ -149,7 +149,7 @@ int Sprite::GetValue(int p_id)
         return (m_flags & 8) == 8;
     case 603:
         if ((m_flags & 1) == 1) {
-            return (int) Distance(m_position, g_unk0x010d4888.Unk0x0041b490()->m_position);
+            return (int) Distance(m_position, g_tasks.GetTarget()->m_position);
         }
 
         result = 1000;

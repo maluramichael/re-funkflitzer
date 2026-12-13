@@ -78,7 +78,8 @@ struct Vehicles {
 
     char m_unk0x00[8];
     Vehicle m_vehicles[4]; // 0x08
-    char m_unk0x1268[0x40];
+    Vehicle* m_current;    // 0x1268, the one scripts act for by default
+    char m_unk0x126c[0x3c];
     int m_particleColor;   // 0x12a8
     unsigned int m_flags;  // 0x12ac, 0x200 and 0x400 change the gravity of particles
 };

@@ -59,7 +59,7 @@ void Script::Release()
     g_sprites.Release();
     FreeLoaded(m_file);
     m_file = 0;
-    g_unk0x010d4888.m_entries = 0;
+    g_tasks.m_tasks = 0;
     g_sprites.m_sprites = 0;
     g_trackSounds.m_sounds = 0;
     g_trackParts.m_parts = 0;
@@ -85,8 +85,8 @@ void Script::SetData(ScriptFile* p_file)
     m_variables = (int*) (m_base + m_header->m_variables);
     m_code = (unsigned short*) (m_base + m_header->m_code);
     m_members = (int*) (m_base + m_header->m_members);
-    g_unk0x010d4888.m_entries = (Unk0x010d4888Entry*) (m_base + m_header->m_unk0x4888);
-    g_unk0x010d4888.m_count = *(int*) (m_base + m_header->m_count0x4888);
+    g_tasks.m_tasks = (Task*) (m_base + m_header->m_unk0x4888);
+    g_tasks.m_count = *(int*) (m_base + m_header->m_count0x4888);
     g_sprites.m_sprites = (Sprite*) (m_base + m_header->m_sprites);
     g_sprites.m_count = *(int*) (m_base + m_header->m_spriteCount);
     g_trackSounds.m_sounds = (TrackSound*) (m_base + m_header->m_unk0x4878);
@@ -118,9 +118,9 @@ bool Script::Load()
     g_models.Reset();
     g_pickups.Load();
     g_props.Init();
-    // Unk0x010d4888 has no function of its own here, the linker folded it into this one
-    ((FrameClock*) &g_unk0x010d4888)->EndFrame();
-    g_trackSounds.Unk0x0041b200();
+    // TaskList has no function of its own here, the linker folded it into this one
+    ((FrameClock*) &g_tasks)->EndFrame();
+    g_trackSounds.Reset();
     g_sprites.Load();
     g_messages.Hide();
     g_vehicles.Unk0x004210b0();
@@ -132,9 +132,9 @@ bool Script::Load()
         code = Execute(code, 0);
     }
 
-    Unk0x010d4888Entry* entry = &g_unk0x010d4888.m_entries[m_file->m_unk0x08];
-    entry->Unk0x0041b340();
-    entry->Unk0x0041b3b0();
+    Task* entry = &g_tasks.m_tasks[m_file->m_unk0x08];
+    entry->Start();
+    entry->Run();
     Unk0x004018f0(GetTitle());
     return 1;
 }
@@ -200,7 +200,7 @@ Vector3* Script::GetPoint(unsigned int p_reference)
         return &g_trackParts.m_parts[part].m_position;
     }
 
-    return &g_unk0x010d4888.Unk0x0041b490()->m_position;
+    return &g_tasks.GetTarget()->m_position;
 }
 
 // FUNCTION: RCRACERS 0x00416f40
@@ -325,7 +325,7 @@ int Script::GetValue(int p_id)
     case 103:
         return (m_flags & 1) == 1;
     case 104:
-        result = g_track.m_route.Unk0x0041db50();
+        result = g_route.Unk0x0041db50();
         break;
     }
 
@@ -344,7 +344,7 @@ void Script::SetValue(int p_id, int p_value)
         }
         break;
     case 104:
-        g_track.m_route.Unk0x0041db70(p_value);
+        g_route.Unk0x0041db70(p_value);
         break;
     }
 }
@@ -374,31 +374,31 @@ int Script::Call(unsigned short p_opcode, int* p_args)
         result = 0;
         break;
     case 0x7022:
-        g_unk0x010d4888.Unk0x0041b490()->Unk0x0041de40(p_args[1], p_args[0]);
+        g_tasks.GetTarget()->Unk0x0041de40(p_args[1], p_args[0]);
         break;
     case 0x7011:
-        result = g_unk0x010d4888.Unk0x0041b490()->Unk0x0041dd70(p_args[0]);
+        result = g_tasks.GetTarget()->Unk0x0041dd70(p_args[0]);
         break;
     case 0x7041:
-        g_unk0x010d4888.Unk0x0041b490()->Unk0x00423120(GetPoint(p_args[0]));
+        g_tasks.GetTarget()->Unk0x00423120(GetPoint(p_args[0]));
         break;
     case 0x9031: {
-        Unk0x010d4888Entry* entry = &g_unk0x010d4888.m_entries[p_args[0]];
-        entry->Unk0x0041b340();
-        entry->Unk0x0041b3b0();
+        Task* entry = &g_tasks.m_tasks[p_args[0]];
+        entry->Start();
+        entry->Run();
         break;
     }
     case 0x9023:
-        g_unk0x010d4888.m_entries[p_args[0]].Unk0x0041b330(p_args[2], p_args[1]);
+        g_tasks.m_tasks[p_args[0]].SetValue(p_args[2], p_args[1]);
         break;
 
     case 0x9012: {
-        Unk0x010d4888Entry& object = g_unk0x010d4888.m_entries[p_args[0]];
-        result = object.Unk0x0041b2f0(p_args[1]);
+        Task& object = g_tasks.m_tasks[p_args[0]];
+        result = object.GetValue(p_args[1]);
         break;
     }
     case 0x9041:
-        g_unk0x010d4888.m_entries[p_args[0]].Unk0x0041b380();
+        g_tasks.m_tasks[p_args[0]].Stop();
         break;
     case 0xa031:
         g_sprites.m_sprites[p_args[0]].NextFrame();
@@ -670,8 +670,8 @@ int Script::Evaluate(int p_offset)
 bool Script::OnFrame(const Message& p_message)
 {
     DoNothing((ModelData*) this);
-    g_unk0x010d4888.Unk0x0041b460();
-    g_trackSounds.Unk0x0041b210();
+    g_tasks.RunAll();
+    g_trackSounds.Step();
     m_frames++;
     return 0;
 }

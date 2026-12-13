@@ -283,11 +283,6 @@ bool Messages::OnMessage(const Message& p_message)
     return 0;
 }
 
-// STUB: RCRACERS 0x0041b450
-void FrameClock::EndFrame()
-{
-}
-
 // STUB: RCRACERS 0x004218f0
 void Vehicles::SetView(unsigned int p_view)
 {
@@ -335,25 +330,32 @@ bool Camera::ProjectPoint(const Vector3& p_position, LinePoint* p_result)
     return 0;
 }
 
-// STUB: RCRACERS 0x0041b460
-void Unk0x010d4888::Unk0x0041b460()
-{
-}
-
-// STUB: RCRACERS 0x0041b490
-Target* Unk0x010d4888::Unk0x0041b490()
-{
-    return 0;
-}
-
-// GLOBAL: RCRACERS 0x010d4888
-Unk0x010d4888 g_unk0x010d4888;
-
 // GLOBAL: RCRACERS 0x010d1be0
 int g_unk0x010d1be0;
 
-// GLOBAL: RCRACERS 0x010d48a0
-Track g_track;
+// GLOBAL: RCRACERS 0x010d5088
+CarType g_carTypes[4];
+
+// GLOBAL: RCRACERS 0x010d6258
+Unk0x010d6258 g_route;
+
+// GLOBAL: RCRACERS 0x010d6ee4
+int g_surfaces[0x100];
+
+// GLOBAL: RCRACERS 0x010d7348
+float g_unk0x010d7348;
+
+// GLOBAL: RCRACERS 0x010d734c
+float g_frameTime;
+
+// GLOBAL: RCRACERS 0x010d7350
+float g_gravity;
+
+// GLOBAL: RCRACERS 0x010d7364
+float g_unk0x010d7364;
+
+// GLOBAL: RCRACERS 0x010d7368
+float g_unk0x010d7368;
 
 // GLOBAL: RCRACERS 0x010d7db0
 Vehicles g_vehicles;
@@ -419,52 +421,6 @@ int StartSoundAt(int p_sound, const Vector3& p_position, const void* p_params)
 bool Script::OnMessage(const Message& p_message)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0041b050
-void TrackSound::Play(const SoundParams* p_params)
-{
-}
-
-// STUB: RCRACERS 0x0041b1a0
-void TrackSound::Stop()
-{
-}
-
-// STUB: RCRACERS 0x0041b200
-void TrackSoundList::Unk0x0041b200()
-{
-}
-
-// STUB: RCRACERS 0x0041b210
-void TrackSoundList::Unk0x0041b210()
-{
-}
-
-// STUB: RCRACERS 0x0041b2f0
-int Unk0x010d4888Entry::Unk0x0041b2f0(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0041b330
-void Unk0x010d4888Entry::Unk0x0041b330(int p_id, int p_value)
-{
-}
-
-// STUB: RCRACERS 0x0041b340
-void Unk0x010d4888Entry::Unk0x0041b340()
-{
-}
-
-// STUB: RCRACERS 0x0041b380
-void Unk0x010d4888Entry::Unk0x0041b380()
-{
-}
-
-// STUB: RCRACERS 0x0041b3b0
-void Unk0x010d4888Entry::Unk0x0041b3b0()
-{
 }
 
 // STUB: RCRACERS 0x0041b640
@@ -575,11 +531,6 @@ bool UpdateSound(int p_sound, const SoundParams* p_params)
     return 0;
 }
 
-// STUB: RCRACERS 0x0041b020
-void ScaleVolume(const Vector3& p_position, SoundParams* p_params)
-{
-}
-
 // STUB: RCRACERS 0x00423370
 void Vehicle::Spin(int p_frames)
 {
@@ -588,4 +539,10 @@ void Vehicle::Spin(int p_frames)
 // STUB: RCRACERS 0x00423470
 void Vehicle::Shock(int p_frames)
 {
+}
+
+// STUB: RCRACERS 0x00412bc0
+int GetLoudness(const Vector3& p_position)
+{
+    return 0;
 }

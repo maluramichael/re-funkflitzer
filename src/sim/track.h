@@ -45,8 +45,11 @@ struct CarType {
 };
 
 // the loaded track, name from the RTTI of the original; only what rebuilt code uses
+// VTABLE: RCRACERS 0x00462ef4
 class Track : public SimObject {
 public:
+    Track();  // 0x41b610
+    ~Track(); // 0x41b630
     virtual bool OnMessage(const Message& p_message); // 0x41c7d0
 
     void Open();   // 0x41b9d0
@@ -64,20 +67,18 @@ public:
     Camera m_camera;    // 0x108
     char m_unk0x154[0x400];
     int m_state; // 0x554, 0 = ready
-    char m_unk0x558[0x290];
-    CarType m_carTypes[4];   // 0x7e8
-    Unk0x010d6258 m_route;   // 0x19b8
-    char m_unk0x1ce4[0x960];
-    int m_surfaces[0x100];   // 0x2644, 0 = no way through
-    char m_unk0x2a44[0x64];
-    float m_unk0x2aa8;       // 0x2aa8
-    float m_frameTime;       // 0x2aac
-    float m_gravity;         // 0x2ab0, added to the speed of falling things
-    char m_unk0x2ab4[0x10];
-    float m_unk0x2ac4;       // 0x2ac4
-    float m_unk0x2ac8;       // 0x2ac8
 };
 
 extern Track g_track; // 0x10d48a0
+
+// globals of the loaded track that follow g_track in memory
+extern CarType g_carTypes[4];   // 0x10d5088
+extern Unk0x010d6258 g_route;   // 0x10d6258
+extern int g_surfaces[0x100];   // 0x10d6ee4, 0 = no way through
+extern float g_unk0x010d7348;   // 0x10d7348
+extern float g_frameTime;       // 0x10d734c
+extern float g_gravity;         // 0x10d7350, added to the speed of falling things
+extern float g_unk0x010d7364;   // 0x10d7364
+extern float g_unk0x010d7368;   // 0x10d7368
 
 #endif

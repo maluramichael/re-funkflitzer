@@ -149,3 +149,7 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Nur bei x `fld [this]; fadd [other]`: elementweise Inline-Funktion `Add(a, b)` statt `Coord::operator+=` (`Weapon::StartOil`).
 - `sqrt(y*y + x*x)` mit beiden Differenzen auf dem FPU-Stack: das erste Quadrat in eine lokale Variable (`float squared = x * x;`), sonst kippt die Reihenfolge (`Weapon::DrawOctopus`).
 - Zeiger in `edi`, der neben dem Zähler um 12 wächst: eigene Variable `LinePoint* point` im `for`-Kopf; Linienzug mit `lea esi,[points+0xc]`: `from`-Zeiger und Index ab 1 (`Weapon::DrawOctopus`).
+- Schleife über `m_tasks[1..count]` mit `mov ebx,1` und getrenntem Zeiger: `Task* task = &m_tasks[1];` und `for (...; i++, task++)` (`TaskList::RunAll` 23 auf 100 %).
+- `imul eax, [mem]; mov ecx, eax` vor der Division: `int volume = f(); volume *= x; y = volume / 100;`, ein einzelner Ausdruck ergibt `mov ecx, eax; imul ecx, [mem]` (`ScaleVolume`).
+- Hat ein Global mitten in einem angenommenen Objekt einen eigenen `$E`-Initialisierer, ist das Objekt kleiner als angenommen: die Felder dahinter sind eigene Globals. Sonst zeigt reccmp bei bisherigen Treffern `<OFFSET>` statt `g_x+N` (`Track` endet bei 0x558).
+- Mehrere Globals mit Konstruktor in einer Datei: je Objekt Wrapper, Konstruktor, `atexit`, Destruktor-Thunk (`$E4 $E1 $E3 $E2`, dann `$E9 $E6 $E8 $E7`); alle annotieren, Namen mit `DUMPBIN -disasm` aus dem `.obj` lesen.

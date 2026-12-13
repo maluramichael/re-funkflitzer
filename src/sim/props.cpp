@@ -141,7 +141,7 @@ int Prop::GetValue(int p_id)
     case 900:
         return (m_flags & 1) == 1;
     case 901:
-        return (int) Distance(m_position, g_unk0x010d4888.Unk0x0041b490()->m_position);
+        return (int) Distance(m_position, g_tasks.GetTarget()->m_position);
     case 902:
         return m_frame;
     case 913:

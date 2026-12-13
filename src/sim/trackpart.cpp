@@ -31,7 +31,7 @@ int TrackPart::GetValue(int p_id)
     case 204:
         return (int) (m_position.z * 1000.0f);
     case 205:
-        return (int) Distance(m_position, g_unk0x010d4888.Unk0x0041b490()->m_position);
+        return (int) Distance(m_position, g_tasks.GetTarget()->m_position);
     case 206:
         return m_unk0x08;
     case 207:
@@ -60,7 +60,7 @@ void TrackPart::SetValue(int p_id, int p_value)
         }
         break;
     case 201:
-        m_unk0x14 = Clamp(p_value, g_unk0x010d4888.m_count);
+        m_unk0x14 = Clamp(p_value, g_tasks.m_count);
         break;
     case 206:
         m_unk0x08 = p_value;

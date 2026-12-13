@@ -85,7 +85,7 @@ inline float Distance2d(const Vector3& p_from, const Vector2& p_to)
 
 inline float Gravity()
 {
-    return ScaleGravity(-g_track.m_unk0x2aa8);
+    return ScaleGravity(-g_unk0x010d7348);
 }
 
 // FUNCTION: RCRACERS 0x00418ec0
@@ -102,7 +102,7 @@ void Weapon::Drop()
 
     Vehicle* vehicle = &g_vehicles.m_vehicles[m_vehicle];
     m_position = *vehicle->GetDirection();
-    m_position *= -g_track.m_carTypes[vehicle->m_type].m_length;
+    m_position *= -g_carTypes[vehicle->m_type].m_length;
     m_position += vehicle->m_position;
 
     if (g_views.m_views[m_vehicle].IsHuman()) {
@@ -112,9 +112,9 @@ void Weapon::Drop()
     }
 
     m_velocity = *vehicle->GetDirection();
-    m_velocity *= g_track.m_frameTime * -0.1f;
+    m_velocity *= g_frameTime * -0.1f;
 
-    m_velocity.z = g_track.m_frameTime * Gravity() * 0.2f;
+    m_velocity.z = g_frameTime * Gravity() * 0.2f;
 
     int part = m_model->m_model->FindPart("fuse");
 
@@ -156,7 +156,7 @@ void Weapon::UpdateDrop()
     case 1:
     case 2:
     case 3: {
-        float gravity = ScaleGravity(g_track.m_gravity);
+        float gravity = ScaleGravity(g_gravity);
 
         m_velocity.z += m_velocity.z > 0.0f ? gravity * 0.75f : gravity;
 
@@ -166,7 +166,7 @@ void Weapon::UpdateDrop()
         int index = g_track.m_grid->GetIndex(m_position);
         int surface = g_track.m_grid->m_types[index];
 
-        if (surface < 0x100 && !g_track.m_surfaces[surface]) {
+        if (surface < 0x100 && !g_surfaces[surface]) {
             m_position.x = old.x;
             m_position.y = old.y;
         }
@@ -274,13 +274,13 @@ void Explode(int p_sound, int p_vehicle, const Vector3& p_position)
                 }
 
                 if ((vehicle->GetData()->m_flags & 2) == 2) {
-                    force *= vehicle->m_unk0x0c == 0 ? g_track.m_unk0x2ac8 : g_track.m_unk0x2ac4;
+                    force *= vehicle->m_unk0x0c == 0 ? g_unk0x010d7368 : g_unk0x010d7364;
                     vehicle->m_unk0x464 = 120;
                     vehicle->m_unk0x470 = 0;
                     vehicle->m_unk0x474 = 0;
                 }
 
-                force = g_track.m_frameTime * force * 60.0f;
+                force = g_frameTime * force * 60.0f;
                 vehicle->Unk0x0041de40(0x139, (int) (force * (Gravity() * 5.0f)));
 
                 vehicle->m_spin.x += (float) (g_random.Range(-10, 10) * DEGREE) * force;
@@ -307,7 +307,7 @@ void Weapon::StartTurbo()
 
     Vehicle& vehicle = g_vehicles.m_vehicles[m_vehicle];
     m_position = *vehicle.GetDirection();
-    m_position *= g_track.m_carTypes[vehicle.m_type].m_length * -0.5f;
+    m_position *= g_carTypes[vehicle.m_type].m_length * -0.5f;
     m_position += vehicle.m_position;
     (Coord&) m_model->m_position = (const Vector3&) m_position;
     m_state = 1;
@@ -359,7 +359,7 @@ void Weapon::FireRocket()
     m_model->m_frame = 0;
     m_position = *vehicle.GetDirection();
     Set(m_model->m_rotation, 0.0f, 0.0f, -(float) atan2(m_position.y, m_position.x));
-    m_position *= g_track.m_carTypes[vehicle.m_type].m_length;
+    m_position *= g_carTypes[vehicle.m_type].m_length;
     m_position += vehicle.m_position;
     StartSoundAt(0xbc9, m_position, 0);
     m_waypoint = vehicle.m_waypoint;
@@ -416,14 +416,14 @@ void Weapon::UpdateRocket()
         }
 
         int surface = g_track.m_grid->GetType(m_position);
-        int point = g_track.m_route.m_points[m_waypoint];
+        int point = g_route.m_points[m_waypoint];
 
         if (surface == point) {
             m_waypoint++;
 
-            if (m_waypoint >= g_track.m_route.m_count) {
-                m_waypoint = g_track.m_route.m_loop;
-                point = g_track.m_route.m_points[m_waypoint];
+            if (m_waypoint >= g_route.m_count) {
+                m_waypoint = g_route.m_loop;
+                point = g_route.m_points[m_waypoint];
             }
         }
 
@@ -445,9 +445,9 @@ void Weapon::UpdateRocket()
             angle += TWO_PI;
         }
 
-        rotation = angle * g_track.m_frameTime * 6.0f + rotation;
+        rotation = angle * g_frameTime * 6.0f + rotation;
 
-        float speed = g_track.m_frameTime * 90.0f;
+        float speed = g_frameTime * 90.0f;
         m_velocity.x = (float) cos(-rotation) * speed;
         m_velocity.y = (float) sin(-rotation) * speed;
         m_velocity.z = 0.0f;
@@ -457,7 +457,7 @@ void Weapon::UpdateRocket()
         float height = g_track.m_grid->GetHeight(m_position);
         height = height + 1.0f - m_position.z;
 
-        if (m_timer != 1 && height <= 5.0f && (surface >= 0x100 || g_track.m_surfaces[surface])
+        if (m_timer != 1 && height <= 5.0f && (surface >= 0x100 || g_surfaces[surface])
             && Distance2d(m_position, m_target->m_position) >= 5.0f) {
             height += 4.0f;
             height = height >= 5.0f ? 5.0f : (height > -0.25f ? height : -0.25f);
@@ -570,7 +570,7 @@ void Weapon::StartOil()
 
     Vehicle* vehicle = &g_vehicles.m_vehicles[m_vehicle];
     m_position = *vehicle->GetDirection();
-    m_position *= g_track.m_carTypes[vehicle->m_type].m_length * -0.5f;
+    m_position *= g_carTypes[vehicle->m_type].m_length * -0.5f;
     Add(m_position, vehicle->m_position);
     m_position.z = g_track.m_grid->GetHeight(m_position) + 0.1f;
     (Coord&) m_model->m_position = (const Vector3&) m_position;
@@ -594,7 +594,7 @@ void Weapon::UpdateOil()
             return;
         }
 
-        float gravity = ScaleGravity(g_track.m_gravity);
+        float gravity = ScaleGravity(g_gravity);
 
         m_velocity.z += m_velocity.z > 0.0f ? gravity * 0.75f : gravity;
 
@@ -605,7 +605,7 @@ void Weapon::UpdateOil()
         int surface;
 
         if ((unsigned char) g_track.m_grid->IsOutside(m_position)
-            || ((surface = g_track.m_grid->m_types[index]) < 0x100 && !g_track.m_surfaces[surface])) {
+            || ((surface = g_track.m_grid->m_types[index]) < 0x100 && !g_surfaces[surface])) {
             m_position.x = old.x;
             m_position.y = old.y;
         }
