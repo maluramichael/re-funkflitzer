@@ -85,7 +85,7 @@ void FreeToolTips()
 {
     if (g_toolTipUsers && --g_toolTipUsers == 0) {
         RemoveControl(g_toolTip.m_id, 0);
-        TBStringTable* table = FindStringTable(0x1fa4);
+        TBText* table = FindStringTable(0x1fa4);
         if (table) {
             table->Release();
         }

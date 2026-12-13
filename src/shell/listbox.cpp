@@ -44,6 +44,25 @@ int MyStringListBox::FindText(const char* p_text)
     return -1;
 }
 
+// cuts p_rect down to the part inside p_clip
+inline void ClipTo(TBRect& p_rect, const TBRect* p_clip)
+{
+    if (p_clip->m_x > p_rect.m_x) {
+        p_rect.m_width += p_rect.m_x - p_clip->m_x;
+        p_rect.m_x = p_clip->m_x;
+    }
+    if (p_clip->m_width + p_clip->m_x < p_rect.m_width + p_rect.m_x) {
+        p_rect.m_width = p_clip->m_width - p_rect.m_x + p_clip->m_x;
+    }
+    if (p_clip->m_y > p_rect.m_y) {
+        p_rect.m_height += p_rect.m_y - p_clip->m_y;
+        p_rect.m_y = p_clip->m_y;
+    }
+    if (p_clip->m_height + p_clip->m_y < p_rect.m_height + p_rect.m_y) {
+        p_rect.m_height = p_clip->m_height - p_rect.m_y + p_clip->m_y;
+    }
+}
+
 // FUNCTION: RCRACERS 0x00407df0
 int MyStringListBox::DrawItem(int p_index, int p_state)
 {
@@ -80,23 +99,7 @@ int MyStringListBox::DrawItem(int p_index, int p_state)
             GetItemRect(p_index, &rect);
             ((TBBuffer*) g_winBuffer)->GetClip(&clip);
 
-            if (clip.m_x > rect.m_x) {
-                rect.m_width += rect.m_x - clip.m_x;
-                rect.m_x = clip.m_x;
-            }
-
-            if (clip.m_width + clip.m_x < rect.m_width + rect.m_x) {
-                rect.m_width = clip.m_width - rect.m_x + clip.m_x;
-            }
-
-            if (clip.m_y > rect.m_y) {
-                rect.m_height += rect.m_y - clip.m_y;
-                rect.m_y = clip.m_y;
-            }
-
-            if (clip.m_height + clip.m_y < rect.m_height + rect.m_y) {
-                rect.m_height = clip.m_height - rect.m_y + clip.m_y;
-            }
+            ClipTo(rect, &clip);
 
             const TBRect* box = this;
 
@@ -124,12 +127,22 @@ int MyStringListBox::DrawItem(int p_index, int p_state)
 
             ((TBBuffer*) g_winBuffer)->SetClip(&rect);
 
-            int previous = ((TBBuffer*) g_winBuffer)
-                               ->SetColor((p_state & 8) && m_backColor >= 0      ? m_backColor
-                                          : (p_state & 1) && m_hoverColor >= 0    ? m_hoverColor
-                                          : (p_state & 2) && m_selectedColor >= 0 ? m_selectedColor
-                                          : (p_state & 4) && m_bothColor >= 0     ? m_bothColor
-                                                                                  : m_textColor);
+            int previous;
+            if ((p_state & 8) && m_backColor >= 0) {
+                previous = ((TBBuffer*) g_winBuffer)->SetColor(m_backColor);
+            }
+            else if ((p_state & 1) && m_hoverColor >= 0) {
+                previous = ((TBBuffer*) g_winBuffer)->SetColor(m_hoverColor);
+            }
+            else if ((p_state & 2) && m_selectedColor >= 0) {
+                previous = ((TBBuffer*) g_winBuffer)->SetColor(m_selectedColor);
+            }
+            else if ((p_state & 4) && m_bothColor >= 0) {
+                previous = ((TBBuffer*) g_winBuffer)->SetColor(m_bothColor);
+            }
+            else {
+                previous = ((TBBuffer*) g_winBuffer)->SetColor(m_textColor);
+            }
 
             if (p_state & 8) {
                 if (m_backColor != -1) {
@@ -253,11 +266,11 @@ void MyListBox::Draw()
         if (m_top == m_drawnTop && m_redraw != m_drawnRedraw) {
             if (m_drawnHover != m_hover) {
                 DrawItem(m_drawnHover, 8);
-                if (m_drawnHover == m_selected) {
-                    DrawItem(m_drawnHover, 2);
+                if (m_drawnHover != m_selected) {
+                    DrawItem(m_drawnHover, 0);
                 }
                 else {
-                    DrawItem(m_drawnHover, 0);
+                    DrawItem(m_drawnHover, 2);
                 }
 
                 DrawItem(m_hover, 8);
@@ -297,7 +310,7 @@ void MyListBox::Draw()
             int height = 0;
             int i = m_top;
 
-            for (m_shown = 0; i < m_count && height < m_height; i++, m_shown++) {
+            for (m_shown = 0; i < m_count && height < m_height; m_shown++, i++) {
                 GetItemRect(i, &rect);
 
                 if (i == m_selected) {
@@ -340,13 +353,14 @@ bool MyStringListBox::Save(TBFile* p_file)
     WriteInt(p_file, m_firstString);
 
     const char* path = "";
-    TBStringTable* table = FindStringTable(m_firstString);
+    TBText* table = FindStringTable(m_firstString);
 
     if (table) {
         path = ((TBResource*) table)->GetPath();
     }
 
-    p_file->WriteString(MakeRelativePath(0, path), 0x104);
+    const char* relative = MakeRelativePath(0, path);
+    p_file->WriteString(relative, 0x104);
 
     int type = GetFontType();
     path = "";
@@ -369,6 +383,7 @@ bool MyStringListBox::Save(TBFile* p_file)
     }
 
     WriteInt(p_file, type);
-    p_file->WriteString(MakeRelativePath(0, path), 0x104);
+    relative = MakeRelativePath(0, path);
+    p_file->WriteString(relative, 0x104);
     return g_lastError != 4;
 }

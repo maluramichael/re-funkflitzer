@@ -75,7 +75,8 @@ void __fastcall DrawBinding(TBIButton* p_control, int p_player, int p_action)
     p_control->m_surface->DrawRect(p_control);
 
     char binding[0x100];
-    g_controls[p_player].GetBindingText(p_action, g_controls[p_player].m_device, binding);
+    unsigned int device = g_controls[p_player].m_device;
+    g_controls[p_player].GetBindingText(p_action, device, binding);
     TranslateText(binding);
 
     TBFontTextControl text(g_calculatorFont);
@@ -147,7 +148,8 @@ void __fastcall DrawPlayerName(TBIButton* p_control)
         x = p_control->m_x + (p_control->m_width - width) / 2;
     }
 
-    DrawStyledText(g_setupFont, name, x, (p_control->m_height - g_setupFont->GetHeight(name, -1)) / 2 + p_control->m_y - 1, player);
+    int y = (p_control->m_height - g_setupFont->GetHeight(name, -1)) / 2 + p_control->m_y - 1;
+    DrawStyledText(g_setupFont, name, x, y, player);
 }
 
 // FUNCTION: RCRACERS 0x0042fc60

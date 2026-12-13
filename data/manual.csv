@@ -58,7 +58,7 @@ address|type|symbol
 004321c0|function|?rotation@?1??DisplayRotation@@YIPAUDisplayAngles@@XZ@$AU1@A
 0046bb00|global|??_R0?AVTBResource@@@8
 0046bb20|global|??_R0?AVTBFont@@@8
-0046c188|global|??_R0?AVTBStringTable@@@8
+0046c188|global|??_R0?AVTBText@@@8
 0046c1e8|global|??_R0?AVTBAnim@@@8
 0046c210|global|??_R0?AVTBBitmapTable@@@8
 00456d62|library|_malloc

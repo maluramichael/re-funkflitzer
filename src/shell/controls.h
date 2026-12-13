@@ -5,7 +5,7 @@
 // in chaos/ and menus/widgets.h, names of the functions invented
 
 #include "chaos/gui/editbutton.h"
-class TBStringTable;
+class TBText;
 #include "menus/widgets.h"
 
 class TBFrameList {
@@ -29,8 +29,8 @@ void ResetMouse();                                                              
 void __fastcall GetMousePos(TBBuffer* p_buffer, int* p_x, int* p_y);                          // 0x438ff0
 
 TBFont* __fastcall CreateFontResource(HFONT p_font, int p_unk);                               // 0x433940
-TBStringTable* __fastcall LoadStringTable(int p_id, const char* p_path, int p_flags);          // 0x43c970
-TBStringTable* __fastcall FindStringTable(int p_id);                                          // 0x43cc50
+TBText* __fastcall LoadStringTable(int p_id, const char* p_path, int p_flags);          // 0x43c970
+TBText* __fastcall FindStringTable(int p_id);                                          // 0x43cc50
 const char* __fastcall GetTableString(int p_id);                                              // 0x43cc90
 
 extern TBHotspot* g_controlList;   // 0x10dae08

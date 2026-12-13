@@ -27,9 +27,9 @@ struct Unk0x010dac60 {
 
 extern Unk0x010dac60 g_unk0x010dac60;
 
-// sounds that name the cup, 1 to 8
-// GLOBAL: RCRACERS 0x00463590
-extern const int g_cupSounds[8] = {0xcd1, 0xcd2, 0xcd3, 0xcd4, 0xcd5, 0xcd6, 0xcd7, 0xcd8};
+// sounds that name the cup, indexed by the cup number 1 to 8
+// GLOBAL: RCRACERS 0x0046358c
+extern const int g_cupSounds[9] = {0, 0xcd1, 0xcd2, 0xcd3, 0xcd4, 0xcd5, 0xcd6, 0xcd7, 0xcd8};
 
 // one of them is played for the winner
 // GLOBAL: RCRACERS 0x004635b0
@@ -97,7 +97,7 @@ void __fastcall PlayCupSound()
 
     for (int cup = 1; cup < 9; cup++) {
         if (_stricmp(GetCupName(cup), g_track.m_info.m_name) == 0) {
-            StartSound(g_cupSounds[cup - 1], 0);
+            StartSound(g_cupSounds[cup], 0);
             return;
         }
     }
@@ -171,16 +171,25 @@ void __fastcall DrawRaceResults(TBIButton* p_control)
 
     char line[0x50];
     sprintf(line, "%s gewinnt auf dem", views[0]->m_name);
-    DrawRgbText(g_resultTitleFont, line, (800 - g_resultTitleFont->GetWidth(line, -1, 1)) / 2, 0x7a, 0xffffff);
+    {
+        int x = (800 - g_resultTitleFont->GetWidth(line, -1, 1)) / 2;
+        DrawRgbText(g_resultTitleFont, line, x, 0x7a, 0xffffff);
+    }
     sprintf(line, "%s-Kurs!", g_track.m_info.m_title);
-    DrawRgbText(g_resultTitleFont, line, (800 - g_resultTitleFont->GetWidth(line, -1, 1)) / 2, 0xa8, 0xffffff);
+    {
+        int x = (800 - g_resultTitleFont->GetWidth(line, -1, 1)) / 2;
+        DrawRgbText(g_resultTitleFont, line, x, 0xa8, 0xffffff);
+    }
     sprintf(line, "%s", "RENNERGEBNISSE");
-    DrawRgbText(g_resultFont, line, (800 - g_resultFont->GetWidth(line, -1, 1)) / 2, 0xde, 0xa0a0a0);
+    {
+        int x = (800 - g_resultFont->GetWidth(line, -1, 1)) / 2;
+        DrawRgbText(g_resultFont, line, x, 0xde, 0xa0a0a0);
+    }
 
     int y = 0x10a;
     g_vehicleDisplay.Begin();
 
-    for (int place = 0; place < count; place++, y += 0x34) {
+    for (int place = 0; place < count; y += 0x34, place++) {
         View* view = views[place];
         char value[0x50];
         char* out = value;

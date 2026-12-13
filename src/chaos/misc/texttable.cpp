@@ -12,20 +12,20 @@
 char* __fastcall FindLast(const char* p_text, char p_char); // 0x43c800
 int __fastcall ReleaseStringTable(int p_id);                // 0x43cc30
 
-extern TBStringTable* g_stringTables; // chaos/misc/stringtable.cpp
+extern TBText* g_stringTables; // chaos/misc/stringtable.cpp
 
 // GLOBAL: RCRACERS 0x010dcc9c
 char g_textBuffer[0x400];
 
 // FUNCTION: RCRACERS 0x0043c920
-TBStringTable::~TBStringTable()
+TBText::~TBText()
 {
     if (g_stringTables == this) {
         g_stringTables = m_nextTable;
         return;
     }
 
-    TBStringTable* text = g_stringTables;
+    TBText* text = g_stringTables;
     while (text && text->m_nextTable != this) {
         text = text->m_nextTable;
     }
@@ -35,11 +35,11 @@ TBStringTable::~TBStringTable()
 }
 
 // FUNCTION: RCRACERS 0x0043c970
-TBStringTable* __fastcall LoadStringTable(int p_id, const char* p_path, int p_flags)
+TBText* __fastcall LoadStringTable(int p_id, const char* p_path, int p_flags)
 {
-    TBBFile file;
     HMODULE module = 0;
-    TBStringTable* text = dynamic_cast<TBStringTable*>(FindTBResource(p_path));
+    TBBFile file;
+    TBText* text = dynamic_cast<TBText*>(FindTBResource(p_path));
     if (text) {
         text->AddRef(1);
     }
@@ -52,7 +52,7 @@ TBStringTable* __fastcall LoadStringTable(int p_id, const char* p_path, int p_fl
             return 0;
         }
 
-        text = new TBStringTable;
+        text = new TBText;
         if (!text) {
             if (module) {
                 FreeLibrary(module);
@@ -79,8 +79,8 @@ TBStringTable* __fastcall LoadStringTable(int p_id, const char* p_path, int p_fl
             file.Close();
 
             // the lines in place: backslash escapes are resolved, line ends become 0
-            char* source = text->m_buffer;
-            char* dest = source;
+            char* dest = text->m_buffer;
+            char* source = dest;
             while (source < text->m_buffer + size) {
                 int c = *source++;
                 if (c == '\\') {
@@ -135,7 +135,7 @@ TBStringTable* __fastcall LoadStringTable(int p_id, const char* p_path, int p_fl
 }
 
 // FUNCTION: RCRACERS 0x0043cbe0
-bool TBStringTable::Release()
+bool TBText::Release()
 {
     if (!TBResource::Release()) {
         return false;
@@ -153,7 +153,7 @@ bool TBStringTable::Release()
 // FUNCTION: RCRACERS 0x0043cc30
 int __fastcall ReleaseStringTable(int p_id)
 {
-    TBStringTable* text = FindStringTable(p_id);
+    TBText* text = FindStringTable(p_id);
     if (text && text->Release()) {
         return 1;
     }
@@ -162,9 +162,9 @@ int __fastcall ReleaseStringTable(int p_id)
 }
 
 // FUNCTION: RCRACERS 0x0043cc50
-TBStringTable* __fastcall FindStringTable(int p_id)
+TBText* __fastcall FindStringTable(int p_id)
 {
-    TBStringTable* text;
+    TBText* text;
     for (text = g_stringTables; text; text = text->m_nextTable) {
         unsigned int first = text->m_firstId;
         if ((unsigned int) p_id >= first) {
@@ -184,7 +184,7 @@ TBStringTable* __fastcall FindStringTable(int p_id)
 // FUNCTION: RCRACERS 0x0043cc90
 const char* __fastcall GetTableString(int p_id)
 {
-    TBStringTable* text = FindStringTable(p_id);
+    TBText* text = FindStringTable(p_id);
     if (!text) {
         return 0;
     }
@@ -195,23 +195,22 @@ const char* __fastcall GetTableString(int p_id)
             return 0;
         }
 
-        char* out = g_textBuffer;
         const char* in = buffer;
+        char* out = g_textBuffer;
+        // as in the original: "\r" and "\n" give a line end, the letter itself is copied next
         while (*in) {
             if (*in == '\\') {
                 in++;
                 if (*in == 'r' || *in == 'n') {
-                    *out = '\n';
+                    *out++ = '\n';
                 }
                 else {
-                    *out = *in;
+                    *out++ = *in++;
                 }
             }
             else {
-                *out = *in;
+                *out++ = *in++;
             }
-            out++;
-            in++;
         }
         *out = 0;
         return g_textBuffer;

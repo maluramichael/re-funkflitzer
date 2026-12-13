@@ -130,8 +130,10 @@ void __fastcall DrawCredits(TBHotspot* p_control)
                     EASTER_EGG("John Leavens", "Hello Slugo")
                 }
                 int width = g_creditsFont->GetWidth(s, -1, 1);
-                g_creditsFont->DrawString(p_control->m_surface, s, p_control->m_x + ((p_control->m_width - width) >> 1),
-                                     p_control->m_y + y, -1);
+                Point at;
+                at.y = p_control->m_y + y;
+                at.x = p_control->m_x + ((p_control->m_width - width) >> 1);
+                g_creditsFont->DrawString(p_control->m_surface, s, at.x, at.y, -1);
             }
         }
     }

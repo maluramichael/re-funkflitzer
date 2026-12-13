@@ -297,7 +297,7 @@ void __fastcall OnDrawPlayerList(TBIButton* p_button)
     int first = GetScrollBarValue(0x2714);
     int last = Limit(first + 3, 0, count);
 
-    for (int row = first; row < last; row++, y += 0x1c) {
+    for (int row = first; row < last; y += 0x1c, row++) {
         if (profile.Read(entries[row])) {
             if (row == g_selectedPlayer) {
                 TBRect rect(p_button->m_x, y, p_button->m_width, 0x19);
@@ -350,7 +350,8 @@ int __fastcall OnPlayerListClick(TBIButton* p_button, int p_event)
         SortEntries((PlayerEntry**) entries, count, (CompareEntries) CompareNames);
 
         int first = GetScrollBarValue(0x2714);
-        g_selectedPlayer = Limit((g_mouseY - p_button->m_y - 7) / 28 + first, 0, count - 1);
+        int row = (g_mouseY - p_button->m_y - 7) / 28 + first;
+        g_selectedPlayer = row >= count - 1 ? count - 1 : max(row, 0);
 
         if (g_selectedPlayer != -1) {
             memcpy(g_selectedName, entries[g_selectedPlayer], 11);
@@ -380,7 +381,13 @@ void __fastcall UpdatePlayerScroll()
     }
 
     SetScrollBarRange(0x2714, 0, count - 1, 1);
-    SetScrollBarValue(0x2714, Limit(GetScrollBarValue(0x2714), 0, count - 1));
+    int value = GetScrollBarValue(0x2714);
+    if (value >= count - 1) {
+        value = count - 1;
+    } else if (value <= 0) {
+        value = 0;
+    }
+    SetScrollBarValue(0x2714, value);
 }
 
 // FUNCTION: RCRACERS 0x00429a60

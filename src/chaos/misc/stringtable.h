@@ -7,13 +7,13 @@
 
 // SIZE 0x34
 // VTABLE: RCRACERS 0x004636a4
-class TBStringTable : public TBResource {
+class TBText : public TBResource {
 public:
-    TBStringTable(); // 0x43c8e0, links it into g_stringTables
-    ~TBStringTable();
+    TBText(); // 0x43c8e0, links it into g_stringTables
+    ~TBText();
     virtual bool Release(); // 0x43cbe0
 
-    TBStringTable* m_nextTable; // 0x18
+    TBText* m_nextTable; // 0x18
     char* m_buffer;             // 0x1c, the file, every line ends with 0
     char** m_strings;           // 0x20, the lines
     unsigned int m_firstId;     // 0x24
