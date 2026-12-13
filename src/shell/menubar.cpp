@@ -51,7 +51,6 @@ extern char g_appName[];      // 0x46fb24
 extern int g_fullWindow;      // 0x46fb18
 extern const char* g_menuResource; // 0x46beb8
 extern HCURSOR g_handCursor;  // 0x46ff3c
-extern HWND g_mainWindow;      // 0x46fb10, a second window in front of the main one, 0 = none
 
 // GLOBAL: RCRACERS 0x0046ff54
 int g_menuCommand; // the button of the main menu that runs its animation
@@ -278,7 +277,7 @@ void HideMenu()
 // FUNCTION: RCRACERS 0x004055a0
 void ShowMenuBar()
 {
-    if (g_menuBarHidden && !IsIconic(g_window) && !g_mainWindow) {
+    if (g_menuBarHidden && !IsIconic(g_window) && !g_app.m_frontWindow) {
         g_menuBarHidden = 0;
         ShowWindow(g_menuBar, SW_SHOWNORMAL);
     }
@@ -287,7 +286,7 @@ void ShowMenuBar()
 // FUNCTION: RCRACERS 0x004055e0
 void UpdateMenuBar()
 {
-    if (g_mainWindow) {
+    if (g_app.m_frontWindow) {
         HideMenu();
         return;
     }

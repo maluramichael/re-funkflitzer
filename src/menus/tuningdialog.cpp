@@ -1,4 +1,5 @@
 // the dialog that changes the settings of the four car types while the game runs
+#include "sim/dirty.h"
 #include "shell/app.h"
 #include "sim/cartype.h"
 
@@ -333,4 +334,10 @@ void OpenTuningDialog()
     if (!g_tuningOpen) {
         CreateDialogParamA(g_app.m_instance, MAKEINTRESOURCE(0x181), g_app.m_window, TuningDialogProc, 0);
     }
+}
+
+// FUNCTION: RCRACERS 0x00412b80
+void InitNetwork()
+{
+    ResetDirtyRects();
 }

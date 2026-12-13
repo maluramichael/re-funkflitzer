@@ -19,7 +19,7 @@ struct Application {
 
     HINSTANCE m_instance; // 0x00
     HWND m_window;        // 0x04
-    int m_unk0x08;        // 0x08
+    HWND m_frontWindow;   // 0x08, a second window in front of the main one, 0 = none
     int m_active;         // 0x0c
 };
 

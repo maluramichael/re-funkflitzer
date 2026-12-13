@@ -144,9 +144,6 @@ const char* g_dataPaths[9] = {"Data\\"};
 // GLOBAL: RCRACERS 0x0046fe0c
 char g_gamePath[260];
 
-// GLOBAL: RCRACERS 0x0046fb10
-HWND g_mainWindow;
-
 // GLOBAL: RCRACERS 0x0046ff38
 HCURSOR g_waitCursor;
 
@@ -217,11 +214,6 @@ TBBuffer* g_mouseBuffer;
 
 // STUB: RCRACERS 0x00401000
 void SetupAbout()
-{
-}
-
-// STUB: RCRACERS 0x00412b80
-void InitNetwork()
 {
 }
 

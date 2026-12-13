@@ -141,7 +141,6 @@ extern Font g_statusFont; // 0x46ff18
 extern Font g_smallFont;  // 0x46ff20
 extern Font g_nameFont;   // 0x46ff28
 extern char g_gamePath[260];
-extern HWND g_mainWindow;
 extern int g_unk0x004686e0; // 0x4686e0, menus/intro.cpp
 extern IniFile g_gameIni;
 extern Random g_effectRandom; // 0x10f4e94
@@ -226,7 +225,7 @@ void CloseMainWindow()
     OpenMenu(0, 0, 0, 0);
     ShowWindow(g_mainWin.m_window, SW_HIDE);
     g_mainWin.SetMode(0);
-    g_mainWindow = g_mainWin.m_window;
+    g_app.m_frontWindow = g_mainWin.m_window;
     HideMenu();
 }
 
@@ -235,7 +234,7 @@ void ShowMenu()
 {
     CloseViews();
     g_mainWin.SetWallpaper("wallpaper.tbb", 0);
-    g_mainWindow = 0;
+    g_app.m_frontWindow = 0;
     ShowWindow(g_mainWin.m_window, SW_HIDE);
     g_mainWin.SetMode(1);
 }
@@ -243,8 +242,8 @@ void ShowMenu()
 // FUNCTION: RCRACERS 0x004018f0
 void Unk0x004018f0(const char* p_title)
 {
-    SetWindowTextA(g_mainWindow, p_title);
-    BringWindowToTop(g_mainWindow);
+    SetWindowTextA(g_app.m_frontWindow, p_title);
+    BringWindowToTop(g_app.m_frontWindow);
 }
 
 // FUNCTION: RCRACERS 0x00401910

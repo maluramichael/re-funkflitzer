@@ -33,6 +33,7 @@ extern Players g_players; // 0x10d9218
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
+#include "shell/app.h"
 
 #define SOURCE_FILE "c:\\rcracing\\Dev\\sim\\track.cpp"
 
@@ -44,7 +45,6 @@ extern Race g_race;
 
 extern const char* g_dataPaths[];    // 0x468dc4, directories with the data, 0 ends the list
 extern char g_gamePath[];            // 0x46fe0c, directory of the game
-extern HWND g_mainWindow;            // 0x46fb10
 extern HCURSOR g_waitCursor;         // 0x46ff38
 extern int g_gammaOffset;            // 0x10da95c, of the options
 extern int g_unk0x010da960;          // 0x10da960
@@ -604,9 +604,9 @@ bool Track::OnLoading(const Message& p_message)
 
         g_resources.Release(bitmaps);
         DrawRaceTitle();
-        ShowWindow(g_mainWindow, SW_SHOW);
-        SetWindowPos(g_mainWindow, 0, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
-        SetFocus(g_mainWindow);
+        ShowWindow(g_app.m_frontWindow, SW_SHOW);
+        SetWindowPos(g_app.m_frontWindow, 0, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+        SetFocus(g_app.m_frontWindow);
         g_loadingStart = g_raceClock.m_frames;
         m_state = 6;
         break;
