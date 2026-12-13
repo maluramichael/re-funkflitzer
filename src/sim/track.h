@@ -38,6 +38,9 @@ struct Camera {
 // track; name invented. The original has one object here, rebuilt code also names parts of it
 // as globals of their own.
 struct Route {
+#ifdef ROUTE_CONSTRUCTOR
+    Route() {}
+#endif
     int GetStartPart();              // 0x41db50
     void SetStartPart(int p_part);   // 0x41db70
     void Load();                     // 0x41d7d0, the way and the start places

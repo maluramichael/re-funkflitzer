@@ -1,4 +1,5 @@
 // the four kinds of car: their measures, their settings from the .ini and the ground mask
+#define CARTYPE_CONSTRUCTORS
 #include "chaos/graph/surface.h"
 #include "chaos/io/inifile.h"
 #include "math/rotation.h"
@@ -14,12 +15,15 @@
 extern IniFile g_gameIni;
 extern Race g_race;
 
-// g_route follows right behind, Track::Reload compares with the end of the array
+// g_route follows right behind (routeglobal.cpp), Track::Reload compares with the end of the array
 // GLOBAL: RCRACERS 0x010d5088
-CarType g_carTypes[4] = {0};
+CarType g_carTypes[4];
 
-// GLOBAL: RCRACERS 0x010d6258
-Route g_route = {0};
+// SYNTHETIC: RCRACERS 0x0041c870
+// $E3
+
+// SYNTHETIC: RCRACERS 0x0041c880
+// $E2
 
 // FUNCTION: RCRACERS 0x0041c900
 void InitCarTypes()

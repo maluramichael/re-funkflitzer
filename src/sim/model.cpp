@@ -82,6 +82,9 @@ inline void Subtract(Vector3& p_result, const Vector3& p_vector)
     p_result.z -= p_vector.z;
 }
 
+// SYNTHETIC: RCRACERS 0x00414f80
+// `CenterBuffer'::`2'::center
+
 // FUNCTION: RCRACERS 0x00414f90
 int ModelData::IsInside(int p_part, unsigned int p_frame, const Vector3& p_position)
 {

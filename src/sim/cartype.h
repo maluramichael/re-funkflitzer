@@ -3,6 +3,20 @@
 
 #include "math/vector3.h"
 
+// only cartype.cpp builds the constructors of the global, everyone else sees plain vectors
+#ifdef CARTYPE_CONSTRUCTORS
+#include "sim/weapons.h"
+typedef TrailPoint CarPoint;
+struct CarTurn : public Matrix3 {
+    CarTurn() {}
+    void operator=(const Matrix3& p_other) { Matrix3::operator=(p_other); }
+};
+#else
+// macros, not typedefs: one more symbol reorders the operands in track.cpp
+#define CarPoint Vector3
+#define CarTurn Matrix3
+#endif
+
 // the measures and settings of one kind of car, name invented, SIZE 0x474
 struct CarType {
     void Init();         // 0x41d110, the box, the wheels and the ground mask
@@ -13,10 +27,10 @@ struct CarType {
     float m_width;            // 0x008
     Vector3 m_balance;        // 0x00c, of the mass inside the box, -1 to 1
     Vector3 m_center;         // 0x018, the point the car turns around
-    Vector3 m_corners[4];     // 0x024
-    Vector3 m_wheels[4];      // 0x054, the corners seen from m_center
-    Matrix3 m_rotations[4];   // 0x084, turns a wheel onto the x axis
-    Matrix3 m_inverses[4];    // 0x114
+    CarPoint m_corners[4];    // 0x024
+    CarPoint m_wheels[4];     // 0x054, the corners seen from m_center
+    CarTurn m_rotations[4];   // 0x084, turns a wheel onto the x axis
+    CarTurn m_inverses[4];    // 0x114
     bool m_steers[4];         // 0x1a4
     bool m_drives[4];         // 0x1a8
     float m_unk0x1ac;         // 0x1ac

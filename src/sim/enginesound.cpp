@@ -50,6 +50,9 @@ EngineSound g_engineSounds[4];
 // SYNTHETIC: RCRACERS 0x0040c300
 // $E2
 
+// SYNTHETIC: RCRACERS 0x0040c310
+// `vector constructor iterator'
+
 // FUNCTION: RCRACERS 0x0040c340
 int EngineSound::Start()
 {

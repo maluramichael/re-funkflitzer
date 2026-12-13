@@ -53,3 +53,6 @@ address|type|symbol
 00455690|library|_memmove
 00456770|library|_abort
 00456420|library|__chkstk
+010dad58|global|?rotation@?1??DisplayRotation@@YIPAUDisplayAngles@@XZ@4U2@A
+010dadd4|global|??_B?1??DisplayRotation@@YIPAUDisplayAngles@@XZ@51
+004321c0|function|?rotation@?1??DisplayRotation@@YIPAUDisplayAngles@@XZ@$AU1@A

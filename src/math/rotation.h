@@ -51,12 +51,14 @@ __forceinline void RotationXYZ(Matrix3& p_matrix, const Vector3& p_angles)
     p_matrix.m[8] = cy * cx;
 }
 
+#ifndef MATRIX_IDENTITY_OUT_OF_LINE
 inline Matrix3& Matrix3::SetIdentity()
 {
     m[1] = m[4] = m[2] = m[6] = m[5] = m[7] = 0.0f;
     m[0] = m[3] = m[8] = 1.0f;
     return *this;
 }
+#endif
 
 // the cheap cases first
 inline Matrix3& Matrix3::SetRotation(const Vector3& p_angles)

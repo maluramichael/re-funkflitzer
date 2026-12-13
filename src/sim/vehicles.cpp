@@ -814,6 +814,9 @@ inline void SetPoint(LinePoint& p_point, int p_x, int p_y)
     p_point.z = 0;
 }
 
+// SYNTHETIC: RCRACERS 0x004220f0
+// `GetStatusPositions'::`2'::positions
+
 // FUNCTION: RCRACERS 0x00422370
 void Vehicles::DrawMap()
 {
@@ -1344,6 +1347,9 @@ Vector3* Vehicle::GetDirection()
 
     return direction;
 }
+
+// SYNTHETIC: RCRACERS 0x00423110
+// `DirectionBuffer'::`2'::direction
 
 // FUNCTION: RCRACERS 0x00423120
 void Target::Unk0x00423120(const Vector3* p_position)

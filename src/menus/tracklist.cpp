@@ -4,6 +4,7 @@
 #include "chaos/io/inifile.h"
 #include "chaos/common.h"
 #include "chaos/misc/random.h"
+#include "shell/library.h"
 #include "sim/script.h"
 #include "sim/track.h"
 
@@ -41,10 +42,22 @@ TrackList g_randomTracks("ShuffleCircuit", 10);
 // g_allTracks
 TrackList g_allTracks("AllTracks", 10);
 
+void __fastcall AddTrack(int p_number, const ScriptInfo* p_info, void* p_param);
+
+// the cups of a game without an .ini
+// GLOBAL: RCRACERS 0x0046b5b8
+const char* g_amateurTrackNames[5] = {"FROGPOND", "UNDERCON", "HILLBILLY", "BACKYARD", 0};
+
+// GLOBAL: RCRACERS 0x0046b5cc
+const char* g_proTrackNames[5] = {"EXTREME", "MINIGOLF", "HAUNTED", "ULTIMATE", 0};
+
 // the tracks of the game, the first eight are those of the cups
 // GLOBAL: RCRACERS 0x0046b5e0
 const char* g_trackNames[9] = {
     "FROGPOND", "UNDERCON", "HILLBILLY", "BACKYARD", "EXTREME", "MINIGOLF", "HAUNTED", "ULTIMATE", 0};
+
+// GLOBAL: RCRACERS 0x0046b604
+unsigned char g_profilesNotLoaded = 1;
 
 // SYNTHETIC: RCRACERS 0x00430d90
 // $E2
@@ -285,4 +298,47 @@ void TrackList::Shuffle()
 void ReadTrackInfos()
 {
     FindTracks(OnTrackInfo, 0);
+}
+
+// FUNCTION: RCRACERS 0x00431370
+void __fastcall OnTrackInfo(int p_number, const ScriptInfo* p_info, void* p_param)
+{
+    g_commandLineTracks.Update(p_info);
+    g_amateurTracks.Update(p_info);
+    g_proTracks.Update(p_info);
+    g_superTracks.Update(p_info);
+    g_allTracks.Update(p_info);
+}
+
+// reads the cups once, a cup missing in the .ini gets the tracks of the game
+// FUNCTION: RCRACERS 0x004313b0
+void InitProfiles()
+{
+    if (g_profilesNotLoaded) {
+        g_profilesNotLoaded = 0;
+        g_amateurTracks.Load();
+        g_proTracks.Load();
+        g_superTracks.Load();
+
+        if (!g_amateurTracks.GetCount()) {
+            g_amateurTracks.Save(g_amateurTrackNames);
+        }
+
+        if (!g_proTracks.GetCount()) {
+            g_proTracks.Save(g_proTrackNames);
+        }
+
+        if (!g_superTracks.GetCount()) {
+            g_superTracks.Save(g_trackNames);
+        }
+
+        FindTracks(AddTrack, 0);
+        ReadTrackInfos();
+    }
+}
+
+// FUNCTION: RCRACERS 0x00431450
+void __fastcall AddTrack(int p_number, const ScriptInfo* p_info, void* p_param)
+{
+    g_allTracks.Add(p_info->m_name);
 }

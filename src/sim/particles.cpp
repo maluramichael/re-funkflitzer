@@ -151,6 +151,12 @@ void Particle::Draw()
     }
 }
 
+// SYNTHETIC: RCRACERS 0x004162a0
+// `DrawStreak'::`2'::to
+
+// SYNTHETIC: RCRACERS 0x004162b0
+// `DrawStreak'::`2'::from
+
 // FUNCTION: RCRACERS 0x004162c0
 Particles::Particles()
 {

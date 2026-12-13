@@ -321,39 +321,6 @@ Race g_race;
 // GLOBAL: RCRACERS 0x0046a734
 char* g_trackListTexts[4];
 
-// GLOBAL: RCRACERS 0x010dad68
-VehicleDisplay g_vehicleDisplay;
-
-// STUB: RCRACERS 0x00431bc0
-void VehicleDisplay::Open(const char* p_file)
-{
-}
-
-// STUB: RCRACERS 0x00431c10
-void VehicleDisplay::Close()
-{
-}
-
-// STUB: RCRACERS 0x00431c20
-void VehicleDisplay::Load(int p_slot, int p_car, int p_color, unsigned char p_computer)
-{
-}
-
-// STUB: RCRACERS 0x00431d30
-void VehicleDisplay::Begin()
-{
-}
-
-// STUB: RCRACERS 0x00431df0
-void VehicleDisplay::End()
-{
-}
-
-// STUB: RCRACERS 0x00431e10
-void VehicleDisplay::Draw(int p_slot, int p_x, int p_y)
-{
-}
-
 // STUB: RCRACERS 0x00432f20
 int __fastcall SetControlFlags(int p_flags, int p_id, int p_type)
 {
@@ -619,11 +586,6 @@ void SetupAbout()
 
 // STUB: RCRACERS 0x00412b80
 void InitNetwork()
-{
-}
-
-// STUB: RCRACERS 0x004313b0
-void InitProfiles()
 {
 }
 
@@ -1084,21 +1046,6 @@ int SetDeviceVolume(unsigned int p_id, int p_volume)
     return 0;
 }
 
-// STUB: RCRACERS 0x00431b40
-void __fastcall OpenUpgradeShop()
-{
-}
-
-// STUB: RCRACERS 0x004322e0
-void __fastcall OpenGarage()
-{
-}
-
-// STUB: RCRACERS 0x00431370
-void __fastcall OnTrackInfo(int p_number, const ScriptInfo* p_info, void* p_param)
-{
-}
-
 // the object behind the track selection
 struct Unk0x010dac60 {
     void Unk0x00430300();
@@ -1111,6 +1058,17 @@ struct Unk0x010dac60 {
 
 // STUB: RCRACERS 0x00433240
 int __fastcall ClickControl(int p_id, int p_input)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00432aa0
+void __fastcall DrawPaintTitle(TBIButton* p_control)
+{
+}
+
+// STUB: RCRACERS 0x00432b40
+int __fastcall OnPaintShop(int p_id, int p_value)
 {
     return 0;
 }
