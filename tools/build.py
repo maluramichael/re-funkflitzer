@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCAL = next((p / ".local" for p in (ROOT, *ROOT.parents) if (p / ".local/tc").is_dir()), ROOT / ".local")
 TC = Path(os.environ.get("RCR_TC", LOCAL / "tc/sp3"))
 BUILD = ROOT / "build"
+# CL writes its intermediate files to %TEMP%: parallel checkouts sharing it broke a run with C1083
+(BUILD / "tmp").mkdir(parents=True, exist_ok=True)
+os.environ["TMP"] = os.environ["TEMP"] = str(BUILD / "tmp")
 # idle priority, no console window: builds must not disturb whoever uses the machine
 QUIET = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
 ORIG = LOCAL / "orig/RCRacers.exe"
