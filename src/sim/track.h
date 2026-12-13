@@ -26,12 +26,22 @@ struct Camera {
     char m_unk0x0c[0x40];
 };
 
-// part of the track, the script properties 104
+// the way around the track, the script properties 104
 struct Unk0x010d6258 {
     int Unk0x0041db50();             // 0x41db50
     void Unk0x0041db70(int p_value); // 0x41db70
 
-    char m_unk0x00[0x32c];
+    int m_unk0x00;       // 0x00
+    int m_points[200];   // 0x04, parts of the track
+    unsigned int m_count; // 0x324
+    int m_loop;          // 0x328, where the next round starts
+};
+
+// the measures of one kind of car, SIZE 0x474
+struct CarType {
+    int m_unk0x00;
+    float m_length; // 0x04
+    char m_unk0x08[0x46c];
 };
 
 // the loaded track, name from the RTTI of the original; only what rebuilt code uses
@@ -54,10 +64,18 @@ public:
     Camera m_camera;    // 0x108
     char m_unk0x154[0x400];
     int m_state; // 0x554, 0 = ready
-    char m_unk0x558[0x1460];
-    Unk0x010d6258 m_unk0x19b8; // 0x19b8
-    char m_unk0x1ce4[0xdcc];
-    float m_gravity; // 0x2ab0, added to the speed of falling things
+    char m_unk0x558[0x290];
+    CarType m_carTypes[4];   // 0x7e8
+    Unk0x010d6258 m_route;   // 0x19b8
+    char m_unk0x1ce4[0x960];
+    int m_surfaces[0x100];   // 0x2644, 0 = no way through
+    char m_unk0x2a44[0x64];
+    float m_unk0x2aa8;       // 0x2aa8
+    float m_frameTime;       // 0x2aac
+    float m_gravity;         // 0x2ab0, added to the speed of falling things
+    char m_unk0x2ab4[0x10];
+    float m_unk0x2ac4;       // 0x2ac4
+    float m_unk0x2ac8;       // 0x2ac8
 };
 
 extern Track g_track; // 0x10d48a0

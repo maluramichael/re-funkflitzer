@@ -12,6 +12,10 @@ struct Vector3 {
 
 // 3x3, the element [column * 3 + row] layout is what Transform reads
 struct Matrix3 {
+    // math/rotation.h
+    Matrix3& SetIdentity();                      // 0x418e30
+    Matrix3& SetRotation(const Vector3& p_angles); // 0x418cb0
+
     float m[9];
 };
 

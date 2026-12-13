@@ -1,0 +1,71 @@
+#ifndef WEAPONS_H
+#define WEAPONS_H
+
+#include "math/vector3.h"
+
+struct Vehicle;
+class VModel;
+
+// the particle trail behind a weapon, name invented, SIZE 0x160, not rebuilt yet
+struct Trail {
+    void Start(void* p_bitmap, float p_size);                                  // 0x40fec0
+    void Add(const Vector3& p_position, const Vector3& p_velocity, int p_count); // 0x40fee0
+
+    char m_unk0x00[0x160];
+};
+
+// a vector with operators of its own, copied value by value; name invented
+struct Coord : public Vector3 {
+    Coord& operator=(const Vector3& p_vector)
+    {
+        x = p_vector.x;
+        y = p_vector.y;
+        z = p_vector.z;
+        return *this;
+    }
+
+    Coord& operator*=(float p_factor)
+    {
+        x *= p_factor;
+        y *= p_factor;
+        z *= p_factor;
+        return *this;
+    }
+
+    Coord& operator+=(const Vector3& p_vector)
+    {
+        x = p_vector.x + x;
+        y = p_vector.y + y;
+        z = p_vector.z + z;
+        return *this;
+    }
+};
+
+// one thing a vehicle has used: thrown, fired or switched on; name invented, SIZE 0x19c
+struct Weapon {
+    // thrown behind the vehicle
+    void Drop();
+    void UpdateDrop();
+    void StartTurbo();
+    void UpdateTurbo();
+    void FireRocket();
+    void UpdateRocket();
+
+    int m_vehicle;         // 0x00
+    int m_type;            // 0x04, of g_pickupNames
+    int m_state;           // 0x08
+    int m_unk0x0c;         // 0x0c
+    int m_timer;           // 0x10
+    int m_unk0x14;         // 0x14
+    Coord m_position;      // 0x18
+    Coord m_velocity;      // 0x24
+    VModel* m_model;       // 0x30
+    Trail m_trail;         // 0x34
+    Vehicle* m_target;     // 0x194
+    unsigned int m_waypoint; // 0x198
+};
+
+// p_sound of the explosion, the vehicle that caused it
+void Explode(int p_sound, int p_vehicle, const Vector3& p_position); // 0x4193a0
+
+#endif

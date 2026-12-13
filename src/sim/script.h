@@ -69,6 +69,7 @@ public:
     ~Script();
     virtual bool OnMessage(const Message& p_message); // 0x417ed0
 
+    bool OnFrame(const Message& p_message); // 0x417f00
     void Release();
     void SetData(ScriptFile* p_file);
     bool Load();
@@ -85,7 +86,7 @@ public:
     // the functions of the expressions, p_args[0] is the last one pushed
     int Call(unsigned short p_opcode, int* p_args);
     // one operator on the value stack, returns its new top
-    int* Operate(unsigned int p_opcode, int* p_stack);
+    int* Operate(unsigned short p_opcode, int* p_stack);
 
     int m_flags;             // 0x08
     ScriptFile* m_file;      // 0x0c

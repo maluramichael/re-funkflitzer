@@ -36,6 +36,7 @@ public:
 };
 
 extern Pickups g_pickups; // 0x10d2bd0
+extern const char* g_pickupNames[8]; // 0x469818
 
 // what a vehicle has picked up, name invented
 struct PickupSlot {

@@ -5,6 +5,7 @@
 #include "chaos/misc/random.h"
 #include "sim/messages.h"
 #include "sim/pickups.h"
+#include "sim/props.h"
 #include "sim/race.h"
 #include "sim/script.h"
 #include "sim/selection.h"
@@ -52,7 +53,7 @@ Script::~Script()
 void Script::Release()
 {
     m_flags = 0;
-    g_unk0x010d2e38.Unk0x00418c20();
+    g_props.Release();
     g_models.Reset();
     g_pickups.Release();
     g_sprites.Release();
@@ -62,7 +63,7 @@ void Script::Release()
     g_sprites.m_sprites = 0;
     g_unk0x010d4878.m_entries = 0;
     g_trackParts.m_parts = 0;
-    g_unk0x010d2e38.m_entries = 0;
+    g_props.m_entries = 0;
 }
 
 // FUNCTION: RCRACERS 0x00416b90
@@ -92,8 +93,8 @@ void Script::SetData(ScriptFile* p_file)
     g_unk0x010d4878.m_count = *(int*) (m_base + m_header->m_count0x4878);
     g_trackParts.m_parts = (TrackPart*) (m_base + m_header->m_parts);
     g_trackParts.m_count = *(int*) (m_base + m_header->m_partCount);
-    g_unk0x010d2e38.m_entries = (Unk0x010d2e38Entry*) (m_base + m_header->m_unk0x2e38);
-    g_unk0x010d2e38.m_count = *(int*) (m_base + m_header->m_count0x2e38);
+    g_props.m_entries = (Prop*) (m_base + m_header->m_unk0x2e38);
+    g_props.m_count = *(int*) (m_base + m_header->m_count0x2e38);
 }
 
 // FUNCTION: RCRACERS 0x00416c90
@@ -116,7 +117,7 @@ bool Script::Load()
     g_trackParts.MapParts();
     g_models.Reset();
     g_pickups.Load();
-    g_unk0x010d2e38.Unk0x00418be0();
+    g_props.Init();
     // Unk0x010d4888 has no function of its own here, the linker folded it into this one
     ((FrameClock*) &g_unk0x010d4888)->EndFrame();
     g_unk0x010d4878.Unk0x0041b200();
@@ -324,7 +325,7 @@ int Script::GetValue(int p_id)
     case 103:
         return (m_flags & 1) == 1;
     case 104:
-        result = g_track.m_unk0x19b8.Unk0x0041db50();
+        result = g_track.m_route.Unk0x0041db50();
         break;
     }
 
@@ -343,7 +344,7 @@ void Script::SetValue(int p_id, int p_value)
         }
         break;
     case 104:
-        g_track.m_unk0x19b8.Unk0x0041db70(p_value);
+        g_track.m_route.Unk0x0041db70(p_value);
         break;
     }
 }
@@ -445,18 +446,18 @@ int Script::Call(unsigned short p_opcode, int* p_args)
         result = g_track.GetValue(p_args[0]);
         break;
     case 0xe023:
-        g_unk0x010d2e38.m_entries[p_args[0]].Unk0x004183d0(p_args[2], p_args[1]);
+        g_props.m_entries[p_args[0]].SetValue(p_args[2], p_args[1]);
         break;
     case 0xe012: {
-        Unk0x010d2e38Entry& object = g_unk0x010d2e38.m_entries[p_args[0]];
-        result = object.Unk0x004182c0(p_args[1]);
+        Prop& object = g_props.m_entries[p_args[0]];
+        result = object.GetValue(p_args[1]);
         break;
     }
     case 0xd022:
         g_track.SetValue(p_args[1], p_args[0]);
         break;
     case 0xe031:
-        g_unk0x010d2e38.m_entries[p_args[0]].Unk0x00418a00();
+        g_props.m_entries[p_args[0]].NextFrame();
         break;
     default:
         if ((code & ~0xf) == 0xf050) {
@@ -493,7 +494,7 @@ int Script::Call(unsigned short p_opcode, int* p_args)
 }
 
 // FUNCTION: RCRACERS 0x00417920
-int* Script::Operate(unsigned int p_opcode, int* p_stack)
+int* Script::Operate(unsigned short p_opcode, int* p_stack)
 {
     unsigned short code = (unsigned short) p_opcode;
 
@@ -627,4 +628,50 @@ int* Script::Operate(unsigned int p_opcode, int* p_stack)
     }
 
     return p_stack;
+}
+
+// FUNCTION: RCRACERS 0x00417e00
+int Script::Evaluate(int p_offset)
+{
+    if (!p_offset) {
+        return 0;
+    }
+
+    unsigned short* code = (unsigned short*) (m_base + m_header->m_expressions) + p_offset;
+    int count = *code++;
+
+    if (!count) {
+        return (short) *code;
+    }
+
+    unsigned int mask = *code++;
+    int stack[32];
+    int* top = stack + 32;
+    int bit = 1;
+
+    for (int i = 0; i < count; i++, bit <<= 1) {
+        unsigned short value = *code++;
+
+        if (mask & bit) {
+            top = Operate(value, top);
+        } else {
+            *--top = (short) value;
+        }
+    }
+
+    if (top != stack + 31) {
+        Assert(SOURCE_FILE, 837, "", 1);
+    }
+
+    return *top;
+}
+
+// FUNCTION: RCRACERS 0x00417f00
+bool Script::OnFrame(const Message& p_message)
+{
+    DoNothing((ModelData*) this);
+    g_unk0x010d4888.Unk0x0041b460();
+    g_unk0x010d4878.Unk0x0041b210();
+    m_frames++;
+    return 0;
 }

@@ -3,6 +3,7 @@
 
 #include "chaos/input/controlmap.h"
 #include "math/vector3.h"
+#include "sim/selection.h"
 #include "sim/sprite.h"
 
 // the running race: from loading the track to the finish
@@ -34,12 +35,26 @@ public:
 };
 
 // one vehicle, not rebuilt yet
-struct Vehicle {
-    char m_unk0x00[0xc4];
-    int m_unk0xc4;  // 0xc4
+struct Vehicle : public Target {
+    // the way it looks, overwritten by the next call
+    Vector3* GetDirection(); // 0x4230c0
+
+    char m_unk0x28[0x30];
+    Vector3 m_spin;          // 0x58
+    char m_unk0x64[0x30];
+    int m_waypoint;          // 0x94
+    char m_unk0x98[0x2c];
+    int m_unk0xc4;           // 0xc4, 1 = turbo
     char m_unk0xc8[0x6c];
-    int m_unk0x134; // 0x134
-    char m_unk0x138[0x360];
+    int m_unk0x134;          // 0x134
+    char m_unk0x138[0x308];
+    unsigned int m_rank;     // 0x440
+    char m_unk0x444[0x20];
+    int m_unk0x464;          // 0x464
+    char m_unk0x468[8];
+    int m_unk0x470;          // 0x470
+    int m_unk0x474;          // 0x474
+    char m_unk0x478[0x20];
 };
 
 // the other objects of a race, not rebuilt yet; only Vehicles has its name from the RTTI
@@ -64,25 +79,6 @@ struct Players {
     int GetLaps(); // 0x4287c0
 };
 
-// one of the objects of the list at 0x10d2e38, SIZE 0x60
-struct Unk0x010d2e38Entry {
-    int Unk0x004182c0(int p_id);               // 0x4182c0
-    void Unk0x004183d0(int p_id, int p_value); // 0x4183d0
-    void Unk0x00418a00();                      // 0x418a00
-
-    char m_unk0x00[0x60];
-};
-
-struct Unk0x010d2e38 {
-    void Unk0x00418be0();
-    void Unk0x00418c20();
-    void Unk0x00418c50();
-    void Unk0x00418c80();
-
-    Unk0x010d2e38Entry* m_entries; // 0x00
-    int m_count;                   // 0x04
-};
-
 // one of the objects of the list at 0x10d4878, SIZE 0x1c
 struct Unk0x010d4878Entry {
     int Unk0x0041adf0(int p_id);               // 0x41adf0
@@ -96,6 +92,7 @@ struct Unk0x010d4878Entry {
 
 struct Unk0x010d4878 {
     void Unk0x0041b200();
+    void Unk0x0041b210(); // 0x41b210
 
     Unk0x010d4878Entry* m_entries; // 0x00
     int m_count;                   // 0x04
@@ -113,7 +110,6 @@ struct Unk0x010d2ea8 {
 // not rebuilt yet, their first byte stands for the whole object
 extern Vehicles g_vehicles;          // 0x10d7db0
 extern Players g_players;            // 0x10d9218
-extern Unk0x010d2e38 g_unk0x010d2e38;
 extern Unk0x010d2ea8 g_unk0x010d2ea8;
 extern Unk0x010d4878 g_unk0x010d4878; // 0x10d4878
 

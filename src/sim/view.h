@@ -6,6 +6,8 @@ struct Vehicle;
 // the part of the screen of one player, name invented, SIZE 0x28
 struct View {
     Vehicle* GetVehicle();
+    // bit 1 marks the computer players, the shape of the test is the one of the original
+    int IsHuman() const { return (unsigned char) ~(m_flags >> 1) & 1; }
 
     unsigned int m_flags; // 0x00
     int m_vehicle;        // 0x04

@@ -126,3 +126,16 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Liest das Original `[esi+8]` vor `add esi,8`: `p_stack += 2;` und danach `*p_stack`, nicht `p_stack[2]` vor dem Erhöhen. Davon hängt auch ab, ob `this` oder der Zeiger in `esi` landet (`Script::Operate`).
 - Die Reihenfolge der `case`-Blöcke im Quelltext ist die im Binary, auch `default` kann in der Mitte stehen. Gleiche Enden (`next = p_end; break;`) legt der Compiler zusammen (`Script::Execute`).
 - Eine Methode, die nur eine andere ruft (`void Load() { Sort(); }`), ist im Original ein `jmp` von 5 Byte mit eigener Adresse.
+- Derselbe Inline-Aufruf einmal ganz, einmal teilweise expandiert und dann nur noch gerufen: VC6-Inline-Budget, die Inline-Funktion muss die Rümpfe selbst enthalten (`props.cpp`).
+- Ein COMDAT einer Inline-Funktion, das ungenutzt außerhalb steht, wird mit `// SYNTHETIC:` und einer Namenszeile annotiert.
+- Stores aufsteigend x, y, z bei drei Nullen: `z = y = x = 0.0f`.
+- Init-Reihenfolge eines Rechtecks trifft erst mit einem Konstruktor im Struct statt Zuweisungen am Aufrufort (`Bounds`, `PropList::MarkDirty`).
+- Parameter `unsigned short` beim Gerufenen: der Aufrufer schiebt `eax` nach `mov ax` ohne `and eax,0xffff` (`Script::Operate`).
+- Vektorrechnung, die `this` nicht in ein callee-saved Register zieht: Struct mit eigenem elementweisem `operator=`, `*=` und `+=` (`Coord` in `weapons.h`).
+- `not cl` statt `not ecx`: `return (unsigned char) ~(flags >> 1) & 1;` (`View::IsHuman`).
+- `fld a; fmul st(1) ... fstp st(0)` für einen konstanten Faktor: den Wert aus einer Inline-Funktion holen (`Gravity()` in `weapons.cpp`).
+- Alte Werte per `mov` mitten zwischen `fld` und `fadd` gesichert: Kopie über eine Inline-Funktion, die ein `Vector2` zurückgibt (`Weapon::UpdateDrop`).
+- Zweiter Zeiger, der vor dem Indexzähler im Register liegt und vor der Schleifenprüfung initialisiert wird: eigene Zeigervariablen mit `i++, other++, vehicle++` (`Explode`).
+- `fstp st(3)` nach `fsqrt`: die Inline-Funktion legt das Ergebnis erst in eine benannte lokale Variable (`Distance3d`).
+- `lea ebx,[model+0x28]` für einen Winkel: Referenz `float& rotation` binden (`Weapon::UpdateRocket`).
+- `variants.py` und `climb.py` rechnen ein anderes Verhältnis als reccmp: den besten Stand immer mit `check.py` gegenprüfen.

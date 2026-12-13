@@ -25,6 +25,7 @@
 #include "sim/vmodel.h"
 #include "util/string.h"
 #include "lzo.h"
+#include "sim/weapons.h"
 
 // GLOBAL: RCRACERS 0x010dd0b4
 int g_lastError;
@@ -312,16 +313,6 @@ void Vehicles::Unk0x00422530()
 {
 }
 
-// STUB: RCRACERS 0x00418c50
-void Unk0x010d2e38::Unk0x00418c50()
-{
-}
-
-// STUB: RCRACERS 0x00418c80
-void Unk0x010d2e38::Unk0x00418c80()
-{
-}
-
 // STUB: RCRACERS 0x0041ac20
 void Unk0x010d2ea8::Unk0x0041ac20()
 {
@@ -364,6 +355,11 @@ bool Camera::ProjectPoint(const Vector3& p_position, LinePoint* p_result)
     return 0;
 }
 
+// STUB: RCRACERS 0x0041b460
+void Unk0x010d4888::Unk0x0041b460()
+{
+}
+
 // STUB: RCRACERS 0x0041b490
 Target* Unk0x010d4888::Unk0x0041b490()
 {
@@ -390,9 +386,6 @@ Messages g_messages;
 
 // GLOBAL: RCRACERS 0x010d1e78
 VModelList g_models;
-
-// GLOBAL: RCRACERS 0x010d2e38
-Unk0x010d2e38 g_unk0x010d2e38;
 
 // GLOBAL: RCRACERS 0x010d2ea8
 Unk0x010d2ea8 g_unk0x010d2ea8;
@@ -442,42 +435,10 @@ int StartSoundAt(int p_sound, const Vector3& p_position, const void* p_params)
     return 0;
 }
 
-// STUB: RCRACERS 0x00417e00
-int Script::Evaluate(int p_offset)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00417ed0
 bool Script::OnMessage(const Message& p_message)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x00418a00
-void Unk0x010d2e38Entry::Unk0x00418a00()
-{
-}
-
-// STUB: RCRACERS 0x004182c0
-int Unk0x010d2e38Entry::Unk0x004182c0(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004183d0
-void Unk0x010d2e38Entry::Unk0x004183d0(int p_id, int p_value)
-{
-}
-
-// STUB: RCRACERS 0x00418be0
-void Unk0x010d2e38::Unk0x00418be0()
-{
-}
-
-// STUB: RCRACERS 0x00418c20
-void Unk0x010d2e38::Unk0x00418c20()
-{
 }
 
 // STUB: RCRACERS 0x0041ab80
@@ -518,6 +479,11 @@ void Unk0x010d4878Entry::Unk0x0041b1a0()
 
 // STUB: RCRACERS 0x0041b200
 void Unk0x010d4878::Unk0x0041b200()
+{
+}
+
+// STUB: RCRACERS 0x0041b210
+void Unk0x010d4878::Unk0x0041b210()
 {
 }
 
@@ -586,6 +552,22 @@ void Target::Unk0x00423120(const Vector3* p_position)
 
 // STUB: RCRACERS 0x00440e50
 int Track::GetValue(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040fec0
+void Trail::Start(void* p_bitmap, float p_size)
+{
+}
+
+// STUB: RCRACERS 0x0040fee0
+void Trail::Add(const Vector3& p_position, const Vector3& p_velocity, int p_count)
+{
+}
+
+// STUB: RCRACERS 0x004230c0
+Vector3* Vehicle::GetDirection()
 {
     return 0;
 }

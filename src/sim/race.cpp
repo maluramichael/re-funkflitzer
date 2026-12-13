@@ -1,3 +1,4 @@
+#include "sim/props.h"
 #include "sim/race.h"
 #include "chaos/graph/font.h"
 #include "chaos/graph/palette.h"
@@ -206,7 +207,7 @@ void Race::Draw()
                     g_vehicles.SetView(i);
                     Unk0x00413590();
                     g_models.RestoreBackground();
-                    g_unk0x010d2e38.Unk0x00418c50();
+                    g_props.MarkDirty();
                     g_vehicles.Unk0x00421ac0();
                     g_unk0x010d2ea8.Unk0x0041ac20();
                     g_sprites.Prepare();
@@ -214,7 +215,7 @@ void Race::Draw()
                     // the empty function of VModel::Load, here without its argument
                     ((void (*)()) DoNothing)();
                     g_models.DrawSolid();
-                    g_unk0x010d2e38.Unk0x00418c80();
+                    g_props.Draw();
                     g_vehicles.Unk0x00421c60();
                     g_unk0x010d2ea8.Unk0x0041ac50();
                     g_particles.Draw();

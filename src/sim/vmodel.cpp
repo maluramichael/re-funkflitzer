@@ -1,36 +1,19 @@
 // VMODEL.CPP: the models in the race view
 #include "chaos/graph/bitmap.h"
 #include "chaos/graph/surface.h"
+#include "math/rotation.h"
+#include "sim/bounds.h"
 #include "sim/dirty.h"
 #include "sim/grid.h"
 #include "sim/track.h"
 #include "sim/vmodel.h"
 
-#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 // GLOBAL: RCRACERS 0x010d29e5
 unsigned char g_drawingModel;
-
-// the larger distance from the origin along one axis
-inline float Extent(float p_min, float p_max)
-{
-    float low = (float) fabs(p_min);
-    float high = (float) fabs(p_max);
-
-    return low > high ? low : high;
-}
-
-// half the size of a bounding box
-struct Extents {
-    float x;
-    float y;
-    float z;
-
-    float Length() const { return (float) sqrt(y * y + z * z + x * x); }
-};
 
 // FUNCTION: RCRACERS 0x00413e20
 void VModel::Load(const char* p_name, const char* p_textureName, const char* p_otherName)
@@ -92,51 +75,6 @@ inline void Swap(float& p_a, float& p_b)
     float value = p_a;
     p_a = p_b;
     p_b = value;
-}
-
-__forceinline void SinCos(float p_angle, float& p_sin, float& p_cos)
-{
-    p_sin = (float) sin(p_angle);
-    p_cos = (float) cos(p_angle);
-}
-
-__forceinline void RotationZ(Matrix3& p_matrix, float p_angle)
-{
-    p_matrix.m[4] = p_matrix.m[5] = p_matrix.m[6] = p_matrix.m[7] = 0.0f;
-    p_matrix.m[8] = 1.0f;
-    p_matrix.m[1] = (float) sin(p_angle);
-    p_matrix.m[0] = (float) cos(p_angle);
-    p_matrix.m[2] = -p_matrix.m[1];
-    p_matrix.m[3] = p_matrix.m[0];
-}
-
-__forceinline void RotationXYZ(Matrix3& p_matrix, const Vector3& p_angles)
-{
-    float sx;
-    float cx;
-    float sy;
-    float cy;
-    float sz;
-    float cz;
-
-    SinCos(p_angles.x, sx, cx);
-    p_matrix.m[5] = sx;
-    SinCos(p_angles.y, sy, cy);
-    SinCos(p_angles.z, sz, cz);
-
-    float czcy = cz * cy;
-    float szcy = sz * cy;
-    float czsy = cz * sy;
-    float szsy = sz * sy;
-
-    p_matrix.m[0] = czcy - szsy * sx;
-    p_matrix.m[1] = czsy * sx + szcy;
-    p_matrix.m[4] = -(sy * cx);
-    p_matrix.m[2] = -(sz * cx);
-    p_matrix.m[3] = cz * cx;
-    p_matrix.m[6] = szcy * sx + czsy;
-    p_matrix.m[7] = szsy - czcy * sx;
-    p_matrix.m[8] = cy * cx;
 }
 
 // rotation matrix of the three angles, the cheap cases first
@@ -307,38 +245,14 @@ void VModelList::Remove(VModel* p_model)
     p_model->m_flags = 0;
 }
 
-// the screen area of a model
-struct Bounds : public DirtyRect {
-    void Add(int p_x, int p_y)
-    {
-        if (p_x < min.x) {
-            min.x = p_x;
-        }
-
-        if (p_y < min.y) {
-            min.y = p_y;
-        }
-
-        if (p_x > max.x) {
-            max.x = p_x;
-        }
-
-        if (p_y > max.y) {
-            max.y = p_y;
-        }
-    }
-};
-
 // FUNCTION: RCRACERS 0x004147b0
 void VModelList::RestoreBackground()
 {
     Projection projection;
-    Bounds rect;
 
     for (VModel* model = m_models; model < m_models + 32; model++) {
         if ((model->m_flags & 1) && model->m_model && !(model->m_flags & 8)) {
-            rect.min.x = rect.min.y = INT_MAX;
-            rect.max.x = rect.max.y = -INT_MAX;
+            Bounds rect;
 
             if (g_track.m_camera.Project(model->m_position, &projection, model->m_radius)) {
                 int left = (int) -projection.m_size;
