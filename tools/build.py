@@ -42,10 +42,11 @@ def run(cmd):
 
 
 def cflags(src):
-    """CFLAGS of one file: a "// NO-EH" line drops /GX, parts of the original were built without it."""
-    if "\n// NO-EH" in src.read_text(encoding="utf-8"):
-        return [f for f in CFLAGS if f != "/GX"]
-    return CFLAGS
+    """CFLAGS of one file. Parts of the original were built differently: a "// NO-EH" line drops /GX,
+    a "// GF" line adds string pooling."""
+    text = src.read_text(encoding="utf-8")
+    flags = [f for f in CFLAGS if f != "/GX" or "\n// NO-EH" not in text]
+    return flags + ["/GF"] if "\n// GF\n" in "\n" + text else flags
 
 
 def first_address(src):

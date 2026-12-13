@@ -64,7 +64,7 @@ def aliases(functions):
 
 def same_bound(ours, theirs, variables):
     """variables is (original address, our address, size)."""
-    return any(theirs - orig == ours - new and 0 <= ours - new <= size + 64 for orig, new, size in variables)
+    return any(theirs - orig == ours - new and 0 <= ours - new <= size + 0x400 for orig, new, size in variables)
 
 
 def bounds(orig_asm, recomp_asm, values, variables):

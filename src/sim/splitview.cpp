@@ -379,7 +379,7 @@ void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height)
 // FUNCTION: RCRACERS 0x00413590
 void Unk0x00413590()
 {
-    int offset = g_scrollY * g_backdropPitch + g_scrollX;
+    int offset = g_backdropPitch * g_scrollY + g_scrollX;
     unsigned char* source = g_backdropPixels + offset;
     unsigned char* pixel = g_screen.m_first.m_pixels;
 
