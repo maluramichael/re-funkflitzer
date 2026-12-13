@@ -44,8 +44,7 @@ int __fastcall ShowControl(int p_id, unsigned char p_moveMouse)
                 }
             }
             p_id = control->m_id;
-        }
-        else {
+        } else {
             control = FindButton(p_id, 0);
             if (!control) {
                 return previous;
@@ -66,7 +65,7 @@ int __fastcall ShowControl(int p_id, unsigned char p_moveMouse)
                 point.x -= surface->m_originX;
                 point.y -= surface->m_originY;
             }
-            if (surface && surface->GetWindow()) {
+            if (control->m_surface && control->m_surface->GetWindow()) {
                 ClientToScreen(control->m_surface->GetWindow(), &point);
             }
 

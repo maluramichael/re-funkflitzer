@@ -288,8 +288,7 @@ bool Vehicle::CheckWalls(const Vector3* p_position, Vector2* p_normal)
     cell.y -= m_carType->m_maskSize / 2;
     const unsigned char* mask = m_carType->m_mask;
     int size = m_carType->m_maskSize;
-
-    for (int y = 0; y < size; y++) {
+    for (int y = 0; size > y; y++) {
         for (int x = 0; x < size; x++) {
             if (*mask++
                 && IsWall(g_track.m_grid->m_types[((y + cell.y) << g_track.m_grid->m_shift) + x + cell.x])) {

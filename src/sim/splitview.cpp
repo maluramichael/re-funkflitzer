@@ -369,9 +369,9 @@ void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height)
             *pixel++ = g_backdropPixels[(y >> 16) * g_backdropPitch + (x >> 16)];
             x += stepX;
         }
+        pixel += g_screen.m_first.m_pitch - g_screen.m_first.m_width;
 
         y += stepY;
-        pixel += g_screen.m_first.m_pitch - g_screen.m_first.m_width;
     }
 }
 

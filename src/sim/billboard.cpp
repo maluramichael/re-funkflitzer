@@ -86,8 +86,7 @@ void Trail::Add(const Vector3* p_position, const Vector3* p_velocity, unsigned c
 {
     m_visible <<= 1;
     m_stippled <<= 1;
-
-    for (int i = 7; i > 0; i--) {
+    for (int i = 7; 0 < i; i--) {
         Copy(m_positions[i], m_positions[i - 1]);
         Copy(m_velocities[i], m_velocities[i - 1]);
         Move(m_positions[i], m_velocities[i]);

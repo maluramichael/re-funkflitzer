@@ -80,8 +80,8 @@ TBBuffer::TBBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_allocate
 {
     memset(&m_type, 0, 0x4c);
     m_width = p_width;
-    m_bytesPerPixel = p_bitsPerPixel / 8;
     m_height = p_height;
+    m_bytesPerPixel = p_bitsPerPixel / 8;
     m_pitch = (m_bytesPerPixel * p_width + 3) & ~3;
     m_clip.m_x = 0;
     m_clip.m_y = 0;
