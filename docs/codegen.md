@@ -89,3 +89,8 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Eigener Lesepuffer statt eines wiederverwendeten Parameters, dessen Adresse genommen wird, hält den Parameter im Register; gleiche Aufrufe in `if`/`else` legt VC6 am Ende zusammen (`LoadFrame`).
 - `int rest = p_capacity;` je Durchlauf und danach `p_capacity = rest - length;` ergibt die LZ-Schleife des Originals (`Decompress`).
 - Frühes `return` nach einem fehlgeschlagenen Aufruf: VC6 schiebt `push esi/edi` hinter den Test, obwohl das Original alles am Eingang sichert (`Load`, `LoadNames`, noch offen).
+- Ein Teil einer Struktur, der als Ganzes kopiert wird (`rect.max = p_rect->max;`), liegt im Stack, der Rest der Struktur bekommt Platz ohne Stores. `rect = *p_rect;` speichert alle vier Werte (`RestoreDirtyRect`).
+- Globale Objekte mit Konstruktor erzeugen `$E`-Initialisierer und verschieben die Zuordnung der `// SYNTHETIC` in später gelinkten Dateien: nur `extern` deklarieren und in `stubs.cpp` definieren, oder die eigenen Initialisierer mit annotieren.
+- Implizite Konstruktoren mit leeren Member-Konstruktoren bettet VC6 unter `/GX` nicht ein, mit `// NO-EH` springen `$E1`/`$E2` direkt zum Basiskonstruktor.
+- `DIEFFECT effect = {sizeof(effect)};` ergibt `mov 0x34` und `rep stosd`; die Reihenfolge der Deklarationen und Zuweisungen bestimmt die Stores, `climb.py` mit Anweisungs-Permutation trifft sie.
+- `m_laps = a == 1 ? f() : g;` und `if`/`else` mit zwei Zuweisungen planen die folgende Rechnung anders: nur `if`/`else` lässt das Laden von `ecx` für den nächsten Aufruf hinter dem Store (`Race::Start`).

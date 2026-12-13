@@ -83,18 +83,22 @@ void DiSetEffectB(IDirectInputEffect* p_effect, float p_value);
 IDirectInputEffect* DiCreateDamper(IDirectInputDevice2A* p_device);
 void DiSetDamper(IDirectInputEffect* p_effect, float p_value);
 
-// effect helpers, not rebuilt yet (0x454340 to 0x4548a0)
-long FfSetGain(IDirectInputEffect* p_effect, long p_magnitude);
+// effect helpers (effects.cpp)
+long FfSetGain(IDirectInputEffect* p_effect, long p_gain);
 long FfSetDirected(IDirectInputEffect* p_effect, long p_magnitude, unsigned long p_direction);
-long FfCreateCustomForce(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b);
-long FfCreateDirected(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, const GUID& p_guid, int p_a,
-                      int p_b, int p_c, int p_d);
-long FfCreateSpring(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
-                    int p_d, int p_e, int p_f);
-long FfCreateDamper(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
-                    int p_d, int p_e, int p_f);
-long FfCreateConstant(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
-                      int p_d, int p_e, int p_f, int p_g, int p_h);
+long FfCreateCustomForce(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, long p_magnitude,
+                         long p_direction);
+long FfCreateDirected(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, const GUID& p_guid,
+                      long p_duration, long p_gain, long p_direction, long p_button);
+long FfCreateSpring(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, long p_duration,
+                    long p_coefficientX, long p_offsetX, long p_coefficientY, long p_offsetY, long p_button);
+long FfCreateDamper(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, long p_duration,
+                    long p_coefficientX, long p_offsetX, long p_coefficientY, long p_offsetY, long p_button);
+long FfCreateCondition(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_type, long p_duration,
+                       long p_coefficientX, long p_offsetX, long p_coefficientY, long p_offsetY, long p_button);
+long FfCreateConstant(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, long p_duration,
+                      long p_direction, long p_magnitude, long p_attackTime, long p_attackLevel, long p_fadeTime,
+                      long p_fadeLevel, long p_button);
 
 extern JoystickDevice g_joyDevices[32];
 extern unsigned int g_joyDeviceCount;

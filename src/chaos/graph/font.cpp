@@ -1,9 +1,7 @@
 // text output with one bit per pixel fonts
 #include "chaos/graph/font.h"
+#include "chaos/graph/palette.h"
 #include "chaos/io/resource.h"
-
-// GLOBAL: RCRACERS 0x0046df58
-unsigned char g_shadowColor;
 
 // GLOBAL: RCRACERS 0x010f4518
 int g_charColor;
@@ -82,7 +80,7 @@ int Font::DrawChar(int p_x, int p_y, unsigned char p_char)
                     return width;
                 }
 
-                unsigned char shadow = g_shadowColor;
+                unsigned char shadow = g_fixedColorIndex[0]; // black
                 unsigned char* bits = m_data->m_offsets[index] + m_data->m_bits;
                 g_charColor = g_textColor;
                 int color = g_charColor;

@@ -1,4 +1,5 @@
 // The DirectDraw side of the screen surface: mode, page flipping and locking
+// NO-EH
 #include "chaos/graph/surface.h"
 #include "chaos/input/gameinput.h"
 
@@ -234,3 +235,80 @@ bool Surface::Restore()
 
     return 0;
 }
+
+// FUNCTION: RCRACERS 0x0044bd80
+void Surface::Unlock()
+{
+    if (m_first.m_pixels) {
+        if (g_directDraw) {
+            g_workSurface->Unlock(0);
+        }
+
+        m_first.m_pixels = 0;
+    }
+}
+
+// FUNCTION: RCRACERS 0x0044bdb0
+void Surface::Flip()
+{
+    if (g_directDraw) {
+        RECT rect;
+        rect.left = 0;
+        rect.top = 0;
+        rect.right = m_first.m_width;
+        rect.bottom = m_first.m_height;
+        HRESULT result;
+
+        while (1) {
+            result = g_flipSurface->BltFast(0, 0, g_workSurface, &rect, 0);
+
+            if (!result) {
+                break;
+            }
+
+            if (result == DDERR_SURFACELOST) {
+                Restore();
+                break;
+            }
+
+            if (result != DDERR_WASSTILLDRAWING) {
+                break;
+            }
+        }
+
+        while (1) {
+            result = g_primarySurface->Flip(0, 0);
+
+            if (!result) {
+                break;
+            }
+
+            if (result == DDERR_SURFACELOST) {
+                Restore();
+                break;
+            }
+
+            if (result != DDERR_WASSTILLDRAWING) {
+                break;
+            }
+        }
+    } else {
+        if (g_winBuffer->m_updates) {
+            g_winBuffer->m_updates->Clear();
+        }
+
+        g_winBuffer->Show(0, 0, g_screen.m_first.m_width, g_screen.m_first.m_height, 1);
+    }
+}
+
+// SYNTHETIC: RCRACERS 0x0044be90
+// $E1
+
+// SYNTHETIC: RCRACERS 0x0044bea0
+// $E3
+
+// SYNTHETIC: RCRACERS 0x0044beb0
+// $E2
+
+// GLOBAL: RCRACERS 0x010f4288
+Surface g_screen;

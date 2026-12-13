@@ -148,10 +148,20 @@ public:
     const unsigned char* m_colorMap; // 0x4c, colour translation
 };
 
+// parts of the window buffer that still have to be repainted, not rebuilt yet
+struct UpdateList {
+    void Clear();
+};
+
 // buffer of the window, not rebuilt yet
 struct WinBuffer {
+    // copy a part of the buffer to the window
+    void Show(int p_x, int p_y, int p_width, int p_height, unsigned char p_stretch);
+
     char m_unk0x00[0x0c];
     unsigned char* m_bits; // 0x0c
+    char m_unk0x10[0x08];
+    UpdateList* m_updates; // 0x18
 };
 
 extern WinBuffer* g_winBuffer;

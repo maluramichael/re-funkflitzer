@@ -3,6 +3,16 @@
 
 struct tagPALETTEENTRY;
 
+// entry of the palette closest to p_rgb (bmp.cpp)
+int FindColor(const tagPALETTEENTRY* p_palette, const unsigned char* p_rgb);
+
+// palette indices of the fixed colours, see FindFixedColors
+extern int g_fixedColorIndex[17];
+
+void FindFixedColors(const tagPALETTEENTRY* p_palette);
+void ApplyGamma(tagPALETTEENTRY* p_palette, int p_first, double p_gamma, int p_last);
+int GammaValue(unsigned char p_value, double p_exponent);
+
 // colour table of the library, not rebuilt yet; SIZE 0x804
 class TBPalette {
 public:

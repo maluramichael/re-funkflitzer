@@ -13,3 +13,8 @@ address|type|symbol
 00463ce0|global|_IID_IDirectInputDevice2A
 00455c43|library|_fopen
 0045697f|library|_fwrite
+00463df0|global|_GUID_ConstantForce
+00463e60|global|_GUID_Spring
+00463e70|global|_GUID_Damper
+00463e80|global|_GUID_Inertia
+00463e90|global|_GUID_Friction

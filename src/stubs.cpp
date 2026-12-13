@@ -12,6 +12,8 @@
 #include "chaos/misc/memory.h"
 #include "chaos/graph/bmtable.h"
 #include "chaos/gui/button.h"
+#include "chaos/misc/frameclock.h"
+#include "sim/race.h"
 #include "util/string.h"
 #include "lzo.h"
 
@@ -21,13 +23,13 @@ int g_lastError;
 // GLOBAL: RCRACERS 0x010dbec8
 WinBuffer* g_winBuffer;
 
-// STUB: RCRACERS 0x0044bd80
-void Surface::Unlock()
+// STUB: RCRACERS 0x00436a60
+void WinBuffer::Show(int p_x, int p_y, int p_width, int p_height, unsigned char p_stretch)
 {
 }
 
-// STUB: RCRACERS 0x0044bdb0
-void Surface::Flip()
+// STUB: RCRACERS 0x0043f590
+void UpdateList::Clear()
 {
 }
 
@@ -146,10 +148,6 @@ void __fastcall FreeMemory(void* p_data)
 {
 }
 
-// defined here so that its initializer does not come before the matched ones
-// GLOBAL: RCRACERS 0x010f4288
-Surface g_screen;
-
 // STUB: RCRACERS 0x0044d660
 int __stdcall OnJoystickFound(int p_index, const JoystickCaps* p_caps, void* p_context)
 {
@@ -190,54 +188,90 @@ bool __fastcall SaveProfileString(const char* p_section, const char* p_key, cons
     return 0;
 }
 
+// hand written assembly in the original (64 bit shifts around idiv), not rebuilt
 // STUB: RCRACERS 0x00454040
 int __cdecl FixedDiv(int p_a, int p_b)
 {
     return 0;
 }
 
-// STUB: RCRACERS 0x00454340
-long FfSetGain(IDirectInputEffect* p_effect, long p_magnitude)
+// STUB: RCRACERS 0x00413dd0
+void Race::Load()
+{
+}
+
+// STUB: RCRACERS 0x00413df0
+void Race::CheckFinish()
+{
+}
+
+// STUB: RCRACERS 0x0041b9d0
+void Track::Open()
+{
+}
+
+// STUB: RCRACERS 0x0041b710
+void Track::Close()
+{
+}
+
+// STUB: RCRACERS 0x00423010
+bool Vehicles::AllStopped()
 {
     return 0;
 }
 
-// STUB: RCRACERS 0x00454390
-long FfSetDirected(IDirectInputEffect* p_effect, long p_magnitude, unsigned long p_direction)
+// STUB: RCRACERS 0x00423040
+bool Vehicles::IsOver()
 {
     return 0;
 }
 
-// STUB: RCRACERS 0x00454420
-long FfCreateCustomForce(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b)
+// STUB: RCRACERS 0x004287c0
+int Players::GetLaps()
 {
     return 0;
 }
 
-// STUB: RCRACERS 0x004544f0
-long FfCreateDirected(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, const GUID& p_guid, int p_a,
-                      int p_b, int p_c, int p_d)
+// STUB: RCRACERS 0x0040c8a0
+void CloseNetworkRace()
+{
+}
+
+// STUB: RCRACERS 0x0040c940
+void CloseLocalRace()
+{
+}
+
+// STUB: RCRACERS 0x004018b0
+void ShowMenu()
+{
+}
+
+// STUB: RCRACERS 0x0040ca00
+bool StartMusic(int p_unused)
 {
     return 0;
 }
 
-// STUB: RCRACERS 0x004545f0
-long FfCreateSpring(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
-                    int p_d, int p_e, int p_f)
-{
-    return 0;
-}
+// GLOBAL: RCRACERS 0x010d48a0
+Track g_track;
 
-// STUB: RCRACERS 0x00454630
-long FfCreateDamper(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
-                    int p_d, int p_e, int p_f)
-{
-    return 0;
-}
+// GLOBAL: RCRACERS 0x010d7db0
+Vehicles g_vehicles;
 
-// STUB: RCRACERS 0x004548a0
-long FfCreateConstant(IDirectInputDevice2A* p_device, IDirectInputEffect** p_effect, int p_a, int p_b, int p_c,
-                      int p_d, int p_e, int p_f, int p_g, int p_h)
-{
-    return 0;
-}
+// GLOBAL: RCRACERS 0x010d9218
+Players g_players;
+
+// GLOBAL: RCRACERS 0x010d2e08
+char g_unk0x010d2e08;
+
+// GLOBAL: RCRACERS 0x010d2978
+char g_unk0x010d2978;
+
+// built by the original at the top of the race file
+// GLOBAL: RCRACERS 0x010d1ba8
+SimGroup g_simulation;
+
+// GLOBAL: RCRACERS 0x010f4ec8
+FrameClock g_raceClock;
