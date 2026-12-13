@@ -273,3 +273,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `int bottom = ...;` erst nach dem Aufruf, der denselben Ausdruck benutzt, verschiebt den Spill-Store (`TBBuffer::DrawRect`).
 - `dest = bits + x * m_bytesPerPixel + y * m_pitch;` vor `int depth` / `int pitch` lädt in Originalreihenfolge (`TBBuffer::DrawRect`).
 - Eine Zwischenvariable `right = x + width` kann viel kosten: den Ausdruck in beide Bedingungen schreiben (`DropButton::HideCovered`, 86 auf 100 %).
+- `for (; *p; p++) { char* arg = *p; }` gegen `for (int i = 0; p[i]; i++) { char* arg = p[i]; }`: nur der Index trifft das zweite Laden über `eax` (`ParseCommandLine`, Schleife damit deckungsgleich).
+- Ein `RECT`, das das Original mit 0 füllt und als x/y/Breite/Höhe benutzt, als `TBRect` schreiben: andere Registerwahl (`MainWindow::OnViewMessage` 95 auf 100 %).
+- `Show(&TBRect(0, 0, m_buffer->m_width, m_buffer->m_height))` lädt vor den Nullen, mit `TBBuffer* buffer = m_buffer;` danach (`SetColorDepth`).
+- Zwei Importzeiger in vertauschten Registern (`ebx`/`ebp`): eines der Ergebnisse in eine benannte `ATOM`-Variable legen (`DialogChildProc`).
+- Liest das Original ein Global nach jedem Aufruf neu, das ein Inline-Helfer als Parameter bekommt: Parameter `const HWND&` (`LibraryDialogProc`).
+- Rahmengröße nachrechnen: zwei nacheinander gefüllte `RECT` können im Original eines sein, ein `POINT` aus einem `case` oben in der Funktion deklariert (`LibraryDialogProc` 83 auf 92 %).
+- Ein Aufruf auf eine Adresse, die nur `jmp` ist, braucht eine eigene weiterreichende Methode (`Surface::Shutdown`).
+- Fehlt nur der Vergleichsbaum eines `switch` (anderer Pivot), hat das Original einen `case` mehr, dessen Code wegoptimiert wurde. Ein `case X: break;` zählt dabei nicht (`MainWindow::OnFrameMessage`, offen).
