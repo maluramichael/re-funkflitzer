@@ -3,10 +3,12 @@
 Toolchain: .local/tc/sp3 (override with RCR_TC). Run: uv run tools/build.py
 """
 
+import hashlib
 import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,8 +19,9 @@ QUIET = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0) | getattr(subprocess, "CRE
 ORIG = ROOT / ".local/orig/RCRacers.exe"
 
 # /Gr: free functions take ecx/edx in the original. /GX: it has C++ EH frames.
-CFLAGS = "/nologo /c /MT /W3 /GX /O2 /Gr /GR /Zi /DWIN32 /DNDEBUG /D_WINDOWS".split()
-LDFLAGS = "/nologo /debug /incremental:no /opt:noref /opt:noicf /subsystem:windows /machine:IX86".split()
+CFLAGS = "/nologo /c /MT /W3 /GX /O2 /Gr /GR /Z7 /DWIN32 /DNDEBUG /D_WINDOWS".split()
+# /fixed:no: with relocations in our EXE compare.py can tell constants from addresses
+LDFLAGS = "/nologo /debug /fixed:no /incremental:no /opt:noref /opt:noicf /subsystem:windows /machine:IX86".split()
 LIBS = "kernel32.lib user32.lib gdi32.lib winmm.lib advapi32.lib dinput.lib dxguid.lib ddraw.lib comdlg32.lib shell32.lib".split()
 
 
@@ -29,9 +32,11 @@ def run(cmd):
     env["LIB"] = str(TC / "LIB")
     done = subprocess.run(cmd, cwd=BUILD, env=env, capture_output=True, timeout=300, creationflags=QUIET)
     out = (done.stdout + done.stderr).decode("cp850", "replace")
-    print("\n".join(l for l in out.splitlines() if l.strip()))
     if done.returncode:
-        sys.exit(done.returncode)
+        sys.exit(out[-4000:])
+    for line in out.splitlines():
+        if ": warning " in line:
+            print(line)
 
 
 def cflags(src):
@@ -49,12 +54,22 @@ def first_address(src):
 
 def main():
     BUILD.mkdir(exist_ok=True)
-    objs = []
     # link in the original's order: reccmp pairs same-named initializers ($E1, $E3) by position
-    for src in sorted((ROOT / "src").rglob("*.cpp"), key=first_address):
-        obj = src.stem + ".obj"
-        run([str(TC / "BIN/CL.EXE"), *cflags(src), f"/I{ROOT / 'src'}", f"/Fo{obj}", str(src)])
-        objs.append(obj)
+    sources = sorted((ROOT / "src").rglob("*.cpp"), key=first_address)
+    headers = hashlib.sha1(b"".join(p.read_bytes() for p in sorted((ROOT / "src").rglob("*.h")))).hexdigest()
+
+    def compile_one(src):
+        cmd = [str(TC / "BIN/CL.EXE"), *cflags(src), f"/I{ROOT / 'src'}", f"/Fo{src.stem}.obj", str(src)]
+        stamp = BUILD / f"{src.stem}.stamp"
+        key = hashlib.sha1(repr((cmd, headers)).encode() + src.read_bytes()).hexdigest()
+        if not (BUILD / f"{src.stem}.obj").exists() or not stamp.exists() or stamp.read_text() != key:
+            stamp.unlink(missing_ok=True)
+            run(cmd)
+            stamp.write_text(key)
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(compile_one, sources))
+    objs = [f"{src.stem}.obj" for src in sources]
     run([str(TC / "BIN/LINK.EXE"), *LDFLAGS, "/out:RCRacers.exe", "/pdb:RCRacers.pdb", *objs, *LIBS])
     (BUILD / "reccmp-build.yml").write_text(
         f"project: {ROOT.as_posix()}\n"
