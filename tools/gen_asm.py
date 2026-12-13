@@ -27,7 +27,7 @@ DATA = range(0x455000, 0x1200000)
 STRING_OPS = re.compile(r"^((?:rep\w* )?(?:movs|stos|lods|scas|cmps)[bwd]) ")
 # instructions VC6 does not emit from C++
 HAND = re.compile(
-    r"^(pusha\w*|popa\w*|cld|std|loop\w*|lods\w|jecxz|shld|shrd|rol|ror|rcl|rcr|bswap|cpuid|adc|pushf\w*|popf\w*) ?"
+    r"^(pusha\w*|popa\w*|cld|std|loop\w*|lods\w|jecxz|shld|shrd|rol|ror|rcl|rcr|bswap|cpuid|adc|pushf\w*|popf\w*|leave) ?"  # leave: VC6 writes mov esp, ebp under /O2
 )
 MARKER = r"// (?:FUNCTION|STUB): RCRACERS 0x{:08x}\n"
 
