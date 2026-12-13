@@ -21,7 +21,9 @@
 #include "sim/sounds.h"
 #include "sim/track.h"
 #include "sim/view.h"
+#include "util/string.h"
 #include "shell/app.h"
+#include "shell/menulib.h"
 #include "menus/settings.h"
 
 extern int g_engineVolume; // 0x10da938, the start of the settings
@@ -102,11 +104,17 @@ bool g_windowed;
 // GLOBAL: RCRACERS 0x0046fc6c
 int g_hasPalette;
 
+// GLOBAL: RCRACERS 0x004686e8
+int g_unk0x004686e8 = 1; // 0 once: the first menu needs no redraw
+
 // GLOBAL: RCRACERS 0x0046fc70
 DWORD g_nextMusicCheck;
 
 // GLOBAL: RCRACERS 0x0046fc78
 const char* g_dialogFile;
+
+// GLOBAL: RCRACERS 0x0046fc7c
+Dialog* g_menu;
 
 // GLOBAL: RCRACERS 0x0046fc80
 void(__fastcall* g_dialogSetup)(Dialog* p_dialog, const char* p_file);
@@ -137,6 +145,7 @@ extern Font g_smallFont;  // 0x46ff20
 extern Font g_nameFont;   // 0x46ff28
 extern char g_gamePath[260];
 extern HWND g_mainWindow;
+extern int g_unk0x004686e0; // 0x4686e0, menus/intro.cpp
 extern IniFile g_gameIni;
 extern Random g_effectRandom; // 0x10f4e94
 extern int g_unk0x010da960;
@@ -149,6 +158,8 @@ TrackList g_commandLineTracks;
 
 // GLOBAL: RCRACERS 0x010dca1c
 char** g_arguments;
+
+BOOL CALLBACK AppDialogProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam);
 
 #define LIMIT(value, low, high) ((value) >= (high) ? (high) : (value) <= (low) ? (low) : (value))
 
@@ -222,6 +233,40 @@ void CloseMainWindow()
     g_mainWin.Create(0);
     g_mainWindow = g_mainWin.m_window;
     HideMenu();
+}
+
+// FUNCTION: RCRACERS 0x004018b0
+void ShowMenu()
+{
+    ShutdownNetwork();
+    g_mainWin.SetWallpaper("wallpaper.tbb", 0);
+    g_mainWindow = 0;
+    ShowWindow(g_mainWin.m_window, SW_HIDE);
+    g_mainWin.Create(1);
+}
+
+// FUNCTION: RCRACERS 0x004018f0
+void Unk0x004018f0(const char* p_title)
+{
+    SetWindowTextA(g_mainWindow, p_title);
+    BringWindowToTop(g_mainWindow);
+}
+
+// FUNCTION: RCRACERS 0x00401910
+void SetDisplayPalette(tagPALETTEENTRY* p_palette, int p_first, int p_count)
+{
+    PALETTEENTRY entries[256];
+    for (int i = 0; i < 256; i++) {
+        entries[i].peRed = p_palette[i].peRed;
+        entries[i].peGreen = p_palette[i].peGreen;
+        entries[i].peBlue = p_palette[i].peBlue;
+        entries[i].peFlags = 0;
+    }
+    TBPalette palette(0, 0);
+    ((SystemPalette*) &palette)->LoadSystem();
+    memcpy(&palette.m_colors[10 * sizeof(PALETTEENTRY)], &entries[10], 246 * sizeof(PALETTEENTRY));
+    palette.Update();
+    ((TrackScreen*) &g_unk0x0046ff80)->Unk0x00409de0(&palette);
 }
 
 // the original passes the track to RemoveSwapFile
@@ -518,6 +563,81 @@ void RunApp()
         ExitWithoutStart();
     }
     while (((TrackScreen*) &g_unk0x0046ff80)->Unk0x00409be0()) {
+    }
+}
+
+// FUNCTION: RCRACERS 0x004027a0
+void __fastcall OpenMenu(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
+{
+    if (g_menu) {
+        delete g_menu;
+        g_menu = 0;
+    }
+    if (p_file && (g_menu = LoadInterface(p_file, 2, p_handler)) != 0) {
+        if (p_window) {
+            char path[300];
+            CopyString(path, GetFileName(p_file));
+            CopyString(FindLast(path, '.'), ".pal");
+            ((TrackScreen*) p_window)->Unk0x00409de0(&TBPalette(path, 0));
+        }
+        if (p_setup) {
+            ((void(__fastcall*)(Dialog*, const char*)) p_setup)(g_menu, p_file);
+        }
+        if (g_unk0x004686e8) {
+            if (g_hasPalette) {
+                ShowWindow(g_mainWin.m_window, SW_HIDE);
+                UpdateWindow(g_window);
+            }
+        } else {
+            g_unk0x004686e8 = 1;
+        }
+        ((MenuMainWindow*) &g_mainWin)
+            ->SetSize(((MenuInterface*) g_menu)->m_width, ((MenuInterface*) g_menu)->m_height);
+        PressControl(0, 0);
+        ShowWindow(g_mainWin.m_window, SW_SHOW);
+
+        TBHotspot* control = FindControls(g_controlList, g_menu->m_page, 0);
+        while (control && control->m_type != 4 && control->m_type != 0x41) {
+            control = control->m_nextFound;
+        }
+        if (control) {
+            ShowControl(control->m_id, 0);
+        } else {
+            ShowControl(0x10, 0);
+        }
+        ResetMouse();
+    }
+}
+
+// FUNCTION: RCRACERS 0x00402960
+void __fastcall OpenDialog(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
+{
+    Dialog* dialog = LoadInterface(p_file, 3, p_handler);
+    if (dialog) {
+        bool visible = IsWindowVisible(g_mainWin.m_window) != 0;
+        if (g_hasPalette && visible) {
+            ShowWindow(g_mainWin.m_window, SW_HIDE);
+            InvalidateRect(g_window, 0, TRUE);
+            UpdateWindow(g_window);
+        }
+
+        char path[300];
+        CopyString(path, GetFileName(p_file));
+        CopyString(FindLast(path, '.'), ".pal");
+        ((MenuDialogContent*) dialog->m_content)->SetPalette(&TBPalette(path, 0));
+
+        g_dialogFile = p_file;
+        g_dialogSetup = (void(__fastcall*)(Dialog*, const char*)) p_setup;
+        AddAtomA("pInterface");
+        RunDialog(dialog, AppDialogProc, g_unk0x004686e0, -7777, -7777);
+        g_dialogSetup = 0;
+        g_dialogFile = 0;
+
+        if (g_hasPalette && visible) {
+            ShowWindow(g_mainWin.m_window, SW_SHOW);
+            InvalidateRect(g_window, 0, TRUE);
+            UpdateWindow(g_window);
+        }
     }
 }
 

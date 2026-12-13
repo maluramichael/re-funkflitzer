@@ -37,6 +37,9 @@
 #include "shell/app.h"
 #include "shell/controls.h"
 #include "shell/library.h"
+#include "shell/menulib.h"
+#include "shell/myeditbutton.h"
+#include "shell/stringlistbox.h"
 #include "shell/tooltip.h"
 #include "chaos/sound/device.h"
 
@@ -57,7 +60,7 @@ void UpdateList::Clear()
 }
 
 // STUB: RCRACERS 0x00439960
-TBPalette::TBPalette(int p_unk0x04, int p_unk0x08)
+TBPalette::TBPalette(const char* p_file, int p_unk0x08)
 {
 }
 
@@ -228,11 +231,6 @@ void CloseLocalRace()
 {
 }
 
-// STUB: RCRACERS 0x004018b0
-void ShowMenu()
-{
-}
-
 // STUB: RCRACERS 0x0040ca00
 bool StartMusic(int p_unused)
 {
@@ -361,11 +359,6 @@ Random g_random;
 
 // GLOBAL: RCRACERS 0x010f4e94
 Random g_effectRandom;
-
-// STUB: RCRACERS 0x004018f0
-void Unk0x004018f0(const char* p_title)
-{
-}
 
 // STUB: RCRACERS 0x0040c070
 ScriptFunction GetScriptFunction(int p_index)
@@ -509,11 +502,6 @@ int GetTrackNumber(const char* p_name)
     return 0;
 }
 
-// STUB: RCRACERS 0x00401910
-void SetDisplayPalette(tagPALETTEENTRY* p_palette, int p_first, int p_count)
-{
-}
-
 // STUB: RCRACERS 0x00409c60
 void Unk0x0046ff80::Unk0x00409c60()
 {
@@ -638,16 +626,6 @@ void TrackList::Shuffle()
 {
 }
 
-// STUB: RCRACERS 0x004027a0
-void __fastcall OpenMenu(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
-{
-}
-
-// STUB: RCRACERS 0x00402960
-void __fastcall OpenDialog(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
-{
-}
-
 // STUB: RCRACERS 0x0042c320
 int __fastcall OnHeatResults(int p_id, int p_value)
 {
@@ -685,22 +663,6 @@ void __fastcall SetupContinueDialog()
 const char* __fastcall GetCupName(int p_cup)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x00405100
-void __fastcall UpdateMenu(void* p_menu)
-{
-}
-
-// STUB: RCRACERS 0x00405200
-void __fastcall SetupMainMenu(TBInterface* p_page)
-{
-}
-
-// STUB: RCRACERS 0x00405470
-int __fastcall OnMainMenu(int p_id, int p_value)
-{
-    return 4;
 }
 
 // STUB: RCRACERS 0x0040c7d0
@@ -802,6 +764,7 @@ int __fastcall OnIntroButton(TBIButton* p_button, int p_event)
 // the object behind the track selection
 struct Unk0x010dac60 {
     void Unk0x00430300();
+    void Unk0x00430350(int p_mode, int p_unk);
 
     int m_unk0x00;
 };
@@ -1112,36 +1075,6 @@ TBBuffer* g_mouseBuffer;
 
 // STUB: RCRACERS 0x00401000
 void SetupAbout()
-{
-}
-
-// STUB: RCRACERS 0x00405080
-void PlayIntroVideo()
-{
-}
-
-// STUB: RCRACERS 0x00405570
-void HideMenu()
-{
-}
-
-// STUB: RCRACERS 0x004056a0
-void RefreshMenu()
-{
-}
-
-// STUB: RCRACERS 0x00406510
-void FreeGui()
-{
-}
-
-// STUB: RCRACERS 0x00406540
-void Unk0x0046ff70::Init()
-{
-}
-
-// STUB: RCRACERS 0x00406740
-void Unk0x0046ff70::Shutdown()
 {
 }
 
@@ -1503,4 +1436,144 @@ int __cdecl UnpackAdpcm(AdpcmState* p_state, int p_size)
 // shell/tooltip.cpp has it, so the call in ReadStream stays at 98.59 %
 void __cdecl Trace(const char* p_text)
 {
+}
+
+// called by the menus and the menu bar
+
+struct FontName {
+    const char* Get();
+};
+
+struct FileWriter : public TBFile {
+    void WriteString(const char* p_text, int p_size);
+};
+
+struct DirtyList {
+    void Add(int p_x, int p_y, int p_width, int p_height, int p_unk);
+};
+
+// STUB: RCRACERS 0x00406ff0
+void MyEditButton::OnKey(int p_key, int p_char)
+{
+}
+
+// STUB: RCRACERS 0x004081c0
+MyListBox::MyListBox(TBIPage* p_page, int p_type, TBFile* p_file) : TBIButton(p_page, p_type, p_file)
+{
+}
+
+// STUB: RCRACERS 0x00409750
+Dialog* __fastcall LoadInterface(const char* p_file, int p_type, MenuHandler p_handler)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040b140
+void MenuMainWindow::SetSize(int p_width, int p_height)
+{
+}
+
+// STUB: RCRACERS 0x00412af0
+void __fastcall Unk0x00412af0()
+{
+}
+
+// STUB: RCRACERS 0x0042b6d0
+void __fastcall SelectResolution(unsigned int p_id)
+{
+}
+
+// STUB: RCRACERS 0x0042d7c0
+void __fastcall ShowControlPrefs()
+{
+}
+
+// STUB: RCRACERS 0x00430350
+void Unk0x010dac60::Unk0x00430350(int p_mode, int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x00437390
+void __fastcall RunDialog(Dialog* p_dialog, DLGPROC p_proc, int p_template, int p_x, int p_y)
+{
+}
+
+// STUB: RCRACERS 0x004393a0
+void __fastcall SetCursorShape(HCURSOR p_cursor, int p_priority)
+{
+}
+
+// STUB: RCRACERS 0x00439d90
+void SystemPalette::LoadSystem()
+{
+}
+
+// STUB: RCRACERS 0x0043bbc0
+void FileWriter::WriteString(const char* p_text, int p_size)
+{
+}
+
+// STUB: RCRACERS 0x0043c800
+char* __fastcall FindLast(const char* p_text, char p_char)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043c880
+const char* __fastcall GetFileName(const char* p_path)
+{
+    return p_path;
+}
+
+// STUB: RCRACERS 0x0043cc30
+int __fastcall ReleaseStringTable(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043d290
+int MyTextControl::GetCharWidth(char p_char)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043d4f0
+TBIButton* __fastcall FindEditButton(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043e910
+int TBBitmapTextControl::GetWidth(const char* p_text, int p_length)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043e980
+int TBBitmapTextControl::GetHeight(const char* p_text, int p_length)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043ebb0
+TBBitmapFont* __fastcall LoadBitmapFont(const char* p_name, int p_unk)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043ef40
+void DirtyList::Add(int p_x, int p_y, int p_width, int p_height, int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x0043fe20
+const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
+{
+    return p_path;
+}
+
+// STUB: RCRACERS 0x00440130
+const char* FontName::Get()
+{
+    return 0;
 }

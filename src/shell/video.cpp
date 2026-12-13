@@ -3,7 +3,10 @@
 #include <windows.h>
 #include <mmsystem.h>
 #include <digitalv.h>
+#include <stdio.h>
 #include <string.h>
+
+#include "chaos/io/file.h"
 
 #include "shell/app.h"
 #include "shell/controls.h"
@@ -14,7 +17,12 @@
 int __fastcall HideForVideo(HWND p_window);      // 0x404fb0
 int __fastcall RestoreAfterVideo(HWND p_window); // 0x405010
 
-extern HCURSOR g_cursor; // 0x46ff34
+extern HCURSOR g_cursor;      // 0x46ff34
+extern HCURSOR g_videoCursor; // 0x46ff30
+extern char g_appName[];      // 0x46fb24
+extern char g_cdPath[];       // 0x46fd08
+
+bool __fastcall PlayVideoFile(const char* p_file, int p_flags); // 0x4050c0
 
 // GLOBAL: RCRACERS 0x0046ff40
 BOOL g_wasVisible;
@@ -269,4 +277,21 @@ int __fastcall RestoreAfterVideo(HWND p_window)
     SetCursor(g_cursor);
     ResetMouse();
     return 1;
+}
+
+// FUNCTION: RCRACERS 0x00405080
+void PlayIntroVideo()
+{
+    char path[260];
+    sprintf(path, "%s%s", g_cdPath, "Intro.avi");
+    PlayVideoFile(path, 4);
+}
+
+// FUNCTION: RCRACERS 0x004050c0
+bool __fastcall PlayVideoFile(const char* p_file, int p_flags)
+{
+    if (FileExists(p_file)) {
+        return PlayVideo(g_instance, g_window, p_file, g_appName, g_videoCursor, p_flags, 0) != 0;
+    }
+    return false;
 }

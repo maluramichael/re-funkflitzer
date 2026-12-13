@@ -16,7 +16,7 @@ int GammaValue(unsigned char p_value, double p_exponent);
 // colour table of the library, not rebuilt yet; SIZE 0x804
 class TBPalette {
 public:
-    TBPalette(int p_unk0x04, int p_unk0x08);
+    TBPalette(const char* p_file, int p_unk0x08); // 0x439960, p_file 0 = empty
     TBPalette(const tagPALETTEENTRY* p_entries, int p_first, int p_count);
     void Update();
 // only for shell/app.cpp: one more declaration here changes the code of Track::OnLoading
