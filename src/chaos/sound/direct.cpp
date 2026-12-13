@@ -211,6 +211,19 @@ static inline void FreeSound(LoadedSound* p_sound)
     p_sound->m_size = 0;
 }
 
+// the same by index, as Unload addresses a single sound
+static inline void FreeSoundAt(int p_sound)
+{
+    if (g_loadedSounds[p_sound].m_buffer) {
+        g_loadedSounds[p_sound].m_buffer->Release();
+    }
+    g_loadedSounds[p_sound].m_buffer = 0;
+    g_loadedSounds[p_sound].m_users = 0;
+    g_loadedSounds[p_sound].m_id = 0;
+    g_soundMemory -= g_loadedSounds[p_sound].m_size;
+    g_loadedSounds[p_sound].m_size = 0;
+}
+
 static inline void StartSoundTimer()
 {
     if (timeBeginPeriod(TIMER_PERIOD) == 0) {
@@ -479,17 +492,17 @@ int TBSoundDeviceDirect::Play(unsigned int p_id, unsigned int p_priority, unsign
     int weakestIndex;
     int lowest = p_priority;
 
-    for (int i = 0; i < CHANNEL_COUNT; i++) {
-        SoundChannel* current = &g_channels[i];
+    SoundChannel* current = g_channels;
 
+    for (int i = 0; i < CHANNEL_COUNT; i++, current++) {
         if (current->m_sound < 0) {
             channel = current;
             index = i;
             break;
         }
         if (current->m_priority <= lowest) {
-            weakest = current;
             lowest = current->m_priority;
+            weakest = current;
             weakestIndex = i;
         }
     }
@@ -510,6 +523,7 @@ int TBSoundDeviceDirect::Play(unsigned int p_id, unsigned int p_priority, unsign
     EnterCriticalSection(&g_soundLock);
     channel->m_lock = 1;
 
+    DWORD status;
     int sound = FindSound(p_id, (~p_flags >> 3) & 1);
 
     if (sound >= 0) {
@@ -518,8 +532,6 @@ int TBSoundDeviceDirect::Play(unsigned int p_id, unsigned int p_priority, unsign
         }
         if (g_directSound->DuplicateSoundBuffer(g_loadedSounds[sound].m_buffer, &channel->m_buffer) == 0
             && channel->m_buffer) {
-            DWORD status;
-
             channel->m_buffer->SetVolume(GetAttenuation(p_volume));
             channel->m_buffer->SetPan(GetPanValue(p_pan));
             channel->m_buffer->SetFrequency(ClampFrequency(p_frequency));
@@ -567,7 +579,7 @@ void TBSoundDeviceDirect::Stop(unsigned int p_id)
 
     SoundChannel* channel = g_channels;
 
-    for (int i = 0; i < CHANNEL_COUNT; i++, channel++) {
+    for (int i = 0; i < CHANNEL_COUNT; channel++, i++) {
         if (p_id & HANDLE_FLAG) {
             channel = &g_channels[p_id ^ HANDLE_FLAG];
             if (channel->m_sound >= 0) {
@@ -602,19 +614,18 @@ int TBSoundDeviceDirect::IsPlaying(unsigned int p_id)
 
     SoundChannel* channel = g_channels;
 
-    for (int i = 0; i < CHANNEL_COUNT; i++, channel++) {
-        if (!(p_id & HANDLE_FLAG)) {
-            if ((channel->m_sound >= 0 && g_loadedSounds[channel->m_sound].m_id == p_id)
-                || (channel->m_sound >= 0 && p_id == m_first && g_loadedSounds[channel->m_sound].m_id > m_first
-                    && g_loadedSounds[channel->m_sound].m_id <= m_first + m_count)) {
-                return 1;
-            }
-        } else {
+    for (int i = 0; i < CHANNEL_COUNT; channel++, i++) {
+        if (p_id & HANDLE_FLAG) {
             channel = &g_channels[p_id ^ HANDLE_FLAG];
             if (channel->m_sound >= 0) {
                 return g_loadedSounds[channel->m_sound].m_id;
             }
             break;
+        }
+        if ((channel->m_sound >= 0 && g_loadedSounds[channel->m_sound].m_id == p_id)
+            || (channel->m_sound >= 0 && p_id == m_first && g_loadedSounds[channel->m_sound].m_id > m_first
+                && g_loadedSounds[channel->m_sound].m_id <= m_first + m_count)) {
+            return 1;
         }
     }
     return 0;
@@ -682,7 +693,7 @@ int TBSoundDeviceDirect::Unload(unsigned int p_id)
         }
         return 1;
     }
-    FreeSound(&g_loadedSounds[sound]);
+    FreeSoundAt(sound);
     return 1;
 }
 
@@ -806,7 +817,7 @@ int TBSoundDeviceDirect::SetVolume(unsigned int p_id, int p_volume)
     int attenuation = GetAttenuation(p_volume);
     SoundChannel* channel = g_channels;
 
-    for (int i = 0; i < CHANNEL_COUNT; i++, channel++) {
+    for (int i = 0; i < CHANNEL_COUNT; channel++, i++) {
         if (p_id & HANDLE_FLAG) {
             channel = &g_channels[p_id ^ HANDLE_FLAG];
             if (channel->m_sound >= 0) {
@@ -833,7 +844,7 @@ int TBSoundDeviceDirect::SetPan(unsigned int p_id, int p_pan)
 
     SoundChannel* channel = g_channels;
 
-    for (int i = 0; i < CHANNEL_COUNT; i++, channel++) {
+    for (int i = 0; i < CHANNEL_COUNT; channel++, i++) {
         if (p_id & HANDLE_FLAG) {
             channel = &g_channels[p_id ^ HANDLE_FLAG];
             if (channel->m_sound >= 0) {
@@ -886,8 +897,6 @@ int TBSoundDeviceDirect::FindSound(unsigned int p_id, int p_mode)
 
     for (int i = 0; i < SOUND_COUNT; i++) {
         if (g_loadedSounds[i].m_id == p_id) {
-            int found = i;
-
             if (p_mode > 0) {
                 g_loadedSounds[i].m_users++;
             } else if (p_mode < 0) {
@@ -896,14 +905,14 @@ int TBSoundDeviceDirect::FindSound(unsigned int p_id, int p_mode)
                 }
                 if (!g_loadedSounds[i].m_users) {
                     Unload(p_id);
-                    found = -1;
+                    i = -1;
                 }
             }
-            if (p_mode != 1 || g_loadedSounds[found].m_buffer) {
-                return found;
+            if (p_mode != 1 || g_loadedSounds[i].m_buffer) {
+                return i;
             }
-            sound = found;
-            users = g_loadedSounds[found].m_users - 1;
+            sound = i;
+            users = g_loadedSounds[i].m_users - 1;
             break;
         }
         if (sound < 0 && !g_loadedSounds[i].m_id) {
@@ -1289,16 +1298,14 @@ int TBSoundDeviceDirectStream::Play(unsigned int p_id, unsigned int p_priority, 
     int lowest = p_priority;
 
     for (int i = 0; i < CHANNEL_COUNT; i++) {
-        SoundChannel* current = &g_channels[i];
-
-        if (current->m_sound < 0) {
-            channel = current;
+        if (g_channels[i].m_sound < 0) {
+            channel = &g_channels[i];
             index = i;
             break;
         }
-        if (current->m_priority <= lowest) {
-            weakest = current;
-            lowest = current->m_priority;
+        if (g_channels[i].m_priority <= lowest) {
+            lowest = g_channels[i].m_priority;
+            weakest = &g_channels[i];
             weakestIndex = i;
         }
     }
@@ -1317,9 +1324,10 @@ int TBSoundDeviceDirectStream::Play(unsigned int p_id, unsigned int p_priority, 
     }
 
     int sound = FindSound(p_id, 0);
+    int j = 0;
 
     if (sound < 0) {
-        for (int j = 0; j < SOUND_COUNT && sound < 0; j++) {
+        for (; sound < 0 && j < SOUND_COUNT; j++) {
             if (!g_loadedSounds[j].m_id) {
                 sound = j;
             }
@@ -1381,13 +1389,13 @@ int TBSoundDeviceDirectStream::Play(unsigned int p_id, unsigned int p_priority, 
         channel->m_bytesLeft = wave->m_size;
         channel->m_writePosition = 0;
         channel->m_playPosition = -1;
-        channel->m_loopStart = 0;
         channel->m_bytesPerSecond = wave->m_bytesPerSecond;
+        channel->m_loopStart = 0;
         memset(&channel->m_state, 0, sizeof(channel->m_state));
-        channel->m_state.m_step = 7;
         channel->m_state.m_bits = wave->m_bits;
-        channel->m_sound = sound;
+        channel->m_state.m_step = 7;
         channel->m_isPacked = wave->m_tag == TAG_PACKED;
+        channel->m_sound = sound;
         channel->m_streaming = 1;
         g_loadedSounds[sound].m_id = p_id;
         g_loadedSounds[sound].m_users++;

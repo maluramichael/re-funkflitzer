@@ -159,11 +159,11 @@ void UpdateInput()
         }
     }
 
-    g_keyModifiers = g_pendingModifiers;
-    g_pendingModifiers &= ~0x10;
     g_pressedKey = g_pendingKey.m_char;
     g_unk0x010dbf64 = g_pendingKey.m_code;
     g_pendingKey.m_value = 0;
+    g_keyModifiers = g_pendingModifiers;
+    g_pendingModifiers &= ~0x10;
 
     if (g_mouseButtons[0] || g_mouseButtons[1] || g_mouseButtons[2] || g_pressedKey || g_unk0x010dbf64) {
         g_hasInput = 1;

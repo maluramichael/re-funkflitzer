@@ -253,7 +253,7 @@ void __fastcall DrawHeatList(TBIButton* p_control)
     int first = GetScrollBarValue(0x771);
     int last = ClampRow(first + 9, 20);
 
-    for (int i = first; i < last; i++, y += 0x1c) {
+    for (int i = first; i < last; y += 0x1c, i++) {
         int rank = i % 5;
 
         if (rank == 0) {
@@ -375,7 +375,7 @@ void __fastcall DrawRankingList(TBIButton* p_control)
     int first = GetScrollBarValue(0x8a4);
     int last = ClampRow(first + 5, count);
 
-    for (int i = first; i < last; i++, y += 0x1c) {
+    for (int i = first; i < last; y += 0x1c, i++) {
         PlayerEntry* entry = entries[i];
         int color = 0xff00;
 
@@ -527,7 +527,7 @@ void __fastcall DrawQualifyingList(TBIButton* p_control)
     int first = GetScrollBarValue(0x771);
     int last = ClampRow(first + 9, 20);
 
-    for (int i = first; i < last; i++, y += 0x1c) {
+    for (int i = first; i < last; y += 0x1c, i++) {
         int rank = i % 5;
 
         if (rank == 0) {
@@ -670,7 +670,7 @@ void __fastcall DrawFinalList(TBIButton* p_control)
     int first = GetScrollBarValue(0x771);
     int last = ClampRow(first + 9, 16);
 
-    for (int i = first; i < last; i++, y += 0x1c) {
+    for (int i = first; i < last; y += 0x1c, i++) {
         PlayerEntry* entry = entries[i];
         int color = 0xff00;
 
