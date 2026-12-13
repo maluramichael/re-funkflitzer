@@ -57,8 +57,8 @@ void Messages::Print(const char* p_text, int p_x, int p_y, int p_color, Font* p_
 // FUNCTION: RCRACERS 0x00414dc0
 void Messages::Show(const char* p_text, int p_duration)
 {
-    g_messageEnd = g_raceClock.m_frames + p_duration;
     g_messageShown = 1;
+    g_messageEnd = g_raceClock.m_frames + p_duration;
     strncpy(g_messageText, p_text, sizeof(g_messageText));
 }
 

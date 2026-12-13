@@ -169,26 +169,44 @@ def render(node, indent=0):
     if kind in ("s", "c"):
         return pad + node[1]
     if kind == "b":
-        inner = [render(n, indent + 1) for n in node[1]]
-        return "\n".join([pad + "{", *inner, pad + "}"])
+        return "\n".join([pad + "{", *[render(n, indent + 1) for n in node[1]], pad + "}"])
 
-    def body(child):
-        return render(child, indent if child[0] == "b" else indent + 1)
+    def headed(head, child):
+        if child[0] == "b":
+            return "\n".join([f"{pad}{head} {{", *[render(n, indent + 1) for n in child[1]], pad + "}"])
+        return f"{pad}{head}\n{render(child, indent + 1)}"
 
     if kind == "if":
         then = node[2]
         if node[3] is not None and then[0] == "if":
             then = ["b", [then]]  # the else must not bind to the inner if
-        out = f"{pad}if ({node[1]})\n{body(then)}"
+        out = headed(f"if ({node[1]})", then)
         if node[3] is not None:
             other = node[3]
-            out += f"\n{pad}else " + render(other, indent).lstrip() if other[0] == "if" else f"\n{pad}else\n{body(other)}"
+            out += f"\n{pad}else " + render(other, indent).lstrip() if other[0] == "if" else "\n" + headed("else", other)
         return out
     if kind == "for":
-        return f"{pad}for ({node[1]}; {node[2]}; {node[3]})\n{body(node[4])}"
+        return headed(f"for ({node[1]}; {node[2]}; {node[3]})".replace("(; ", "(;"), node[4])
     if kind in ("while", "switch"):
-        return f"{pad}{kind} ({node[1]})\n{body(node[2])}"
-    return f"{pad}do\n{body(node[1])}\n{pad}while ({node[2]});"
+        return headed(f"{kind} ({node[1]})", node[2])
+    body = headed("do", node[1])
+    return f"{body} while ({node[2]});" if node[1][0] == "b" else f"{body}\n{pad}while ({node[2]});"
+
+
+def with_blank_lines(original, text):
+    """Put the empty lines of the original back where the line after them still exists."""
+    old, new = original.split("\n"), text.split("\n")
+    spaced, kept = set(), []
+    for n, line in enumerate(old):
+        if line.strip():
+            kept.append(line.strip())
+        else:
+            spaced.add(len(kept))
+    matcher = difflib.SequenceMatcher(None, kept, [x.strip() for x in new], autojunk=False)
+    where = [b + k for a, b, n in matcher.get_matching_blocks() for k in range(n) if a + k in spaced]
+    for at in sorted(where, reverse=True):
+        new.insert(at, "")
+    return "\n".join(new)
 
 
 def walk(node):
@@ -203,7 +221,7 @@ def walk(node):
 PURE = {"sqrt", "sin", "cos", "tan", "atan", "atan2", "fabs", "abs", "sizeof", "float", "int", "unsigned"}
 ASSIGN = re.compile(r"(?<![=!<>+\-*/%&|^])(<<=|>>=|[+\-*/%&|^]=|=(?!=))")
 TOKEN = re.compile(r"->|\+\+|--|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\|\||[+\-*/%&|^]=|::|\d+\.\d*(?:[eE][+-]?\d+)?f?|\w+|\S")
-DECL = re.compile(r"^(?P<const>const )?(?P<type>(?:unsigned |signed )?[A-Za-z_]\w*(?:\s*[*&]+)?)\s+(?P<name>[A-Za-z_]\w*)\s*(?:=\s*(?P<init>.+))?;$")
+DECL = re.compile(r"^(?P<const>const )?(?P<type>(?:unsigned |signed )?[A-Za-z_]\w*(?:\s*[*&]+)?)(?:\s+|(?<=[*&]))(?P<name>[A-Za-z_]\w*)\s*(?:=\s*(?P<init>.+))?;$")
 
 
 def declaration(text):
@@ -983,6 +1001,75 @@ def report():
 # ---------------------------------------------------------------- take over
 
 
+def reverts(base, current):
+    """current with one of its differences to base taken back, and the list of those differences."""
+    a, b = base.split("\n"), current.split("\n")
+    hunks = [(i1, i2, j1, j2) for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if tag != "equal"]
+    return hunks, a, b
+
+
+def undo(a, b, hunks):
+    out = list(b)
+    for i1, i2, j1, j2 in sorted(hunks, key=lambda h: -h[2]):
+        out[j1:j2] = a[i1:i2]
+    return "\n".join(out)
+
+
+def shortcuts(body):
+    """Blunt edits for minimise, which keeps one only if the object code stays exactly the same.
+
+    Only locals are substituted: another global or callee would hide behind the blanked addresses."""
+    lines = body.split("\n")
+    locals_ = {d["name"] for x in lines if (d := declaration(x.strip()))}
+    for i, line in enumerate(lines):
+        text = line.strip()
+        if not text.endswith(";") or text.startswith(("return", "break", "continue")):
+            continue
+        yield "\n".join(lines[:i] + lines[i + 1 :])
+        m = re.fullmatch(r"(?:(?:const )?[\w ]*?[\w*&] )?\*?(\w+) = (.+);", text)
+        if m and m[1] in locals_ and not has_call(m[2]) and "++" not in m[2]:
+            value = m[2] if re.fullmatch(r"[\w.]+|(?:\w+(?:->|\.))+\w+", m[2]) else f"({m[2]})"
+            rest = [re.sub(rf"(?<![\w.>]){m[1]}\b", lambda _: value, x) for x in lines[i + 1 :]]
+            yield "\n".join(lines[:i] + rest)
+    for m in re.finditer(r"(?<![\w\]])\((\(.*?\)|(?:\w+(?:->|\.))*\w+)\)(?![ ]*[\w(*&])", body):
+        yield body[: m.start()] + m[1] + body[m.end() :]
+    for m in re.finditer(r"= \((.+)\);$", body, re.M):
+        yield body[: m.start()] + f"= {m[1]};" + body[m.end() :]
+
+
+def minimise(t, body, types, pool):
+    """Smallest variant found that still compiles to exactly the code of body."""
+    want = score(t, body, t.include)[1]
+    base = render(parse(t.body))
+
+    def cost(text):
+        hunks = reverts(base, text)[0]
+        return sum(max(i2 - i1, j2 - j1) for i1, i2, j1, j2 in hunks), text.count("\n"), len(text)
+
+    def same(candidates):
+        results = pool.map(lambda c: score(t, c, t.include), candidates)
+        return [c for c, r in zip(candidates, results) if r and r[1] == want and cost(c) < cost(body)]
+
+    while True:
+        hunks, a, b = reverts(base, body)
+        singles = [undo(a, b, [h]) for h in hunks]
+        others = set()
+        for seed in range(150):
+            tree = parse(body)
+            rng = random.Random(seed)
+            try:
+                rng.choice([m_inline, m_inline, m_declaration])(tree, rng, Context(t.signature, tree, *types))
+            except (ValueError, IndexError, TypeError, AttributeError):
+                continue
+            others.add(render(tree))
+        kept = same(singles + sorted((others | set(shortcuts(body))) - {body}))
+        if not kept:
+            return body
+        together = [h for h, c in zip(hunks, singles) if c in kept]
+        all_at_once = same([undo(a, b, together)]) if len(together) > 1 else []
+        body = all_at_once[0] if all_at_once else min(kept, key=cost)
+
+
 def checked():
     subprocess.run([sys.executable, str(ROOT / "tools/check.py")], capture_output=True, check=True, timeout=900)
     data = json.loads((ROOT / "build/report.json").read_text(encoding="utf-8"))["data"]
@@ -992,9 +1079,18 @@ def checked():
 
 def apply():
     """Splice improved bodies into src/ and keep only what reccmp confirms without losses elsewhere."""
-    better = {a: s for a, s in states() if s["population"][0][0] > s["start"]}
+    # only identical bodies: partial gains are full of filler and stay in the state folder for the next run
+    better = {a: s for a, s in states() if s["population"][0][0] == 1 and s["start"] < 1}
     before = checked()
     where = check.annotated()
+    types = header_types(ROOT / "src")
+    with ThreadPoolExecutor(COMPILERS) as pool:
+        for a in [a for a in better if a in where and before.get(a, 0) < 1]:
+            t = Target(a, ROOT / where[a])
+            t.include = [ROOT / "src", t.source.parent]
+            if t.body == better[a]["base"]:
+                short = minimise(t, better[a]["population"][0][2], types, pool)
+                better[a]["population"][0][2] = with_blank_lines(t.body, short)
 
     def splice(wanted):
         for path, text in originals.items():
@@ -1026,6 +1122,8 @@ def apply():
 
 
 def test():
+    assert declaration("int *piVar1;")["name"] == "piVar1" and declaration("float a = 1.0;")["type"] == "float"
+    assert declaration("a * b;") is None or declaration("a * b;")["name"] == "b"
     body = """{
     float a = m_x;
     float b = m_y;

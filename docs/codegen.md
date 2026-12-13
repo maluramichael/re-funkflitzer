@@ -197,3 +197,8 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Ruft das Original Methoden auf, die wir noch expandieren (Inline-Budget erschöpft), erzwingt `#pragma inline_depth(0)` um genau diese Aufrufe den `call`.
 - `Toward(const float&, const float&)` spart die Kopien, die By-Value-Parameter auf dem Stack anlegen.
 - Oben in der Funktion deklarierte statt blocklokale `Vector3` ändern die Größe des Stackrahmens (`Unk0x004260f0`).
+
+## Funde der genetischen Suche (13.12.2026)
+
+- Überflüssige Klammern ändern den erzeugten Code, stabil und wiederholbar (belegt an `Vehicle::Tilt`, `0x00424230`, eine Zeile mit Gleitkommarechnung).
+- Eine Zwischenvariable, die nur einen Wert weiterreicht, kann den Unterschied zwischen 96 und 100 % ausmachen (`Vehicle::UpdateForces`, `Vehicle::GetCorners`). Die Kurzform fällt zurück.

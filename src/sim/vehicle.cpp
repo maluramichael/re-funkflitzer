@@ -967,7 +967,8 @@ void Vehicle::UpdateSway()
         push.x *= length;
         float across = push.y;
         push.y = across * length;
-    } else {
+    }
+    else {
         push.x = 0.0f;
         push.y = 0.0f;
     }
@@ -976,8 +977,9 @@ void Vehicle::UpdateSway()
     Subtract(push, m_swayVelocity);
 
     if (!(fabs(push.x) < 1e-6 && fabs(push.y) < 1e-6)) {
-        float pushY = push.y;
+        float rawY = push.y;
         float pushX = push.x;
+        float pushY = rawY;
         float scale = 0.04f / (float) sqrt(pushY * pushY + pushX * pushX);
         push.x *= scale;
         float y = push.y;
@@ -1421,12 +1423,15 @@ Difference(offset, g_vehicles.m_vehicles[i].m_position, m_position);
 void Vehicle::UpdateForces()
 {
     if (m_index == 0) {
+        float sideX = m_sideAxis.x * m_sideForce;
         Vector3 force;
-        Set(force, m_sideAxis.x * m_sideForce, m_sideAxis.y * m_sideForce, 0.0f);
-        force.x += m_forwardAxis.x * m_forwardForce;
-        force.y += m_forwardAxis.y * m_forwardForce;
-
-        float length = (float) sqrt(force.x * force.x + force.y * force.y);
+        Set(force, sideX, m_sideForce * m_sideAxis.y, 0.0f);
+        float length;
+        force.x = force.x + (m_forwardForce * m_forwardAxis.x);
+        force.y = force.y + (m_forwardForce * m_forwardAxis.y);
+        float sumY = force.y;
+        float forceY = sumY;
+        length = (float) sqrt(force.x * force.x + forceY * forceY);
 
         if (length > 1.0f) {
             float scale = 1.0f / length;

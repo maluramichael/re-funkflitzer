@@ -566,11 +566,12 @@ void Vehicle::GetCorners(Vector3* p_corners)
         Transform(type->m_corners[i], matrix, *p_corners);
 
         Vector3& corner = *p_corners;
-
-        corner.x += m_position.x;
+        float localX = corner.x;
+        corner.x = ((localX + m_position.x));
         corner.y += m_position.y;
-        corner.z += m_position.z;
-        p_corners++;
+        float worldZ = corner.z + m_position.z;
+        corner.z = worldZ;
+        ++p_corners;
     }
 }
 
