@@ -301,6 +301,9 @@ void Surface::Flip()
     }
 }
 
+// SYNTHETIC: RCRACERS 0x0044be80
+// $E4
+
 // SYNTHETIC: RCRACERS 0x0044be90
 // $E1
 

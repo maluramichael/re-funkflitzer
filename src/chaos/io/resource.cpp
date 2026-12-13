@@ -9,6 +9,9 @@
 int g_resourceSize;
 
 // What VC6 generates for this global: run the constructor, register the destructor, the destructor call.
+// SYNTHETIC: RCRACERS 0x0044c430
+// $E4
+
 // SYNTHETIC: RCRACERS 0x0044c440
 // $E1
 

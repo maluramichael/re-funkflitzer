@@ -2,6 +2,15 @@
 
 #include <windows.h>
 
+// SYNTHETIC: RCRACERS 0x004503d0
+// $E2
+
+// SYNTHETIC: RCRACERS 0x004503e0
+// $E1
+
+// GLOBAL: RCRACERS 0x010f4ec8
+FrameClock g_raceClock;
+
 // FUNCTION: RCRACERS 0x004503f0
 FrameClock::FrameClock()
 {

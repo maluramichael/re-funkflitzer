@@ -57,18 +57,6 @@ int g_lastError;
 // GLOBAL: RCRACERS 0x010dbec8
 WinBuffer* g_winBuffer;
 
-// hand written assembly in the original, not rebuilt
-// STUB: RCRACERS 0x0044b5b0
-void __cdecl FlipRows(void* p_data, unsigned int p_width, unsigned int p_height, int p_pitch)
-{
-}
-
-// STUB: RCRACERS 0x0044d660
-int __stdcall OnJoystickFound(int p_index, const JoystickCaps* p_caps, void* p_context)
-{
-    return 0;
-}
-
 // GLOBAL: RCRACERS 0x010dbefc
 HWND g_window;
 
@@ -81,13 +69,6 @@ int lzo1x_decompress(const unsigned char* p_src, unsigned int p_srcLength, unsig
 
 // STUB: RCRACERS 0x004616d0
 int lzo_init()
-{
-    return 0;
-}
-
-// hand written assembly in the original (64 bit shifts around idiv), not rebuilt
-// STUB: RCRACERS 0x00454040
-int __cdecl FixedDiv(int p_a, int p_b)
 {
     return 0;
 }
@@ -148,9 +129,6 @@ Font g_smallFont;
 // GLOBAL: RCRACERS 0x010d1ba8
 SimGroup g_simulation;
 
-// GLOBAL: RCRACERS 0x010f4ec8
-FrameClock g_raceClock;
-
 // GLOBAL: RCRACERS 0x0046ff18
 Font g_statusFont;
 
@@ -159,12 +137,6 @@ Font g_nameFont;
 
 // GLOBAL: RCRACERS 0x010d4878
 TrackSoundList g_trackSounds;
-
-// GLOBAL: RCRACERS 0x010f4e90
-Random g_random;
-
-// GLOBAL: RCRACERS 0x010f4e94
-Random g_effectRandom;
 
 // GLOBAL: RCRACERS 0x00468dc4
 const char* g_dataPaths[9] = {"Data\\"};
@@ -186,9 +158,6 @@ int g_unk0x010da960;
 
 // GLOBAL: RCRACERS 0x010dbf64
 int g_unk0x010dbf64;
-
-// GLOBAL: RCRACERS 0x010f4c80
-IniFile g_gameIni(0);
 
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;

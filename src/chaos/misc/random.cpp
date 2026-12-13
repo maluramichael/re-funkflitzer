@@ -1,4 +1,23 @@
+#define RANDOM_CONSTRUCTOR
 #include "chaos/misc/random.h"
+
+// SYNTHETIC: RCRACERS 0x0044df60
+// $E2
+
+// SYNTHETIC: RCRACERS 0x0044df70
+// $E1
+
+// SYNTHETIC: RCRACERS 0x0044df80
+// $E5
+
+// SYNTHETIC: RCRACERS 0x0044df90
+// $E4
+
+// GLOBAL: RCRACERS 0x010f4e90
+Random g_random;
+
+// GLOBAL: RCRACERS 0x010f4e94
+Random g_effectRandom;
 
 // FUNCTION: RCRACERS 0x0044dfa0
 unsigned int Random::Step()

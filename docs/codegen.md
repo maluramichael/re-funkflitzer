@@ -153,6 +153,7 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `imul eax, [mem]; mov ecx, eax` vor der Division: `int volume = f(); volume *= x; y = volume / 100;`, ein einzelner Ausdruck ergibt `mov ecx, eax; imul ecx, [mem]` (`ScaleVolume`).
 - Hat ein Global mitten in einem angenommenen Objekt einen eigenen `$E`-Initialisierer, ist das Objekt kleiner als angenommen: die Felder dahinter sind eigene Globals. Sonst zeigt reccmp bei bisherigen Treffern `<OFFSET>` statt `g_x+N` (`Track` endet bei 0x558).
 - Mehrere Globals mit Konstruktor in einer Datei: je Objekt Wrapper, Konstruktor, `atexit`, Destruktor-Thunk (`$E4 $E1 $E3 $E2`, dann `$E9 $E6 $E8 $E7`); alle annotieren, Namen mit `DUMPBIN -disasm` aus dem `.obj` lesen.
+- Je Global ohne Destruktor belegt VC6 die Nummern trotzdem: Wrapper `$E2`, Rumpf `$E1`, beim zweiten Objekt der Datei `$E5` und `$E4`; nach einem Objekt mit Destruktor (`$E4 $E1 $E3 $E2`) folgen `$E7` und `$E6`.
 - Kette aus zwei Inline-Funktionen (`Zoom(a, b, t)` ruft `Mix(a, b, t, 1.0f - t)`) lädt anders als dieselbe Rechnung in einer Funktion oder direkt im Aufrufer (`Track::OnLoading` 95 auf 100 %).
 - Kommutative Operanden zweier Globals (`g_scrollX + g_screen.m_first.m_width`) kann allein eine weitere Inline-Funktion in der Datei vertauschen, Umstellen im Ausdruck hilft dann nicht.
 - `bool pressed; if (a || b || c) pressed = 1; else pressed = 0;` legt `pressed` in den Speicher und `this` nach `ebx` (`Track::OnLoading`).

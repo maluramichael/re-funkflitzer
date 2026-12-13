@@ -56,6 +56,9 @@ unsigned int g_keyHead;
 // GLOBAL: RCRACERS 0x010f4c74
 char g_inputOpen;
 
+// SYNTHETIC: RCRACERS 0x0044cb60
+// $E4
+
 // SYNTHETIC: RCRACERS 0x0044cb70
 // $E1
 
@@ -64,6 +67,12 @@ char g_inputOpen;
 
 // SYNTHETIC: RCRACERS 0x0044cb90
 // $E2
+
+// SYNTHETIC: RCRACERS 0x0044cba0
+// $E7
+
+// SYNTHETIC: RCRACERS 0x0044cbb0
+// $E6
 
 // GLOBAL: RCRACERS 0x010f4620
 GameInputManager g_input;
@@ -528,6 +537,26 @@ void GameInputManager::Open()
             m_joystickCount = 4;
         }
     }
+}
+
+// keeps the first four joysticks
+// FUNCTION: RCRACERS 0x0044d660
+int __stdcall OnJoystickFound(int p_index, const JoystickCaps* p_caps, void* p_context)
+{
+    if ((unsigned int) p_index < 4) {
+        JoystickInfo* joystick = &((JoystickInfo*) p_context)[p_index];
+        memcpy(joystick->m_name, p_caps->m_name, sizeof(joystick->m_name));
+        joystick->m_buttons = p_caps->m_buttons;
+        joystick->m_axisCount = 0;
+
+        for (unsigned int axis = 0; axis < 6; axis++) {
+            if (p_caps->m_axes & (1 << axis)) {
+                joystick->m_axisCount++;
+            }
+        }
+    }
+
+    return 1;
 }
 
 // FUNCTION: RCRACERS 0x0044d6d0

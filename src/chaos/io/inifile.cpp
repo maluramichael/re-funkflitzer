@@ -5,6 +5,15 @@
 #include <string.h>
 #include <windows.h>
 
+// SYNTHETIC: RCRACERS 0x0044dc50
+// $E2
+
+// SYNTHETIC: RCRACERS 0x0044dc60
+// $E1
+
+// GLOBAL: RCRACERS 0x010f4c80
+IniFile g_gameIni(0);
+
 // FUNCTION: RCRACERS 0x0044dc70
 IniFile::IniFile(const char* p_name)
 {

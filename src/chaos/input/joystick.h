@@ -8,9 +8,11 @@
 struct IDirectInputDevice2A;
 struct IDirectInputEffect;
 
-// what GameInputManager keeps of a joystick
+// what GameInputManager keeps of a joystick, SIZE 0x10c
 struct JoystickInfo {
-    char m_data[0x10c];
+    char m_name[260];         // 0x00
+    unsigned int m_buttons;   // 0x104
+    unsigned int m_axisCount; // 0x108
 };
 
 struct JoystickState {
@@ -40,7 +42,7 @@ struct JoystickDevice {
 // returns 0 to end the enumeration
 typedef int(__stdcall* JoystickCallback)(int p_index, const JoystickCaps* p_caps, void* p_context);
 
-// enumeration callback of the game, not rebuilt yet
+// enumeration callback of the game, p_context points to four JoystickInfo
 int __stdcall OnJoystickFound(int p_index, const JoystickCaps* p_caps, void* p_context);
 
 void JoyOpen(HWND p_window);

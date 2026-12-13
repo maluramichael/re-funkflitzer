@@ -103,6 +103,7 @@ class TBIPushButton : public TBIButton {
 public:
     TBIPushButton(TBIPage* p_page, int p_type, TBFile* p_file);
     virtual unsigned int OnInput(unsigned int p_input);
+    virtual int GetPropertyPage(_PROPSHEETPAGEA* p_page);
 };
 
 // switches between its states with every click, m_state is the current one
