@@ -8,6 +8,9 @@
 #include "sim/sprite.h"
 #include "sim/vehicle.h"
 
+class VModel;
+struct View;
+
 // the running race: from loading the track to the finish
 // name invented, the class has no RTTI
 class Race {
@@ -37,28 +40,59 @@ public:
 };
 
 // the other objects of a race, not rebuilt yet; only Vehicles has its name from the RTTI
+// names of the methods invented
 struct Vehicles {
-    bool AllStopped();                  // 0x423010
-    bool IsOver();                      // 0x423040
-    void SetView(unsigned int p_view);  // 0x4218f0
-    void Unk0x00421ac0();
-    void Unk0x00421c60();
-    void Unk0x00421df0();
-    void Unk0x00422530();
-    void Unk0x004210b0();
-    void Unk0x00421590();
+    void Init();      // 0x421010, once at the start of the program
+    void Load();      // 0x4210b0, when the script of the track starts the race
+    void Release();   // 0x421590
+    // the keys and the joystick of a player, used if there is no control<number>.ini
+    void SetDefaultControls(int p_player); // 0x4216b0
+    void SetView(unsigned int p_view);     // 0x4218f0, scrolls to its vehicle
+    void Prepare();                        // 0x421ac0, before the models of a view are drawn
+    void Draw();                           // 0x421c60
+    void DrawNames();                      // 0x421c90
+    void DrawStatus();                     // 0x421df0, name, lap and pickup of a view
+    void DrawTime();                       // 0x422100
+    void DrawMap();                        // 0x422370
+    void DrawOverlay();                    // 0x422530, once per frame after the views
+    void Forward(const Message& p_message); // 0x422820, to every vehicle that still takes part
+    bool OnFrame(const Message& p_message); // 0x4228a0, message 0x1001
+    void UpdateRanking();                   // 0x4228c0
+    bool OnStep(const Message& p_message);  // 0x422df0, message 0x1002
+    bool AllStopped();                      // 0x423010
+    bool IsOver();                          // 0x423040
 
     char m_unk0x00[8];
     Vehicle m_vehicles[4]; // 0x08
     Vehicle* m_current;    // 0x1268, the one scripts act for by default
-    char m_unk0x126c[8];
-    bool m_running;        // 0x1274, set once the race has started
-    char m_unk0x1275[0xf];
-    Vehicle* m_leader;     // 0x1284, the best human placed one
-    char m_unk0x1288[0x20];
-    int m_particleColor;   // 0x12a8
-    unsigned int m_flags;  // 0x12ac, 0x200 and 0x400 change the gravity of particles
+    Vehicle* m_viewVehicle; // 0x126c
 };
+
+// globals of vehicle.cpp that follow g_vehicles in memory
+extern VModel* g_startSign;   // 0x10d9020, "ready", "set", "go"
+extern bool g_running;        // 0x10d9024, set once the race has started
+extern unsigned int g_stepFrame; // 0x10d9028, of the next step of the start sign
+extern unsigned char g_passive;  // 0x10d902c, the vehicles are not driven here
+extern View* g_view;             // 0x10d9030, the one that is drawn
+extern Vehicle* g_leader;        // 0x10d9034, the best human placed one
+extern unsigned int g_camera;    // 0x10d9038, the view a demo shows
+extern int g_cameraTime;         // 0x10d903c, frames until it changes
+extern unsigned int g_banners;   // 0x10d9040, bits 1, 2 and 4: the pictures that are in the backdrop
+
+// the cheats that are on, 0x200 and 0x400 change the gravity of particles
+struct Cheats {
+    void Clear(); // 0x427b60
+
+    unsigned int m_flags; // 0x00
+    int m_count[11];
+};
+
+extern Cheats g_cheats; // 0x10d905c
+
+extern int g_openEnd;           // 0x10d7380, not 0: frames that are left
+extern unsigned int g_raceTime; // 0x10d739c
+extern int g_endDelay;          // 0x10d73a0, frames until the race ends
+extern unsigned int g_scrollTime; // 0x10d73a4, the mouse scrolls again then
 
 struct Players {
     int GetLaps();         // 0x4287c0

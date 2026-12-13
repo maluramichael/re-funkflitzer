@@ -32,3 +32,9 @@ address|type|symbol
 004162b0|function|?from@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@$AUStreakPoint@@A
 004162a0|function|?to@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@$AUStreakPoint@@A
 0040c310|library|??_H@YGXPAXIHP6EX0@Z@Z
+010d9048|global|?direction@?1??DirectionBuffer@@YIPAUDirection@@XZ@4U2@A
+010d9054|global|??_B?1??DirectionBuffer@@YIPAUDirection@@XZ@51
+00423110|function|?direction@?1??DirectionBuffer@@YIPAUDirection@@XZ@$AU1@A
+010d7388|global|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@4PAU2@A
+010d9025|global|??_B?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@51
+004220f0|function|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@$APAU1@A

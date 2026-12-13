@@ -209,7 +209,7 @@ void Race::Draw()
                     Unk0x00413590();
                     g_models.RestoreBackground();
                     g_props.MarkDirty();
-                    g_vehicles.Unk0x00421ac0();
+                    g_vehicles.Prepare();
                     g_weapons.Prepare();
                     g_sprites.Prepare();
                     g_sprites.DrawBelow();
@@ -217,17 +217,17 @@ void Race::Draw()
                     ((void (*)()) DoNothing)();
                     g_models.DrawSolid();
                     g_props.Draw();
-                    g_vehicles.Unk0x00421c60();
+                    g_vehicles.Draw();
                     g_weapons.Draw();
                     g_particles.Draw();
                     g_sprites.DrawAbove();
                     g_models.DrawOverlay();
-                    g_vehicles.Unk0x00421df0();
+                    g_vehicles.DrawStatus();
                     Unk0x00413090();
                 }
             }
 
-            g_vehicles.Unk0x00422530();
+            g_vehicles.DrawOverlay();
             g_messages.OnDraw(0);
 
             if (m_paused) {

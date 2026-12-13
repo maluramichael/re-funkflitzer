@@ -55,11 +55,11 @@ void Particle::Update()
 
         float gravity = g_gravity;
 
-        if ((g_vehicles.m_flags & 0x200) == 0x200) {
+        if ((g_cheats.m_flags & 0x200) == 0x200) {
             gravity *= 0.5f;
         }
 
-        if ((g_vehicles.m_flags & 0x400) == 0x400) {
+        if ((g_cheats.m_flags & 0x400) == 0x400) {
             gravity = gravity + gravity;
         }
 

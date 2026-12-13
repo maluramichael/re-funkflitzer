@@ -123,7 +123,7 @@ bool Script::Load()
     g_trackSounds.Reset();
     g_sprites.Load();
     g_messages.Hide();
-    g_vehicles.Unk0x004210b0();
+    g_vehicles.Load();
     g_views.Reset();
 
     unsigned short* code = (unsigned short*) (m_base + m_header->m_start);

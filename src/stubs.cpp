@@ -206,18 +206,6 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x00423010
-bool Vehicles::AllStopped()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00423040
-bool Vehicles::IsOver()
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x004287c0
 int Players::GetLaps()
 {
@@ -255,31 +243,6 @@ bool Camera::Project(const Vector3& p_position, Projection* p_result, float p_ra
 bool Messages::OnMessage(const Message& p_message)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x004218f0
-void Vehicles::SetView(unsigned int p_view)
-{
-}
-
-// STUB: RCRACERS 0x00421ac0
-void Vehicles::Unk0x00421ac0()
-{
-}
-
-// STUB: RCRACERS 0x00421c60
-void Vehicles::Unk0x00421c60()
-{
-}
-
-// STUB: RCRACERS 0x00421df0
-void Vehicles::Unk0x00421df0()
-{
-}
-
-// STUB: RCRACERS 0x00422530
-void Vehicles::Unk0x00422530()
-{
 }
 
 // STUB: RCRACERS 0x00412f20
@@ -356,6 +319,12 @@ FrameClock g_raceClock;
 // GLOBAL: RCRACERS 0x010d73a8
 ControlMap g_controls[4];
 
+// GLOBAL: RCRACERS 0x0046ff18
+Font g_statusFont;
+
+// GLOBAL: RCRACERS 0x0046ff28
+Font g_nameFont;
+
 // GLOBAL: RCRACERS 0x010d4878
 TrackSoundList g_trackSounds;
 
@@ -389,16 +358,6 @@ int StartSoundAt(int p_sound, const Vector3& p_position, const void* p_params)
 bool Script::OnMessage(const Message& p_message)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x004210b0
-void Vehicles::Unk0x004210b0()
-{
-}
-
-// STUB: RCRACERS 0x00423120
-void Target::Unk0x00423120(const Vector3* p_position)
-{
 }
 
 // STUB: RCRACERS 0x00440e50
@@ -448,17 +407,6 @@ void Vehicle::SetWheel(float p_wheel)
 {
 }
 
-// STUB: RCRACERS 0x00421d70
-void Matrix3::Rotate(float p_sin, float p_cos)
-{
-}
-
-// STUB: RCRACERS 0x00423070
-Vector3& Vector3::Add(const Vector3& p_vector)
-{
-    return *this;
-}
-
 // STUB: RCRACERS 0x00423b90
 void Vehicle::GetWheelOffset(int p_wheel, Vector3* p_offset)
 {
@@ -467,12 +415,6 @@ void Vehicle::GetWheelOffset(int p_wheel, Vector3* p_offset)
 // STUB: RCRACERS 0x00423c20
 void Vehicle::GetSteering(Vector3* p_offset)
 {
-}
-
-// STUB: RCRACERS 0x004230c0
-Vector3* Vehicle::GetDirection()
-{
-    return 0;
 }
 
 // STUB: RCRACERS 0x0040fd40
@@ -547,11 +489,6 @@ void Camera::SetModel(const void* p_data)
 
 // STUB: RCRACERS 0x004231a0
 void Vehicle::Unk0x004231a0(const Vector3& p_offset)
-{
-}
-
-// STUB: RCRACERS 0x00421590
-void Vehicles::Unk0x00421590()
 {
 }
 
@@ -647,11 +584,6 @@ IniFile g_gameIni(0);
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;
 
-// STUB: RCRACERS 0x004230a0
-Target::Target()
-{
-}
-
 // STUB: RCRACERS 0x004238d0
 int Target::GetValue(int p_id)
 {
@@ -678,3 +610,55 @@ void Vehicle::GetMatrix(Matrix3* p_matrix)
 {
 }
 
+
+// declared where they are called
+void StartEngineSound(int p_vehicle);
+void StopEngineSound(int p_vehicle);
+void UpdateEngineSounds();
+void ScrollTo(const Point* p_position);
+void RedrawBackdrop();
+
+// STUB: RCRACERS 0x004238b0
+void Target::Release()
+{
+}
+
+// STUB: RCRACERS 0x004235e0
+void Vehicle::Setup()
+{
+}
+
+// STUB: RCRACERS 0x0040c520
+void StartEngineSound(int p_vehicle)
+{
+}
+
+// STUB: RCRACERS 0x0040c530
+void StopEngineSound(int p_vehicle)
+{
+}
+
+// STUB: RCRACERS 0x0040c670
+void UpdateEngineSounds()
+{
+}
+
+// STUB: RCRACERS 0x00413410
+void ScrollTo(const Point* p_position)
+{
+}
+
+// STUB: RCRACERS 0x00412b90
+void RedrawBackdrop()
+{
+}
+
+// STUB: RCRACERS 0x00427b60
+void Cheats::Clear()
+{
+}
+
+// behind g_controls, the loops over them end here; VC6 lays out .bss by a hash of the
+// name, and this one lands there
+// GLOBAL: RCRACERS 0x010d7da8
+int g_signNo;

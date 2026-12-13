@@ -170,3 +170,13 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Inline-Budget: eine zusätzliche lokale Variable in einer Hilfsfunktion (`Square` gegen `Sq`) kann das Ergebnis einer großen Funktion um 16 Prozentpunkte ändern (`Vehicle::Think`).
 - Regression durch neue Header: die Reihenfolge der `#include` in der betroffenen Datei tauschen, bis die kommutativen Operanden wieder stimmen (`track.cpp`).
 - `float y = ...; float x = ...; sqrt(y * y + x * x)` mit beiden Werten als lokale Variablen holt `fld st(0); fmulp` näher ans Original als `v.y * v.y` aus dem Speicher (`Vehicle::UpdateSway`).
+- Methode mit `return *this` endet auf `mov eax,ecx` (`Matrix3::Rotate`).
+- Inline-Schleife auf einem Teilobjekt (`((Levels*) p)->Fill(v)`, `((Forces*) p)->Clear()`) ergibt `lea reg,[this+off]` plus Stores (`Vehicles::Init`, `Vehicles::Load`).
+- `.bss` ist nach dem Hash des Namens sortiert, im selben Bucket nach Deklarationsreihenfolge: ein zusätzliches `extern` im Header kann ein Schleifenende wie `&g_controls[4]` umbenennen.
+- Liegt ein statisches Local mitten in einem angenommenen Struct, ist das Struct kleiner; reccmp benennt sonst die folgenden Member falsch (`g_vehicles`).
+- Ein neues Array mit ungerader Länge verschiebt die `.data`-Ausrichtung der folgenden Tabellen: ans Dateiende setzen (`g_lostSounds`, `g_startNames`).
+- Welche Werte ein Register bekommen, hängt an der Reihenfolge der lokalen Variablen: erst Bildschirmwerte, dann `Point scroll` (`Vehicles::DrawOverlay`).
+- `&m_vehicles[i]` im Schleifenrumpf ergibt `xor; test; jbe; lea` (Zeiger erst nach dem Test), ein eigener Zeiger vor der Schleife nicht (`Vehicles::DrawOverlay`).
+- Punkt über eine Inline-Funktion `SetPoint(point, x, y)` setzen: die Argumente werden rechts nach links ausgewertet, y zuerst (`Vehicles::DrawMap`).
+- `const int edge = g_fixedColorIndex[0];` vor Schreibzugriffen über `unsigned char*` lädt das Global nur einmal (`Vehicles::DrawMap`).
+- `p_time / 60`, daraus `/ 60` und `% 60` als eigene Schritte ergibt andere Divisionen als `p_time / 3600` (`FormatTime`).

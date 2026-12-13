@@ -56,11 +56,11 @@ const int g_explosionSounds[10] = {0xcf5, 0xcf6, 0xcf7, 0xcf8, 0xcf9, 0xcfa, 0xc
 // heavier or lighter gravity, a setting of the race
 inline float ScaleGravity(float p_gravity)
 {
-    if ((g_vehicles.m_flags & 0x200) == 0x200) {
+    if ((g_cheats.m_flags & 0x200) == 0x200) {
         p_gravity *= 0.5f;
     }
 
-    if ((g_vehicles.m_flags & 0x400) == 0x400) {
+    if ((g_cheats.m_flags & 0x400) == 0x400) {
         p_gravity = p_gravity + p_gravity;
     }
 

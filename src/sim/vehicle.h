@@ -47,6 +47,7 @@ struct Vehicle : public Target {
     void Unk0x004231a0(const Vector3& p_offset); // 0x4231a0, moves the vehicle
     void Sink(int p_frames);                     // 0x4233f0
     void Unk0x004234b0(int p_unused);            // 0x4234b0
+    void Setup();                                // 0x4235e0, takes the measures of its car type
     void GetWheelOffset(int p_wheel, Vector3* p_offset); // 0x423b90
     void GetSteering(Vector3* p_offset);         // 0x423c20
     void GetCorners(Vector3* p_corners);         // 0x423c60
@@ -61,7 +62,7 @@ struct Vehicle : public Target {
     Vector3 m_spin;          // 0x58
     char m_unk0x64[0xc];
     ModelData* m_model;      // 0x70
-    int m_unk0x74;           // 0x74
+    float m_radius;          // 0x74, of the model
     int m_wheelParts[4];     // 0x78, parts of the model
     int m_steeringPart;      // 0x88
     CarType* m_carType;      // 0x8c
@@ -100,7 +101,8 @@ struct Vehicle : public Target {
     int m_score;             // 0x438
     float m_progress;        // 0x43c
     unsigned int m_rank;     // 0x440
-    char m_unk0x444[8];
+    unsigned int m_previousRank; // 0x444
+    unsigned int m_rankFrame;    // 0x448, when the rank changed
     int m_driveFrame;        // 0x44c
     PickupSlot m_pickup;     // 0x450
     VModel* m_picture;       // 0x460, the arrow and the messages above the view

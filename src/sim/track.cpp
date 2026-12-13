@@ -208,7 +208,7 @@ void Track::Close()
     StopAllSounds();
     g_trackResources.Close();
     g_script.Release();
-    g_vehicles.Unk0x00421590();
+    g_vehicles.Release();
     g_particles.~Particles();
     ReleaseResource(m_model);
     ReleaseResource(m_grid);

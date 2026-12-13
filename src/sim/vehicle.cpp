@@ -67,9 +67,8 @@ unsigned char g_vehicleColors[4] = {11, 15, 10, 12};
 // GLOBAL: RCRACERS 0x0046a20c
 char* g_rankNames[4] = {"first", "second", "third", "forth"};
 
-// said to a player who has not moved for a while
-// GLOBAL: RCRACERS 0x0046a21c
-int g_lostSounds[2] = {0xcf0, 0xcf1};
+// said to a player who has not moved for a while, defined at the end of the file
+extern int g_lostSounds[2];
 
 // what is said at the finish line
 // GLOBAL: RCRACERS 0x00462f90
@@ -418,7 +417,7 @@ void Vehicle::CountLap()
             }
         }
 
-        if (leader && leader != g_vehicles.m_leader) {
+        if (leader && leader != g_leader) {
             if (leader == this) {
                 StartSound(g_leadSounds[g_random.Step() & 1], 0);
             } else {
@@ -440,7 +439,7 @@ void Vehicle::CountLap()
         }
 
     done:
-        g_vehicles.m_leader = leader;
+        g_leader = leader;
     }
 }
 
@@ -573,7 +572,7 @@ bool Vehicle::OnStep(const Message& p_message)
 {
     bool wasOn = (m_unk0x134 & 4) == 4;
 
-    if ((g_vehicles.m_flags & 0x80) == 0x80) {
+    if ((g_cheats.m_flags & 0x80) == 0x80) {
         m_unk0x134 |= 0x20;
         m_horn = true;
     } else if (m_horn == true) {
@@ -643,7 +642,7 @@ bool Vehicle::OnStep(const Message& p_message)
     SetThrottle(throttle);
     SetWheel(wheel);
 
-    if (!(m_unk0x134 & 8) && g_vehicles.m_running) {
+    if (!(m_unk0x134 & 8) && g_running) {
         Unk0x004234b0(0);
         Unk0x0040c540(m_index);
     } else {
@@ -652,7 +651,7 @@ bool Vehicle::OnStep(const Message& p_message)
 
     m_pickup.Use((m_unk0x134 & 0x10) == 0x10);
 
-    if (m_pickup.GetType() == 0 && (g_vehicles.m_flags & 0x40) == 0x40 && !g_weapons.IsUsing(m_index)) {
+    if (m_pickup.GetType() == 0 && (g_cheats.m_flags & 0x40) == 0x40 && !g_weapons.IsUsing(m_index)) {
         m_pickup.Set(2);
     }
 
@@ -666,7 +665,7 @@ bool Vehicle::OnStep(const Message& p_message)
     View* view = GetData();
 
     if (!(m_unk0x134 & 0x40)) {
-        if (!g_vehicles.m_running) {
+        if (!g_running) {
             m_progressFrame = g_raceClock.m_frames;
         }
 
@@ -959,7 +958,7 @@ void Vehicle::UpdateSway()
 {
     Vector2 push;
 
-    if ((m_unk0xc4 & 4) != 4 && g_vehicles.m_running) {
+    if ((m_unk0xc4 & 4) != 4 && g_running) {
         float side = m_load.x;
         double angle = atan2(-side, -m_load.y) + 1.5707963267948966;
         push.x = (float) cos(angle);
@@ -1045,7 +1044,7 @@ void Vehicle::UpdateEffects()
                 Vector3 velocity;
                 Set(velocity, 0.0f, 0.0f, 0.0f);
 
-                if (g_vehicles.m_running) {
+                if (g_running) {
                     velocity.x = m_matrix.m[0];
                     velocity.y = m_matrix.m[2];
                     velocity.z = m_matrix.m[6];
@@ -1201,7 +1200,7 @@ inline float Magnitude(const Vector3& p_vector)
 // FUNCTION: RCRACERS 0x00420570
 void Vehicle::Think(float* p_throttle, float* p_wheel, bool* p_fire)
 {
-    if (!g_vehicles.m_running) {
+    if (!g_running) {
         return;
     }
 
@@ -1246,7 +1245,7 @@ void Vehicle::Think(float* p_throttle, float* p_wheel, bool* p_fire)
     float heading = (float) atan2(aim.x, -aim.y);
 
     // a vehicle in the way
-    if (m_unk0x0c == 0 || (g_vehicles.m_flags & 0x100) == 0x100) {
+    if (m_unk0x0c == 0 || (g_cheats.m_flags & 0x100) == 0x100) {
         Vehicle* nearest = 0;
         Matrix3 matrix;
         matrix.SetIdentity();
@@ -1280,7 +1279,7 @@ Difference(offset, nearest->m_position, m_position);
             TransformInPlace(offset, matrix);
 
             // go around it
-            if ((g_vehicles.m_flags & 0x100) != 0x100) {
+            if ((g_cheats.m_flags & 0x100) != 0x100) {
                 if (offset.x < 3.6000001f) {
                     offset.y = offset.y > 0.0f ? offset.y - offset.x : offset.y + offset.x;
                 } else {
@@ -1439,3 +1438,12 @@ void Vehicle::UpdateForces()
         SetForceVector(force);
     }
 }
+
+// at the end, so that the alignment of the tables above stays as in the original
+// said to a player who has not moved for a while
+// GLOBAL: RCRACERS 0x0046a21c
+int g_lostSounds[2] = {0xcf0, 0xcf1};
+
+// the pictures of the start sign, the step counts from 1; here because it follows g_lostSounds
+// GLOBAL: RCRACERS 0x0046a224
+char* g_startNames[3] = {"ready", "set", "go"};

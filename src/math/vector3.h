@@ -16,7 +16,7 @@ struct Matrix3 {
     // math/rotation.h
     Matrix3& SetIdentity();                      // 0x418e30
     Matrix3& SetRotation(const Vector3& p_angles); // 0x418cb0
-    void Rotate(float p_sin, float p_cos);       // 0x421d70, about the third axis
+    Matrix3& Rotate(float p_sin, float p_cos);       // 0x421d70, about the third axis
 
     float m[9];
 };
