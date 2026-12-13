@@ -49,7 +49,7 @@ def score(job):
     d.mkdir(exist_ok=True)
     src = d / source.name
     src.write_text(splice(body), encoding="utf-8")
-    done = subprocess.run([str(tc / "BIN/CL.EXE"), *build.CFLAGS, f"/I{build.ROOT / 'src'}", "/Fov.obj", "/Fdv.pdb", str(src)],
+    done = subprocess.run([str(tc / "BIN/CL.EXE"), *build.cflags(src), f"/I{build.ROOT / 'src'}", "/Fov.obj", "/Fdv.pdb", str(src)],
                           cwd=d, env=env, capture_output=True, timeout=120)
     if done.returncode:
         return 0.0, False, done.stdout.decode("cp850", "replace")[-300:]

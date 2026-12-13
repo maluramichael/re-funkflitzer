@@ -8,7 +8,143 @@
 #include "chaos/input/joystick.h"
 #include "chaos/io/inifile.h"
 #include "chaos/io/resblock.h"
+#include "chaos/io/bfile.h"
+#include "chaos/misc/memory.h"
+#include "chaos/graph/bmtable.h"
+#include "chaos/gui/button.h"
+#include "util/string.h"
 #include "lzo.h"
+
+// GLOBAL: RCRACERS 0x010dd0b4
+int g_lastError;
+
+// GLOBAL: RCRACERS 0x010dbec8
+WinBuffer* g_winBuffer;
+
+// STUB: RCRACERS 0x0044bd80
+void Surface::Unlock()
+{
+}
+
+// STUB: RCRACERS 0x0044bdb0
+void Surface::Flip()
+{
+}
+
+// STUB: RCRACERS 0x00439960
+TBPalette::TBPalette(int p_unk0x04, int p_unk0x08)
+{
+}
+
+// STUB: RCRACERS 0x004399b0
+TBPalette::TBPalette(const tagPALETTEENTRY* p_entries, int p_first, int p_count)
+{
+}
+
+// STUB: RCRACERS 0x00439bc0
+void TBPalette::Update()
+{
+}
+
+// STUB: RCRACERS 0x0043ee80
+void TBBitmapTable::ApplyColorMap(TableImage* p_image, unsigned char* p_map)
+{
+}
+
+// hand written assembly in the original, not rebuilt
+// STUB: RCRACERS 0x0044b5b0
+void __cdecl FlipRows(void* p_data, unsigned int p_width, unsigned int p_height, int p_pitch)
+{
+}
+
+// STUB: RCRACERS 0x0043b400
+TBFile::TBFile()
+{
+}
+
+// STUB: RCRACERS 0x0043b420
+bool TBFile::FindChunk(const char* p_tag, int p_index)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043b450
+TBFile::~TBFile()
+{
+}
+
+// STUB: RCRACERS 0x0043b650
+bool TBFile::Open(const char* p_path, const char* p_mode)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043ba00
+void TBFile::Close()
+{
+}
+
+// STUB: RCRACERS 0x0043ba40
+unsigned int TBFile::Read(void* p_buffer, unsigned int p_length)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043bae0
+int TBFile::Seek(int p_offset, int p_origin)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043bb70
+int TBFile::ReadString(char* p_buffer, int p_size)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043c5e0
+int StringLength(const char* p_text)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043c6a0
+int CompareNoCase(const char* p_a, const char* p_b)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043d2b0
+TBIButton::TBIButton(TBIPage* p_page, int p_type, TBFile* p_file)
+{
+}
+
+// STUB: RCRACERS 0x0043f5e0
+TBBFile::TBBFile()
+{
+}
+
+// STUB: RCRACERS 0x0043f610
+TBBFile::~TBBFile()
+{
+}
+
+// STUB: RCRACERS 0x0043f780
+bool TBBFile::FindChunk(const char* p_tag, int p_index)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440990
+void* __fastcall AllocMemory(unsigned int p_size, unsigned int p_flags)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004409b0
+void __fastcall FreeMemory(void* p_data)
+{
+}
 
 // defined here so that its initializer does not come before the matched ones
 // GLOBAL: RCRACERS 0x010f4288

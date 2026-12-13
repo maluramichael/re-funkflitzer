@@ -11,3 +11,5 @@ address|type|symbol
 00454320|global|_c_dfDIJoystick
 004646e8|global|_GUID_NULL
 00463ce0|global|_IID_IDirectInputDevice2A
+00455c43|library|_fopen
+0045697f|library|_fwrite

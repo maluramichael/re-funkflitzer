@@ -54,7 +54,7 @@ def compile_function(source, symbol):
     env["PATH"] = f"{env_tc / 'BIN'};{__import__('os').environ['PATH']}"
     env = {**__import__("os").environ, **env}
     done = subprocess.run(
-        [str(env_tc / "BIN/CL.EXE"), *build.CFLAGS, f"/I{ROOT / 'src'}", "/Fovariant.obj", "/Fdvariant.pdb", str(source)],
+        [str(env_tc / "BIN/CL.EXE"), *build.cflags(source), f"/I{ROOT / 'src'}", "/Fovariant.obj", "/Fdvariant.pdb", str(source)],
         cwd=build.BUILD, env=env, capture_output=True, timeout=120,
     )
     if done.returncode:

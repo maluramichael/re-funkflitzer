@@ -69,6 +69,7 @@ struct Size {
 
 struct Bitmap;
 struct TexPoint;
+struct tagPALETTEENTRY;
 
 // end of a line, z is compared with the depth table
 struct LinePoint {
@@ -94,6 +95,14 @@ struct Flag {
 class Surface : public LineTablePair {
 public:
     void Create(int p_width, int p_height, int p_pitch);
+    // the screen: full screen through DirectDraw, or a plain buffer if p_fullscreen is 0
+    bool Open(unsigned char p_fullscreen, int p_width, int p_height, tagPALETTEENTRY* p_palette);
+    void Close();
+    bool Lock(); // sets m_first.m_pixels
+    void Unlock();
+    void Flip();
+    static bool Restore();
+    static bool IsDirectDraw();
     void SetSize(int p_width, int p_height);
     void Clear(int p_color);
     void FillRect(const Rect* p_rect, int p_color);
@@ -138,6 +147,14 @@ class TintedSurface : public Surface {
 public:
     const unsigned char* m_colorMap; // 0x4c, colour translation
 };
+
+// buffer of the window, not rebuilt yet
+struct WinBuffer {
+    char m_unk0x00[0x0c];
+    unsigned char* m_bits; // 0x0c
+};
+
+extern WinBuffer* g_winBuffer;
 
 // the surface the software renderer currently draws into
 extern Surface g_screen;

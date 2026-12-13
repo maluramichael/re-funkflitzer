@@ -83,3 +83,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Zeiger als Ausgabeparameter vorher auf 0 setzen und den zweiten erst im `if` anlegen ergibt die zwei Stores des Originals (`DiCreateDevice`).
 - Daten aus `dinput.lib` (`c_dfDIJoystick`) liegen mitten in `.text`, `build.py` linkt `dinput.lib` und `dxguid.lib`.
 - Ein zusätzliches Datenfeld in einer Klasse kann die Registerwahl in fremden Funktionen ändern, die nur den Header einbinden. Nach Header-Änderungen auch die Prozentwerte der offenen Funktionen vergleichen.
+- Eine lokale Variable für eine mehrfach benutzte Summe (`int bottom = height + extra;`) kann die Registerwahl verschieben: dieselbe Summe über eine `inline`-Funktion brachte `TextLayout::Arrange` von 69 auf 84 %.
+- Original ohne Unwind-Tabelle trotz lokalem Objekt mit Destruktor: Zeile `// NO-EH` in die Datei, `build.py` lässt dann `/GX` weg.
+- Lese-Zwischenwerte in eigenen Blöcken (`{ unsigned int value; Read(&value, 2); ... }`) lassen VC6 Stack-Slots wiederverwenden (`TBBitmapTable::Load`).
+- Eigener Lesepuffer statt eines wiederverwendeten Parameters, dessen Adresse genommen wird, hält den Parameter im Register; gleiche Aufrufe in `if`/`else` legt VC6 am Ende zusammen (`LoadFrame`).
+- `int rest = p_capacity;` je Durchlauf und danach `p_capacity = rest - length;` ergibt die LZ-Schleife des Originals (`Decompress`).
+- Frühes `return` nach einem fehlgeschlagenen Aufruf: VC6 schiebt `push esi/edi` hinter den Test, obwohl das Original alles am Eingang sichert (`Load`, `LoadNames`, noch offen).
