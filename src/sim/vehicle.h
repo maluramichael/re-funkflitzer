@@ -83,6 +83,12 @@ struct Vehicle : public Target {
     void Unk0x004260f0();                        // 0x4260f0, the other way of driving
     void Unk0x00427a70();                        // 0x427a70
     void Collide(const Vector3* p_before);       // 0x410830
+    // names invented, what the grid answers (the rest is VehicleCollision in collision.cpp). Exactly these
+    // four: the number of declarations here decides two commutative operands in Track::OnLoading
+    bool CheckWalls(const Vector3* p_position, Vector2* p_normal);    // 0x410cc0
+    bool CheckSteps(const Vector3* p_position, Vector2* p_normal);    // 0x410dd0
+    void GetWallNormal(const Vector3* p_position, Vector2* p_normal); // 0x410f50
+    void GetStepNormal(const Vector3* p_position, Vector2* p_normal); // 0x411270
 
     Matrix3 m_matrix;        // 0x28
     Vector3 m_velocity;      // 0x4c
@@ -118,7 +124,10 @@ struct Vehicle : public Target {
     int m_shockTime;         // 0x100, set by the octopus
     int m_unk0x104;          // 0x104, of the part of the track under it
     int m_unk0x108;          // 0x108, speeds up
-    char m_unk0x10c[0x1c];
+    Vector3 m_overlapPosition; // 0x10c, pushed out of the vehicle it overlaps
+    Vector2 m_wallNormal;      // 0x118
+    float m_wallSpeed;         // 0x120, how hard it hit the wall
+    int m_wallFrames;          // 0x124, still pushing out of the wall
     int m_control;           // 0x128, 0 = axes, 1 = direction, 2 = computer
     float m_wheel;           // 0x12c
     float m_throttle;        // 0x130

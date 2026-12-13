@@ -41,3 +41,6 @@ address|type|symbol
 004562a2|library|_toupper
 004563dd|library|_sscanf
 00454f4f|library|_atoi
+00455a42|library|_fread
+004692a0|global|??_R0?AVTBSoundDevice@@@8
+004692c0|global|??_R0?AVTBSoundDeviceDirect@@@8

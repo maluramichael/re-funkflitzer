@@ -38,6 +38,7 @@
 #include "shell/controls.h"
 #include "shell/library.h"
 #include "shell/tooltip.h"
+#include "chaos/sound/device.h"
 
 // GLOBAL: RCRACERS 0x010dd0b4
 int g_lastError;
@@ -557,11 +558,6 @@ IniFile g_gameIni(0);
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;
 
-
-// STUB: RCRACERS 0x00410830
-void Vehicle::Collide(const Vector3* p_before)
-{
-}
 
 // declared where they are called
 void StartEngineSound(int p_vehicle);
@@ -1455,5 +1451,56 @@ const char* __fastcall GetTableString(int p_id)
 
 // STUB: RCRACERS 0x0043e280
 void TBFrameList::GetRect(int p_frame, TBRect* p_rect)
+{
+}
+
+// STUB: RCRACERS 0x004409e0
+TBSoundDevice* FindSoundDevice(unsigned int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440bb0
+char* GetSoundFileName(unsigned int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440bd0
+void NotifySoundStreamed(unsigned int p_id, int p_value)
+{
+}
+
+// STUB: RCRACERS 0x00440bf0
+WaveData* ReadWave(const char* p_name, int p_headOnly)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043b480
+int FindFile(const char* p_name, char* p_path, int* p_offset, int p_flags)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440dc0
+TBSoundDevice::TBSoundDevice()
+{
+}
+
+// STUB: RCRACERS 0x00440df0
+TBSoundDevice::~TBSoundDevice()
+{
+}
+
+// STUB: RCRACERS 0x004414d0
+int __cdecl UnpackAdpcm(AdpcmState* p_state, int p_size)
+{
+    return 0;
+}
+
+// folded with other empty functions in the original (0x4033d0). reccmp takes one name per address and
+// shell/tooltip.cpp has it, so the call in ReadStream stays at 98.59 %
+void __cdecl Trace(const char* p_text)
 {
 }
