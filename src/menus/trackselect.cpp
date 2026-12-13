@@ -68,20 +68,19 @@ void __fastcall SelectTrackButton(int p_button)
 
     if (p_button == 0x9d0) {
         g_chosenTrack = g_allTracks.Find("desert");
-        UpdateMenu(g_trackSelectMenu);
-        return;
-    }
+    } else {
+        const char* name = 0;
 
-    const char* name = 0;
-
-    for (int cup = 1; cup < 9; cup++) {
-        if (g_trackButtons[cup - 1] == p_button) {
-            name = GetCupName(cup);
-            break;
+        for (int cup = 1; cup < 9; cup++) {
+            if (g_trackButtons[cup - 1] == p_button) {
+                name = GetCupName(cup);
+                break;
+            }
         }
+
+        g_chosenTrack = g_allTracks.Find(name);
     }
 
-    g_chosenTrack = g_allTracks.Find(name);
     UpdateMenu(g_trackSelectMenu);
 }
 

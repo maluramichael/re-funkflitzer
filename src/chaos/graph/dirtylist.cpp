@@ -37,11 +37,11 @@ int __fastcall AllocateDirtyRects(int p_count)
 
         int count = p_count;
 
-        do {
+        while (count--) {
             rect->m_next = g_freeDirtyRects;
             g_freeDirtyRects = rect;
             rect++;
-        } while (--count);
+        }
     }
 
     return g_dirtyRectCount;

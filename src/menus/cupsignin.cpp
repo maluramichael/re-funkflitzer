@@ -164,13 +164,19 @@ bool __fastcall AskDeletePlayer()
     return g_deleteChoice == 1;
 }
 
+// as an inline accessor the palette is loaded after the colour has been stored
+static inline TBPaletteSearch* ScreenPalette()
+{
+    return ((TBBuffer*) g_winBuffer)->m_palette;
+}
+
 // the palette entry closest to p_rgb
 // FUNCTION: RCRACERS 0x00429070
 int __fastcall GetColorIndex(unsigned int p_rgb)
 {
     PALETTEENTRY color = {GetRValue(p_rgb), GetGValue(p_rgb), (unsigned char) ((int) p_rgb >> 16), 0};
 
-    return ((TBBuffer*) g_winBuffer)->m_palette->FindNearest(&color, 10, 0xec);
+    return ScreenPalette()->FindNearest(&color, 10, 0xec);
 }
 
 // FUNCTION: RCRACERS 0x004290b0

@@ -19,8 +19,7 @@ extern const int g_unk0x00463470[3] = {0x70f, 0x710, 0};
 // GLOBAL: RCRACERS 0x010d9148
 int g_unk0x010d9148;
 
-// GLOBAL: RCRACERS 0x010d915c
-int g_unk0x010d915c;
+extern int g_newDifficulty; // defined in entername.cpp
 
 // 1 = yes, 2 = no
 // GLOBAL: RCRACERS 0x010d9160
@@ -43,7 +42,7 @@ void __fastcall HideMainWindow()
 // FUNCTION: RCRACERS 0x0042bb80
 int __fastcall OnDifficultyButton(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_unk0x00463470, &g_unk0x010d915c);
+    return OnChoice(p_button, p_event, g_unk0x00463470, &g_newDifficulty);
 }
 
 // FUNCTION: RCRACERS 0x0042bb90

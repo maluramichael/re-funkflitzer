@@ -78,10 +78,10 @@ static char g_waveFileName[300];
 static int g_waveIsPaused;
 
 // GLOBAL: RCRACERS 0x010dd668
-static WaveSound g_waveSounds[WAVE_SOUND_COUNT];
+static WaveSound g_waveSounds[WAVE_SOUND_COUNT] = {0};
 
 // GLOBAL: RCRACERS 0x010dedd8
-static WaveChannel g_waveChannels[WAVE_CHANNEL_COUNT];
+static WaveChannel g_waveChannels[WAVE_CHANNEL_COUNT] = {0};
 
 // GLOBAL: RCRACERS 0x010dedec
 static char g_waveExtension[12];

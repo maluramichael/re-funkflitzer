@@ -245,3 +245,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Globale ohne Initialisierer liegen nach Namens-Hash in `.bss`.
 - Leerer atexit-Thunk bei einem statischen Array: ein Wrapper-Struct mit leerem Destruktor.
 - Positionen kopieren: feldweise oder über ein eigenes `operator=`, sonst rechnet VC6 erst die Zieladresse aus.
+
+## Funde aus der Probe mit kleinen Funktionen (13.12.2026)
+
+- `int n = count; while (n--)` legt die Zählerkopie per `lea edx,[esi]` an, `do { } while (--n)` zählt im Register des Parameters.
+- `if (a) x = f(); else x = g(); nach();` verdoppelt den Aufruf dahinter: erster Zweig `call; ret`, zweiter `jmp`. Mit `return` im ersten Zweig kommt es umgekehrt heraus.
+- Endet eine Schleife über ein `static`-Array auf dem falschen Folge-Global: beide Arrays mit `= {0}` definieren, dann gilt die Deklarationsreihenfolge (`wave.cpp`).
