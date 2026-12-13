@@ -34,6 +34,7 @@ static __forceinline void RotatePixels(unsigned char* p_dest, const unsigned cha
     } while (--p_height);
 }
 
+extern unsigned char g_colorTranslation[256];
 // FUNCTION: RCRACERS 0x004463b6
 void __cdecl Rotate8EmptyTranslated(unsigned char* p_dest, const unsigned char* p_source, int p_width, int p_height,
                                     int p_stepX, int p_stepY, int p_destSkip, int p_parity)

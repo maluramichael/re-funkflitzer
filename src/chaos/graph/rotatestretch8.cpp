@@ -91,6 +91,7 @@ void __cdecl RotateStretch8Keyed(const unsigned char* p_source, int p_sourcePitc
                         p_fullLength, p_fullLines, p_skipColumns, p_skipRows, p_mirrored, p_parity, c_keyed);
 }
 
+extern unsigned char g_colorTranslation[256];
 // FUNCTION: RCRACERS 0x00446841
 void __cdecl RotateStretch8Translated(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
                                       int p_sourceHeight, int p_fullWidth, int p_fullHeight, unsigned char* p_dest,

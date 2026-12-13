@@ -95,6 +95,7 @@ void __cdecl Stretch8Keyed(const unsigned char* p_source, int p_sourcePitch, int
                   g_stretch8CopyRowStep);
 }
 
+extern unsigned char g_colorTranslation[256];
 // FUNCTION: RCRACERS 0x004457f4
 void __cdecl Stretch8Translated(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth, int p_sourceHeight,
                                 int p_fullWidth, int p_fullHeight, unsigned char* p_dest, int p_destSkip, int p_width,

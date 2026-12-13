@@ -35,6 +35,7 @@ void __cdecl Rotate8Keyed(unsigned char* p_dest, const unsigned char* p_source, 
     RotatePixels(p_dest, p_source, p_width, p_height, p_stepX, p_stepY, p_destSkip, c_keyed);
 }
 
+extern unsigned char g_colorTranslation[256];
 // FUNCTION: RCRACERS 0x00446305
 void __cdecl Rotate8Translated(unsigned char* p_dest, const unsigned char* p_source, int p_width, int p_height,
                                int p_stepX, int p_stepY, int p_destSkip, int p_parity)

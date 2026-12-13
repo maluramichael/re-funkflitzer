@@ -65,6 +65,7 @@ void __cdecl Blit8Keyed(unsigned char* p_dest, const unsigned char* p_source, in
     BlitPixels(p_dest, p_source, p_width, p_height, p_sourceSkip, p_destSkip, (p_flags & 1) ? -1 : 1, p_parity, c_keyed);
 }
 
+extern unsigned char g_colorTranslation[256];
 // FUNCTION: RCRACERS 0x0044536d
 void __cdecl Blit8Translated(unsigned char* p_dest, const unsigned char* p_source, int p_width, int p_height,
                              int p_sourceSkip, int p_destSkip, int p_flags, int p_parity)
