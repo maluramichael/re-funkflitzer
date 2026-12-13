@@ -459,22 +459,6 @@ int __fastcall GetColorIndex(unsigned int p_rgb)
     return 0;
 }
 
-// STUB: RCRACERS 0x0042aeb0
-void __fastcall OpenControlPrefs()
-{
-}
-
-// STUB: RCRACERS 0x0042b1c0
-void __fastcall TranslateText(char* p_text)
-{
-}
-
-// STUB: RCRACERS 0x0042b490
-int __fastcall ApplyResolution(int p_resolution)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0042bc80
 void __fastcall ShowExitDialog(int p_unused)
 {
@@ -537,6 +521,8 @@ int __fastcall OnIntroButton(TBIButton* p_button, int p_event)
 struct Unk0x010dac60 {
     void Unk0x00430300();
     void Unk0x00430350(int p_mode, int p_unk);
+    void Unk0x004304c0(int p_unk);
+    void Unk0x00430550(int p_unk);
 
     int m_unk0x00;
 };
@@ -850,11 +836,6 @@ void InitNetwork()
 {
 }
 
-// STUB: RCRACERS 0x0042b560
-void InitPalette()
-{
-}
-
 // STUB: RCRACERS 0x0042bca0
 void ExitWithoutStart()
 {
@@ -1115,11 +1096,6 @@ struct DirtyList {
 
 // STUB: RCRACERS 0x00406ff0
 void MyEditButton::OnKey(int p_key, int p_char)
-{
-}
-
-// STUB: RCRACERS 0x0042b6d0
-void __fastcall SelectResolution(unsigned int p_id)
 {
 }
 
@@ -1384,4 +1360,36 @@ int SetDeviceEnabled(int p_id, int p_enabled)
 int SetDeviceVolume(unsigned int p_id, int p_volume)
 {
     return 0;
+}
+
+// STUB: RCRACERS 0x00429e30
+void RedrawBindings()
+{
+}
+
+// STUB: RCRACERS 0x0042bb50
+void RestoreMenuWindow()
+{
+}
+
+// STUB: RCRACERS 0x0042bb80
+int __fastcall OnDifficultyButton(TBIButton* p_button, int p_event)
+{
+    return 8;
+}
+
+// STUB: RCRACERS 0x0042bb90
+int __fastcall OnEnterName(int p_id, int p_value)
+{
+    return 9;
+}
+
+// STUB: RCRACERS 0x004304c0
+void Unk0x010dac60::Unk0x004304c0(int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x00430550
+void Unk0x010dac60::Unk0x00430550(int p_unk)
+{
 }
