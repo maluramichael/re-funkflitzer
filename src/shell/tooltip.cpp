@@ -72,7 +72,7 @@ void InitToolTips()
         g_toolTip.m_draw = DrawToolTip;
         g_toolTip.m_onClick = (void(__fastcall*)(TBIButton*, int)) UpdateToolTip;
         g_toolTip.m_next = 0;
-        g_toolTip.m_unk0x18 = 0;
+        g_toolTip.m_previous = 0;
         g_toolTip.m_unk0x28 = 0xfffa;
         g_toolTip.m_id = 0xfe63;
         AddControl(&g_toolTip);

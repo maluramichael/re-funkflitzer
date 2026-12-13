@@ -19,7 +19,7 @@ public:
     int GetHeight(const char* p_text, int p_length);                         // 0x433ee0
     void DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y, int p_length); // 0x433f50
     int GetLineHeight();           // 0x433f30
-    void Save(const char* p_name); // 0x433cc0
+    bool Save(const char* p_name); // 0x433cc0
 };
 
 // VTABLE: RCRACERS 0x00462468

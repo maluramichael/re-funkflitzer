@@ -24,7 +24,7 @@ int PauseSound(int p_sound, int p_pause);                          // 0x440b70, 
 void StopDeviceSound(int p_sound);                                 // 0x440a60, -1 = all
 void StopSoundStreams();                                           // 0x440e60
 int MoveControls(TBBuffer* p_from, TBBuffer* p_to);                // 0x4334f0
-void RedrawControls(int p_redraw, int p_id, int p_page);           // 0x432fc0
+int RedrawControls(int p_redraw, int p_id, int p_page);            // 0x432fc0
 
 // a bitmap table as the resource functions hand it out
 class LoadedTable {

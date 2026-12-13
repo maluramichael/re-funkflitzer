@@ -47,10 +47,10 @@ public:
 
     virtual void Draw() {}                              // vtable+0x00
     virtual unsigned int OnInput(unsigned int p_input); // vtable+0x04
-    virtual void OnRelease(int p_flags);                // vtable+0x08
+    virtual int OnRelease(int p_flags);                 // vtable+0x08
 
     TBHotspot* m_next;      // 0x14, all of them
-    int m_unk0x18;          // 0x18
+    TBHotspot* m_previous;  // 0x18
     TBHotspot* m_nextFound; // 0x1c, the result of FindControls
     int m_id;               // 0x20
     int m_type;             // 0x24, 4 = edit field
@@ -73,7 +73,7 @@ public:
 
     virtual void Draw();                                                 // vtable+0x00
     virtual unsigned int OnInput(unsigned int p_input);                  // vtable+0x04
-    virtual void OnRelease(int p_flags);                                 // vtable+0x08
+    virtual int OnRelease(int p_flags);                                  // vtable+0x08
     virtual ~TBIButton() {}                                              // vtable+0x0c
     virtual void Move(int p_dx, int p_dy, unsigned char p_keepOrigin);   // vtable+0x10
     virtual void Resize(int p_dx, int p_dy, unsigned char p_keepOrigin); // vtable+0x14

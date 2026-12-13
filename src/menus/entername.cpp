@@ -13,7 +13,7 @@
 extern Profile g_profile;
 
 TBIButton* __fastcall FindButton(int p_id, int p_unk0x28);             // 0x432f00
-void RedrawControls(int p_redraw, int p_id, int p_page);               // 0x432fc0
+int RedrawControls(int p_redraw, int p_id, int p_page);                // 0x432fc0
 void __fastcall SetEditText(int p_id, char* p_text, int p_maxLength);  // 0x407a30
 void __fastcall SetEditColors(int p_id, int p_textColor, int p_backColor, int p_selTextColor, int p_selBackColor,
                               int p_cursorColor);                      // 0x407a80

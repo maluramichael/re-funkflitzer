@@ -90,12 +90,6 @@ int __fastcall FindKeyControl(int p_key, unsigned int p_flags)
     return 0;
 }
 
-// STUB: RCRACERS 0x004334a0
-TBHotspot* __fastcall FindControlUnderMouse(TBHotspot* p_list)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0043bc00
 bool __fastcall FileExists(const char* p_path, unsigned char p_unk)
 {
@@ -111,5 +105,3 @@ char* __fastcall GetFullPath(int p_drive, const char* p_path)
 // GLOBAL: RCRACERS 0x010dbf7c
 int g_keyModifiers;
 
-// GLOBAL: RCRACERS 0x010db690
-char g_unk0x010db690[sizeof(TBPalette)];

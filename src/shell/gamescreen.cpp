@@ -1,4 +1,5 @@
 // the screen behind the menus and the race
+#include "chaos/graph/bufferpalette.h"
 #include "shell/gamescreen.h" // first: it replaces the short class of sim/track.h
 
 #include <string.h>
@@ -31,22 +32,21 @@ struct BufferLink {
 
 extern Race g_race;
 extern int g_pressedKey;          // 0x10dbf74
-extern char g_unk0x010db690[]; // 0x10db690, a TBPalette
 
 // GLOBAL: RCRACERS 0x0046ff80
 Unk0x0046ff80 g_unk0x0046ff80;
 
 // SYNTHETIC: RCRACERS 0x00409b80
-// $E5
+// $E6
 
 // SYNTHETIC: RCRACERS 0x00409b90
-// $E2
+// $E3
 
 // SYNTHETIC: RCRACERS 0x00409ba0
-// $E4
+// $E5
 
 // SYNTHETIC: RCRACERS 0x00409bb0
-// $E3
+// $E4
 
 // FUNCTION: RCRACERS 0x00409bc0
 Unk0x0046ff80::Unk0x0046ff80() : m_palette(0, 0)
@@ -164,7 +164,7 @@ void TrackScreen::Unk0x00409de0(TBPalette* p_palette)
 
     if (screen->m_hasPalette) {
         ((PaletteColors*) &screen->m_palette)->CopyColors(p_palette);
-        ((PaletteColors*) g_unk0x010db690)->CopyColors(&screen->m_palette);
+        ((PaletteColors*) &BufferPalette::s_palette)->CopyColors(&screen->m_palette);
         ((TBBuffer*) g_winBuffer)->SetPalette(p_palette);
     }
 }

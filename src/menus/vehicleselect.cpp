@@ -13,7 +13,7 @@
 extern int g_profileNumber; // 0x10dac64
 #include "chaos/input/mouse.h"
 
-void __fastcall ClearControlFlags(unsigned int p_flags, int p_id, int p_page); // 0x432f70
+int __fastcall ClearControlFlags(unsigned int p_flags, int p_id, int p_page); // 0x432f70
 void __fastcall ShowButton(int p_id, unsigned char p_show);                    // 0x405150
 void __fastcall OpenGarage();                                                  // 0x4322e0
 void __fastcall DrawPaintTitle(TBIButton* p_control);                          // 0x432aa0

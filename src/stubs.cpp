@@ -47,6 +47,8 @@
 #include "sim/props.h"
 #include "sim/sounddevice.h"
 #include "chaos/sound/dispatch.h"
+#include "chaos/graph/fontlib.h"
+#include "chaos/graph/fill.h"
 
 // GLOBAL: RCRACERS 0x010dd0b4
 int g_lastError;
@@ -303,40 +305,6 @@ Race g_race;
 // GLOBAL: RCRACERS 0x0046a734
 char* g_trackListTexts[4];
 
-// STUB: RCRACERS 0x00432f20
-int __fastcall SetControlFlags(int p_flags, int p_id, int p_type)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00433510
-void __fastcall SetHandlers(int p_id, DrawHandler p_draw, ChangeHandler p_change, MenuHandler p_click)
-{
-}
-
-// STUB: RCRACERS 0x00433620
-TBFont* __fastcall LoadFont(const char* p_name)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00433e50
-int TBFont::GetWidth(const char* p_text, int p_length, unsigned char p_kerning)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00433ee0
-int TBFont::GetHeight(const char* p_text, int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00433f50
-void TBFont::DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y, int p_length)
-{
-}
-
 // STUB: RCRACERS 0x00434c90
 TBBuffer* TBBuffer::Select()
 {
@@ -426,11 +394,6 @@ unsigned int TBIButton::OnInput(unsigned int p_input)
     return 0;
 }
 
-// STUB: RCRACERS 0x0043d640
-void TBIButton::OnRelease(int p_flags)
-{
-}
-
 // STUB: RCRACERS 0x0043da00
 void TBIButton::Move(int p_dx, int p_dy, unsigned char p_keepOrigin)
 {
@@ -460,12 +423,6 @@ bool TBIButton::Save(TBFile* p_file)
 // STUB: RCRACERS 0x00437490
 void DestroyControl(HWND p_window)
 {
-}
-
-// STUB: RCRACERS 0x00432f00
-TBIButton* __fastcall FindButton(int p_id, int p_unk0x28)
-{
-    return 0;
 }
 
 // STUB: RCRACERS 0x0043ba90
@@ -530,65 +487,6 @@ void InitNetwork()
 
 // STUB: RCRACERS 0x00432c3d
 int __cdecl GetCpuType(int p_unk)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00432cd0
-void __fastcall AddControl(TBHotspot* p_control)
-{
-}
-
-// STUB: RCRACERS 0x00432e00
-void __fastcall RemoveControl(int p_id, int p_page)
-{
-}
-
-// STUB: RCRACERS 0x00432f70
-void __fastcall ClearControlFlags(unsigned int p_flags, int p_id, int p_page)
-{
-}
-
-// STUB: RCRACERS 0x00433000
-void __fastcall UpdateDialogs(int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x00433300
-void __fastcall PressControl(int p_id, int p_page)
-{
-}
-
-// STUB: RCRACERS 0x00433450
-TBHotspot* __fastcall FindControls(TBHotspot* p_list, int p_page, unsigned int p_flags)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00433540
-unsigned int TBHotspot::OnInput(unsigned int p_input)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00433560
-void TBHotspot::OnRelease(int p_flags)
-{
-}
-
-// STUB: RCRACERS 0x00433940
-TBFont* __fastcall CreateFontResource(HFONT p_font, int p_unk)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00433cc0
-void TBFont::Save(const char* p_name)
-{
-}
-
-// STUB: RCRACERS 0x00433f30
-int TBFont::GetLineHeight()
 {
     return 0;
 }
@@ -725,10 +623,6 @@ struct FontName {
     const char* Get();
 };
 
-struct FileWriter : public TBFile {
-    void WriteString(const char* p_text, int p_size);
-};
-
 struct DirtyList {
     void Add(int p_x, int p_y, int p_width, int p_height, int p_unk);
 };
@@ -814,17 +708,6 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
 
 // STUB: RCRACERS 0x00440130
 const char* FontName::Get()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00432fc0
-void RedrawControls(int p_redraw, int p_id, int p_page)
-{
-}
-
-// STUB: RCRACERS 0x004334f0
-int MoveControls(TBBuffer* p_from, TBBuffer* p_to)
 {
     return 0;
 }
@@ -954,32 +837,10 @@ struct Unk0x010dac60 {
     int m_unk0x00;
 };
 
-// STUB: RCRACERS 0x00433240
-int __fastcall ClickControl(int p_id, int p_input)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00432aa0
-void __fastcall DrawPaintTitle(TBIButton* p_control)
-{
-}
-
-// STUB: RCRACERS 0x00432b40
-int __fastcall OnPaintShop(int p_id, int p_value)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0043ad20
 int __fastcall SplitCommandLine(char* p_commandLine)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x00434ac0
-TBBuffer::TBBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_unk)
-{
 }
 
 // STUB: RCRACERS 0x00434b90
@@ -1000,4 +861,110 @@ void TBBuffer::DrawRect(TBRect* p_rect)
 // STUB: RCRACERS 0x00434cc0
 void TBBuffer::Blit(const TBRect* p_source, TBBuffer* p_target, const TBRect* p_dest)
 {
+}
+
+// STUB: RCRACERS 0x0043d640
+int TBIButton::OnRelease(int p_flags)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004369b0
+int TBBuffer::Unk0x004369b0(int p_unk)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043f640
+bool ChunkWriter::CreateChunk(const char* p_tag)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043ffb0
+bool TBResource::Register(const char* p_name)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440040
+bool TBResource::Release()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440110
+int TBResource::AddRef(int p_count)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440180
+TBResource* __fastcall FindTBResource(const char* p_name)
+{
+    return 0;
+}
+
+// GLOBAL: RCRACERS 0x010dbe98
+int g_lineTop;
+
+// GLOBAL: RCRACERS 0x010dbe9c
+int g_lineRows;
+
+// GLOBAL: RCRACERS 0x010dbea0
+int g_unk0x010dbea0;
+
+// GLOBAL: RCRACERS 0x010dbea4
+int g_unk0x010dbea4;
+
+// GLOBAL: RCRACERS 0x010dbea8
+int g_unk0x010dbea8;
+
+// GLOBAL: RCRACERS 0x010dbeac
+Span* g_firstLineSpan;
+
+// GLOBAL: RCRACERS 0x010dbeb0
+Span* g_lineSpans;
+
+// STUB: RCRACERS 0x00434c10
+void TBBuffer::AllocateImage()
+{
+}
+
+// STUB: RCRACERS 0x00436050
+void TBBuffer::UpdatePalette(int p_flags)
+{
+}
+
+// STUB: RCRACERS 0x00436060
+void TBBuffer::SetPalette(TBPalette* p_palette)
+{
+}
+
+// STUB: RCRACERS 0x00436080
+HDC TBBuffer::GetMemoryDC()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00436090
+void TBBuffer::Paint(HWND p_window, HDC p_dc)
+{
+}
+
+void TBBuffer::Lock(int p_select)
+{
+}
+
+void TBBuffer::Unlock(int p_select)
+{
+}
+
+void TBBuffer::Unk0x20()
+{
+}
+
+HWND TBBuffer::GetWindow()
+{
+    return 0;
 }

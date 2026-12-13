@@ -6,7 +6,7 @@
 
 TBIButton* __fastcall FindEditButton(int p_id);                   // 0x43d4f0
 void __fastcall EraseControl(int p_id);                           // 0x43d7d0
-void __fastcall RedrawControls(int p_redraw, int p_id, int p_page);    // 0x432fc0
+int __fastcall RedrawControls(int p_redraw, int p_id, int p_page);     // 0x432fc0
 
 // the pictures of the page file; a macro, the original reads the arguments of a call first
 #define FRAMES (((PictureFile*) m_file)->m_frames)
@@ -368,9 +368,9 @@ void MyScrollBar::Draw()
 }
 
 // FUNCTION: RCRACERS 0x00409140
-void MyScrollBar::OnRelease(int p_flags)
+int MyScrollBar::OnRelease(int p_flags)
 {
-    TBIButton::OnRelease(p_flags);
+    return TBIButton::OnRelease(p_flags);
 }
 
 // FUNCTION: RCRACERS 0x00409150

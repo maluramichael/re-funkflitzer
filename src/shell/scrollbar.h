@@ -17,7 +17,7 @@ public:
 
     virtual void Draw();
     virtual unsigned int OnInput(unsigned int p_input);
-    virtual void OnRelease(int p_flags);
+    virtual int OnRelease(int p_flags);
     virtual void Measure(int p_frame, TBRect* p_rect);
     virtual bool Save(TBFile* p_file);
 

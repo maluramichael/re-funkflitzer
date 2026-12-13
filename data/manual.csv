@@ -56,3 +56,5 @@ address|type|symbol
 010dad58|global|?rotation@?1??DisplayRotation@@YIPAUDisplayAngles@@XZ@4U2@A
 010dadd4|global|??_B?1??DisplayRotation@@YIPAUDisplayAngles@@XZ@51
 004321c0|function|?rotation@?1??DisplayRotation@@YIPAUDisplayAngles@@XZ@$AU1@A
+0046bb00|global|??_R0?AVTBResource@@@8
+0046bb20|global|??_R0?AVTBFont@@@8

@@ -14,10 +14,17 @@ struct TBPaletteSearch : public TBPalette {
 
 class TBTextControl;
 struct TableImage;
+struct DirtyList;
 
 // drawing surface of the library, name from the RTTI, not rebuilt yet; novtable: its vtable stays in the original
+// chaos/graph/bufferinit.cpp builds one and needs the table for its constructor
+#ifdef TBBUFFER_CONSTRUCTOR
+class TBBuffer {
+public:
+#else
 class __declspec(novtable) TBBuffer {
 public:
+#endif
     virtual ~TBBuffer();                           // vtable+0x00
     virtual void Show(const TBRect* p_rect);       // vtable+0x04
     virtual void Lock(int p_select);               // vtable+0x08
@@ -51,21 +58,25 @@ public:
 
     void DrawControl(TBTextControl* p_control);
 
-    int m_type; // 0x04, 2 = window
-    TBBuffer* m_next; // 0x08, ring of all buffers
-    unsigned char* m_bits; // 0x0c
+    int Unk0x004369b0(int p_unk); // 0x4369b0, sets the font, returns the previous one
+    void AllocateImage();         // 0x434c10
+
+    int m_type;                 // 0x04, 2 = window
+    TBBuffer* m_next;           // 0x08, all of them, a ring
+    unsigned char* m_bits;      // 0x0c
     TBPaletteSearch* m_palette; // 0x10, 0 with 16 bit colours
-    char m_unk0x14[0x08];
-    TBRect m_clip; // 0x1c
-    int m_pitch;   // 0x2c
-    int m_width;         // 0x30
-    int m_height;        // 0x34
-    int m_bytesPerPixel; // 0x38
-    int m_originX;       // 0x3c
-    int m_originY;       // 0x40
-    char m_unk0x44[0x04];
-    int m_flags; // 0x48, 0x40 = stretched to the window
-    char m_unk0x4c[0x04];
+    TBBuffer* m_target;         // 0x14, Show copies to it
+    DirtyList* m_updates;       // 0x18, what has to be copied
+    TBRect m_clip;              // 0x1c
+    int m_pitch;                // 0x2c
+    int m_width;                // 0x30
+    int m_height;               // 0x34
+    int m_bytesPerPixel;        // 0x38
+    int m_originX;              // 0x3c
+    int m_originY;              // 0x40
+    int m_color;                // 0x44
+    unsigned int m_mode;        // 0x48, see SetMode
+    int m_unk0x4c;              // 0x4c, the font
 };
 
 // only chaos/graph/winbuffer.cpp has the vtable
