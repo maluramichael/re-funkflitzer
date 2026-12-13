@@ -257,3 +257,19 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `TBRect dest; if (!skaliert) dest = rect; else {...}` statt `TBRect dest = rect; if (skaliert) {...}` (`TBWinBuffer::Show` 59 auf 100 %).
 - Felder eines `RECT` einzeln in lokale Variablen lesen und `int result = 0;` davor deklarieren (`ClipLineToEdges` 74 auf 97 %).
 - `y + 2` erst im Argument statt in der Variable: das letzte Argument wird dann nach der Rechnung geschoben (`DrawGarageTitle`).
+
+## Nachtlauf 13./14.12.2026
+
+- Nur `inc`/`add` am Schleifenende vertauscht: Reihenfolge im Schleifenkopf drehen (`y += 0x1c, i++` bzw. `channel++, i++`). Brachte sechs Funktionen auf 100 %.
+- Liegt ein `return 1` aus einer Schleife im Original ganz am Funktionsende: den anderen Zweig zuerst schreiben (`if (p_id & HANDLE_FLAG) {...}` vor dem Treffertest), ohne `else` (`IsPlaying`).
+- Eine Kopie des Schleifenindex (`int found = i;`) kostet die Registerzuteilung, `i` selbst ändern und zurückgeben (`FindSound`).
+- Reihenfolge unabhängiger Zuweisungsblöcke prüfen, auch wenn der Code im Diff nur verschoben wirkt (`UpdateInput`).
+- `DWORD status;` aus dem inneren Block vor den ersten Aufruf davor gezogen ändert die Registerwahl der ganzen Funktion (`TBSoundDeviceDirect::Play` 82 auf 91 %).
+- `sound < 0 && j < COUNT` statt `j < COUNT && sound < 0` bestimmt, welche Bedingung am Schleifenende steht (`TBSoundDeviceDirectStream::Play`).
+- `((X*) p)->feld->f(a, b)`: das Original wertet erst die Argumente aus, dann das Objekt. Eine Inline-Funktion um den ganzen Aufruf trifft das (`MyScrollBar::Measure`).
+- Register von `x |= bit` / `x &= ~bit` getauscht: die Zeile vor die davorstehende Zuweisung ziehen (`MyScrollBar::Measure`).
+- `push ebp` am Funktionsanfang, `push ebx/edi` erst im Block: das Aufräumen am Ende steht im `if`, nicht dahinter. Am Sprungziel des `je` prüfen, welche `pop` übersprungen werden (`MyEditButton::Draw`).
+- Ein `int`-Feld, das als `mov eax, [..]` an einen `unsigned short`-Parameter geht: der Parameter ist `int` (`FillSpans16`).
+- `int bottom = ...;` erst nach dem Aufruf, der denselben Ausdruck benutzt, verschiebt den Spill-Store (`TBBuffer::DrawRect`).
+- `dest = bits + x * m_bytesPerPixel + y * m_pitch;` vor `int depth` / `int pitch` lädt in Originalreihenfolge (`TBBuffer::DrawRect`).
+- Eine Zwischenvariable `right = x + width` kann viel kosten: den Ausdruck in beide Bedingungen schreiben (`DropButton::HideCovered`, 86 auf 100 %).
