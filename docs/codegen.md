@@ -310,3 +310,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `sum = parity = 0;` als eigene Kettenzuweisung nach den Zeigern bestimmt die `xor`-Reihenfolge (`TBVolume::Hash`).
 - Stehen `fld`-Ladebefehle hinter dem Laden eines Index-Globals: den Zeiger mit diesem Index vor den `float`-Werten deklarieren (`OnTuningSpin`).
 - `test bp, bp` und später `and ebp, 0xffff`: lokale Größe ist `unsigned short`, nicht `int` (`Bitmap::Draw`).
+- Inline-Helfer, der ein Rechteck füllt: Reihenfolge der Schreibzugriffe (`left`, `right = Breite`, `top`, `bottom`) und vorher berechnete lokale `width`/`height` bestimmen die Auswertungsreihenfolge (PlayVideo auf 100 %).
+- Schleifenzähler als Struct-Member (`Point step; for (step.y ...)`) verhindern die Strength Reduction von `step.y + cell.y`.
+- Schleifengrenzen direkt als `type->m_maskSize` statt über eine lokale `size`, wenn das Original den Wert jedes Mal neu lädt.
+- `Vector2`/`Point` statt loser float/int-Paare, und `x /= n; y /= n; x += 0.5f; y += 0.5f;` als einzelne Anweisungen.
+- Ein eigener `{ }`-Block um eine Hilfsvariable kann die Stackslot-Belegung ändern.
+- Ein `inline void`-Helfer mit Referenzparameter kann die Registerbelegung der ganzen Funktion verschieben, auch wenn sein eigener Code noch abweicht.
