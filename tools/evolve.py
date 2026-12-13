@@ -1,11 +1,13 @@
 """Genetic search over behaviour preserving source mutations of all functions below 100 %.
 
 uv run tools/evolve.py run <seconds> [address ...] [--src <dir>]   search; state in .local/evolve, a restart resumes
+                                                   EVOLVE_WORKERS processes (default 14), idle priority
 uv run tools/evolve.py report                                      best score per function
 uv run tools/evolve.py apply                                       take over improvements that tools/check.py confirms
 uv run tools/evolve.py test                                        self-check of parser and mutations
 
 Scores are our own instruction comparison (one file compiled, addresses blanked), only check.py counts.
+The mutations need not preserve behaviour: a body is taken over only if its code is the original's.
 """
 
 import copy
@@ -23,7 +25,8 @@ import sys
 import tarfile
 import threading
 import time
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
@@ -34,7 +37,9 @@ import variants
 ROOT = build.ROOT
 WORK = ROOT / ".local/evolve"
 POPULATION = 12
-COMPILERS = 20
+COMPILERS = 16
+BATCH = 12  # variants per compiler call
+SLICE = 90  # seconds a worker stays with one function without progress
 
 # ---------------------------------------------------------------- statement tree
 # ['s', text] statement, ['c', text] comment or label, ['b', items] block,
@@ -285,12 +290,12 @@ class Context:
     def __init__(self, signature, tree, members, structs):
         self.structs = structs
         self.members = members
-        self.locals = {}
+        self.locals, self.params = {}, {}
         params = signature[signature.find("(") + 1 : signature.rfind(")")]
         for p in split_top(params, ","):
             m = declaration(p.strip() + ";")
             if m:
-                self.locals[m["name"]] = m["type"]
+                self.locals[m["name"]] = self.params[m["name"]] = m["type"]
         for node in walk(tree):
             if node[0] in ("s", "for"):
                 m = declaration(node[1] if node[0] == "s" else node[1] + ";")
@@ -670,16 +675,252 @@ def m_struct(tree, rng, ctx):
     return True
 
 
-MUTATIONS = [(m_reorder, 5), (m_operands, 4), (m_temp, 3), (m_inline, 2), (m_declaration, 3), (m_control, 3), (m_struct, 1)]
+def m_swap(tree, rng, ctx):
+    """Exchange two neighbouring statements, dependent or not: the score judges."""
+    found = [(b[1], i) for b in blocks(tree) for i in range(len(b[1]) - 1) if b[1][i][0] == b[1][i + 1][0] == "s"]
+    if not found:
+        return False
+    items, i = rng.choice(found)
+    items[i], items[i + 1] = items[i + 1], items[i]
+    return True
 
 
-def mutate(tree, rng, signature, types, count):
+def m_stack(tree, rng, ctx):
+    """Where a local is declared decides its stack slot and often its register."""
+    found = [(b, i, d) for b in blocks(tree) for i, n in enumerate(b[1]) if n[0] == "s" and (d := declaration(n[1]))]
+    if not found:
+        return False
+    block, i, d = rng.choice(found)
+    items, name = block[1], d["name"]
+    how = rng.choice(["top", "move", "move", "sink", "assign"])
+    if how == "move":
+        node = items.pop(i)
+        first = next((k for k, x in enumerate(items) if re.search(rf"\b{name}\b", render(x))), len(items))
+        items.insert(rng.randrange(first + 1), node)
+    elif how == "sink":
+        users = [k for k in range(i + 1, len(items)) if re.search(rf"\b{name}\b", render(items[k]))]
+        inner = users and [n for n in walk(items[users[0]]) if n[0] == "b" and re.search(rf"\b{name}\b", render(n))]
+        if not inner or len(users) > 1:
+            return False
+        rng.choice(inner)[1].insert(0, items.pop(i))
+    else:
+        if d["type"].endswith("&") or d["const"] and d["init"]:
+            return False
+        plain = f"{d['type']} {name};"
+        if d["init"]:
+            items[i] = ["s", f"{name} = {d['init']};"]
+        else:
+            del items[i]
+        if how == "top" or not d["init"]:
+            tree[1].insert(rng.randrange(1 + next((k for k, x in enumerate(tree[1]) if x[0] != "s" or not declaration(x[1])), len(tree[1]))), ["s", plain])
+        else:
+            items.insert(rng.randrange(i + 1), ["s", plain])
+    return True
+
+
+RETYPE = ["int", "unsigned int", "short", "unsigned short", "char", "unsigned char", "long", "float", "double"]
+
+
+def m_retype(tree, rng, ctx):
+    found = []
+    for n in walk(tree):
+        k = 1
+        if n[0] in ("s", "for"):
+            text = n[1] if n[0] == "s" else n[1] + ";"
+            d = declaration(text)
+            if d and (d["type"] in RETYPE or d["type"] == "unsigned"):
+                found.append((n, k, d["type"]))
+    if not found:
+        return False
+    node, k, old = rng.choice(found)
+    group = ["float", "double"] if old in ("float", "double") else RETYPE[:7]
+    new = rng.choice([t for t in group if t != old])
+    node[k] = node[k].replace(old, new, 1)
+    return True
+
+
+def terms(expr):
+    """Top level operands of a chain of one operator: (operator, operands) or None."""
+    for op in ("+", "*"):
+        parts = [p.strip() for p in split_top(expr.replace("->", "\x00").replace("++", "\x01"), op)]
+        parts = [p.replace("\x00", "->").replace("\x01", "++") for p in parts]
+        if len(parts) > 1 and all(p and p[-1] not in "+-*/=<>!&|" for p in parts):
+            if op == "*" and any(len(split_top(p, c)) > 1 for p in parts for c in "-<>=&|?"):
+                continue
+            if op == "+" and any(len(split_top(p, c)) > 1 for p in parts for c in "<>=&|?"):
+                continue
+            return op, parts
+    return None
+
+
+def groups(text):
+    """(start, end) of the right hand side and of every parenthesised part."""
+    assign = ASSIGN.search(text)
+    if assign and text.endswith(";"):
+        yield assign.end(), len(text) - 1
+    if text.startswith("return ") and text.endswith(";"):
+        yield 7, len(text) - 1
+    for i, c in enumerate(text):
+        if c == "(":
+            try:
+                yield i + 1, closing(text, i)
+            except ValueError:
+                return
+
+
+def m_terms(tree, rng, ctx):
+    """Order and bracketing of sums and products, which is the order of the FPU instructions."""
+    found = []
+    for node, i in expression_slots(tree):
+        for a, b in groups(node[i]):
+            chain = terms(node[i][a:b].strip())
+            if chain:
+                found.append((node, i, a, b, *chain))
+    if not found:
+        return False
+    node, i, a, b, op, parts = rng.choice(found)
+    if len(parts) > 2 and rng.random() < 0.5:
+        k = rng.randrange(len(parts) - 1)
+        parts[k : k + 2] = [f"({parts[k]} {op} {parts[k + 1]})"]
+    else:
+        x, y = rng.sample(range(len(parts)), 2)
+        parts[x], parts[y] = parts[y], parts[x]
+    node[i] = node[i][:a] + (" " if node[i][a - 1 : a] == "=" else "") + f" {op} ".join(parts) + node[i][b:]
+    return True
+
+
+def m_block(tree, rng, ctx):
+    """Add or remove braces around statements: stack slots of locals are reused between blocks."""
+    add = [(b[1], i) for b in blocks(tree) for i in range(len(b[1])) if b[1][i][0] != "c"]
+    drop = [(b[1], i) for b in blocks(tree) for i, n in enumerate(b[1]) if n[0] == "b"]
+    if drop and rng.random() < 0.4:
+        items, i = rng.choice(drop)
+        items[i : i + 1] = items[i][1]
+        return True
+    if not add:
+        return False
+    items, i = rng.choice(add)
+    j = rng.randrange(i + 1, len(items) + 1)
+    if any(x[0] == "c" and x[1].startswith("case") for x in items[i:j]):
+        return False
+    items[i:j] = [["b", items[i:j]]]
+    return True
+
+
+def m_param(tree, rng, ctx):
+    """Work on a copy of a parameter."""
+    found = [(n, t) for n, t in ctx.params.items() if re.search(rf"\b{n}\b", render(tree)) and not t.endswith("&")]
+    if not found:
+        return False
+    name, type_ = rng.choice(found)
+    copy_ = next(f"copy{n}" for n in range(1, 99) if f"copy{n}" not in ctx.locals)
+    pattern = re.compile(rf"(?<![\w.>]){name}\b")
+    for node in walk(tree):
+        for i in range(1, len(node)):
+            if isinstance(node[i], str):
+                node[i] = pattern.sub(copy_, node[i])
+    tree[1].insert(0, ["s", f"{type_} {copy_} = {name};"])
+    return True
+
+
+def m_ref(tree, rng, ctx):
+    """A reference or pointer to an element that is named several times."""
+    found = []
+    for b in blocks(tree):
+        for i, node in enumerate(b[1]):
+            text = render(node)
+            for m in re.finditer(r"(?<![\w.>])((?:\w+(?:->|\.))*(m_\w+))\[(\w+)\]", text):
+                type_ = ctx.members.get(m[2])
+                if type_ and text.count(m[0]) + sum(render(x).count(m[0]) for x in b[1][i + 1 :]) > 1:
+                    found.append((b[1], i, m[0], type_))
+    if not found:
+        return False
+    items, i, expr, type_ = rng.choice(found)
+    name = next(f"item{n}" for n in range(1, 99) if f"item{n}" not in ctx.locals)
+    pointer = rng.random() < 0.5 and not type_.endswith("*")
+
+    def replace(node):
+        for k in range(1, len(node)):
+            if isinstance(node[k], str):
+                if pointer:
+                    node[k] = node[k].replace(expr + ".", name + "->").replace("&" + expr, name).replace(expr, "*" + name)
+                else:
+                    node[k] = node[k].replace(expr, name)
+            elif isinstance(node[k], list):
+                if node[0] == "b":
+                    for x in node[k]:
+                        replace(x)
+                else:
+                    replace(node[k])
+
+    for node in items[i:]:
+        replace(node)
+    items.insert(i, ["s", f"{type_}* {name} = &{expr};" if pointer else f"{type_}& {name} = {expr};"])
+    return True
+
+
+def m_shape(tree, rng, ctx):
+    """More equivalent spellings: nested ifs, pretested loops, ternaries, off by one bounds."""
+    found = []
+    for node in walk(tree):
+        if node[0] == "if":
+            if node[3] is None and len(split_top(node[1].replace("&&", "\x02"), "\x02")) > 1 and "||" not in node[1]:
+                found.append(("nest", node))
+            if node[3] is None:
+                inner = node[2][1] if node[2][0] == "b" else [node[2]]
+                if len(inner) == 1 and inner[0][0] == "if" and inner[0][3] is None:
+                    found.append(("join", node))
+            a, b = node[2], node[3]
+            if b is not None:
+                a = a[1][0] if a[0] == "b" and len(a[1]) == 1 else a
+                b = b[1][0] if b[0] == "b" and len(b[1]) == 1 else b
+                ma = a[0] == "s" and re.match(r"([\w.>\[\]-]+) = ([^?]+);$", a[1])
+                mb = b[0] == "s" and re.match(r"([\w.>\[\]-]+) = ([^?]+);$", b[1])
+                if ma and mb and ma[1] == mb[1]:
+                    found.append(("select", (node, ma[1], ma[2], mb[2])))
+        if node[0] == "while":
+            found.append(("guard", node))
+    for slot in expression_slots(tree):
+        for m in re.finditer(r"(<=|>=|(?<![-<>])<|(?<![-<>])>) (\d+)\b(?!\.)", slot[0][slot[1]]):
+            found.append(("bound", (slot, m.span(), m[1], int(m[2]))))
+    if not found:
+        return False
+    how, at = rng.choice(found)
+    if how == "nest":
+        parts = split_top(at[1].replace("&&", "\x02"), "\x02")
+        k = rng.randrange(1, len(parts))
+        first = " && ".join(p.strip() for p in parts[:k])
+        second = " && ".join(p.strip() for p in parts[k:])
+        at[1:] = [first, ["b", [["if", second, at[2], None]]], None]
+    elif how == "join":
+        inner = at[2][1][0] if at[2][0] == "b" else at[2]
+        at[1:] = [f"({at[1]}) && ({inner[1]})" if "||" in at[1] + inner[1] else f"{at[1]} && {inner[1]}", inner[2], None]
+    elif how == "select":
+        node, target, a, b = at
+        node[:] = ["s", f"{target} = {node[1]} ? {a} : {b};"]
+    elif how == "guard":
+        at[:] = ["if", at[1], ["b", [["do", at[2], at[1]]]], None]
+    else:
+        (node, i), (a, b), op, n = at
+        other, m = {"<": ("<=", n - 1), "<=": ("<", n + 1), ">": (">=", n + 1), ">=": (">", n - 1)}[op]
+        node[i] = node[i][:a] + f"{other} {m}" + node[i][b:]
+    return True
+
+
+MUTATIONS = [(m_reorder, 3), (m_operands, 4), (m_temp, 3), (m_inline, 3), (m_declaration, 2), (m_control, 3), (m_struct, 1),
+             (m_swap, 2), (m_stack, 6), (m_retype, 2), (m_terms, 3), (m_block, 1), (m_param, 1), (m_ref, 1), (m_shape, 2)]
+
+
+def mutate(tree, rng, signature, types, count, used=None):
     done = 0
     for _ in range(count * 6):
         fn = rng.choices([m for m, _ in MUTATIONS], [w for _, w in MUTATIONS])[0]
         ctx = Context(signature, tree, *types)
         try:
-            done += bool(fn(tree, rng, ctx))
+            if fn(tree, rng, ctx):
+                done += 1
+                if used is not None:
+                    used.append(fn.__name__)
         except (ValueError, IndexError, TypeError, AttributeError):
             pass
         if done == count:
@@ -727,7 +968,8 @@ class Target:
         end = closing(text, brace) + 1
         self.head, self.signature = text[:brace], text[line:brace].strip()
         self.body, self.tail = text[brace:end], text[end:]
-        self.name = re.search(r"(?:(\w+)::)?(~?\w+)\s*\(", self.signature)
+        name = re.search(r"(?:(\w+)::)?(~?\w+)\s*\(", self.signature)
+        self.name = name and name.groups()
         self.symbol = None
         self.theirs = variants.instructions(original_code(address))
         self.population, self.seen, self.tried, self.stale, self.asm = [], set(), 0, 0, set()
@@ -736,7 +978,7 @@ class Target:
         name = self.name
         if name is None:
             return sections
-        cls, fn = name[1], name[2]
+        cls, fn = name
         key = f"??0{cls}@@" if cls and cls == fn else f"??1{cls}@@" if fn.startswith("~") else f"?{fn}@{cls}@@" if cls else f"?{fn}@@"
         return [s for s in sections if any(key in n for n in s[1])] or sections
 
@@ -791,12 +1033,15 @@ def compile_text(source, text, include):
         return None, f"{type(error).__name__}: {error}"
     if done.returncode:
         return None, done.stdout.decode("cp850", "replace")
-    sections = []
     try:
-        obj = (local.dir / "v.obj").read_bytes()
+        return read_object(local.dir / "v.obj"), ""
     except OSError as error:  # one lost object must not end an hour of search
         return None, str(error)
-    for code, masked, symbols in variants.code_sections(obj):
+
+
+def read_object(path):
+    sections = []
+    for code, masked, symbols in variants.code_sections(path.read_bytes()):
         patched = bytearray(code)
         for offset in sorted(masked)[::4]:
             patched[offset : offset + 4] = struct.pack("<I", variants.IMAGE.start)
@@ -805,10 +1050,66 @@ def compile_text(source, text, include):
             end -= 4
         del patched[end:]
         sections.append((bytes(patched), [n for _, n in symbols]))
-    return sections, ""
+    return sections
+
+
+def with_hdrstop(head):
+    """Mark the end of the includes for the precompiled header, without moving any line if possible."""
+    lines = head.split("\n")
+    last = max((i for i, line in enumerate(lines) if line.startswith("#include")), default=None)
+    if last is None:
+        return None
+    if last + 1 < len(lines) and not lines[last + 1].strip():
+        lines[last + 1] = "#pragma hdrstop"
+    else:
+        lines.insert(last + 1, "#pragma hdrstop")
+    return "\n".join(lines)
+
+
+class Batch:
+    """Many variants per compiler call: starting CL costs more than compiling one of these files."""
+
+    def __init__(self, t):
+        self.t = t
+        self.dir = WORK / "cc" / f"batch{os.getpid()}"
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.head = with_hdrstop(t.head)
+        flags = [f for f in build.cflags(t.source) if f != "/Z7"]
+        self.command = [str(build.TC / "BIN/CL.EXE"), *flags, *[f"/I{p}" for p in t.include]]
+        self.pch = []
+        if self.head:
+            (self.dir / "h.cpp").write_text(self.head + t.body + t.tail, encoding="utf-8")
+            if self.cl(["/Yc", "/Fpp.pch", "h.cpp"]) == 0:
+                self.pch = ["/Yu", "/Fpp.pch"]
+
+    def cl(self, args):
+        env = {**os.environ, "INCLUDE": str(build.TC / "INCLUDE"), "LIB": str(build.TC / "LIB")}
+        env["PATH"] = f"{build.TC / 'BIN'};{env['PATH']}"
+        try:
+            return subprocess.run(self.command + args, cwd=self.dir, env=env, capture_output=True, timeout=300,
+                                  stdin=subprocess.DEVNULL, creationflags=subprocess.IDLE_PRIORITY_CLASS).returncode
+        except (subprocess.TimeoutExpired, OSError):
+            return 1
+
+    def compile(self, bodies):
+        """Sections of each body, None where it does not compile."""
+        names = [f"b{k}" for k in range(len(bodies))]
+        for name, body in zip(names, bodies):
+            (self.dir / f"{name}.obj").unlink(missing_ok=True)
+            (self.dir / f"{name}.cpp").write_text((self.head if self.pch else self.t.head) + body + self.t.tail, encoding="utf-8")
+        self.cl(self.pch + [f"{name}.cpp" for name in names])
+        out = []
+        for name in names:
+            try:
+                out.append(read_object(self.dir / f"{name}.obj"))
+            except OSError:
+                out.append(None)
+        return out
 
 
 def noregs(i):
+    """Without register names and stack slots."""
+    i = re.sub(r"\[e[sb]p( [+-] 0x[0-9a-f]+| [+-] \d+)?\]", "[stack]", i)
     return re.sub(r"\b(e?[abcd]x|[abcd][lh]|e?[sd]i|e?[sb]p)\b", "r", i)
 
 
@@ -826,15 +1127,21 @@ def similarity(theirs, ours):
 def score(target, body, include):
     """(score, hash of the object code, symbol) or None when it does not compile."""
     sections, _ = compile_text(target.source, target.head + body + target.tail, include)
-    if sections is None:
-        return None
+    return None if sections is None else judge(target, sections, {})
+
+
+def judge(target, sections, known):
+    """Score compiled sections. known maps the hash of code already seen to its score."""
     pool = [s for s in sections if target.symbol in s[1]] if target.symbol else target.candidates(sections)
     best = None
     for code, names in pool:
         ours = variants.instructions(code)
-        value = similarity(target.theirs, ours)
+        key = hashlib.md5("\n".join(ours).encode()).hexdigest()
+        value = known.get(key)
+        if value is None:
+            value = known[key] = similarity(target.theirs, ours)
         if best is None or value > best[0]:
-            best = (value, hashlib.md5("\n".join(ours).encode()).hexdigest(), names[0] if names else None)
+            best = (value, key, names[0] if names else None)
     return best
 
 
@@ -860,7 +1167,7 @@ def state_file(address):
 
 def save(t):
     state_file(t.address).write_text(json.dumps({
-        "source": str(t.source), "base": t.body, "symbol": t.symbol, "tried": t.tried,
+        "source": str(t.source), "base": t.body, "symbol": t.symbol, "tried": t.tried, "stale": t.stale,
         "start": t.start, "population": t.population}), encoding="utf-8")
 
 
@@ -875,7 +1182,7 @@ def insert(t, value, asm, body):
     del t.population[POPULATION:]
 
 
-def child(t, rng, types):
+def child(t, rng, types, used):
     pick = lambda: min(rng.sample(t.population, min(3, len(t.population))), key=lambda e: -e[0])[2]
     for _ in range(20):
         body = pick()
@@ -883,7 +1190,8 @@ def child(t, rng, types):
             body = crossover(t.body, body, pick(), rng)
         try:
             tree = parse(body)
-            mutate(tree, rng, t.signature, types, rng.choice([1, 1, 1, 2, 2, 3, 5]))
+            used.clear()
+            mutate(tree, rng, t.signature, types, rng.choice([1, 1, 1, 2, 2, 3, 5]), used)
             body = render(tree)
         except (ValueError, AssertionError, IndexError):
             continue
@@ -893,8 +1201,46 @@ def child(t, rng, types):
     return None
 
 
+def work(t, types, seconds, end):
+    """One worker process on one function until it is hit or stops improving."""
+    rng, used, gains, tried, known = random.Random(), [], Counter(), 0, {}
+    batch = Batch(t)
+    began = stop = time.time()
+    while time.time() - stop < seconds and time.time() - began < 3 * seconds and time.time() < end and t.population[0][0] < 1:
+        children = []
+        for _ in range(BATCH):
+            body = child(t, rng, types, used)
+            if body is not None:
+                children.append((body, set(used)))
+        if not children:
+            break
+        for (body, mutations), sections in zip(children, batch.compile([b for b, _ in children])):
+            tried += 1
+            if sections is None:
+                continue
+            value, asm, _ = judge(t, sections, known)
+            if value > t.population[0][0]:
+                stop = time.time()
+                gains.update(mutations)
+            if value >= t.population[-1][0] or len(t.population) < POPULATION:
+                insert(t, value, asm, body)
+    return t.population, tried, gains
+
+
+def prospect(t):
+    """Bytes times the chance to get them: close ones first, idle ones later."""
+    best = t.population[0][0]
+    chance = 8 if best >= 0.99 else 5 if best >= 0.95 else 2 if best >= 0.8 else 0.4
+    return t.size * chance / (1 + 3 * t.stale) ** 1.5
+
+
 def run(seconds, addresses, src):
+    import ctypes
+
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x40)  # idle, children inherit it
+    workers = int(os.environ.get("EVOLVE_WORKERS", 14))
     WORK.joinpath("state").mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(WORK / "cc", ignore_errors=True)
     shutil.rmtree(WORK / "head", ignore_errors=True)  # search the committed state, src/ may be mid-edit
     WORK.joinpath("head").mkdir()
     tar = subprocess.run(["git", "archive", "HEAD", "src"], cwd=ROOT, capture_output=True, check=True).stdout
@@ -902,10 +1248,12 @@ def run(seconds, addresses, src):
         archive.extractall(WORK / "head", filter="data")
     snapshot = WORK / "head/src"
     types = header_types(src if any(src.rglob("*.h")) else snapshot)
-    rng = random.Random()
+    sizes = {int(line.split(",")[0], 16): int(line.split(",")[1])
+             for line in (ROOT / "docs/funktionen.csv").read_text(encoding="utf-8").splitlines()[1:]}
+    skip = {int(a, 16) for a in os.environ.get("EVOLVE_SKIP", "").split()}
     targets = []
     for address, path in sorted(open_functions(src).items()):
-        if addresses and address not in addresses:
+        if addresses and address not in addresses or address in skip:
             continue
         copy_path = snapshot / path.relative_to(src) if src == ROOT / "src" else path
         try:
@@ -914,7 +1262,7 @@ def run(seconds, addresses, src):
             print(f"{address:#010x} skipped: {error}")
             continue
         t.include = [snapshot, copy_path.parent]
-        t.origin = path
+        t.size = sizes.get(address, 16)
         targets.append(t)
 
     def start(t):
@@ -923,6 +1271,7 @@ def run(seconds, addresses, src):
             old = json.loads(saved.read_text(encoding="utf-8"))
             if old["base"] == t.body:
                 t.symbol, t.tried, t.population, t.start = old["symbol"], old["tried"], old["population"], old["start"]
+                t.stale = old.get("stale", 0)
                 return
         first = score(t, t.body, t.include)
         if first is None:
@@ -932,58 +1281,50 @@ def run(seconds, addresses, src):
         t.population = [[first[0], first[1], render(parse(t.body))]]
         again = score(t, t.population[0][2], t.include)  # the reformatted text is what gets mutated
         t.population = [[again[0], again[1], t.population[0][2]]] if again else [[first[0], first[1], t.body]]
+        save(t)
 
-    with ThreadPoolExecutor(COMPILERS) as pool:
+    with ThreadPoolExecutor(workers) as pool:
         list(pool.map(start, targets))
-        failed = [t for t in targets if t.start is None]
-        for t in failed:
-            print(f"{t.address:#010x} does not compile")
-        live = [t for t in targets if t.start is not None and t.population[0][0] < 1]
-        print(f"{len(live)} functions to search, {sum(t.start == 1 for t in targets if t.start)} identical at start", flush=True)
-        began = last = time.time()
-        running = {}
+    failed = [t for t in targets if t.start is None]
+    same = [t for t in targets if t.start == 1]
+    (WORK / "identical_but_not.txt").write_text("".join(f"{t.address:#010x} {t.source.name}\n" for t in same))
+    print(f"{len(failed)} do not compile, {len(same)} have the original's shape already (wrong name or call: identical_but_not.txt)")
+    live = [t for t in targets if t.start is not None and t.population[0][0] < 1]
+    print(f"{len(live)} functions, {sum(t.size for t in live)} bytes to search", flush=True)
+    began = last = time.time()
+    running, gains, compiles, hits, hit_bytes = {}, Counter(), 0, 0, 0
+    with ProcessPoolExecutor(workers) as pool:
         while True:
-            while live and len(running) < COMPILERS and time.time() - began < seconds:
-                weights = [t.population[0][0] ** 8 / (1 + t.stale / 300) + 0.02 for t in live]
-                t = rng.choices(live, weights)[0]
-                body = child(t, rng, types)
-                if body is None:
-                    t.stale += 100
-                    if t.stale > 3000:
-                        live.remove(t)
-                    continue
-                running[pool.submit(score, t, body, t.include)] = (t, body)
+            while live and len(running) < workers and time.time() - began < seconds - 20:
+                busy = {t.address for t in running.values()}
+                free = [t for t in live if t.address not in busy]
+                if not free:
+                    break
+                t = max(free, key=prospect)
+                t.seen = set()
+                running[pool.submit(work, t, types, SLICE, began + seconds)] = t
             if not running:
                 break
             done, _ = wait(running, return_when=FIRST_COMPLETED)
             for future in done:
-                t, body = running.pop(future)
-                t.tried += 1
-                result = future.result()
-                if result is None:
-                    continue
-                value, asm, _ = result
-                if value > t.population[0][0]:
-                    t.stale = 0
-                    print(f"{time.time() - began:6.0f}s {t.address:#010x} {t.population[0][0]:.4f} -> {value:.4f}", flush=True)
-                else:
-                    t.stale += 1
-                if value >= t.population[-1][0] or len(t.population) < POPULATION:
-                    insert(t, value, asm, body)
-                if value == 1.0 and t in live:
+                t = running.pop(future)
+                before = t.population[0][0]
+                t.population, tried, gained = future.result()
+                t.tried += tried
+                compiles += tried
+                gains.update(gained)
+                best = t.population[0][0]
+                t.stale = 0 if best > before else t.stale + 1
+                save(t)
+                if best == 1:
                     live.remove(t)
-                    save(t)
-            if time.time() - last > 60:
+                    hits, hit_bytes = hits + 1, hit_bytes + t.size
+                    print(f"{time.time() - began:6.0f}s HIT {t.address:#010x} {t.size} bytes ({before:.4f})", flush=True)
+            if time.time() - last > 300:
                 last = time.time()
-                for t in targets:
-                    if t.start is not None:
-                        save(t)
-                hits = sum(t.population[0][0] == 1 for t in targets if t.start is not None)
-                print(f"{time.time() - began:6.0f}s: {sum(t.tried for t in targets)} compiles, {hits} identical", flush=True)
-    for t in targets:
-        if t.start is not None:
-            save(t)
-    report()
+                print(f"{time.time() - began:6.0f}s: {compiles} compiles ({compiles / (last - began):.0f}/s), "
+                      f"{hits} hits, {hit_bytes} bytes", flush=True)
+    print(f"done: {compiles} compiles, {hits} hits, {hit_bytes} bytes; improvements by mutation: {dict(gains.most_common())}")
 
 
 def states():
