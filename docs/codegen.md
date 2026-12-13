@@ -230,3 +230,17 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Auch die Stelle einer lokalen Deklaration zählt.
 - Globales Objekt mit leerem Konstruktor: `$E`-Wrapper plus `ret`-Rumpf, ohne Destruktor `$E2` und `$E1`. Namen liefert `LINK /dump /disasm` auf der `.obj`, beide als `SYNTHETIC` annotieren.
 - Neue Deklarationen in einem Header verschieben fremden Code. Abhilfe: Schalter je Übersetzungseinheit, andere Include-Reihenfolge oder eigene Datei.
+
+## Funde aus dem dritten Paket zu 95 % (13.12.2026)
+
+- `return f(x)` bei Rekursion wird zur Schleife, `p = f(x); return p;` behält den Aufruf.
+- Die umgedrehte Bedingung (`if (id != X) return 0; return f();`) ergibt eine andere Blockfolge.
+- Einen Wert vor dem `if` in eine lokale Variable lesen hält ihn bis zum späteren `switch` im Register.
+- Die Operandenfolge (`rect.left + rect.right`) bestimmt die Ladefolge.
+- `first = x; last = x;` und `first = last = x;` erzeugen verschiedene Stores.
+- Ein Rückgabewert, erst in eine Variable gelegt, ändert die Ladereihenfolge der Argumente.
+- Ein `GLOBAL` mitten in einer annotierten Struktur (oder ein zweites auf derselben Adresse) senkt fremde Funktionen: es ist ein Feld.
+- `TrackList g_x("...", 1);` findet reccmp erst mit einer Zeile `// g_x` unter `GLOBAL`.
+- Globale ohne Initialisierer liegen nach Namens-Hash in `.bss`.
+- Leerer atexit-Thunk bei einem statischen Array: ein Wrapper-Struct mit leerem Destruktor.
+- Positionen kopieren: feldweise oder über ein eigenes `operator=`, sonst rechnet VC6 erst die Zieladresse aus.
