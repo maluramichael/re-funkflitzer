@@ -10,7 +10,7 @@ class TBStringTable;
 
 class TBFrameList {
 public:
-    void GetRect(int p_frame, TBRect* p_rect); // 0x43e280
+    bool GetRect(int p_frame, TBRect* p_rect); // 0x43e280
 };
 
 // the start of a TBFile (chaos/io/bfile.h) as the buttons use it
@@ -29,7 +29,7 @@ void ResetMouse();                                                              
 void __fastcall GetMousePos(TBBuffer* p_buffer, int* p_x, int* p_y);                          // 0x438ff0
 
 TBFont* __fastcall CreateFontResource(HFONT p_font, int p_unk);                               // 0x433940
-void __fastcall LoadStringTable(int p_id, const char* p_path, int p_unk);                     // 0x43c970
+TBStringTable* __fastcall LoadStringTable(int p_id, const char* p_path, int p_flags);          // 0x43c970
 TBStringTable* __fastcall FindStringTable(int p_id);                                          // 0x43cc50
 const char* __fastcall GetTableString(int p_id);                                              // 0x43cc90
 

@@ -5,6 +5,7 @@
 
 // a text in a box and what it is broken into lines for, name from the RTTI of the original; the font side is
 // implemented by the subclasses, method names invented
+// VTABLE: RCRACERS 0x004636ac
 class TBTextControl : public TBRect {
 public:
     TBTextControl(const char* p_text, unsigned int p_flags); // 0x43d060

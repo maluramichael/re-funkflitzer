@@ -73,11 +73,6 @@ void __cdecl FlipRows(void* p_data, unsigned int p_width, unsigned int p_height,
 {
 }
 
-// STUB: RCRACERS 0x0043d2b0
-TBIButton::TBIButton(TBIPage* p_page, int p_type, TBFile* p_file)
-{
-}
-
 // STUB: RCRACERS 0x0043f5e0
 TBBFile::TBBFile()
 {
@@ -244,74 +239,7 @@ Race g_race;
 // GLOBAL: RCRACERS 0x0046a734
 char* g_trackListTexts[4];
 
-// STUB: RCRACERS 0x0043cd30
-int TBFontTextControl::GetWidth(const char* p_text, int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043ce00
-int TBFontTextControl::GetHeight(const char* p_text, int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043d060
-TBTextControl::TBTextControl(const char* p_text, unsigned int p_flags)
-{
-}
-
-// STUB: RCRACERS 0x0043d0a0
-int TBTextControl::NextWord(const char* p_text, int* p_width, int* p_height)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043d0f0
-int TBTextControl::GetWidth(const char* p_text, int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043d120
-int TBTextControl::GetHeight(const char* p_text, int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043d130
-void TBTextControl::Draw()
-{
-}
-
-// STUB: RCRACERS 0x0043daa0
-int __fastcall SetButtonFrame(int p_id, int p_frame)
-{
-    return 0;
-}
-
 // the edit fields and what they call
-
-// STUB: RCRACERS 0x0043d510
-void TBIButton::Draw()
-{
-}
-
-// STUB: RCRACERS 0x0043d600
-unsigned int TBIButton::OnInput(unsigned int p_input)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043da00
-void TBIButton::Move(int p_dx, int p_dy, unsigned char p_keepOrigin)
-{
-}
-
-// STUB: RCRACERS 0x0043da40
-void TBIButton::Resize(int p_dx, int p_dy, unsigned char p_keepOrigin)
-{
-}
 
 // the next two are folded with other empty functions in the original
 void TBIButton::Enable(unsigned char p_enable)
@@ -321,12 +249,6 @@ void TBIButton::Enable(unsigned char p_enable)
 int TBIButton::GetPropertyPage(_PROPSHEETPAGEA* p_page)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0043d6a0
-bool TBIButton::Save(TBFile* p_file)
-{
-    return false;
 }
 
 // GLOBAL: RCRACERS 0x010dae14
@@ -381,28 +303,6 @@ void InitNetwork()
 int __cdecl GetCpuType(int p_unk)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0043c970
-void __fastcall LoadStringTable(int p_id, const char* p_path, int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x0043cc50
-TBStringTable* __fastcall FindStringTable(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043cc90
-const char* __fastcall GetTableString(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043e280
-void TBFrameList::GetRect(int p_frame, TBRect* p_rect)
-{
 }
 
 // STUB: RCRACERS 0x004409e0
@@ -466,42 +366,6 @@ void __fastcall ShowControlPrefs()
 {
 }
 
-// STUB: RCRACERS 0x0043cc30
-int __fastcall ReleaseStringTable(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043d290
-int MyTextControl::GetCharWidth(char p_char)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043d4f0
-TBIButton* __fastcall FindEditButton(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043e910
-int TBBitmapTextControl::GetWidth(const char* p_text, int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043e980
-int TBBitmapTextControl::GetHeight(const char* p_text, int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043ebb0
-TBBitmapFont* __fastcall LoadBitmapFont(const char* p_name, int p_unk)
-{
-    return 0;
-}
-
 struct DirtyList {
     void Add(int p_x, int p_y, int p_width, int p_height, int p_unk);
     void AddLine(const TBRect* p_line, const TBRect* p_clip);
@@ -520,12 +384,6 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
 
 // STUB: RCRACERS 0x00440130
 const char* FontName::Get()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043ed10
-TableImage* LoadedTable::GetImage(int p_index)
 {
     return 0;
 }
@@ -565,11 +423,6 @@ void StopSoundStreams()
 
 // STUB: RCRACERS 0x00440e80
 void OpenWaveDevice(unsigned int p_first, int p_count)
-{
-}
-
-// STUB: RCRACERS 0x0043da60
-void TBIButton::Measure(int p_frame, TBRect* p_rect)
 {
 }
 
@@ -613,12 +466,6 @@ struct Unk0x010dac60 {
 
     int m_unk0x00;
 };
-
-// STUB: RCRACERS 0x0043d640
-int TBIButton::OnRelease(int p_flags)
-{
-    return 0;
-}
 
 // STUB: RCRACERS 0x0043f640
 bool ChunkWriter::CreateChunk(const char* p_tag)
@@ -664,8 +511,11 @@ void __fastcall Unk0x00406530(int p_command)
 {
 }
 
-// STUB: RCRACERS 0x0043cbe0
-bool TBStringTable::Release()
+struct TBTableFrames {
+    void Free(int p_index);
+};
+
+// STUB: RCRACERS 0x0043ee10
+void TBTableFrames::Free(int p_index)
 {
-    return 0;
 }

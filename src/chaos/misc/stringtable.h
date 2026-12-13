@@ -9,14 +9,16 @@
 // VTABLE: RCRACERS 0x004636a4
 class TBStringTable : public TBResource {
 public:
-    TBStringTable();
+    TBStringTable(); // 0x43c8e0, links it into g_stringTables
+    ~TBStringTable();
     virtual bool Release(); // 0x43cbe0
 
     TBStringTable* m_nextTable; // 0x18
-    void* m_unk0x1c[2];         // 0x1c
+    char* m_buffer;             // 0x1c, the file, every line ends with 0
+    char** m_strings;           // 0x20, the lines
     unsigned int m_firstId;     // 0x24
     unsigned int m_count;       // 0x28
-    int m_unk0x2c;              // 0x2c
+    unsigned int m_flags;       // 0x2c, 1 = keep backslashes
     void* m_module;             // 0x30, library with the texts
 };
 

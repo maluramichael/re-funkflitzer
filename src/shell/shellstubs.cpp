@@ -67,17 +67,6 @@ void PendingUpdates::Show(void* p_buffer)
 {
 }
 
-// STUB: RCRACERS 0x0043d7d0
-void __fastcall EraseControl(int p_id)
-{
-}
-
-// STUB: RCRACERS 0x0043e170
-int TBFrameMarkers::GetMarker(int p_frame)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x004408c0
 char* __fastcall GetFullPath(const char* p_directory, const char* p_path)
 {
@@ -86,4 +75,3 @@ char* __fastcall GetFullPath(const char* p_directory, const char* p_path)
 
 // GLOBAL: RCRACERS 0x010dbf7c
 int g_keyModifiers;
-

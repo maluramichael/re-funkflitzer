@@ -43,7 +43,12 @@ class TBIButton;
 // VTABLE: RCRACERS 0x00462480
 class TBHotspot : public TBRect {
 public:
+// only for chaos/gui/tbibutton.cpp: the constructor of TBIButton has the body inline
+#ifdef TBHOTSPOT_INLINE
+    TBHotspot() { memset(&m_next, 0, 0x38); }
+#else
     TBHotspot(); // 0x403540
+#endif
 
     virtual void Draw() {}                              // vtable+0x00
     virtual unsigned int OnInput(unsigned int p_input); // vtable+0x04
