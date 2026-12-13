@@ -203,12 +203,6 @@ Random g_random;
 // GLOBAL: RCRACERS 0x010f4e94
 Random g_effectRandom;
 
-// STUB: RCRACERS 0x00440e50
-int Track::GetValue(int p_id)
-{
-    return 0;
-}
-
 // GLOBAL: RCRACERS 0x00468dc4
 const char* g_dataPaths[9] = {"Data\\"};
 
@@ -338,12 +332,6 @@ TBSoundDevice::~TBSoundDevice()
 {
 }
 
-// STUB: RCRACERS 0x004414d0
-int __cdecl UnpackAdpcm(AdpcmState* p_state, int p_size)
-{
-    return 0;
-}
-
 // folded with other empty functions in the original (0x4033d0). reccmp takes one name per address and
 // shell/tooltip.cpp has it, so the call in ReadStream stays at 98.59 %
 void __cdecl Trace(const char* p_text)
@@ -414,16 +402,6 @@ int UnloadDeviceSound(int p_sound)
 int PauseSound(int p_sound, int p_pause)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x00440e60
-void StopSoundStreams()
-{
-}
-
-// STUB: RCRACERS 0x00440e80
-void OpenWaveDevice(unsigned int p_first, int p_count)
-{
 }
 
 // declared where they are called
