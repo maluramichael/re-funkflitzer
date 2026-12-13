@@ -775,6 +775,85 @@ bool Vehicle::OnStep(const Message& p_message)
     return false;
 }
 
+// The rear wheels get their own copies of Matrix3::SetRotation: the original had used up its inline budget here, so
+// SetIdentity stays a call, and the two copies multiply the last element the other way round.
+__forceinline void RotationButLast(Matrix3& p_matrix, const Vector3& p_angles, float& p_cy, float& p_cx)
+{
+    float sx;
+    float sy;
+    float sz;
+    float cz;
+
+    SinCos(p_angles.x, sx, p_cx);
+    SinCos(p_angles.y, sy, p_cy);
+    SinCos(p_angles.z, sz, cz);
+
+    float czcy = cz * p_cy;
+    float szcy = sz * p_cy;
+    float czsy = cz * sy;
+    float szsy = sz * sy;
+
+    p_matrix.m[0] = czcy - szsy * sx;
+    p_matrix.m[1] = czsy * sx + szcy;
+    p_matrix.m[4] = -(sy * p_cx);
+    p_matrix.m[2] = -(sz * p_cx);
+    p_matrix.m[3] = cz * p_cx;
+    p_matrix.m[5] = sx;
+    p_matrix.m[6] = szcy * sx + czsy;
+    p_matrix.m[7] = szsy - czcy * sx;
+}
+
+__forceinline void SetRearRotation(Matrix3& p_matrix, const Vector3& p_angles)
+{
+    int axes = p_angles.x != 0.0f ? 3 : p_angles.y != 0.0f ? 2 : p_angles.z != 0.0f ? 1 : 0;
+
+    switch (axes) {
+    case 0:
+#pragma inline_depth(0)
+        p_matrix.SetIdentity();
+#pragma inline_depth()
+        break;
+    case 1:
+        RotationZ(p_matrix, p_angles.z);
+        break;
+    case 2:
+    case 3: {
+        float cy;
+        float cx;
+
+        RotationButLast(p_matrix, p_angles, cy, cx);
+        p_matrix.m[8] = cy * cx;
+        break;
+    }
+    }
+}
+
+__forceinline void SetRollRotation(Matrix3& p_matrix, const Vector3& p_angles)
+{
+    int axes = p_angles.x != 0.0f ? 3 : p_angles.y != 0.0f ? 2 : p_angles.z != 0.0f ? 1 : 0;
+
+    switch (axes) {
+    case 0:
+#pragma inline_depth(0)
+        p_matrix.SetIdentity();
+#pragma inline_depth()
+        break;
+    case 1:
+        RotationZ(p_matrix, p_angles.z);
+        break;
+    case 2:
+    case 3: {
+        float cy;
+        float cx;
+
+        RotationButLast(p_matrix, p_angles, cy, cx);
+        p_matrix.m[8] = cx;
+        p_matrix.m[8] *= cy;
+        break;
+    }
+    }
+}
+
 // FUNCTION: RCRACERS 0x0041efa0
 bool Vehicle::OnDraw(const Message& p_message)
 {
@@ -857,11 +936,11 @@ bool Vehicle::OnDraw(const Message& p_message)
                     if (m_type == 2) {
                         Vector3 angles;
                         Set(angles, steering.x, steering.y, -steering.z);
-                        part.m_rotation.SetRotation(angles);
+                        SetRearRotation(part.m_rotation, angles);
                     } else {
                         Vector3 angles;
                         Set(angles, 0.0f, steering.y, 0.0f);
-                        part.m_rotation.SetRotation(angles);
+                        SetRollRotation(part.m_rotation, angles);
                     }
 
                     m_model->DrawPart(i, &transform, &part);
@@ -927,7 +1006,7 @@ inline float LegShare(const Vector3& p_position, const Vector2& p_from, const Ve
 // FUNCTION: RCRACERS 0x0041fb90
 void Vehicle::UpdateProgress()
 {
-    m_progress = m_lap * 1000.0f + m_waypoint;
+    m_progress = m_lap * 1000.0f + (unsigned int) m_waypoint;
 
     if (g_route.m_count > 1) {
         int previous = m_waypoint - 1;
@@ -936,7 +1015,8 @@ void Vehicle::UpdateProgress()
             previous = g_route.m_count - 1;
         }
 
-        Vector2 from = *(Vector2*) &g_route.GetPoint(previous, 0.0f);
+        const Vector2* last = (const Vector2*) &g_route.GetPoint(previous, 0.0f);
+        Vector2 from = *last;
         float ratio = LegShare(m_position, from, g_route.GetPoint(m_waypoint, 0.0f));
 
         if (ratio >= 1.0f) {

@@ -748,6 +748,18 @@ inline void GetColumn(const Matrix3& p_matrix, int p_column, Vector3& p_result)
     }
 }
 
+// Cross with the second component taken in two steps: closer to the original in Vehicle::Tilt (97.44 %)
+inline void CrossStepped(Vector3& p_result, const Vector3& p_a, const Vector3& p_b)
+{
+    p_result.x = p_a.y * p_b.z - p_a.z * p_b.y;
+
+    float y = p_a.z;
+    y *= p_b.x;
+    p_result.y = y - p_a.x * p_b.z;
+
+    p_result.z = p_a.x * p_b.y - p_a.y * p_b.x;
+}
+
 // FUNCTION: RCRACERS 0x00424230
 void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
 {
@@ -766,7 +778,7 @@ void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
     forward.x += offset.x;
     forward.y += offset.y;
     Cross(side, up, forward);
-    Cross(up, forward, side);
+    CrossStepped(up, forward, side);
     float factor = Reciprocal(forward.Length());
 
     forward.Scale(factor);
@@ -792,7 +804,14 @@ void Vehicle::Rotate(const float& p_angle)
     float s = (float) sin(angle);
 
     RotatePair(m_matrix.m[0], m_matrix.m[1], c, s);
-    RotatePair(m_matrix.m[2], m_matrix.m[3], c, s);
+
+    // the second row is written out: the original adds its two products the other way round
+    float x = m_matrix.m[2];
+    m_matrix.m[2] = x * c - s * m_matrix.m[3];
+    float turned = x * s;
+    turned += c * m_matrix.m[3];
+    m_matrix.m[3] = turned;
+
     RotatePair(m_matrix.m[6], m_matrix.m[7], c, s);
 }
 
