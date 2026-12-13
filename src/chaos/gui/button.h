@@ -110,12 +110,13 @@ public:
     virtual unsigned int OnInput(unsigned int p_input);
 };
 
-// state of the mouse and the keyboard while the pages are used
-extern int g_unk0x010dbf50;          // buttons held down
+// state of the mouse and the keyboard while the pages are used (chaos/input/mouse.cpp),
+// the pointer positions are in chaos/input/mouse.h
+extern int g_mouseButtons[3];        // 0x10dbf50, left, right and middle button
+#define g_unk0x010dbf50 g_mouseButtons[0] // buttons held down
+#define g_unk0x010dbf54 g_mouseButtons[1]
 extern int g_unk0x010dbf4c;          // != 0: the pointer position counts
 extern TBBuffer* g_unk0x010dbf78;     // page under the pointer
-extern int g_unk0x010dbf88;          // pointer x
-extern int g_unk0x010dbf8c;          // pointer y
 extern TBIButton* g_activeButton;
 
 #endif

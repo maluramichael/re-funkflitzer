@@ -8,6 +8,7 @@
 #include "shell/controls.h"
 #include "shell/tooltip.h"
 #include "shell/library.h"
+#include "chaos/input/mouse.h"
 
 // GLOBAL: RCRACERS 0x0046fc88
 const char* g_hoverText;
@@ -40,16 +41,16 @@ TBWinBuffer* g_toolTipBuffer;
 int g_hoverArmed;
 
 // SYNTHETIC: RCRACERS 0x00402c50
-// $E4
+// $E7
 
 // SYNTHETIC: RCRACERS 0x00402c60
-// $E1
+// $E4
 
 // SYNTHETIC: RCRACERS 0x00402c70
-// $E3
+// $E6
 
 // SYNTHETIC: RCRACERS 0x00402c80
-// $E2
+// $E5
 
 // FUNCTION: RCRACERS 0x00402c90
 void InitToolTips()

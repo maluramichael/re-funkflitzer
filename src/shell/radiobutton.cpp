@@ -1,5 +1,6 @@
 // the radio button of the shell
 #include "shell/radiobutton.h"
+#include "chaos/input/mouse.h"
 
 // FUNCTION: RCRACERS 0x00409e20
 RadioButton::RadioButton(TBIPage* p_page, int p_type, TBFile* p_file) : TBIToggleButton(p_page, p_type, p_file)

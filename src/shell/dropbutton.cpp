@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "shell/dropbutton.h"
+#include "chaos/input/mouse.h"
 
 // GLOBAL: RCRACERS 0x0046fcfc
 int g_lastScrollStep;

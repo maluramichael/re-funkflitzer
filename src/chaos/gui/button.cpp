@@ -1,4 +1,5 @@
 #include "chaos/gui/button.h"
+#include "chaos/input/mouse.h"
 
 // the last press went down on the active button
 // GLOBAL: RCRACERS 0x010dfa50

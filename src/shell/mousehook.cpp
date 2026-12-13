@@ -6,6 +6,7 @@
 #include "shell/app.h"
 #include "shell/controls.h"
 #include "shell/library.h"
+#include "chaos/input/mouse.h"
 
 // GLOBAL: RCRACERS 0x00471a4c
 int g_swapMouseButtons; // buttons of the mouse swapped in Windows

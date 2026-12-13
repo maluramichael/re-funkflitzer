@@ -38,9 +38,6 @@ TBStringTable* __fastcall FindStringTable(int p_id);                            
 const char* __fastcall GetTableString(int p_id);                                              // 0x43cc90
 
 extern TBHotspot* g_controlList;   // 0x10dae08
-extern int g_mouseX;               // 0x10dbf20
-extern int g_mouseY;               // 0x10dbf24
-extern int g_unk0x010dbf54;        // 0x10dbf54
 extern TBBuffer* g_mouseBuffer;    // 0x10dbf5c, the window under the mouse
 extern int g_unk0x010dbf64;        // 0x10dbf64, last key
 extern HBRUSH g_tooltipBrush;      // 0x10dbedc

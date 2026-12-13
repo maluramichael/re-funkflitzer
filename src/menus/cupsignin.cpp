@@ -30,10 +30,10 @@ int __fastcall ClickControl(int p_id, int p_input);                   // 0x43324
 typedef int(__fastcall* CompareEntries)(PlayerEntry* p_a, PlayerEntry* p_b);
 void __fastcall SortEntries(PlayerEntry** p_entries, int p_count, CompareEntries p_compare); // 0x427c70
 
-extern int g_mouseY;
 extern const int g_difficultyChoices[2]; // 0x463414
 
 #include "menus/signin.h"
+#include "chaos/input/mouse.h"
 
 void __fastcall SetupDeleteDialog();
 int __fastcall OnDeleteBar(TBIButton* p_button, int p_event);

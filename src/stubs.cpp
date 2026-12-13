@@ -64,21 +64,6 @@ void UpdateList::Clear()
 {
 }
 
-// STUB: RCRACERS 0x00439960
-TBPalette::TBPalette(const char* p_file, int p_unk0x08)
-{
-}
-
-// STUB: RCRACERS 0x004399b0
-TBPalette::TBPalette(const tagPALETTEENTRY* p_entries, int p_first, int p_count)
-{
-}
-
-// STUB: RCRACERS 0x00439bc0
-void TBPalette::Update()
-{
-}
-
 // STUB: RCRACERS 0x0043ee80
 void TBBitmapTable::ApplyColorMap(TableImage* p_image, unsigned char* p_map)
 {
@@ -306,9 +291,6 @@ int g_gammaOffset;
 // GLOBAL: RCRACERS 0x010da960
 int g_unk0x010da960;
 
-// GLOBAL: RCRACERS 0x010dbf50
-int g_unk0x010dbf50;
-
 // GLOBAL: RCRACERS 0x010dbf64
 int g_unk0x010dbf64;
 
@@ -375,12 +357,6 @@ unsigned int TBBuffer::SetMode(int p_mode)
 
 // STUB: RCRACERS 0x00436960
 unsigned int TBBuffer::ClearMode(int p_mode)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00439c20
-int TBPaletteSearch::FindNearest(const tagPALETTEENTRY* p_color, int p_first, int p_count)
 {
     return 0;
 }
@@ -486,32 +462,10 @@ void DestroyControl(HWND p_window)
 {
 }
 
-// STUB: RCRACERS 0x00439270
-int SetPointer(int p_pointer, unsigned int p_priority)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00432f00
 TBIButton* __fastcall FindButton(int p_id, int p_unk0x28)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0043a050
-TBWinBuffer::TBWinBuffer(HWND p_window, int p_bitsPerPixel, int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x0043a5b0
-TBWinBuffer* FindWinBuffer(HWND p_window)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004393e0
-void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
-{
 }
 
 // STUB: RCRACERS 0x0043ba90
@@ -534,12 +488,6 @@ int g_unk0x010dbf4c;
 
 // GLOBAL: RCRACERS 0x010dbf78
 TBBuffer* g_unk0x010dbf78;
-
-// GLOBAL: RCRACERS 0x010dbf88
-int g_unk0x010dbf88;
-
-// GLOBAL: RCRACERS 0x010dbf8c
-int g_unk0x010dbf8c;
 
 // GLOBAL: RCRACERS 0x010dca10
 HINSTANCE g_instance;
@@ -566,15 +514,6 @@ HBRUSH g_tooltipBrush;
 
 // GLOBAL: RCRACERS 0x010dbef0
 Dialog* g_dialog;
-
-// GLOBAL: RCRACERS 0x010dbf20
-int g_mouseX;
-
-// GLOBAL: RCRACERS 0x010dbf24
-int g_mouseY;
-
-// GLOBAL: RCRACERS 0x010dbf54
-int g_unk0x010dbf54;
 
 // GLOBAL: RCRACERS 0x010dbf5c
 TBBuffer* g_mouseBuffer;
@@ -697,21 +636,6 @@ LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wPar
     return 0;
 }
 
-// STUB: RCRACERS 0x00438fd0
-void ResetMouse()
-{
-}
-
-// STUB: RCRACERS 0x00438ff0
-void __fastcall GetMousePos(TBBuffer* p_buffer, int* p_x, int* p_y)
-{
-}
-
-// STUB: RCRACERS 0x0043a680
-void __fastcall ApplyPalette(TBPalette* p_palette, int p_update)
-{
-}
-
 // STUB: RCRACERS 0x0043b460
 void __fastcall LoadVersion(const char* p_path, int p_index)
 {
@@ -821,16 +745,6 @@ void __fastcall ShowControlPrefs()
 
 // STUB: RCRACERS 0x00437390
 void __fastcall RunDialog(Dialog* p_dialog, DLGPROC p_proc, int p_template, int p_x, int p_y)
-{
-}
-
-// STUB: RCRACERS 0x004393a0
-void __fastcall SetCursorShape(HCURSOR p_cursor, int p_priority)
-{
-}
-
-// STUB: RCRACERS 0x00439d90
-void SystemPalette::LoadSystem()
 {
 }
 
@@ -944,22 +858,6 @@ LRESULT __stdcall LibraryFrameProc(HWND p_window, UINT p_message, WPARAM p_wPara
     return 0;
 }
 
-// STUB: RCRACERS 0x00439a40
-TBPalette* PaletteColors::CopyColors(const TBPalette* p_source)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00439fe0
-TBWinBuffer::TBWinBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_create)
-{
-}
-
-// STUB: RCRACERS 0x0043a3a0
-void TBWinBuffer::SetWindow(HWND p_window)
-{
-}
-
 // STUB: RCRACERS 0x0043c630
 char* CopyStringN(char* p_dest, const char* p_source, int p_size)
 {
@@ -1071,4 +969,35 @@ void __fastcall DrawPaintTitle(TBIButton* p_control)
 int __fastcall OnPaintShop(int p_id, int p_value)
 {
     return 0;
+}
+
+// STUB: RCRACERS 0x0043ad20
+int __fastcall SplitCommandLine(char* p_commandLine)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00434ac0
+TBBuffer::TBBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x00434b90
+TBBuffer::~TBBuffer()
+{
+}
+
+// STUB: RCRACERS 0x00434ec0
+void TBBuffer::Show(const TBRect* p_rect)
+{
+}
+
+// STUB: RCRACERS 0x004360a0
+void TBBuffer::DrawRect(TBRect* p_rect)
+{
+}
+
+// STUB: RCRACERS 0x00434cc0
+void TBBuffer::Blit(const TBRect* p_source, TBBuffer* p_target, const TBRect* p_dest)
+{
 }

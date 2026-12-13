@@ -5,11 +5,12 @@
 #include "chaos/misc/error.h"
 #include "shell/menulib.h"
 #include "shell/myeditbutton.h"
+#include "chaos/input/mouse.h"
 
 extern int g_pressedKey; // 0x10dbf74
 
 TBIButton* __fastcall FindEditButton(int p_id);                                  // 0x43d4f0
-void __fastcall SetCursorShape(HCURSOR p_cursor, int p_priority);                // 0x4393a0
+int __fastcall SetCursorShape(HCURSOR p_cursor, int p_priority);                 // 0x4393a0
 const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path); // 0x43fe20
 
 struct FontName {

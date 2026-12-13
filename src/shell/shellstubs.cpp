@@ -84,11 +84,6 @@ int TBFrameMarkers::GetMarker(int p_frame)
     return 0;
 }
 
-// STUB: RCRACERS 0x00438ee0
-void UpdateInput()
-{
-}
-
 // STUB: RCRACERS 0x0043bed0
 int __fastcall FindKeyControl(int p_key, unsigned int p_flags)
 {

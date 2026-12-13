@@ -1,6 +1,7 @@
 // the settings as a whole, the buttons of the option screens and the screen for the race
 #include "menus/screens.h"
 #include "menus/settings.h"
+#include "chaos/input/mouse.h"
 
 extern int g_engineVolume;       // 0x10da938, the start of the settings
 extern int g_unk0x010d91a8;      // the page of the graphics options
@@ -9,8 +10,6 @@ extern int g_powerUps;           // 0x10da968
 extern int g_computerVehicle;    // 0x10da978
 extern int g_computerOpponents;  // 0x10da97c
 extern int g_computerOpponentsM; // 0x10da980
-extern int g_unk0x010dbf50;      // buttons held down
-extern int g_mouseX;             // 0x10dbf20
 
 // GLOBAL: RCRACERS 0x004634bc
 extern const int g_powerUpChoices[3] = {0x57e, 0x57f, 0};

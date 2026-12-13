@@ -49,7 +49,7 @@ extern HCURSOR g_waitCursor;         // 0x46ff38
 extern int g_gammaOffset;            // 0x10da95c, of the options
 extern int g_unk0x010da960;          // 0x10da960
 extern int g_pressedKey;             // 0x10dbf74
-extern int g_unk0x010dbf50;          // 0x10dbf50
+extern int g_mouseButtons[3];        // 0x10dbf50
 extern int g_unk0x010dbf64;          // 0x10dbf64
 extern unsigned char g_scaleLine[];    // 0x10f0288, also used for texts
 extern unsigned short g_backdrop[];  // 0x894528, the depth of the backdrop
@@ -627,7 +627,7 @@ bool Track::OnLoading(const Message& p_message)
     case 2: {
         bool pressed;
 
-        if (g_unk0x010dbf64 || g_pressedKey || g_unk0x010dbf50) {
+        if (g_unk0x010dbf64 || g_pressedKey || g_mouseButtons[0]) {
             pressed = 1;
         } else {
             pressed = 0;

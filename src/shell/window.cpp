@@ -15,6 +15,7 @@
 #include "chaos/sound/redbook.h"
 #include "sim/race.h"
 #include "util/string.h"
+#include "chaos/input/mouse.h"
 
 #define MAX_VALUE(a, b) ((a) > (b) ? (a) : (b))
 
@@ -22,7 +23,6 @@ extern const char* g_iconResource;      // 0x46bebc
 extern const char* g_childIconResource; // 0x46bec0
 extern int g_fullWindow;                // 0x46fb18
 extern int g_unk0x010da960;             // 0x10da960, resolution: width in the low word, height above
-extern int g_unk0x010dbf50;             // 0x10dbf50, mouse buttons
 extern unsigned char g_restorable;      // 0x10e0285
 extern Race g_race;                     // 0x10d1be0
 
@@ -69,16 +69,16 @@ int g_unk0x010dd0a4;
 MainWindow g_mainWin;
 
 // SYNTHETIC: RCRACERS 0x0040a210
-// $E5
+// $E8
 
 // SYNTHETIC: RCRACERS 0x0040a220
-// $E2
+// $E5
 
 // SYNTHETIC: RCRACERS 0x0040a230
-// $E4
+// $E7
 
 // SYNTHETIC: RCRACERS 0x0040a240
-// $E3
+// $E6
 
 inline void SetToResolution(RECT* p_rect)
 {
@@ -158,7 +158,7 @@ void MainWindow::Open(int p_depth)
         EnableMenuItem(GetSystemMenu(m_window, FALSE), SC_CLOSE, MF_GRAYED);
         SetColorDepth(p_depth ? p_depth : m_depth);
         m_buffer->SetPalette(&TBPalette("wallpaper.pal", 0));
-        m_buffer->Unk0x10(0);
+        m_buffer->UpdatePalette(0);
         g_unk0x010dc7b4 = 3;
         ShowWindow(g_window, SW_SHOWMAXIMIZED);
         Wait(0, 0);
@@ -683,10 +683,10 @@ LRESULT CALLBACK FrameWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam,
 int g_swapButtons = GetSystemMetrics(SM_SWAPBUTTON);
 
 // SYNTHETIC: RCRACERS 0x0040b700
-// $E8
+// $E11
 
 // SYNTHETIC: RCRACERS 0x0040b710
-// $E7
+// $E10
 
 // FUNCTION: RCRACERS 0x0040b720
 LRESULT MainWindow::OnFrameMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)

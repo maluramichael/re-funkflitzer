@@ -3,6 +3,7 @@
 #include "shell/controls.h"
 #include "shell/listbox.h"
 #include "shell/updates.h"
+#include "chaos/input/mouse.h"
 
 int __fastcall CompareText(const char* p_a, const char* p_b);              // 0x43c740
 struct FontName {

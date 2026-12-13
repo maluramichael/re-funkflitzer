@@ -2,6 +2,7 @@
 #include "chaos/misc/error.h"
 #include "shell/listbox.h"
 #include "shell/scrollbar.h"
+#include "chaos/input/mouse.h"
 
 TBIButton* __fastcall FindEditButton(int p_id);                   // 0x43d4f0
 void __fastcall EraseControl(int p_id);                           // 0x43d7d0

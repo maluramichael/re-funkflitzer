@@ -20,16 +20,18 @@ class __declspec(novtable) TBBuffer {
 public:
     virtual ~TBBuffer();                           // vtable+0x00
     virtual void Show(const TBRect* p_rect);       // vtable+0x04
-    virtual void Unk0x08();                        // vtable+0x08
-    virtual void Unk0x0c();                        // vtable+0x0c
-    virtual void Unk0x10(int p_unk);               // vtable+0x10
+    virtual void Lock(int p_select);               // vtable+0x08
+    virtual void Unlock(int p_select);             // vtable+0x0c
+    virtual void UpdatePalette(int p_flags);       // vtable+0x10
     virtual void SetPalette(TBPalette* p_palette); // vtable+0x14
     virtual void DrawRect(TBRect* p_rect);         // vtable+0x18
-    virtual void Unk0x1c();                        // vtable+0x1c
+    virtual HDC GetMemoryDC();                     // vtable+0x1c
     virtual void Unk0x20();                        // vtable+0x20
     virtual HWND GetWindow();                      // vtable+0x24
     virtual void Paint(HWND p_window, HDC p_dc);   // vtable+0x28
     virtual void Blit(const TBRect* p_source, TBBuffer* p_target, const TBRect* p_dest); // vtable+0x2c
+
+    TBBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_unk); // 0x434ac0
 
     void SetOrigin(int p_x, int p_y);                                      // 0x4369d0
     void DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flags); // 0x435060
@@ -50,27 +52,58 @@ public:
     void DrawControl(TBTextControl* p_control);
 
     int m_type; // 0x04, 2 = window
-    char m_unk0x08[0x08];
+    TBBuffer* m_next; // 0x08, ring of all buffers
+    unsigned char* m_bits; // 0x0c
     TBPaletteSearch* m_palette; // 0x10, 0 with 16 bit colours
-    char m_unk0x14[0x1c];
+    char m_unk0x14[0x08];
+    TBRect m_clip; // 0x1c
+    int m_pitch;   // 0x2c
     int m_width;         // 0x30
     int m_height;        // 0x34
     int m_bytesPerPixel; // 0x38
     int m_originX;       // 0x3c
     int m_originY;       // 0x40
-    char m_unk0x44[0x0c];
+    char m_unk0x44[0x04];
+    int m_flags; // 0x48, 0x40 = stretched to the window
+    char m_unk0x4c[0x04];
 };
 
+// only chaos/graph/winbuffer.cpp has the vtable
+#ifdef TBWINBUFFER_OWNER
+#define TBWINBUFFER_VTABLE
+#else
+#define TBWINBUFFER_VTABLE __declspec(novtable)
+#endif
+
 // buffer behind a window, SIZE 0x6c
-class __declspec(novtable) TBWinBuffer : public TBBuffer {
+// VTABLE: RCRACERS 0x00463660
+class TBWINBUFFER_VTABLE TBWinBuffer : public TBBuffer {
 public:
+    virtual ~TBWinBuffer();
+    virtual void Show(const TBRect* p_rect);
+    virtual void Lock(int p_select);         // 0x43a520
+    virtual void Unlock(int p_select);       // 0x43a560
+    virtual void UpdatePalette(int p_flags); // 0x43a670
+    virtual void SetPalette(TBPalette* p_palette);
+    virtual HDC GetMemoryDC();               // 0x43a920
+    virtual void Unk0x20();
+    virtual HWND GetWindow();
+    virtual void Paint(HWND p_window, HDC p_dc);
+
+    void AllocateImage(); // 0x43a190
+
     TBWinBuffer(HWND p_window, int p_bitsPerPixel, int p_unk);
     TBWinBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_create); // 0x439fe0
 
     void SetWindow(HWND p_window); // 0x43a3a0
 
     HWND m_window; // 0x50
-    char m_unk0x54[0x18];
+    HDC m_memoryDC;          // 0x54
+    HBITMAP m_bitmap;        // 0x58
+    HBITMAP m_oldBitmap;     // 0x5c
+    HDC m_windowDC;          // 0x60
+    HPALETTE m_oldPalette;   // 0x64
+    int m_lockCount;         // 0x68
 };
 
 // the surface the buttons sit on
