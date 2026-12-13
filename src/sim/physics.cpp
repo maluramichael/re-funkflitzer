@@ -50,6 +50,8 @@ int g_physicsMode;
 // GLOBAL: RCRACERS 0x010d9058
 int g_dirtColor;
 
+extern SoundParams g_singleSound; // 0x4691f0, in shell/soundfx.cpp
+
 // GLOBAL: RCRACERS 0x00463204
 int g_landingSounds[5] = {3045, 3046, 3047, 3048, 3049};
 
@@ -830,6 +832,62 @@ inline int Volume(int p_value)
     return p_value >= 100 ? 100 : (p_value > 0 ? p_value : 0);
 }
 
+// the part of the dot product that lies in the ground plane
+inline float Dot2(const Vector2& p_a, const Vector3& p_b)
+{
+    return p_a.x * p_b.x + p_a.y * p_b.y;
+}
+
+// the same as Normalize, all in float with x, z, y summed in this order
+inline void NormalizePlane(Vector3& p_vector)
+{
+    float factor = 1.0f / (float) sqrt(p_vector.x * p_vector.x + p_vector.z * p_vector.z + p_vector.y * p_vector.y);
+
+    p_vector.x *= factor;
+    p_vector.y *= factor;
+    p_vector.z *= factor;
+}
+
+// the same as Normalize, the sum taken in the order x, y, z
+inline void NormalizeUp(Vector3& p_vector)
+{
+    double z = p_vector.z;
+    double y = p_vector.y;
+    double squared = p_vector.x * p_vector.x + y * y;
+
+    squared += z * z;
+
+    float factor = 1.0f / (float) sqrt(squared);
+
+    p_vector.x *= factor;
+    p_vector.y *= factor;
+    p_vector.z *= factor;
+}
+
+// the same on the value itself
+inline void ApplyGravityCheats(float& p_gravity)
+{
+    if ((g_cheats.m_flags & 0x200) == 0x200) {
+        p_gravity *= 0.5f;
+    }
+
+    if ((g_cheats.m_flags & 0x400) == 0x400) {
+        p_gravity = p_gravity + p_gravity;
+    }
+}
+
+inline void Set(Vector2& p_vector, float p_x, float p_y)
+{
+    p_vector.x = p_x;
+    p_vector.y = p_y;
+}
+
+// x and y only, for a vector whose third value is worked out afterwards
+inline void CopyFlat(Vector3& p_to, const Vector3& p_from)
+{
+    *(Vector2*) &p_to = *(const Vector2*) &p_from;
+}
+
 // FUNCTION: RCRACERS 0x00424450
 void Vehicle::Ground()
 {
@@ -865,18 +923,29 @@ void Vehicle::Ground()
                 sum.y += corners[i].y;
                 sum.z += height;
 
-                float shock = g_frameTime * ScaleGravity(-g_unk0x010d7348) * m_carType->m_shocksShock[m_levels[1]] * m_carType->m_shocks;
+                float gravity = -g_unk0x010d7348;
+
+                ApplyGravityCheats(gravity);
+
+                float shock = g_frameTime * gravity;
+
+                shock *= m_carType->m_shocksShock[m_levels[1]];
+                shock *= m_carType->m_shocks;
 
                 g_track.m_grid->GetNormal(corners[i], &normal);
 
-                Vector3 velocity = m_velocity;
-                const Vector3& arm = m_carType->m_corners[i];
+                const Vector3& corner = m_carType->m_corners[i];
+                // where the corner is, and as third value how fast the car rises
+                Vector3 lever;
 
-                float z = m_velocity.z;
+                Set(lever, corner.x, corner.y, m_velocity.z);
 
-                velocity.z = arm.y * m_spin.x + z - arm.x * m_spin.y;
+                Vector3 velocity;
 
-                float speed = -Dot(velocity, normal);
+                CopyFlat(velocity, m_velocity);
+                velocity.z = lever.y * m_spin.x + lever.z - lever.x * m_spin.y;
+
+                float speed = -Dot(normal, velocity);
 
                 if (speed > shock) {
                     float force = (speed - shock) * m_carType->m_shocksCor[m_levels[1]] * m_carType->m_landingCor;
@@ -912,7 +981,7 @@ void Vehicle::Ground()
     }
 
     if (GetData()->IsHuman() && fall > 0.1f) {
-        SoundParams params = g_defaultSound;
+        SoundParams params = g_singleSound;
 
         params.m_volume = Volume((int) (fall * 100.0f));
         StartSound(g_landingSounds[g_random.Step() % 5], &params);
@@ -938,9 +1007,7 @@ void Vehicle::Ground()
 
     Vector3 up;
 
-    up.x = m_matrix.m[4];
-    up.y = m_matrix.m[5];
-    up.z = m_matrix.m[8];
+    GetColumn(m_matrix, 2, up);
 
     float dot = Dot(up, normal);
 
@@ -962,13 +1029,12 @@ void Vehicle::Ground()
 
     Vector2 planar;
 
-    planar.x = m_velocity.x;
-    planar.y = m_velocity.y;
+    Set(planar, m_velocity.x, m_velocity.y);
 
     if (count > 2) {
-        float speed = -(planar.x * normal.x + planar.y * normal.y);
+        float speed = -Dot2(planar, normal);
 
-        m_velocity.z = speed > m_velocity.z ? speed : m_velocity.z;
+        m_velocity.z = max(speed, m_velocity.z);
     }
 
     if (dot > 0.0f) {
@@ -984,8 +1050,8 @@ void Vehicle::Ground()
         Cross(up, forward, side);
         Cross(side, up, forward);
         Normalize(forward);
-        Normalize(side);
-        Normalize(up);
+        NormalizeForward(side);
+        NormalizeUp(up);
         m_matrix.SetColumn(0, forward);
         m_matrix.SetColumn(1, side);
         m_matrix.SetColumn(2, up);
@@ -993,18 +1059,21 @@ void Vehicle::Ground()
         if (!(m_unk0xc4 & 0x10) && m_wheelContact) {
             GroundPlane plane;
 
-            plane.normal = up;
-            Normalize(plane.normal);
+            Copy(plane.normal, up);
+            NormalizePlane(plane.normal);
             plane.distance = -Dot(plane.normal, front);
 
             Vector3 point;
+            Vector3& position = m_position;
 
-            point.Set(m_position);
+            point.Set(position);
 
-            if (plane.normal.z != 0.0f) {
-                float d = -(Dot(plane.normal, point) + plane.distance);
+            // first how upright the plane stands, then how high it lies under the car
+            double height;
 
-                m_position.z = d / plane.normal.z + point.z;
+            if ((float) (height = plane.normal.z) != 0.0f) {
+                height = -(Dot(plane.normal, point) + plane.distance) / height;
+                position.z = height + point.z;
             }
 
             if ((m_position.z > corners[0].z && m_position.z > corners[1].z && m_position.z > corners[3].z
@@ -1026,7 +1095,7 @@ void Vehicle::Ground()
     if (m_wheelContact) {
         m_unk0xc4 &= ~0x24;
 
-        if (Dot(up, normal) > 0.0f || up.z > 0.69f) {
+        if (Dot(normal, up) > 0.0f || up.z > 0.69f) {
             m_unk0xc4 &= ~8;
         } else if (!(m_unk0xc4 & 8)) {
             m_unk0xc4 |= 8;
@@ -1034,9 +1103,7 @@ void Vehicle::Ground()
         }
     } else {
         if ((GetData()->m_flags & 2) != 2 && (m_unk0xc4 & 4) == 0) {
-            m_spin.x *= 0.5f;
-            m_spin.y *= 0.5f;
-            m_spin.z *= 0.5f;
+            ScaleAxes(m_spin, 0.5f);
 
             if (!m_unk0x0c) {
                 m_unk0xc4 |= 0x20;

@@ -650,6 +650,29 @@ void VehicleCollision::PushOutOfWall(const Vector3* p_before)
     m_wallSpeed *= 0.75f;
 }
 
+inline float Norm(const Vector3& p_vector)
+{
+    double y = p_vector.y;
+    double z = p_vector.z;
+
+    return (float) sqrt(y * y + z * z + p_vector.x * p_vector.x);
+}
+
+inline void Apart(Vector3& p_result, const Vector3& p_from, const Vector3& p_vector)
+{
+    *(Vector2*) &p_result.y = *(const Vector2*) &p_from.y;
+    p_result.x = p_from.x - p_vector.x;
+    p_result.y -= p_vector.y;
+    p_result.z -= p_vector.z;
+}
+
+inline void Take(Vector3& p_to, const Vector3& p_from)
+{
+    p_to.x = p_from.x;
+    p_to.y = p_from.y;
+    p_to.z = p_from.z;
+}
+
 // FUNCTION: RCRACERS 0x00411b40
 void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_other)
 {
@@ -658,15 +681,16 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
     direction.Set(p_other->m_position);
     Subtract(direction, *p_before);
 
-    if (Magnitude(direction) == 0.0f) {
-        Difference(direction, p_other->m_position, m_position);
+    if (Norm(direction) == 0.0f) {
+        Apart(direction, p_other->m_position, m_position);
     }
 
-    if (Magnitude(direction) == 0.0f) {
-        Difference(direction, m_velocity, p_other->m_velocity);
+    if (Norm(direction) == 0.0f) {
+        Apart(direction, m_velocity, p_other->m_velocity);
     }
 
-    direction.Scale(1.0f / direction.Length());
+    float factor = 1.0f / direction.Length();
+    direction.Scale(factor);
 
     float closing = Dot(direction, m_velocity) - Dot(direction, p_other->m_velocity);
 
@@ -722,11 +746,11 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
         float otherMass = p_other->m_carType->m_weight;
 
         if (GetData()->IsHuman()) {
-            mass *= m_unk0x0c ? g_route.m_humanMassMult : g_route.m_easyHumanMassMult;
+            mass *= m_unk0x0c == 0 ? g_route.m_easyHumanMassMult : g_route.m_humanMassMult;
         }
 
         if (p_other->GetData()->IsHuman()) {
-            otherMass *= p_other->m_unk0x0c ? g_route.m_humanMassMult : g_route.m_easyHumanMassMult;
+            otherMass *= p_other->m_unk0x0c == 0 ? g_route.m_easyHumanMassMult : g_route.m_humanMassMult;
         }
 
         float bounce = p_other->m_carType->m_vehicleCollideCor * m_carType->m_vehicleCollideCor;
@@ -740,9 +764,9 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
         Add(along, otherChange);
         Add(otherAlong, otherChange);
         Add(rest, along);
-        m_velocity = rest;
+        Take(m_velocity, rest);
         Add(otherRest, otherAlong);
-        p_other->m_velocity = otherRest;
+        Take(p_other->m_velocity, otherRest);
 
         Subtract(change, along);
         Negate(change);
@@ -762,8 +786,8 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
 
         m_forwardAxis.x = roll.y;
         m_forwardAxis.y = -roll.x;
-        m_spin.x += m_carType->m_vehicleCollideXRoll * roll.y * g_frameTime * 3.141592653589793;
-        m_spin.y += m_carType->m_vehicleCollideYRoll * roll.x * g_frameTime * 3.141592653589793;
+        m_spin.x += (m_carType->m_vehicleCollideXRoll * roll.y) * g_frameTime * 3.141592653589793;
+        m_spin.y += (m_carType->m_vehicleCollideYRoll * roll.x) * g_frameTime * 3.141592653589793;
 
         matrix = p_other->m_matrix;
         SwapAxes(matrix);
@@ -777,8 +801,8 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
 
         p_other->m_forwardAxis.x = roll.y;
         p_other->m_forwardAxis.y = -roll.x;
-        p_other->m_spin.x += p_other->m_carType->m_vehicleCollideXRoll * roll.y * g_frameTime * 3.141592653589793;
-        p_other->m_spin.y += p_other->m_carType->m_vehicleCollideYRoll * roll.x * g_frameTime * 3.141592653589793;
+        p_other->m_spin.x += (p_other->m_carType->m_vehicleCollideXRoll * roll.y) * g_frameTime * 3.141592653589793;
+        p_other->m_spin.y += (p_other->m_carType->m_vehicleCollideYRoll * roll.x) * g_frameTime * 3.141592653589793;
     }
 }
 
