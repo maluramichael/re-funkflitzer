@@ -316,3 +316,7 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `Vector2`/`Point` statt loser float/int-Paare, und `x /= n; y /= n; x += 0.5f; y += 0.5f;` als einzelne Anweisungen.
 - Ein eigener `{ }`-Block um eine Hilfsvariable kann die Stackslot-Belegung ändern.
 - Ein `inline void`-Helfer mit Referenzparameter kann die Registerbelegung der ganzen Funktion verschieben, auch wenn sein eigener Code noch abweicht.
+- variants.py bewertet Teiltreffer anders als reccmp: nur `identical` zählt, alles andere mit check.py gegenprüfen.
+- Sprungbaum im switch: leere IDs als einzelne `case X: break;` statt zusammengefasst, `default: return 1;`, `return 0;` dahinter.
+- Konstruktor, der alle Felder nullt und `this` in ecx behält: `memset(this, 0, sizeof(*this));`.
+- Zeigerschleife mit `jge` raus und `jmp` zurück: `while (1) { ...; i++; if (i < 256) continue; break; }`.
