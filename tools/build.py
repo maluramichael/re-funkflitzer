@@ -69,7 +69,7 @@ def main():
             run(cmd)
             stamp.write_text(key)
 
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(int(os.environ.get("RCR_JOBS", 8))) as pool:
         list(pool.map(compile_one, sources))
     objs = [f"{src.stem}.obj" for src in sources]
     run([str(TC / "BIN/LINK.EXE"), *LDFLAGS, "/out:RCRacers.exe", "/pdb:RCRacers.pdb", *objs, *LIBS])
