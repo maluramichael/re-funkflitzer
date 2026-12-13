@@ -135,9 +135,10 @@ void VehicleDisplay::Begin()
     g_screen.m_second.m_pixels = (unsigned char*) g_backdrop;
     g_screen.Lock();
 
-    m_camera.m_position.x = -28.1038f;
-    m_camera.m_position.y = -186.051f;
-    m_camera.m_position.z = 205.562f;
+    Vector3& position = m_camera.m_position;
+    position.x = -28.1038f;
+    position.y = -186.051f;
+    position.z = 205.562f;
     m_camera.m_target.x = -26.0444f;
     m_camera.m_target.y = 49.9385f;
     m_camera.m_target.z = -105.145f;

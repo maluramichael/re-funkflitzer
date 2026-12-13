@@ -86,10 +86,9 @@ int __fastcall AddControl(TBHotspot* p_control)
         g_controlList = p_control;
     }
     else if (control) {
-        TBHotspot* previous = control->m_previous;
+        p_control->m_previous = control->m_previous;
         p_control->m_next = control;
-        p_control->m_previous = previous;
-        previous->m_next = p_control;
+        p_control->m_previous->m_next = p_control;
         p_control->m_next->m_previous = p_control;
     }
     else {
@@ -426,12 +425,12 @@ TBHotspot* __fastcall FindNextControl(int p_id, int p_page)
                 break;
             }
         }
-        if (control && control->m_unk0x28 != p_page) {
-            return 0;
+        if (control && control->m_unk0x28 == p_page) {
+            return control;
         }
     }
 
-    return control;
+    return 0;
 }
 
 // FUNCTION: RCRACERS 0x00433450
@@ -460,7 +459,9 @@ TBHotspot* __fastcall FindControls(TBHotspot* p_list, int p_page, unsigned int p
 TBHotspot* __fastcall FindControlUnderMouse(TBHotspot* p_list)
 {
     while (p_list) {
-        if (g_mouseBuffer == p_list->m_surface && p_list->Contains(g_mouseX, g_mouseY)) {
+        int y = g_mouseY;
+        int x = g_mouseX;
+        if (p_list->m_surface == g_mouseBuffer && p_list->Contains(x, y)) {
             break;
         }
         p_list = p_list->m_next;

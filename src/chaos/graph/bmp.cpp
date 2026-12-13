@@ -46,12 +46,12 @@ inline void SetBox(Rect& p_rect, const Point& p_origin, int p_w, int p_h)
 void Bitmap::Draw(const Point& p_position, const Size* p_size) const
 {
     Rect rect;
-    int width = m_width;
+    unsigned short width = m_width;
     if (!width) {
         return;
     }
 
-    int height = m_height;
+    unsigned short height = m_height;
     if (!height) {
         return;
     }
@@ -59,14 +59,9 @@ void Bitmap::Draw(const Point& p_position, const Size* p_size) const
     rect.x = p_position.x;
     rect.y = p_position.y;
 
-    if (p_size) {
-        int right = p_position.x + p_size->width;
-        rect.SetEnd(right, p_size->height + p_position.y);
-    }
-    else {
-        int right = p_position.x + width;
-        rect.SetEnd(right, height + p_position.y);
-    }
+    int drawWidth = p_size ? p_size->width : width;
+    int drawHeight = p_size ? p_size->height : height;
+    rect.SetEnd(p_position.x + drawWidth, p_position.y + drawHeight);
 
     if (!g_screen.ClipRect(&rect)) {
         return;

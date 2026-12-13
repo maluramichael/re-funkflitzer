@@ -113,8 +113,9 @@ void TBIButton::Draw()
             TBAnim* anim = (TBAnim*) ((PictureFile*) m_file)->m_frames;
             int y = m_originY + m_y;
             int x = m_originX + m_x;
+            TBBuffer* surface = m_surface;
             if (anim) {
-                TBBuffer* previous = m_surface->Select();
+                TBBuffer* previous = surface->Select();
                 anim->Draw(frame, x, y, 0);
                 previous->Select();
             }

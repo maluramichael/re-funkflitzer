@@ -217,8 +217,8 @@ void TBSoundDeviceWave::Stop(unsigned int p_id)
         if (sound != -1) {
             WaveChannel* channel = g_waveChannels;
 
-            for (int i = 0; i < WAVE_CHANNEL_COUNT; i++, channel++) {
-                if (channel->m_sound == sound) {
+            for (int i = 0; i < WAVE_CHANNEL_COUNT; channel++, i++) {
+                if (sound == channel->m_sound) {
                     PlaySoundA(0, 0, 0);
                     channel->m_end = now;
                     channel->m_isLooped = 0;
@@ -238,7 +238,7 @@ int TBSoundDeviceWave::IsPlaying(unsigned int p_id)
     if (sound != -1) {
         WaveChannel* channel = g_waveChannels;
 
-        for (int i = 0; i < WAVE_CHANNEL_COUNT; i++, channel++) {
+        for (int i = 0; i < WAVE_CHANNEL_COUNT; channel++, i++) {
             if (channel->m_sound == sound) {
                 return (timeGetTime() < channel->m_end) | channel->m_isLooped;
             }

@@ -276,10 +276,10 @@ int OnTuningSpin(int p_id, int p_delta)
         break;
     }
 
+    float* value = g_settings[g_tunedCar][setting];
     float low = g_settingMinima[setting];
     float high = g_settingMaxima[setting];
     float step = g_settingSteps[setting];
-    float* value = g_settings[g_tunedCar][setting];
 
     if (p_delta > 0) {
         *value -= step;

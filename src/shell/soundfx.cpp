@@ -233,10 +233,10 @@ bool QueueAnnouncement(int p_sound, int p_pause)
 
     // the oldest one makes room
     if (g_announcementCount >= 4) {
-        g_announcementCount--;
-        for (int j = 0; j < g_announcementCount; j++) {
+        for (int j = 0; j < g_announcementCount - 1; j++) {
             g_announcements[j] = g_announcements[j + 1];
         }
+        g_announcementCount--;
     }
     if (g_announcementCount < 4) {
         g_announcements[g_announcementCount].m_sound = p_sound;
@@ -262,8 +262,8 @@ void UpdateAnnouncements()
     }
 
     if (timeGetTime() >= g_announcementTime && idle) {
-        g_announcementTime = g_announcements[0].m_pause;
         g_announcement = g_announcements[0].m_sound;
+        g_announcementTime = g_announcements[0].m_pause;
 
         int count = g_announcementCount - 1;
         for (int i = 0; i < count; i++) {

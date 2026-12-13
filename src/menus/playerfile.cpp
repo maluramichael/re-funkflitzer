@@ -192,7 +192,8 @@ void Profile::Save(int p_number)
     File file;
     CreateDirectoryA("player", 0);
 
-    if (file.Open(GetPlayerFile(m_name), 7)) {
+    const char* path = GetPlayerFile(m_name);
+    if (file.Open(path, 7)) {
         int version = 0x57;
         file.Write(&version, sizeof(version));
         file.Write(this, sizeof(*this));

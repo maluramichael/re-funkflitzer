@@ -62,7 +62,7 @@ int IniFile::GetInt(const char* p_section, const char* p_key, int p_default)
 }
 
 // FUNCTION: RCRACERS 0x0044dd80
-bool IniFile::WriteInt(const char* p_section, const char* p_key, int p_value)
+int IniFile::WriteInt(const char* p_section, const char* p_key, int p_value)
 {
     return SaveProfileInt(p_section, p_key, p_value, m_path);
 }
@@ -86,7 +86,7 @@ int IniFile::GetString(const char* p_section, const char* p_key, char* p_dest, u
 }
 
 // FUNCTION: RCRACERS 0x0044de30
-bool IniFile::WriteString(const char* p_section, const char* p_key, const char* p_value)
+int IniFile::WriteString(const char* p_section, const char* p_key, const char* p_value)
 {
     return SaveProfileString(p_section, p_key, p_value, m_path);
 }

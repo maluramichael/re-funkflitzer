@@ -1910,20 +1910,23 @@ void Vehicle::Unk0x00427a70()
     float share = Magnitude(m_velocity.x, m_velocity.y, m_velocity.z) /
                   (m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime);
 
-    if (share < 1.0f) {
-        if (share > 0.0f && share > 0.1f) {
-            if (share <= 0.5f && !(g_raceClock.m_frames & 1)) {
-                return;
+    // each break leaves before the wheels get their new random bits
+    do {
+        if (share < 1.0f) {
+            if (share > 0.0f && share > 0.1f) {
+                if (share <= 0.5f && !(g_raceClock.m_frames & 1)) {
+                    break;
+                }
+            } else {
+                for (int k = 0; k < 4; k++) {
+                    m_unk0xf0[k] = 0;
+                }
+                break;
             }
-        } else {
-            for (int k = 0; k < 4; k++) {
-                m_unk0xf0[k] = 0;
-            }
-            return;
         }
-    }
 
-    for (int i = 0; i < 4; i++) {
-        m_unk0xf0[i] = g_random.Step() & 1;
-    }
+        for (int i = 0; i < 4; i++) {
+            m_unk0xf0[i] = g_random.Step() & 1;
+        }
+    } while (0);
 }

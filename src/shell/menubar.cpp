@@ -186,8 +186,7 @@ int __fastcall OnMenuButton(TBIButton* p_button, int p_event)
             p_button->m_frame = p_button->m_firstFrame + 1;
         }
         if (g_unk0x010dbf50 & 6) {
-            UpdateMenu((void*) g_menuPage);
-            return p_event | 0x300;
+            p_event |= 0x300;
         }
     } else {
         p_button->m_flags |= 4;

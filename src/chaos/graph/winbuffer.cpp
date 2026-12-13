@@ -507,10 +507,10 @@ LOGPALETTE* __fastcall CreateLogPalette(TBPalette* p_palette)
     ((SystemPalette*) &palette)->LoadSystem();
 
     HDC dc = GetDC(0);
-    logPalette->palVersion = 0x300;
-    logPalette->palNumEntries = 256;
     memcpy(logPalette->palPalEntry, GetColors(&palette), 256 * sizeof(PALETTEENTRY));
     ReleaseDC(0, dc);
+    logPalette->palVersion = 0x300;
+    logPalette->palNumEntries = 256;
 
     for (int i = 10; i < 246; i++) {
         logPalette->palPalEntry[i].peFlags = PC_NOCOLLAPSE;

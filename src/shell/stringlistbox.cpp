@@ -47,9 +47,8 @@ int MyStringListBox::GetFontType()
     int type = 0;
     if (m_font) {
         if (dynamic_cast<TBFontTextControl*>(m_font)) {
-            return 1;
-        }
-        if (dynamic_cast<TBBitmapTextControl*>(m_font)) {
+            type = 1;
+        } else if (dynamic_cast<TBBitmapTextControl*>(m_font)) {
             type = 2;
         }
     }

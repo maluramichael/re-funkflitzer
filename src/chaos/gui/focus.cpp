@@ -259,6 +259,7 @@ TBHotspot* __fastcall FindFirstControl(int p_page)
 // FUNCTION: RCRACERS 0x0043c2e0
 int __fastcall NextControl(int p_page, unsigned int p_flags)
 {
+    int current = g_focusControl;
     if (p_flags & 0x100) {
         p_page = 0;
     }
@@ -266,7 +267,7 @@ int __fastcall NextControl(int p_page, unsigned int p_flags)
         return 0;
     }
 
-    TBHotspot* focus = FindButton(g_focusControl, 0);
+    TBHotspot* focus = FindButton(current, 0);
     TBHotspot* first = FindFirstControl(p_page);
 
     if (!first) {

@@ -107,7 +107,7 @@ char* __fastcall LoadProfileString(const char* p_section, const char* p_key, con
 }
 
 // FUNCTION: RCRACERS 0x0040a170
-bool SaveProfileInt(const char* p_section, const char* p_key, int p_value, const char* p_path)
+int SaveProfileInt(const char* p_section, const char* p_key, int p_value, const char* p_path)
 {
     char text[40];
     wsprintfA(text, "%d", p_value);
@@ -115,7 +115,7 @@ bool SaveProfileInt(const char* p_section, const char* p_key, int p_value, const
 }
 
 // FUNCTION: RCRACERS 0x0040a1b0
-bool SaveProfileString(const char* p_section, const char* p_key, const char* p_value, const char* p_path)
+int SaveProfileString(const char* p_section, const char* p_key, const char* p_value, const char* p_path)
 {
     if (!p_section || !p_path) {
         if (!g_iniPath[0]) {

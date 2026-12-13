@@ -495,7 +495,8 @@ int __fastcall OnBindingField(TBIButton* p_button, int p_event)
 void __fastcall SelectDevice(int p_device)
 {
     g_bindingDevice = p_device;
-    g_controls[g_bindingPlayer].m_device = g_bindingDevice;
+    ControlMap& map = g_controls[g_bindingPlayer];
+    map.m_device = g_bindingDevice;
 
     if (g_bindingDevice == 2) {
         ClearControlFlags(0xc, 0x4bb, 0);

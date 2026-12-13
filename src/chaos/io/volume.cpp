@@ -228,10 +228,10 @@ int TBVolume::Hash(const char* p_name)
     unsigned char name[0x18];
     memset(name, 0, sizeof(name));
 
-    unsigned short sum = 0;
-    unsigned short parity = 0;
+    unsigned short sum, parity;
     unsigned char* out = name;
     unsigned char* key = m_key;
+    sum = parity = 0;
 
     for (; *p_name && out < name + sizeof(name); p_name++) {
         *out = *p_name;

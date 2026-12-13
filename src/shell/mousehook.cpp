@@ -43,7 +43,7 @@ LRESULT CALLBACK MouseHookProc(int p_code, WPARAM p_wParam, LPARAM p_lParam)
                            ? info->wHitTestCode == HTCLIENT
                            : info->hwnd == g_mainWin.m_window &&
                                  (info->wHitTestCode == HTCLIENT || info->wHitTestCode == HTNOWHERE ||
-                                  info->wHitTestCode == HTBOTTOMLEFT))
+                                  info->wHitTestCode == HTBORDER))
                     : 0;
 
             switch (p_wParam) {
