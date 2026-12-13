@@ -10,10 +10,6 @@ struct FontName {
     const char* Get(); // 0x440130
 };
 
-struct FileWriter : public TBFile {
-    void WriteString(const char* p_text, int p_size); // 0x43bbc0
-};
-
 struct DirtyList {
     void Add(int p_x, int p_y, int p_width, int p_height, int p_unk); // 0x43ef40
 };
@@ -349,7 +345,7 @@ bool MyStringListBox::Save(TBFile* p_file)
         path = ((FontName*) table)->Get();
     }
 
-    ((FileWriter*) p_file)->WriteString(MakeRelativePath(0, path), 0x104);
+    p_file->WriteString(MakeRelativePath(0, path), 0x104);
 
     int type = GetFontType();
     path = "";
@@ -372,6 +368,6 @@ bool MyStringListBox::Save(TBFile* p_file)
     }
 
     WriteInt(p_file, type);
-    ((FileWriter*) p_file)->WriteString(MakeRelativePath(0, path), 0x104);
+    p_file->WriteString(MakeRelativePath(0, path), 0x104);
     return g_lastError != 4;
 }

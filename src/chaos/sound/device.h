@@ -56,7 +56,7 @@ struct WaveData {
 
 WaveData* ReadWave(const char* p_name, int p_headOnly); // 0x440bf0
 // the path of a file of the game, p_offset = where it starts inside that file
-int FindFile(const char* p_name, char* p_path, int* p_offset, int p_flags); // 0x43b480
+bool FindFile(const char* p_name, char* p_path, int* p_offset, int* p_size); // 0x43b480
 
 // the state of the unpacking of a "TBW1" sound, SIZE 0x28
 struct AdpcmState {

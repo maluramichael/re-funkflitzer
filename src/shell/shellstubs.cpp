@@ -62,12 +62,6 @@ void __cdecl Trace(const char* p_format, ...)
 {
 }
 
-// STUB: RCRACERS 0x0043c740
-int __fastcall CompareText(const char* p_a, const char* p_b)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0043f460
 void PendingUpdates::Show(void* p_buffer)
 {
@@ -84,20 +78,8 @@ int TBFrameMarkers::GetMarker(int p_frame)
     return 0;
 }
 
-// STUB: RCRACERS 0x0043bed0
-int __fastcall FindKeyControl(int p_key, unsigned int p_flags)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043bc00
-bool __fastcall FileExists(const char* p_path, unsigned char p_unk)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x004408c0
-char* __fastcall GetFullPath(int p_drive, const char* p_path)
+char* __fastcall GetFullPath(const char* p_directory, const char* p_path)
 {
     return 0;
 }

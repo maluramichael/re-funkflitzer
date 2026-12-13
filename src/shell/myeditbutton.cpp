@@ -17,10 +17,6 @@ struct FontName {
     const char* Get(); // 0x440130, the file of the font
 };
 
-struct FileWriter : public TBFile {
-    void WriteString(const char* p_text, int p_size); // 0x43bbc0
-};
-
 // what a window collects of the areas to copy to the screen
 struct DirtyList {
     void Add(int p_x, int p_y, int p_width, int p_height, int p_unk); // 0x43ef40
@@ -406,8 +402,8 @@ bool MyEditButton::Save(TBFile* p_file)
     }
     value = type;
     p_file->Write(&value, 4);
-    ((FileWriter*) p_file)->WriteString(MakeRelativePath(0, name), 0x104);
-    ((FileWriter*) p_file)->WriteString(m_text, m_maxLength);
+    p_file->WriteString(MakeRelativePath(0, name), 0x104);
+    p_file->WriteString(m_text, m_maxLength);
     return g_lastError != 4;
 }
 

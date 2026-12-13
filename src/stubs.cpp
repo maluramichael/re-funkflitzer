@@ -37,6 +37,7 @@
 #include "sim/weapons.h"
 #include "shell/app.h"
 #include "shell/controls.h"
+#include "chaos/misc/stringtable.h"
 #include "shell/library.h"
 #include "shell/menulib.h"
 #include "shell/myeditbutton.h"
@@ -70,63 +71,6 @@ void TBBitmapTable::ApplyColorMap(TableImage* p_image, unsigned char* p_map)
 // STUB: RCRACERS 0x0044b5b0
 void __cdecl FlipRows(void* p_data, unsigned int p_width, unsigned int p_height, int p_pitch)
 {
-}
-
-// STUB: RCRACERS 0x0043b400
-TBFile::TBFile()
-{
-}
-
-// STUB: RCRACERS 0x0043b420
-bool TBFile::FindChunk(const char* p_tag, int p_index)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043b450
-TBFile::~TBFile()
-{
-}
-
-// STUB: RCRACERS 0x0043b650
-bool TBFile::Open(const char* p_path, const char* p_mode)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043ba00
-void TBFile::Close()
-{
-}
-
-// STUB: RCRACERS 0x0043ba40
-unsigned int TBFile::Read(void* p_buffer, unsigned int p_length)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043bae0
-int TBFile::Seek(int p_offset, int p_origin)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043bb70
-int TBFile::ReadString(char* p_buffer, int p_size)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043c5e0
-int StringLength(const char* p_text)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043c6a0
-int CompareNoCase(const char* p_a, const char* p_b)
-{
-    return 0;
 }
 
 // STUB: RCRACERS 0x0043d2b0
@@ -300,12 +244,6 @@ Race g_race;
 // GLOBAL: RCRACERS 0x0046a734
 char* g_trackListTexts[4];
 
-// STUB: RCRACERS 0x0043aaf0
-int __fastcall Wait(int p_time, int p_iconified)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0043cd30
 int TBFontTextControl::GetWidth(const char* p_text, int p_length)
 {
@@ -391,12 +329,6 @@ bool TBIButton::Save(TBFile* p_file)
     return false;
 }
 
-// STUB: RCRACERS 0x0043ba90
-unsigned int TBFile::Write(const void* p_buffer, unsigned int p_length)
-{
-    return 0;
-}
-
 // GLOBAL: RCRACERS 0x010dae14
 TBIButton* g_activeButton;
 
@@ -420,12 +352,6 @@ int g_fileVersion;
 
 // GLOBAL: RCRACERS 0x010dee00
 int g_unk0x010dee00;
-
-// STUB: RCRACERS 0x0043c830
-int __fastcall StringToInt(const char* p_text)
-{
-    return 0;
-}
 
 // the library and program parts that src/shell calls
 
@@ -455,16 +381,6 @@ void InitNetwork()
 int __cdecl GetCpuType(int p_unk)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0043b460
-void __fastcall LoadVersion(const char* p_path, int p_index)
-{
-}
-
-// STUB: RCRACERS 0x0043bda0
-void __fastcall ShowControl(int p_id, unsigned char p_hide)
-{
 }
 
 // STUB: RCRACERS 0x0043c970
@@ -512,12 +428,6 @@ WaveData* ReadWave(const char* p_name, int p_headOnly)
     return 0;
 }
 
-// STUB: RCRACERS 0x0043b480
-int FindFile(const char* p_name, char* p_path, int* p_offset, int p_flags)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00440dc0
 TBSoundDevice::TBSoundDevice()
 {
@@ -554,23 +464,6 @@ void MyEditButton::OnKey(int p_key, int p_char)
 // STUB: RCRACERS 0x0042d7c0
 void __fastcall ShowControlPrefs()
 {
-}
-
-// STUB: RCRACERS 0x0043bbc0
-void FileWriter::WriteString(const char* p_text, int p_size)
-{
-}
-
-// STUB: RCRACERS 0x0043c800
-char* __fastcall FindLast(const char* p_text, char p_char)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043c880
-const char* __fastcall GetFileName(const char* p_path)
-{
-    return p_path;
 }
 
 // STUB: RCRACERS 0x0043cc30
@@ -627,12 +520,6 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
 
 // STUB: RCRACERS 0x00440130
 const char* FontName::Get()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043c630
-char* CopyStringN(char* p_dest, const char* p_source, int p_size)
 {
     return 0;
 }
@@ -727,12 +614,6 @@ struct Unk0x010dac60 {
     int m_unk0x00;
 };
 
-// STUB: RCRACERS 0x0043ad20
-int __fastcall SplitCommandLine(char* p_commandLine)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0043d640
 int TBIButton::OnRelease(int p_flags)
 {
@@ -781,4 +662,10 @@ void DirtyList::AddLine(const TBRect* p_line, const TBRect* p_clip)
 // STUB: RCRACERS 0x00406530
 void __fastcall Unk0x00406530(int p_command)
 {
+}
+
+// STUB: RCRACERS 0x0043cbe0
+bool TBStringTable::Release()
+{
+    return 0;
 }

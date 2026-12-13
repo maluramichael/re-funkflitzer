@@ -5,12 +5,8 @@
 // in chaos/ and menus/widgets.h, names of the functions invented
 
 #include "chaos/gui/editbutton.h"
+class TBStringTable;
 #include "menus/widgets.h"
-
-class TBStringTable {
-public:
-    virtual void Release();
-};
 
 class TBFrameList {
 public:
@@ -28,7 +24,7 @@ int __fastcall ClearControlFlags(unsigned int p_flags, int p_id, int p_page);   
 int __fastcall AddControl(TBHotspot* p_control);                                              // 0x432cd0
 TBHotspot* __fastcall RemoveControl(int p_id, int p_page);                                    // 0x432e00
 int __fastcall PressControl(int p_id, int p_page);                                            // 0x433300
-void __fastcall ShowControl(int p_id, unsigned char p_hide);                                  // 0x43bda0
+int __fastcall ShowControl(int p_id, unsigned char p_moveMouse);                              // 0x43bda0
 void ResetMouse();                                                                            // 0x438fd0
 void __fastcall GetMousePos(TBBuffer* p_buffer, int* p_x, int* p_y);                          // 0x438ff0
 

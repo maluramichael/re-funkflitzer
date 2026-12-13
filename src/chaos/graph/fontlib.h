@@ -7,10 +7,6 @@
 #include "chaos/io/bfile.h"
 #include "chaos/io/tbresource.h"
 
-struct FileWriter : public TBFile {
-    void WriteString(const char* p_text, int p_size); // 0x43bbc0
-};
-
 struct ChunkWriter : public TBBFile {
     bool CreateChunk(const char* p_tag); // 0x43f640
 };

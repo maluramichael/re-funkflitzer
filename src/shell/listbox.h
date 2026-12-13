@@ -62,13 +62,6 @@ public:
     int(__fastcall* m_findText)(const char* p_text);  // 0xb8
 };
 
-// TBFile with the call that writes a string
-class TBStringFile : public TBFile {
-public:
-    int WriteString(const char* p_text, unsigned int p_size); // 0x43bbc0
-};
-
-
 // writes a number of a control into the page file
 inline void WriteInt(TBFile* p_file, int p_value)
 {

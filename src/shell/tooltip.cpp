@@ -6,6 +6,7 @@
 #include "chaos/graph/surface.h"
 #include "shell/app.h"
 #include "shell/controls.h"
+#include "chaos/misc/stringtable.h"
 #include "shell/tooltip.h"
 #include "shell/library.h"
 #include "chaos/input/mouse.h"

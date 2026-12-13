@@ -38,7 +38,7 @@ void InitProfiles();                                              // 0x4313b0
 void StartLoading();                                              // 0x430000
 void InitPalette();                                               // 0x42b560
 void ExitWithoutStart();                                          // 0x42bca0
-void __fastcall LoadVersion(const char* p_path, int p_index);     // 0x43b460
+int __fastcall LoadVersion(const char* p_path, int p_index);      // 0x43b460
 int __fastcall IsAlreadyRunning(const char* p_name);              // 0x436d70
 void FreeGui();                                                   // 0x406510
 void __fastcall ApplyPalette(TBPalette* p_palette, int p_update); // 0x43a680

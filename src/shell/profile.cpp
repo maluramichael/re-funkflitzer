@@ -9,7 +9,7 @@
 
 char* __fastcall FindLast(const char* p_text, char p_char);       // 0x43c800
 bool __fastcall FileExists(const char* p_path, unsigned char p_unk);  // 0x43bc00
-char* __fastcall GetFullPath(int p_drive, const char* p_path);        // 0x4408c0
+char* __fastcall GetFullPath(const char* p_directory, const char* p_path); // 0x4408c0
 
 void InitProfilePaths(); // 0x409f80
 // 0x40a090
