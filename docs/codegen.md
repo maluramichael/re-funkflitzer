@@ -161,3 +161,12 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Globals hinter einem Array (`g_route` nach `g_carTypes`, beide mit `= {0}`) bestimmen den Vergleich auf das Array-Ende (`Track::Reload`).
 - Getter erst in eine lokale Variable, dann als Argument: trifft die Reihenfolge der Argumente (`Track::DrawRaceTitle`).
 - Vektor elementweise mit Ganzzahl-`mov` kopieren und danach in der FPU abziehen: zwei Inline-Funktionen `Copy(a, b)` und `Subtract(a, b)`, Strukturzuweisung und `Set(v, x, y, z)` ergeben anderen Code (`CarType::Init`).
+- Liegt ein `int`-Farbwert statt `unsigned char` auf dem Stack, ist der Parameter von `DrawLine` `int`.
+- `??_H` (Vektor-Konstruktor-Iterator) steht in `manual.csv`; der Zeiger auf den leeren Konstruktor trifft nicht, der Original-Linker hat leere Funktionen zusammengelegt (`Vehicle::Vehicle`).
+- `inline`-Skalierung mit `double`-Faktor ergibt `fld mem; fmul st(1)`, mit `float`-Faktor `fld st(0); fmul mem` (`Vehicle::UpdateEffects`).
+- `goto` auf einen gemeinsamen Store hält eine Variable im Register, wo jeder andere Aufbau sie zurückschreibt (`Vehicle::CountLap`).
+- `m[5] = sx;` hinter `m[3]` in der Rotationsmatrix: bei nicht konstantem Winkel bleibt der Sinus bis dahin auf der FPU (`Matrix3::SetRotation`).
+- `Swap(float&, float&)` statt ausgeschriebener Zwischenvariable ändert, welche verschachtelten Inline-Aufrufe ins Inline-Budget passen (`Vehicle::OnDraw`).
+- Inline-Budget: eine zusätzliche lokale Variable in einer Hilfsfunktion (`Square` gegen `Sq`) kann das Ergebnis einer großen Funktion um 16 Prozentpunkte ändern (`Vehicle::Think`).
+- Regression durch neue Header: die Reihenfolge der `#include` in der betroffenen Datei tauschen, bis die kommutativen Operanden wieder stimmen (`track.cpp`).
+- `float y = ...; float x = ...; sqrt(y * y + x * x)` mit beiden Werten als lokale Variablen holt `fld st(0); fmulp` näher ans Original als `v.y * v.y` aus dem Speicher (`Vehicle::UpdateSway`).

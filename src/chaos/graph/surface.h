@@ -114,8 +114,8 @@ public:
 
     // the same without depth test
     bool ClipLine(Point* p_from, Point* p_to);
-    void DrawLine(const Point& p_from, const Point& p_to, unsigned char p_color);
-    void DrawLine(int p_x, int p_y, int p_toX, int p_toY, unsigned char p_color);
+    void DrawLine(const Point& p_from, const Point& p_to, int p_color);
+    void DrawLine(int p_x, int p_y, int p_toX, int p_toY, int p_color);
     void DrawFrame(const Rect* p_rect, int p_color);
 
     // three corners each, p_points may be reordered

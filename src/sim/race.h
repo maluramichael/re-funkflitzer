@@ -6,6 +6,7 @@
 #include "sim/selection.h"
 #include "sim/sounds.h"
 #include "sim/sprite.h"
+#include "sim/vehicle.h"
 
 // the running race: from loading the track to the finish
 // name invented, the class has no RTTI
@@ -35,37 +36,6 @@ public:
     ControlMap m_controls; // 0x18
 };
 
-// one vehicle, not rebuilt yet
-struct Vehicle : public Target {
-    // the way it looks, overwritten by the next call
-    Vector3* GetDirection(); // 0x4230c0
-    void Spin(int p_frames);  // 0x423370
-    void Shock(int p_frames); // 0x423470
-    void Unk0x004231a0(const Vector3& p_offset); // 0x4231a0, moves the vehicle
-
-    char m_unk0x28[0x30];
-    Vector3 m_spin;          // 0x58
-    char m_unk0x64[0x30];
-    int m_waypoint;          // 0x94
-    char m_unk0x98[0x2c];
-    int m_unk0xc4;           // 0xc4, 1 = turbo
-    char m_unk0xc8[0x2c];
-    int m_spinTime;          // 0xf4, frames the vehicle still spins
-    int m_bubbleShockTime;   // 0xf8
-    int m_redShockTime;      // 0xfc
-    int m_shockTime;         // 0x100, set by the octopus
-    char m_unk0x104[0x30];
-    int m_unk0x134;          // 0x134
-    char m_unk0x138[0x308];
-    unsigned int m_rank;     // 0x440
-    char m_unk0x444[0x20];
-    int m_unk0x464;          // 0x464
-    char m_unk0x468[8];
-    int m_unk0x470;          // 0x470
-    int m_unk0x474;          // 0x474
-    char m_unk0x478[0x20];
-};
-
 // the other objects of a race, not rebuilt yet; only Vehicles has its name from the RTTI
 struct Vehicles {
     bool AllStopped();                  // 0x423010
@@ -81,7 +51,11 @@ struct Vehicles {
     char m_unk0x00[8];
     Vehicle m_vehicles[4]; // 0x08
     Vehicle* m_current;    // 0x1268, the one scripts act for by default
-    char m_unk0x126c[0x3c];
+    char m_unk0x126c[8];
+    bool m_running;        // 0x1274, set once the race has started
+    char m_unk0x1275[0xf];
+    Vehicle* m_leader;     // 0x1284, the best human placed one
+    char m_unk0x1288[0x20];
     int m_particleColor;   // 0x12a8
     unsigned int m_flags;  // 0x12ac, 0x200 and 0x400 change the gravity of particles
 };

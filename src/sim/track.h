@@ -30,17 +30,41 @@ struct Camera {
     char m_unk0x0c[0x40];
 };
 
-// the way around the track, the script properties 104
-struct Unk0x010d6258 {
-    int Unk0x0041db50();             // 0x41db50
-    void Unk0x0041db70(int p_value); // 0x41db70
+// the way around the track, the script properties 104, together with the other settings of the
+// track; name invented. The original has one object here, rebuilt code also names parts of it
+// as globals of their own.
+struct Route {
+    int GetStartPart();              // 0x41db50
+    void SetStartPart(int p_part);   // 0x41db70
+    void Load();                     // 0x41d7d0, the way and the start places
+    void LoadPhysics();              // 0x41d550, from the .ini files
+    // from the point p_index towards the next one, p_part 0 to 1 across the way
+    Vector3 GetPoint(int p_index, float p_part); // 0x41dbc0
 
-    int m_unk0x00;       // 0x00
-    int m_points[200];   // 0x04, parts of the track
-    unsigned int m_count; // 0x324
-    int m_loop;          // 0x328, where the next round starts
-
-    void Unk0x0041d7d0(); // 0x41d7d0
+    int m_scorePart;              // 0x000, the goal of the score mode
+    int m_points[100];            // 0x004, parts of the track
+    int m_points2[100];           // 0x194, the other edge of the way
+    int m_count;                  // 0x324
+    int m_loop;                   // 0x328, where the next round starts
+    Vector3 m_positions[100];     // 0x32c
+    Vector3 m_directions[100];    // 0x7dc, to the other edge
+    int m_surfaces[0x100];        // 0xc8c, by part of the track model, 0 = no way through
+    Vector3 m_starts[4];          // 0x108c
+    Vector3 m_startDirections[4]; // 0x10bc
+    int m_gravityPercent;         // 0x10ec
+    float m_unk0x10f0;            // 0x10f0
+    float m_frameTime;            // 0x10f4
+    float m_gravity;              // 0x10f8
+    int m_turnoverTime;           // 0x10fc
+    int m_recoverTime;            // 0x1100
+    float m_humanMassMult;                   // 0x1104
+    float m_easyHumanMassMult;               // 0x1108
+    float m_computerExplosionMult;           // 0x110c
+    float m_easyComputerExplosionMult;       // 0x1110
+    float m_computerSlowDown;                // 0x1114
+    float m_easyComputerSlowDown;            // 0x1118
+    float m_humanSpeedUp;                    // 0x111c
+    float m_easyHumanSpeedUp;                // 0x1120
 };
 
 // the loaded track, name from the RTTI of the original; only what rebuilt code uses
@@ -94,7 +118,7 @@ extern Track g_track; // 0x10d48a0
 
 // globals of the loaded track that follow g_track in memory
 extern CarType g_carTypes[4];   // 0x10d5088
-extern Unk0x010d6258 g_route;   // 0x10d6258
+extern Route g_route;           // 0x10d6258
 extern int g_surfaces[0x100];   // 0x10d6ee4, 0 = no way through
 extern float g_unk0x010d7348;   // 0x10d7348
 extern float g_frameTime;       // 0x10d734c

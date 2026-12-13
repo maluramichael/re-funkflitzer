@@ -31,3 +31,4 @@ address|type|symbol
 010d2b00|global|?to@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@4UStreakPoint@@A
 004162b0|function|?from@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@$AUStreakPoint@@A
 004162a0|function|?to@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@$AUStreakPoint@@A
+0040c310|library|??_H@YGXPAXIHP6EX0@Z@Z

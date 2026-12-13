@@ -5,7 +5,7 @@
 #include <string.h>
 
 // FUNCTION: RCRACERS 0x0044f190
-void Surface::DrawLine(const Point& p_from, const Point& p_to, unsigned char p_color)
+void Surface::DrawLine(const Point& p_from, const Point& p_to, int p_color)
 {
     Point from;
     Point to;
@@ -70,7 +70,7 @@ void Surface::DrawLine(const Point& p_from, const Point& p_to, unsigned char p_c
 }
 
 // FUNCTION: RCRACERS 0x0044f290
-void Surface::DrawLine(int p_x, int p_y, int p_toX, int p_toY, unsigned char p_color)
+void Surface::DrawLine(int p_x, int p_y, int p_toX, int p_toY, int p_color)
 {
     Point from;
     Point to;

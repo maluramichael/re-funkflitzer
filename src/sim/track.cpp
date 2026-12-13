@@ -1,7 +1,6 @@
 // the loaded track and the copy of its file on the hard disk
 #include "chaos/common.h"
 #include "chaos/graph/bitmap.h"
-#include "chaos/graph/font.h"
 #include "chaos/graph/palette.h"
 #include "chaos/graph/surface.h"
 #include "chaos/io/file.h"
@@ -13,13 +12,14 @@
 #include "sim/dirty.h"
 #include "sim/messages.h"
 #include "sim/particles.h"
-#include "sim/race.h"
 #include "sim/script.h"
 #include "sim/sounds.h"
 #include "sim/track.h"
 #include "sim/trackpart.h"
 #include "sim/view.h"
-#include "sim/vmodel.h"
+#include "sim/vmodel.h" // race.h and font.h after it: the order decides two commutative operands in OnLoading
+#include "sim/race.h"
+#include "chaos/graph/font.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -306,7 +306,7 @@ void Track::Reload()
         m_model = (ModelData*) LoadFile(-1, "track.mod", 1);
         m_grid = (Grid*) LoadFile(-1, "track.grd", 1);
         m_camera.SetModel((const char*) m_model + 8);
-        g_route.Unk0x0041d7d0();
+        g_route.Load();
 
         for (int i = 0; i < 4; i++) {
             g_carTypes[i].Init();

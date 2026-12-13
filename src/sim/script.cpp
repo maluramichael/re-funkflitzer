@@ -325,7 +325,7 @@ int Script::GetValue(int p_id)
     case 103:
         return (m_flags & 1) == 1;
     case 104:
-        result = g_route.Unk0x0041db50();
+        result = g_route.GetStartPart();
         break;
     }
 
@@ -344,7 +344,7 @@ void Script::SetValue(int p_id, int p_value)
         }
         break;
     case 104:
-        g_route.Unk0x0041db70(p_value);
+        g_route.SetStartPart(p_value);
         break;
     }
 }
@@ -374,10 +374,10 @@ int Script::Call(unsigned short p_opcode, int* p_args)
         result = 0;
         break;
     case 0x7022:
-        g_tasks.GetTarget()->Unk0x0041de40(p_args[1], p_args[0]);
+        ((Vehicle*) g_tasks.GetTarget())->SetValue(p_args[1], p_args[0]);
         break;
     case 0x7011:
-        result = g_tasks.GetTarget()->Unk0x0041dd70(p_args[0]);
+        result = ((Vehicle*) g_tasks.GetTarget())->GetValue(p_args[0]);
         break;
     case 0x7041:
         g_tasks.GetTarget()->Unk0x00423120(GetPoint(p_args[0]));

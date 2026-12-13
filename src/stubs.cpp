@@ -4,6 +4,7 @@
 #include "chaos/common.h"
 #include "chaos/graph/surface.h"
 #include "chaos/graph/texture.h"
+#include "chaos/input/controlmap.h"
 #include "chaos/input/gameinput.h"
 #include "chaos/input/joystick.h"
 #include "chaos/io/inifile.h"
@@ -352,6 +353,9 @@ SimGroup g_simulation;
 // GLOBAL: RCRACERS 0x010f4ec8
 FrameClock g_raceClock;
 
+// GLOBAL: RCRACERS 0x010d73a8
+ControlMap g_controls[4];
+
 // GLOBAL: RCRACERS 0x010d4878
 TrackSoundList g_trackSounds;
 
@@ -387,28 +391,6 @@ bool Script::OnMessage(const Message& p_message)
     return 0;
 }
 
-// STUB: RCRACERS 0x0041db50
-int Unk0x010d6258::Unk0x0041db50()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0041db70
-void Unk0x010d6258::Unk0x0041db70(int p_value)
-{
-}
-
-// STUB: RCRACERS 0x0041dd70
-int Target::Unk0x0041dd70(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0041de40
-void Target::Unk0x0041de40(int p_id, int p_value)
-{
-}
-
 // STUB: RCRACERS 0x004210b0
 void Vehicles::Unk0x004210b0()
 {
@@ -431,7 +413,59 @@ void Trail::Start(void* p_bitmap, float p_size)
 }
 
 // STUB: RCRACERS 0x0040fee0
-void Trail::Add(const Vector3& p_position, const Vector3& p_velocity, int p_count)
+void Trail::Add(const Vector3* p_position, const Vector3* p_velocity, int p_count)
+{
+}
+
+// STUB: RCRACERS 0x004233f0
+void Vehicle::Sink(int p_frames)
+{
+}
+
+// STUB: RCRACERS 0x00423d00
+bool Vehicle::IsMoving()
+{
+    return false;
+}
+
+// STUB: RCRACERS 0x0040c540
+void Unk0x0040c540(int p_vehicle)
+{
+}
+
+// STUB: RCRACERS 0x004234b0
+void Vehicle::Unk0x004234b0(int p_unused)
+{
+}
+
+// STUB: RCRACERS 0x00423d60
+void Vehicle::SetThrottle(float p_throttle)
+{
+}
+
+// STUB: RCRACERS 0x00423e90
+void Vehicle::SetWheel(float p_wheel)
+{
+}
+
+// STUB: RCRACERS 0x00421d70
+void Matrix3::Rotate(float p_sin, float p_cos)
+{
+}
+
+// STUB: RCRACERS 0x00423070
+Vector3& Vector3::Add(const Vector3& p_vector)
+{
+    return *this;
+}
+
+// STUB: RCRACERS 0x00423b90
+void Vehicle::GetWheelOffset(int p_wheel, Vector3* p_offset)
+{
+}
+
+// STUB: RCRACERS 0x00423c20
+void Vehicle::GetSteering(Vector3* p_offset)
 {
 }
 
@@ -508,11 +542,6 @@ int GetLoudness(const Vector3& p_position)
 
 // STUB: RCRACERS 0x00410450
 void Camera::SetModel(const void* p_data)
-{
-}
-
-// STUB: RCRACERS 0x0041d7d0
-void Unk0x010d6258::Unk0x0041d7d0()
 {
 }
 
@@ -617,3 +646,35 @@ IniFile g_gameIni(0);
 
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;
+
+// STUB: RCRACERS 0x004230a0
+Target::Target()
+{
+}
+
+// STUB: RCRACERS 0x004238d0
+int Target::GetValue(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00423a60
+void Target::SetValue(int p_id, int p_value)
+{
+}
+
+// STUB: RCRACERS 0x00423c60
+void Vehicle::GetCorners(Vector3* p_corners)
+{
+}
+
+// STUB: RCRACERS 0x00423fc0
+void Vehicle::Reset()
+{
+}
+
+// STUB: RCRACERS 0x00424010
+void Vehicle::GetMatrix(Matrix3* p_matrix)
+{
+}
+

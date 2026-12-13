@@ -19,7 +19,7 @@ extern Race g_race;
 CarType g_carTypes[4] = {0};
 
 // GLOBAL: RCRACERS 0x010d6258
-Unk0x010d6258 g_route = {0};
+Route g_route = {0};
 
 // FUNCTION: RCRACERS 0x0041c900
 void InitCarTypes()

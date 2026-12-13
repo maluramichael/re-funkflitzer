@@ -7,6 +7,7 @@ struct Vector3 {
     float z;
 
     Vector3& Scale(float p_factor);
+    Vector3& Add(const Vector3& p_vector); // 0x423070
     float Length();
 };
 
@@ -15,6 +16,7 @@ struct Matrix3 {
     // math/rotation.h
     Matrix3& SetIdentity();                      // 0x418e30
     Matrix3& SetRotation(const Vector3& p_angles); // 0x418cb0
+    void Rotate(float p_sin, float p_cos);       // 0x421d70, about the third axis
 
     float m[9];
 };
@@ -24,6 +26,7 @@ struct Vector2 {
     float y;
 };
 
+void Transform(const Vector2& p_in, const Matrix3& p_matrix, Vector2& p_out); // 0x44e4b0
 void Transform(const Vector3& p_in, const Matrix3& p_matrix, Vector3& p_out);
 
 #endif

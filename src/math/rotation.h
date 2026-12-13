@@ -90,7 +90,6 @@ inline Matrix3& Matrix3::SetRotation(const Vector3& p_angles)
         SinCos(p_angles.x, sx, cx);
         SinCos(p_angles.y, sy, cy);
         SinCos(p_angles.z, sz, cz);
-        m[5] = sx;
 
         float czcy = cz * cy;
         float szcy = sz * cy;
@@ -102,6 +101,7 @@ inline Matrix3& Matrix3::SetRotation(const Vector3& p_angles)
         m[4] = -(sy * cx);
         m[2] = -(sz * cx);
         m[3] = cz * cx;
+        m[5] = sx;
         m[6] = szcy * sx + czsy;
         m[7] = szsy - czcy * sx;
         m[8] = cy * cx;

@@ -281,7 +281,7 @@ void Explode(int p_sound, int p_vehicle, const Vector3& p_position)
                 }
 
                 force = g_frameTime * force * 60.0f;
-                vehicle->Unk0x0041de40(0x139, (int) (force * (Gravity() * 5.0f)));
+                vehicle->SetValue(0x139, (int) (force * (Gravity() * 5.0f)));
 
                 vehicle->m_spin.x += (float) (g_random.Range(-10, 10) * DEGREE) * force;
                 vehicle->m_spin.y += (float) (g_random.Range(-10, 10) * DEGREE) * force;
@@ -470,7 +470,7 @@ void Weapon::UpdateRocket()
 
                 Vector3 from;
                 Set(from, m_position.x - (float) cos(heading) * length, m_position.y - (float) sin(heading) * length, m_position.z);
-                m_trail.Add(from, m_velocity, 1);
+                m_trail.Add(&from, &m_velocity, 1);
             }
         } else {
             m_trail.Start(0, 0.0f);
@@ -1087,3 +1087,6 @@ void WeaponList::Draw()
         StopSound(0xbd2);
     }
 }
+
+// SYNTHETIC: RCRACERS 0x0041ade0
+// TrailPoint::TrailPoint
