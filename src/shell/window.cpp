@@ -691,6 +691,12 @@ int g_swapButtons = GetSystemMetrics(SM_SWAPBUTTON);
 // SYNTHETIC: RCRACERS 0x0040b710
 // $E10
 
+// The original has one more case here whose code is gone from the binary: only the shape of the
+// switch tree shows it. Which messages it named is an assumption (the game runs with a palette).
+inline void OnPaletteMessage()
+{
+}
+
 // FUNCTION: RCRACERS 0x0040b720
 LRESULT MainWindow::OnFrameMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
@@ -821,8 +827,6 @@ LRESULT MainWindow::OnFrameMessage(HWND p_window, UINT p_message, WPARAM p_wPara
                 if (!m_menuHidden && placement.showCmd == SW_SHOWNORMAL && maximized == m_maximized) {
                     RECT rect = {0, 0, 0, 0};
                     AdjustWindowRect(&rect, GetWindowLongA(p_window, GWL_STYLE), GetMenu(p_window) != 0);
-                    GetPlacement(p_window, (RECT*) &position->x);
-                    return 0;
                 }
                 GetPlacement(p_window, (RECT*) &position->x);
             }
@@ -893,6 +897,10 @@ LRESULT MainWindow::OnFrameMessage(HWND p_window, UINT p_message, WPARAM p_wPara
                 return 0;
             }
         }
+        break;
+    case WM_QUERYNEWPALETTE:
+    case WM_PALETTEISCHANGING:
+        OnPaletteMessage();
         break;
     case WM_TIMER:
         g_app.RedrawScreen();

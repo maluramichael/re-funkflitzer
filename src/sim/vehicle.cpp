@@ -589,6 +589,38 @@ bool Vehicle::OnInput(const Message& p_message)
     return false;
 }
 
+inline void Copy(Vector2& p_to, const Vector3& p_from)
+{
+    p_to.x = p_from.x;
+    p_to.y = p_from.y;
+}
+
+inline void Subtract(Vector2& p_to, const Vector3& p_from)
+{
+    p_to.x -= p_from.x;
+    p_to.y -= p_from.y;
+}
+
+inline Vector2 Direction(const Vector3& p_to, const Vector3& p_from)
+{
+    Vector2 delta;
+    delta.x = p_to.x;
+    delta.y = p_to.y;
+    delta.x -= p_from.x;
+    delta.y -= p_from.y;
+    return delta;
+}
+
+inline double Heading(const Vector3& p_to, const Vector3& p_from)
+{
+    return atan2(p_to.y - p_from.y, p_to.x - p_from.x);
+}
+
+inline double Heading2(Vector3 p_to, const Vector3& p_from)
+{
+    return atan2(p_to.y - p_from.y, p_to.x - p_from.x);
+}
+
 // FUNCTION: RCRACERS 0x0041e9f0
 bool Vehicle::OnStep(const Message& p_message)
 {
