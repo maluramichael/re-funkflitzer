@@ -194,7 +194,7 @@ unsigned int TBIEditButton::OnInput(unsigned int p_input)
 
         if (p_input & 2) {
             if (g_activeButton == this) {
-                if (m_surface && ((TBWinBuffer*) m_surface)->m_unk0x50) {
+                if (m_surface && ((TBWinBuffer*) m_surface)->m_window) {
                     if (g_unk0x010dbee4) {
                         EnableWindow(m_window, FALSE);
                         EnableWindow(m_window, TRUE);

@@ -35,9 +35,16 @@ public:
     unsigned int ClearMode(int p_mode); // 0x436960
     TBBuffer* Select();                 // 0x434c90, returns the previous one
 
+    void SetClip(const TBRect* p_rect);            // 0x4365f0
+    void GetClip(TBRect* p_rect);                  // 0x436480
+    void AddClip(const TBRect* p_rect, int p_unk); // 0x436ad0
+    void DrawLine(const TBRect* p_line);           // 0x436330, from x/y to width/height
+    void SetBackColor(int p_color);                // 0x4369f0
+
     void DrawControl(TBTextControl* p_control);
 
-    char m_unk0x04[0x0c];
+    int m_type; // 0x04, 2 = window
+    char m_unk0x08[0x08];
     TBPaletteSearch* m_palette; // 0x10, 0 with 16 bit colours
     char m_unk0x14[0x1c];
     int m_width;         // 0x30
@@ -53,7 +60,7 @@ class __declspec(novtable) TBWinBuffer : public TBBuffer {
 public:
     TBWinBuffer(HWND p_window, int p_bitsPerPixel, int p_unk);
 
-    int m_unk0x50; // 0x50
+    HWND m_window; // 0x50
     char m_unk0x54[0x18];
 };
 

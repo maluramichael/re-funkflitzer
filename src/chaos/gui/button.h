@@ -1,6 +1,8 @@
 #ifndef BUTTON_H
 #define BUTTON_H
 
+#include <string.h>
+
 class TBFile;
 class TBIPage;
 class TBBuffer;
@@ -9,7 +11,14 @@ struct _PROPSHEETPAGEA;
 // left, top, width and height of a part of the screen, name from the RTTI of the original
 class TBRect {
 public:
+// The shell needs a rectangle that starts empty and has a destructor (DropButton, its exception
+// states). chaos/gui/textlayout.cpp takes it without both: its static box only matches like that.
+#ifdef TBRECT_PLAIN
     TBRect() {}
+#else
+    TBRect() : m_x(0), m_y(0), m_width(0), m_height(0) {}
+    ~TBRect() {}
+#endif
     TBRect(int p_x, int p_y, int p_width, int p_height) : m_x(p_x), m_y(p_y), m_width(p_width), m_height(p_height) {}
 
     // p_x and p_y are on the same page
@@ -28,9 +37,37 @@ public:
     int m_height; // 0x0c
 };
 
+class TBIButton;
+
+// an area of a page that is drawn and takes input, name from the RTTI; SIZE 0x4c
+// VTABLE: RCRACERS 0x00462480
+class TBHotspot : public TBRect {
+public:
+    TBHotspot(); // 0x403540
+
+    virtual void Draw() {}                              // vtable+0x00
+    virtual unsigned int OnInput(unsigned int p_input); // vtable+0x04
+    virtual void OnRelease(int p_flags);                // vtable+0x08
+
+    TBHotspot* m_next;      // 0x14, all of them
+    int m_unk0x18;          // 0x18
+    TBHotspot* m_nextFound; // 0x1c, the result of FindControls
+    int m_id;               // 0x20
+    int m_type;             // 0x24, 4 = edit field
+    int m_unk0x28;          // 0x28, the page number
+    int m_unk0x2c;          // 0x2c
+    unsigned int m_flags;   // 0x30
+    int m_redraw;           // 0x34, has to be drawn again
+    int m_unk0x38;          // 0x38
+    TBBuffer* m_surface;    // 0x3c, the page it sits on
+    void(__fastcall* m_draw)(TBHotspot* p_control);                // 0x40
+    void(__fastcall* m_onClick)(TBIButton* p_button, int p_input); // 0x44
+    void(__fastcall* m_onRelease)(int p_id, int p_flags);          // 0x48
+};
+
 // name from the RTTI of the original (TBIButton : TBHotspot : TBRect), SIZE 0x70
 // VTABLE: RCRACERS 0x004624c8
-class TBIButton : public TBRect {
+class TBIButton : public TBHotspot {
 public:
     TBIButton(TBIPage* p_page, int p_type, TBFile* p_file);
 
@@ -45,18 +82,6 @@ public:
     virtual int GetPropertyPage(_PROPSHEETPAGEA* p_page);                // vtable+0x20
     virtual bool Save(TBFile* p_file);                                   // vtable+0x24
 
-    char m_unk0x14[0x0c];
-    int m_id;             // 0x20
-    int m_type;           // 0x24, 4 = edit field
-    int m_unk0x28;        // 0x28
-    int m_unk0x2c;        // 0x2c
-    unsigned int m_flags; // 0x30
-    int m_redraw;         // 0x34, has to be drawn again
-    int m_unk0x38;        // 0x38
-    TBBuffer* m_surface;  // 0x3c, the page it sits on
-    char m_unk0x40[0x04];
-    void(__fastcall* m_onClick)(TBIButton* p_button, int p_input); // 0x44
-    void(__fastcall* m_onRelease)(int p_id, int p_flags);          // 0x48
     char m_unk0x4c[0x08];
     unsigned int m_firstFrame; // 0x54
     unsigned int m_frameCount; // 0x58

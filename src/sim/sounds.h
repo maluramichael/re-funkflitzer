@@ -51,7 +51,7 @@ struct TrackSound {
 struct TrackSoundList {
     void Reset();        // 0x41b200
     void Step();         // 0x41b210
-    void RestartLoops(); // 0x41b240
+    static void RestartLoops(); // 0x41b240
 
     TrackSound* m_sounds; // 0x00
     int m_count;          // 0x04

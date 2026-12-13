@@ -34,6 +34,10 @@
 #include "util/string.h"
 #include "lzo.h"
 #include "sim/weapons.h"
+#include "shell/app.h"
+#include "shell/controls.h"
+#include "shell/library.h"
+#include "shell/tooltip.h"
 
 // GLOBAL: RCRACERS 0x010dd0b4
 int g_lastError;
@@ -692,11 +696,6 @@ void __fastcall UpdateMenu(void* p_menu)
 {
 }
 
-// STUB: RCRACERS 0x00402c20
-void __fastcall CloseDialog()
-{
-}
-
 // STUB: RCRACERS 0x00405200
 void __fastcall SetupMainMenu(TBInterface* p_page)
 {
@@ -1090,4 +1089,371 @@ int g_unk0x010dee00;
 int __fastcall StringToInt(const char* p_text)
 {
     return 0;
+}
+
+// the library and program parts that src/shell calls
+
+// GLOBAL: RCRACERS 0x010dae08
+TBHotspot* g_controlList;
+
+// GLOBAL: RCRACERS 0x010dbedc
+HBRUSH g_tooltipBrush;
+
+// GLOBAL: RCRACERS 0x010dbef0
+Dialog* g_dialog;
+
+// GLOBAL: RCRACERS 0x010dbf20
+int g_mouseX;
+
+// GLOBAL: RCRACERS 0x010dbf24
+int g_mouseY;
+
+// GLOBAL: RCRACERS 0x010dbf54
+int g_unk0x010dbf54;
+
+// GLOBAL: RCRACERS 0x010dbf5c
+TBBuffer* g_mouseBuffer;
+
+// STUB: RCRACERS 0x00401000
+void SetupAbout()
+{
+}
+
+// STUB: RCRACERS 0x00405080
+void PlayIntroVideo()
+{
+}
+
+// STUB: RCRACERS 0x00405570
+void HideMenu()
+{
+}
+
+// STUB: RCRACERS 0x004056a0
+void RefreshMenu()
+{
+}
+
+// STUB: RCRACERS 0x00406510
+void FreeGui()
+{
+}
+
+// STUB: RCRACERS 0x00406540
+void Unk0x0046ff70::Init()
+{
+}
+
+// STUB: RCRACERS 0x00406740
+void Unk0x0046ff70::Shutdown()
+{
+}
+
+// STUB: RCRACERS 0x004095f0
+Dialog::~Dialog()
+{
+}
+
+// STUB: RCRACERS 0x00409660
+void UpdateNetwork()
+{
+}
+
+// STUB: RCRACERS 0x00409be0
+int TrackScreen::Unk0x00409be0()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00409de0
+void TrackScreen::Unk0x00409de0(TBPalette* p_palette)
+{
+}
+
+// STUB: RCRACERS 0x0040a2f0
+void MainWindow::SetPosition(int p_position)
+{
+}
+
+// STUB: RCRACERS 0x0040a520
+void MainWindow::SetColorDepth(int p_depth)
+{
+}
+
+// STUB: RCRACERS 0x0040a780
+void MainWindow::Update(int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x0040ae00
+void MainWindow::SetClassName(const char* p_name)
+{
+}
+
+// STUB: RCRACERS 0x0040ae50
+void MainWindow::SetWallpaper(const char* p_name, int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x0040af50
+void MainWindow::SetStyle(int p_style)
+{
+}
+
+// STUB: RCRACERS 0x0040afa0
+void MainWindow::SetWindowStyle(int p_style)
+{
+}
+
+// STUB: RCRACERS 0x0040aff0
+void MainWindow::SetLayout(int p_layout)
+{
+}
+
+// STUB: RCRACERS 0x0040b020
+void MainWindow::Create(int p_show)
+{
+}
+
+// STUB: RCRACERS 0x0040c790
+void StartMusicSystem()
+{
+}
+
+// STUB: RCRACERS 0x0040c7b0
+void StopMusicSystem()
+{
+}
+
+// STUB: RCRACERS 0x0040c8c0
+void __fastcall PlayMusicTrack(int p_track)
+{
+}
+
+// STUB: RCRACERS 0x0040c960
+void UpdateMusic()
+{
+}
+
+// STUB: RCRACERS 0x0040c990
+void InitSound()
+{
+}
+
+// STUB: RCRACERS 0x0040c9c0
+void ShutdownSound()
+{
+}
+
+// STUB: RCRACERS 0x0040cd70
+void UpdateSound()
+{
+}
+
+// STUB: RCRACERS 0x00412b80
+void InitNetwork()
+{
+}
+
+// STUB: RCRACERS 0x00412ee0
+void ShutdownNetwork()
+{
+}
+
+// STUB: RCRACERS 0x0042b560
+void InitPalette()
+{
+}
+
+// STUB: RCRACERS 0x0042bca0
+void ExitWithoutStart()
+{
+}
+
+// STUB: RCRACERS 0x00430000
+void StartLoading()
+{
+}
+
+// STUB: RCRACERS 0x00430820
+unsigned char IsDemo()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00430fa0
+void TrackList::Add(const char* p_name)
+{
+}
+
+// STUB: RCRACERS 0x00431220
+ScriptInfo* TrackList::Get(int p_index)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004312c0
+bool TrackList::Has(int p_index)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004313b0
+void InitProfiles()
+{
+}
+
+// STUB: RCRACERS 0x00432c3d
+int __cdecl GetCpuType(int p_unk)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00432cd0
+void __fastcall AddControl(TBHotspot* p_control)
+{
+}
+
+// STUB: RCRACERS 0x00432e00
+void __fastcall RemoveControl(int p_id, int p_page)
+{
+}
+
+// STUB: RCRACERS 0x00432f70
+void __fastcall ClearControlFlags(unsigned int p_flags, int p_id, int p_page)
+{
+}
+
+// STUB: RCRACERS 0x00433000
+void __fastcall UpdateDialogs(int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x00433300
+void __fastcall PressControl(int p_id, int p_page)
+{
+}
+
+// STUB: RCRACERS 0x00433450
+TBHotspot* __fastcall FindControls(TBHotspot* p_list, int p_page, unsigned int p_flags)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00433540
+unsigned int TBHotspot::OnInput(unsigned int p_input)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00433560
+void TBHotspot::OnRelease(int p_flags)
+{
+}
+
+// STUB: RCRACERS 0x00433940
+TBFont* __fastcall CreateFontResource(HFONT p_font, int p_unk)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00433cc0
+void TBFont::Save(const char* p_name)
+{
+}
+
+// STUB: RCRACERS 0x00433f30
+int TBFont::GetLineHeight()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00436330
+void TBBuffer::DrawLine(const TBRect* p_line)
+{
+}
+
+// STUB: RCRACERS 0x00436480
+void TBBuffer::GetClip(TBRect* p_rect)
+{
+}
+
+// STUB: RCRACERS 0x004365f0
+void TBBuffer::SetClip(const TBRect* p_rect)
+{
+}
+
+// STUB: RCRACERS 0x004369f0
+void TBBuffer::SetBackColor(int p_color)
+{
+}
+
+// STUB: RCRACERS 0x00436ad0
+void TBBuffer::AddClip(const TBRect* p_rect, int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x00436d70
+int __fastcall IsAlreadyRunning(const char* p_name)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00437eb0
+LRESULT __stdcall LibraryWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00437f10
+LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00438fd0
+void ResetMouse()
+{
+}
+
+// STUB: RCRACERS 0x00438ff0
+void __fastcall GetMousePos(TBBuffer* p_buffer, int* p_x, int* p_y)
+{
+}
+
+// STUB: RCRACERS 0x0043a680
+void __fastcall ApplyPalette(TBPalette* p_palette, int p_update)
+{
+}
+
+// STUB: RCRACERS 0x0043b460
+void __fastcall LoadVersion(const char* p_path, int p_index)
+{
+}
+
+// STUB: RCRACERS 0x0043bda0
+void __fastcall ShowControl(int p_id, unsigned char p_hide)
+{
+}
+
+// STUB: RCRACERS 0x0043c970
+void __fastcall LoadStringTable(int p_id, const char* p_path, int p_unk)
+{
+}
+
+// STUB: RCRACERS 0x0043cc50
+TBStringTable* __fastcall FindStringTable(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043cc90
+const char* __fastcall GetTableString(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043e280
+void TBFrameList::GetRect(int p_frame, TBRect* p_rect)
+{
 }

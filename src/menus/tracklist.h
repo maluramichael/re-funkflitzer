@@ -9,6 +9,9 @@ struct TrackList {
     int Find(const char* p_name);                      // 0x430f40, -1 = not in it
     bool Select(ScriptInfo* p_tracks, int* p_count);   // 0x431240, the tracks that are there
     void Shuffle();                                    // 0x4312f0
+    void Add(const char* p_name);                      // 0x430fa0
+    ScriptInfo* Get(int p_index);                      // 0x431220
+    bool Has(int p_index);                             // 0x4312c0
 
     char m_unk0x00[0x20];
 };

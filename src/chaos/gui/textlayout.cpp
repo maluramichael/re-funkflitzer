@@ -1,4 +1,5 @@
 // breaks a text into lines; the result of the last call is kept
+#define TBRECT_PLAIN // see chaos/gui/button.h
 #include "chaos/gui/textlayout.h"
 
 // the box of the last call; novtable: it is set up by the constructor of the base class alone

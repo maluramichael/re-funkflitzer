@@ -19,6 +19,10 @@ public:
     TBPalette(int p_unk0x04, int p_unk0x08);
     TBPalette(const tagPALETTEENTRY* p_entries, int p_first, int p_count);
     void Update();
+// only for shell/app.cpp: one more declaration here changes the code of Track::OnLoading
+#ifdef TBPALETTE_DESTRUCTOR
+    ~TBPalette() {}
+#endif
 
     unsigned char m_entries[0x400];
     unsigned char m_colors[0x400]; // 0x400

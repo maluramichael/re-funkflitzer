@@ -40,3 +40,4 @@ address|type|symbol
 004220f0|function|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@$APAU1@A
 004562a2|library|_toupper
 004563dd|library|_sscanf
+00454f4f|library|_atoi
