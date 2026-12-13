@@ -45,7 +45,7 @@ int __fastcall Wait(int p_time, int p_iconified)
     message.message = 0;
     int paused = 0;
 
-    do {
+    while (message.message != WM_QUIT) {
         if (PeekMessageA(&message, 0, 0, 0, PM_REMOVE)) {
             HandleMessage(&message);
         }
@@ -71,7 +71,7 @@ int __fastcall Wait(int p_time, int p_iconified)
                 break;
             }
         }
-    } while (message.message != WM_QUIT);
+    }
 
     if (message.message == WM_QUIT) {
         g_unk0x010dca14 = message.wParam;

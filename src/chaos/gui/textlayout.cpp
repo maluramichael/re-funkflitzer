@@ -45,9 +45,7 @@ static inline int Bottom(TBTextControl* p_box, int p_extra)
 // FUNCTION: RCRACERS 0x00449b60
 TextLayout::TextLayout(TBTextControl* p_box, bool p_force)
 {
-    m_width = 0;
-    m_height = 0;
-    m_lines = 0;
+    memset(this, 0, sizeof(*this));
     Arrange(p_box, p_force);
 }
 

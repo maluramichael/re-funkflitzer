@@ -23,10 +23,8 @@ int TBBitmapTextControl::GetWidth(const char* p_text, int p_length)
 {
     if (p_text && *p_text && m_font && p_length) {
         int width = 0;
-        for (;;) {
-            if (!p_length) {
-                break;
-            }
+        while (1) {
+            if (p_length) {
             // a '&' underlines the next character and takes no room
             if (!(m_flags & 0x40) || *p_text != '&' || p_text[1] == '&') {
                 TableImage* image;
@@ -35,11 +33,13 @@ int TBBitmapTextControl::GetWidth(const char* p_text, int p_length)
                     width += image->m_width;
                 }
             }
-            p_text++;
-            p_length--;
-            if (!*p_text) {
-                break;
+                p_text++;
+                p_length--;
+                if (*p_text) {
+                    continue;
+                }
             }
+            break;
         }
         return width;
     }

@@ -204,16 +204,27 @@ int OnTuningCommand(HWND p_dialog, int p_id, HWND p_control, UINT p_code)
         }
         break;
     case 0x484:
+        break;
     case 0x485:
+        break;
     case 0x486:
+        break;
     case 0x4a3:
+        break;
     case 0x4a4:
+        break;
     case 0x4a5:
+        break;
     case 0x4a7:
+        break;
     case 0x4a8:
+        break;
     case 0x4a9:
+        break;
     case 0x4ab:
+        break;
     case 0x4ac:
+        break;
     case 0x4ad:
         break;
     case 0x4a6:

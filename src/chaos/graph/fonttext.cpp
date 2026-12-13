@@ -87,8 +87,11 @@ void TBFontTextLine::DrawString(const char* p_text, int p_x, int p_y, int p_leng
                         if (width && line) {
                             RECT clip;
                             ((TBBuffer*) g_winBuffer)->GetClipEdges(&clip);
-                            RECT rect = clip;
+                            RECT rect;
+                            rect.left = clip.left;
+                            rect.top = clip.top;
                             rect.right = width + p_x;
+                            rect.bottom = clip.bottom;
                             if (width <= line - 2) {
                                 rect.right++;
                             }

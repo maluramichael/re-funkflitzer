@@ -155,8 +155,8 @@ void __fastcall DrawTrackInfo(TBIButton* p_control)
             break;
         }
 
-        char* end = line + strlen(line);
         char* next = line + 1;
+        char* end = line + strlen(line);
 
         for (;;) {
             int c = *next;

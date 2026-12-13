@@ -534,8 +534,8 @@ void __fastcall SelectBindingPlayer(int p_player)
     g_bindingDevice = g_controls[p_player].m_device;
 
     if (g_bindingDevice < 0 || g_bindingDevice >= g_deviceCount) {
+        g_controls[g_bindingPlayer].m_device = 0;
         g_bindingDevice = 0;
-        g_controls[p_player].m_device = g_bindingDevice;
     }
 
     if (previous != g_bindingDevice) {

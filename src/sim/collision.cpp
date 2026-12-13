@@ -116,6 +116,19 @@ inline Vector2 MakeVector2(float p_x, float p_y)
     return vector;
 }
 
+inline void Set(Vector2& p_result, float p_x, float p_y)
+{
+    p_result.x = p_x;
+    p_result.y = p_y;
+}
+
+inline void Copy(Vector3& p_result, const Vector3& p_vector)
+{
+    p_result.x = p_vector.x;
+    p_result.y = p_vector.y;
+    p_result.z = p_vector.z;
+}
+
 inline void Scale(Vector2& p_vector, float p_factor)
 {
     p_vector.x *= p_factor;
@@ -193,9 +206,10 @@ bool VehicleCollision::IsWayBlocked(const Vector3* p_from, const Vector3* p_to)
 // FUNCTION: RCRACERS 0x004108a0
 bool VehicleCollision::SweepWalls(const Vector3* p_before)
 {
-    Vector3 target = m_position;
+    Vector3 target;
+    Copy(target, m_position);
 
-    m_position = *p_before;
+    Copy(m_position, *p_before);
 
     float distance = Distance(*p_before, target);
     float step = g_track.m_grid->m_scale * 0.5f;
@@ -213,11 +227,15 @@ bool VehicleCollision::SweepWalls(const Vector3* p_before)
         Limit(part);
 
         Vector3 point;
-        Difference(point, target, *p_before);
+        point.x = target.x - p_before->x;
+        point.y = target.y - p_before->y;
+        point.z = target.z - p_before->z;
         Scale(point, part);
         Add(point, *p_before);
 
-        m_wallNormal = MakeVector2(m_velocity.x, m_velocity.y);
+        Vector2 velocity;
+        Set(velocity, m_velocity.x, m_velocity.y);
+        m_wallNormal = velocity;
 
         if (CheckWalls(&point, &m_wallNormal)) {
             m_wallFrames = 8;
@@ -233,7 +251,7 @@ bool VehicleCollision::SweepWalls(const Vector3* p_before)
             return true;
         }
 
-        m_position = point;
+        Copy(m_position, point);
     } while (part < 1.0f);
 
     return false;

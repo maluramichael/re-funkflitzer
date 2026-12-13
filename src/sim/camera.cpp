@@ -118,7 +118,7 @@ static inline double Length(const Vector3& p_vector)
 // Vector3::Scale is out of line in the original only for the third axis, where VC6 stopped inlining
 static inline void Normalize(Vector3& p_vector)
 {
-    double length = Length(p_vector);
+    float length = (float) Length(p_vector);
 
     if (length != 0.0f) {
         float factor = (float) (1.0 / length);
@@ -139,7 +139,9 @@ void Camera::SetModel(const void* p_data)
     Vector3 up;
 
     right.z = 0.0f;
-    *(CameraSetup*) this = *setup;
+    m_position = setup->m_position;
+    m_target = setup->m_target;
+    m_fov = setup->m_fov;
 
     Difference(forward, m_target, m_position);
     right.x = forward.y - right.z;
@@ -150,7 +152,7 @@ void Camera::SetModel(const void* p_data)
 
     Normalize(right);
     Normalize(forward);
-    double length = Length(up);
+    float length = (float) Length(up);
     if (length != 0.0f) {
         up.Scale((float) (1.0 / length));
     }
@@ -159,7 +161,7 @@ void Camera::SetModel(const void* p_data)
     m_rotation.SetColumn(1, forward);
     m_rotation.SetColumn(2, up);
 
-    double tangent = tan(m_fov * 0.5f * (3.14159265358979323846 / 180.0));
+    float tangent = tan(m_fov * 0.5f * (3.14159265358979323846 / 180.0));
     if (tangent == 0.0f) {
         m_zoom = 1e20f;
     } else {

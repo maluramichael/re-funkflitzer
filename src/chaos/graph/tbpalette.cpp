@@ -139,11 +139,21 @@ int TBPaletteSearch::FindNearest(const tagPALETTEENTRY* p_color, int p_first, in
 // FUNCTION: RCRACERS 0x00439d30
 bool PaletteData::IsEqual(const TBPalette* p_other)
 {
-    for (int i = 0; i < 256; i++) {
-        if (m_colors[i * 4] != p_other->m_colors[i * 4] || m_colors[i * 4 + 1] != p_other->m_colors[i * 4 + 1]
-            || m_colors[i * 4 + 2] != p_other->m_colors[i * 4 + 2]) {
+    int i = 0;
+
+    while (1) {
+        const PALETTEENTRY& a = ((const PALETTEENTRY*) m_colors)[i];
+        const PALETTEENTRY& b = ((const PALETTEENTRY*) p_other->m_colors)[i];
+
+        if (a.peRed != b.peRed || a.peGreen != b.peGreen || a.peBlue != b.peBlue) {
             return false;
         }
+
+        if (++i < 256) {
+            continue;
+        }
+
+        break;
     }
 
     return true;

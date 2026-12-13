@@ -432,8 +432,8 @@ void TBBuffer::DrawImageRotated(const TableImage* p_image, int p_x, int p_y, int
         }
         if (width > 0 && height > 0) {
             Lock(0);
-            int destSkip = m_pitch - m_bytesPerPixel * width;
             unsigned char* dest = m_bits + m_pitch * p_y + m_bytesPerPixel * p_x;
+            int destSkip = m_pitch - m_bytesPerPixel * width;
             int column;
             int row;
             int stepX;
@@ -442,8 +442,8 @@ void TBBuffer::DrawImageRotated(const TableImage* p_image, int p_x, int p_y, int
             case 0:
                 stepX = -p_image->m_pitch;
                 stepY = (p_image->m_pitch * width + 1) * p_image->m_bytesPerPixel;
-                row = p_image->m_height - skipLeft - 1;
                 column = skipTop;
+                row = p_image->m_height - skipLeft - 1;
                 break;
             case 1:
                 stepX = -p_image->m_pitch;

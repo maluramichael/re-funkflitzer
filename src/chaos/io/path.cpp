@@ -100,9 +100,7 @@ int __fastcall ChangeDirectory(const char* p_path)
     int changed = SetCurrentDirectoryA(p_path);
 
     if (!changed) {
-        char* slash = FindLast(p_path, '\\');
-
-        if (FindLast(p_path, '.') > slash) {
+        if (FindLast(p_path, '.') > FindLast(p_path, '\\')) {
             char directory[260];
             CopyString(directory, p_path);
             AppendString(directory, "\\..");
