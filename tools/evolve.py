@@ -1071,7 +1071,7 @@ class Batch:
 
     def __init__(self, t):
         self.t = t
-        self.dir = WORK / "cc" / f"batch{os.getpid()}"
+        self.dir = WORK / "cc" / f"batch{os.getpid()}-{threading.get_ident()}"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.head = with_hdrstop(t.head)
         flags = [f for f in build.cflags(t.source) if f != "/Z7"]

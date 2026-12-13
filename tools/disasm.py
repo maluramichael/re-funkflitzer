@@ -6,7 +6,8 @@ from pathlib import Path
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
-EXE = Path(__file__).resolve().parent.parent / ".local/orig/RCRacers.exe"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build import ORIG as EXE  # noqa: E402
 
 
 def main():

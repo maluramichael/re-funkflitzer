@@ -12,11 +12,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TC = Path(os.environ.get("RCR_TC", ROOT / ".local/tc/sp3"))
+# .local is not in git: a worktree below .local/wt takes the one of the main checkout
+LOCAL = next((p / ".local" for p in (ROOT, *ROOT.parents) if (p / ".local/tc").is_dir()), ROOT / ".local")
+TC = Path(os.environ.get("RCR_TC", LOCAL / "tc/sp3"))
 BUILD = ROOT / "build"
 # idle priority, no console window: builds must not disturb whoever uses the machine
 QUIET = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
-ORIG = ROOT / ".local/orig/RCRacers.exe"
+ORIG = LOCAL / "orig/RCRacers.exe"
 
 # /Gr: free functions take ecx/edx in the original. /GX: it has C++ EH frames.
 CFLAGS = "/nologo /c /MT /W3 /GX /O2 /Gr /GR /Z7 /DWIN32 /DNDEBUG /D_WINDOWS".split()
