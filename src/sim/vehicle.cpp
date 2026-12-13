@@ -1173,9 +1173,10 @@ void Vehicle::UpdateEffects()
 void Vehicle::DrawDebugBox()
 {
     Vector3 ground;
-    ground.x = m_position.x;
-    ground.y = m_position.y;
-    ground.z = m_position.z;
+    Vector3& position = m_position;
+    ground.x = position.x;
+    ground.y = position.y;
+    ground.z = position.z;
     ground.z = g_track.m_grid->GetHeight(ground);
 
     LinePoint center;
@@ -1269,22 +1270,26 @@ inline void Subtract(Vector3& p_result, const Vector3& p_vector)
     p_result.z -= p_vector.z;
 }
 
+inline void Copy(Vector3& p_result, const Vector3& p_vector)
+{
+    p_result.x = p_vector.x;
+    p_result.y = p_vector.y;
+    p_result.z = p_vector.z;
+}
+
 inline void TransformInPlace(Vector3& p_vector, const Matrix3& p_matrix)
 {
-    Vector3 in = p_vector;
+    Vector3 in;
+    Copy(in, p_vector);
     Transform(in, p_matrix, p_vector);
 }
 
 inline void Difference(Vector3& p_result, const Vector3& p_from, const Vector3& p_vector)
 {
-    Set(p_result, p_from.x - p_vector.x, p_from.y, p_from.z);
+    Copy(p_result, p_from);
+    p_result.x -= p_vector.x;
     p_result.y -= p_vector.y;
     p_result.z -= p_vector.z;
-}
-
-inline float Lower(float p_a, float p_b)
-{
-    return p_a < p_b ? p_a : p_b;
 }
 
 // unlike Square without a local: the code differs
@@ -1296,9 +1301,29 @@ inline float Sq(float p_value)
 // length, the order of the terms is the one of the original
 inline float Magnitude(const Vector3& p_vector)
 {
-    float y = p_vector.y;
-    float z = p_vector.z;
+    double y = p_vector.y;
+    double z = p_vector.z;
     return (float) sqrt(Sq(y) + Sq(z) + Sq(p_vector.x));
+}
+
+// length over the ground
+inline float Length2d(const Vector2& p_vector)
+{
+    double y = p_vector.y;
+    return (float) sqrt(Sq(y) + Sq(p_vector.x));
+}
+
+// the throttle the body is pushed with at the moment
+inline float PushedThrottle(const Vector2& p_load)
+{
+    return p_load.x;
+}
+
+// is the offset shorter than the way between the two points
+inline bool Nearer(const Vector3& p_offset, const Vector3& p_from, const Vector3& p_to)
+{
+    float distance = Distance(p_from, p_to);
+    return Magnitude(p_offset) < distance;
 }
 
 // FUNCTION: RCRACERS 0x00420570
@@ -1331,8 +1356,10 @@ void Vehicle::Think(float* p_throttle, float* p_wheel, bool* p_fire)
 
     // no progress for a while: put back on the way
     if (g_raceClock.m_frames - m_driveFrame > 600) {
-        Vector3 from = g_route.GetPoint(m_previousWaypoint, part);
-        from.z = g_track.m_grid->GetHeight(from) + 12.0f;
+        Vector3 from;
+        Copy(from, g_route.GetPoint(m_previousWaypoint, part));
+        from.z = g_track.m_grid->GetHeight(from);
+        from.z += 12.0f;
 
         if (m_previousWaypoint == m_waypoint) {
             aim = *(Vector2*) &g_route.GetPoint(m_previousWaypoint + 1, part);
@@ -1369,7 +1396,7 @@ Difference(offset, other->m_position, m_position);
 
                         if (offset.x > fabs(offset.y) && fabs(offset.y) < 3.6000001f
                             && (!nearest
-                                || Magnitude(offset) < Distance(m_position, nearest->m_position))) {
+                                || Nearer(offset, m_position, nearest->m_position))) {
                             nearest = other;
                         }
                     }
@@ -1453,12 +1480,12 @@ Difference(offset, nearest->m_position, m_position);
                                   * throttle);
         }
 
-        m_unk0x470 = m_unk0x470 - m_load.x;
-        m_unk0x470 = m_load.x + Lower(m_unk0x470, m_maxThrottleAccel);
+        m_unk0x470 = m_unk0x470 - PushedThrottle(m_load);
+        m_unk0x470 = PushedThrottle(m_load) + min(m_unk0x470, m_maxThrottleAccel);
 
         switch (m_pickup.GetType()) {
         case 1:
-            if (fabs(m_unk0x474) < 0.2f && (float) sqrt(aim.x * aim.x + aim.y * aim.y) > 60.0f) {
+            if (fabs(m_unk0x474) < 0.2f && Length2d(aim) > 60.0f) {
                 *p_fire = true;
             }
             break;
@@ -1485,7 +1512,13 @@ Difference(offset, g_vehicles.m_vehicles[i].m_position, m_position);
                     TransformInPlace(offset, m_matrix);
 
                     if (offset.x < -fabs(offset.y)) {
-                        float distance = Magnitude(offset);
+                        // Magnitude written out: here the original adds the terms in another order
+                        double y = offset.y;
+                        double z = offset.z;
+                        double sum = z * z;
+                        sum += offset.x * offset.x;
+                        sum += y * y;
+                        float distance = (float) sqrt(sum);
 
                         if (distance > 24.0f && distance < 120.0f) {
                             *p_fire = true;
