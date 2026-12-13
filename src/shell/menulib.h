@@ -18,7 +18,7 @@ char* __fastcall FindLast(const char* p_text, char p_char); // 0x43c800, 0 = not
 class ProgInterface;
 typedef void(__fastcall* ReleaseHandler)(int p_id, int p_flags);
 ProgInterface* __fastcall LoadInterface(const char* p_path, int p_flags, ReleaseHandler p_onRelease);   // 0x409750
-void __fastcall RunDialog(Dialog* p_dialog, DLGPROC p_proc, int p_template, int p_x, int p_y); // 0x437390
+int __fastcall RunDialog(Dialog* p_dialog, DLGPROC p_proc, int p_template, int p_x, int p_y); // 0x437390
 
 // an interface drawn into the main window
 struct MenuInterface : public Dialog {

@@ -9,7 +9,7 @@
 // the parts of the library that only the window uses, not rebuilt yet, names invented
 
 // the frame window becomes g_window
-void CreateFrameWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p_x, int p_y, int p_width,
+HWND CreateFrameWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p_x, int p_y, int p_width,
                        int p_height); // 0x436e10
 HWND CreateViewWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p_x, int p_y, int p_width,
                       int p_height); // 0x437150

@@ -56,11 +56,6 @@ int g_lastError;
 // GLOBAL: RCRACERS 0x010dbec8
 WinBuffer* g_winBuffer;
 
-// STUB: RCRACERS 0x00436a60
-void WinBuffer::Show(int p_x, int p_y, int p_width, int p_height, unsigned char p_stretch)
-{
-}
-
 // STUB: RCRACERS 0x0043f590
 void UpdateList::Clear()
 {
@@ -305,30 +300,6 @@ Race g_race;
 // GLOBAL: RCRACERS 0x0046a734
 char* g_trackListTexts[4];
 
-// STUB: RCRACERS 0x00434c90
-TBBuffer* TBBuffer::Select()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00436820
-int TBBuffer::SetColor(int p_color)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004368e0
-unsigned int TBBuffer::SetMode(int p_mode)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00436960
-unsigned int TBBuffer::ClearMode(int p_mode)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0043aaf0
 int __fastcall Wait(int p_time, int p_iconified)
 {
@@ -420,11 +391,6 @@ bool TBIButton::Save(TBFile* p_file)
     return false;
 }
 
-// STUB: RCRACERS 0x00437490
-void DestroyControl(HWND p_window)
-{
-}
-
 // STUB: RCRACERS 0x0043ba90
 unsigned int TBFile::Write(const void* p_buffer, unsigned int p_length)
 {
@@ -487,49 +453,6 @@ void InitNetwork()
 
 // STUB: RCRACERS 0x00432c3d
 int __cdecl GetCpuType(int p_unk)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00436330
-void TBBuffer::DrawLine(const TBRect* p_line)
-{
-}
-
-// STUB: RCRACERS 0x00436480
-void TBBuffer::GetClip(TBRect* p_rect)
-{
-}
-
-// STUB: RCRACERS 0x004365f0
-void TBBuffer::SetClip(const TBRect* p_rect)
-{
-}
-
-// STUB: RCRACERS 0x004369f0
-void TBBuffer::SetBackColor(int p_color)
-{
-}
-
-// STUB: RCRACERS 0x00436ad0
-void TBBuffer::AddClip(const TBRect* p_rect, int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x00436d70
-int __fastcall IsAlreadyRunning(const char* p_name)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00437eb0
-LRESULT __stdcall LibraryWindowProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00437f10
-LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
     return 0;
 }
@@ -623,10 +546,6 @@ struct FontName {
     const char* Get();
 };
 
-struct DirtyList {
-    void Add(int p_x, int p_y, int p_width, int p_height, int p_unk);
-};
-
 // STUB: RCRACERS 0x00406ff0
 void MyEditButton::OnKey(int p_key, int p_char)
 {
@@ -634,11 +553,6 @@ void MyEditButton::OnKey(int p_key, int p_char)
 
 // STUB: RCRACERS 0x0042d7c0
 void __fastcall ShowControlPrefs()
-{
-}
-
-// STUB: RCRACERS 0x00437390
-void __fastcall RunDialog(Dialog* p_dialog, DLGPROC p_proc, int p_template, int p_x, int p_y)
 {
 }
 
@@ -695,6 +609,11 @@ TBBitmapFont* __fastcall LoadBitmapFont(const char* p_name, int p_unk)
     return 0;
 }
 
+struct DirtyList {
+    void Add(int p_x, int p_y, int p_width, int p_height, int p_unk);
+    void AddLine(const TBRect* p_line, const TBRect* p_clip);
+};
+
 // STUB: RCRACERS 0x0043ef40
 void DirtyList::Add(int p_x, int p_y, int p_width, int p_height, int p_unk)
 {
@@ -708,35 +627,6 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
 
 // STUB: RCRACERS 0x00440130
 const char* FontName::Get()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00435060
-void TBBuffer::DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flags)
-{
-}
-
-// STUB: RCRACERS 0x004369d0
-void TBBuffer::SetOrigin(int p_x, int p_y)
-{
-}
-
-// STUB: RCRACERS 0x00436e10
-void CreateFrameWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p_x, int p_y, int p_width,
-                       int p_height)
-{
-}
-
-// STUB: RCRACERS 0x00437150
-HWND CreateViewWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p_x, int p_y, int p_width,
-                      int p_height)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004374c0
-LRESULT __stdcall LibraryFrameProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
     return 0;
 }
@@ -843,34 +733,8 @@ int __fastcall SplitCommandLine(char* p_commandLine)
     return 0;
 }
 
-// STUB: RCRACERS 0x00434b90
-TBBuffer::~TBBuffer()
-{
-}
-
-// STUB: RCRACERS 0x00434ec0
-void TBBuffer::Show(const TBRect* p_rect)
-{
-}
-
-// STUB: RCRACERS 0x004360a0
-void TBBuffer::DrawRect(TBRect* p_rect)
-{
-}
-
-// STUB: RCRACERS 0x00434cc0
-void TBBuffer::Blit(const TBRect* p_source, TBBuffer* p_target, const TBRect* p_dest)
-{
-}
-
 // STUB: RCRACERS 0x0043d640
 int TBIButton::OnRelease(int p_flags)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004369b0
-int TBBuffer::Unk0x004369b0(int p_unk)
 {
     return 0;
 }
@@ -905,66 +769,16 @@ TBResource* __fastcall FindTBResource(const char* p_name)
     return 0;
 }
 
-// GLOBAL: RCRACERS 0x010dbe98
-int g_lineTop;
-
-// GLOBAL: RCRACERS 0x010dbe9c
-int g_lineRows;
-
-// GLOBAL: RCRACERS 0x010dbea0
-int g_unk0x010dbea0;
-
-// GLOBAL: RCRACERS 0x010dbea4
-int g_unk0x010dbea4;
-
 // GLOBAL: RCRACERS 0x010dbea8
 int g_unk0x010dbea8;
 
-// GLOBAL: RCRACERS 0x010dbeac
-Span* g_firstLineSpan;
-
-// GLOBAL: RCRACERS 0x010dbeb0
-Span* g_lineSpans;
-
-// STUB: RCRACERS 0x00434c10
-void TBBuffer::AllocateImage()
+// STUB: RCRACERS 0x0043f2b0
+void DirtyList::AddLine(const TBRect* p_line, const TBRect* p_clip)
 {
 }
 
-// STUB: RCRACERS 0x00436050
-void TBBuffer::UpdatePalette(int p_flags)
+// a WM_COMMAND of the frame window, the id of the menu entry
+// STUB: RCRACERS 0x00406530
+void __fastcall Unk0x00406530(int p_command)
 {
-}
-
-// STUB: RCRACERS 0x00436060
-void TBBuffer::SetPalette(TBPalette* p_palette)
-{
-}
-
-// STUB: RCRACERS 0x00436080
-HDC TBBuffer::GetMemoryDC()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00436090
-void TBBuffer::Paint(HWND p_window, HDC p_dc)
-{
-}
-
-void TBBuffer::Lock(int p_select)
-{
-}
-
-void TBBuffer::Unlock(int p_select)
-{
-}
-
-void TBBuffer::Unk0x20()
-{
-}
-
-HWND TBBuffer::GetWindow()
-{
-    return 0;
 }

@@ -17,14 +17,14 @@ struct TableImage;
 struct DirtyList;
 
 // drawing surface of the library, name from the RTTI, not rebuilt yet; novtable: its vtable stays in the original
-// chaos/graph/bufferinit.cpp builds one and needs the table for its constructor
-#ifdef TBBUFFER_CONSTRUCTOR
+// chaos/graph/bufferinit.cpp and tbbuffer.cpp need the table, everywhere else it is left out
+// VTABLE: RCRACERS 0x0046362c
+#if defined(TBBUFFER_CONSTRUCTOR) || defined(TBBUFFER_VTABLE)
 class TBBuffer {
-public:
 #else
 class __declspec(novtable) TBBuffer {
-public:
 #endif
+public:
     virtual ~TBBuffer();                           // vtable+0x00
     virtual void Show(const TBRect* p_rect);       // vtable+0x04
     virtual void Lock(int p_select);               // vtable+0x08
@@ -52,7 +52,7 @@ public:
 
     void SetClip(const TBRect* p_rect);            // 0x4365f0
     void GetClip(TBRect* p_rect);                  // 0x436480
-    void AddClip(const TBRect* p_rect, int p_unk); // 0x436ad0
+    void AddClip(const TBRect* p_rect, unsigned char p_useClip); // 0x436ad0
     void DrawLine(const TBRect* p_line);           // 0x436330, from x/y to width/height
     void SetBackColor(int p_color);                // 0x4369f0
 
@@ -77,6 +77,17 @@ public:
     int m_color;                // 0x44
     unsigned int m_mode;        // 0x48, see SetMode
     int m_unk0x4c;              // 0x4c, the font
+
+    TableImage* GetImage(); // 0x435000
+    // p_flags & 0xc turns the image by 90 degrees
+    void DrawImageRotated(const TableImage* p_image, int p_x, int p_y, int p_flags); // 0x435450
+    void StretchImage(const TableImage* p_image, int p_x, int p_y, int p_width, int p_height,
+                      int p_flags); // 0x435740
+    void StretchImageRotated(const TableImage* p_image, int p_x, int p_y, int p_width, int p_height,
+                             int p_flags); // 0x435c40
+    void GetClipEdges(struct tagRECT* p_edges); // 0x4364b0, right and bottom exclusive
+    void SetClipEdges(struct tagRECT* p_edges); // 0x4364e0
+    void SetClip(int p_x, int p_y, int p_width, int p_height); // 0x436750
 };
 
 // only chaos/graph/winbuffer.cpp has the vtable
