@@ -137,10 +137,12 @@ void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height);           //
 int GetTrackNumber(const char* p_name);                                       // 0x430eb0, 0 = not one of the game
 void SetDisplayPalette(tagPALETTEENTRY* p_palette, int p_first, int p_count); // 0x401910
 
+#ifndef SHELL_GAMESCREEN_H // shell/gamescreen.h has the full class
 // not rebuilt yet, its first byte stands for the whole object
 struct Unk0x0046ff80 {
     void Unk0x00409c60();
 };
+#endif
 
 extern Unk0x0046ff80 g_unk0x0046ff80; // 0x46ff80
 

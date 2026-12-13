@@ -201,24 +201,6 @@ int lzo_init()
     return 0;
 }
 
-// STUB: RCRACERS 0x0040a040
-int __fastcall LoadProfileInt(const char* p_section, const char* p_key, int p_default, const char* p_path)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040a170
-bool __fastcall SaveProfileInt(const char* p_section, const char* p_key, int p_value, const char* p_path)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040a1b0
-bool __fastcall SaveProfileString(const char* p_section, const char* p_key, const char* p_value, const char* p_path)
-{
-    return 0;
-}
-
 // hand written assembly in the original (64 bit shifts around idiv), not rebuilt
 // STUB: RCRACERS 0x00454040
 int __cdecl FixedDiv(int p_a, int p_b)
@@ -475,14 +457,6 @@ int GetTrackNumber(const char* p_name)
 {
     return 0;
 }
-
-// STUB: RCRACERS 0x00409c60
-void Unk0x0046ff80::Unk0x00409c60()
-{
-}
-
-// GLOBAL: RCRACERS 0x0046ff80
-Unk0x0046ff80 g_unk0x0046ff80;
 
 // GLOBAL: RCRACERS 0x00468dc4
 const char* g_dataPaths[9] = {"Data\\"};
@@ -896,11 +870,6 @@ void TBIButton::Resize(int p_dx, int p_dy, unsigned char p_keepOrigin)
 {
 }
 
-// STUB: RCRACERS 0x0043da60
-void TBIButton::Unk0x18()
-{
-}
-
 // the next two are folded with other empty functions in the original
 void TBIButton::Enable(unsigned char p_enable)
 {
@@ -1017,27 +986,6 @@ TBBuffer* g_mouseBuffer;
 
 // STUB: RCRACERS 0x00401000
 void SetupAbout()
-{
-}
-
-// STUB: RCRACERS 0x004095f0
-Dialog::~Dialog()
-{
-}
-
-// STUB: RCRACERS 0x00409660
-void UpdateNetwork()
-{
-}
-
-// STUB: RCRACERS 0x00409be0
-int TrackScreen::Unk0x00409be0()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00409de0
-void TrackScreen::Unk0x00409de0(TBPalette* p_palette)
 {
 }
 
@@ -1324,17 +1272,6 @@ void MyEditButton::OnKey(int p_key, int p_char)
 {
 }
 
-// STUB: RCRACERS 0x004081c0
-MyListBox::MyListBox(TBIPage* p_page, int p_type, TBFile* p_file) : TBIButton(p_page, p_type, p_file)
-{
-}
-
-// STUB: RCRACERS 0x00409750
-Dialog* __fastcall LoadInterface(const char* p_file, int p_type, MenuHandler p_handler)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00412af0
 void __fastcall Unk0x00412af0()
 {
@@ -1611,5 +1548,10 @@ void StopSoundStreams()
 
 // STUB: RCRACERS 0x00440e80
 void OpenWaveDevice(unsigned int p_first, int p_count)
+{
+}
+
+// STUB: RCRACERS 0x0043da60
+void TBIButton::Measure(int p_frame, TBRect* p_rect)
 {
 }

@@ -202,7 +202,7 @@ void Application::Idle()
     // the original passes the screen to the static method
     if (!((bool(__fastcall*)(Surface*)) Surface::IsDirectDraw)(&g_screen)) {
         g_mainWin.Update(0);
-        UpdateNetwork();
+        HandleMenuKeys();
         UpdateDialogs(0);
     }
     if (g_unk0x010dbf64 || g_pressedKey) {
@@ -563,14 +563,20 @@ void RunApp()
     }
 }
 
+// only the destructor of shell/proginterface.h
+class ProgInterface {
+public:
+    ~ProgInterface(); // 0x4095f0
+};
+
 // FUNCTION: RCRACERS 0x004027a0
 void __fastcall OpenMenu(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
 {
     if (g_menu) {
-        delete g_menu;
+        delete (ProgInterface*) g_menu;
         g_menu = 0;
     }
-    if (p_file && (g_menu = LoadInterface(p_file, 2, p_handler)) != 0) {
+    if (p_file && (g_menu = (Dialog*) LoadInterface(p_file, 2, (ReleaseHandler) p_handler)) != 0) {
         if (p_window) {
             char path[300];
             CopyString(path, GetFileName(p_file));
@@ -608,7 +614,7 @@ void __fastcall OpenMenu(const char* p_file, MenuHandler p_handler, MenuSetup p_
 // FUNCTION: RCRACERS 0x00402960
 void __fastcall OpenDialog(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
 {
-    Dialog* dialog = LoadInterface(p_file, 3, p_handler);
+    Dialog* dialog = (Dialog*) LoadInterface(p_file, 3, (ReleaseHandler) p_handler);
     if (dialog) {
         bool visible = IsWindowVisible(g_mainWin.m_window) != 0;
         if (g_hasPalette && visible) {
@@ -668,7 +674,7 @@ BOOL CALLBACK AppDialogProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPAR
         break;
     case WM_DESTROY:
         if (dialog) {
-            delete dialog;
+            delete (ProgInterface*) dialog;
             SetPropA(p_window, (LPCSTR) atom, 0);
         }
         break;

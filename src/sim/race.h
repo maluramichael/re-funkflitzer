@@ -21,7 +21,7 @@ public:
     bool IsFinished();
     void Finish(int p_result);
     void Abort();
-    static int GetResult();
+    int GetResult();
     void Update();
     void Draw();
     void Restart();

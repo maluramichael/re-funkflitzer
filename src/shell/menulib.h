@@ -15,7 +15,9 @@ const char* __fastcall GetFileName(const char* p_path);    // 0x43c880
 char* __fastcall FindLast(const char* p_text, char p_char); // 0x43c800, 0 = not in it
 
 // p_type: 2 = drawn into the main window, 3 = shown as a dialog
-Dialog* __fastcall LoadInterface(const char* p_file, int p_type, MenuHandler p_handler); // 0x409750
+class ProgInterface;
+typedef void(__fastcall* ReleaseHandler)(int p_id, int p_flags);
+ProgInterface* __fastcall LoadInterface(const char* p_path, int p_flags, ReleaseHandler p_onRelease);   // 0x409750
 void __fastcall RunDialog(Dialog* p_dialog, DLGPROC p_proc, int p_template, int p_x, int p_y); // 0x437390
 
 // an interface drawn into the main window

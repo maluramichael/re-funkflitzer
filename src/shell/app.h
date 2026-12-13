@@ -33,9 +33,8 @@ public:
 };
 
 // an open dialog of the library, not rebuilt yet
+// it is a ProgInterface (shell/proginterface.h), app.cpp deletes it as one
 struct Dialog {
-    ~Dialog(); // 0x4095f0
-
     int m_unk0x00;
     int m_page;               // 0x04
     int m_unk0x08;

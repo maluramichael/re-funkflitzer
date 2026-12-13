@@ -49,3 +49,5 @@ address|type|symbol
 00468d40|global|??_R0?AVTBIButton@@@8
 00468e80|global|??_R0?AVMyEditButton@@@8
 00468ea0|global|??_R0?AVTBBitmapTextControl@@@8
+00468f60|global|??_R0?AVMyScrollBar@@@8
+00455690|library|_memmove

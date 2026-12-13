@@ -28,7 +28,7 @@ void UpdateMusic();                                               // 0x40c960
 bool InitSound();                                                 // 0x40c990
 void ShutdownSound();                                             // 0x40c9c0
 void UpdateSound();                                               // 0x40cd70
-void UpdateNetwork();                                             // 0x409660
+void HandleMenuKeys();                                            // 0x409660
 void InitNetwork();                                               // 0x412b80
 void ShutdownNetwork();                                           // 0x412ee0
 void PlayIntroVideo();                                            // 0x405080

@@ -47,10 +47,12 @@ inline void TBBuffer::DrawControl(TBTextControl* p_control)
 }
 
 // a page of controls loaded from a .tbi file
+#ifndef SHELL_PROGINTERFACE_H // shell/proginterface.h has the full class
 struct TBInterface {
     int m_unk0x00;
     int m_unk0x04;
 };
+#endif
 
 typedef void(__fastcall* DrawHandler)(TBIButton* p_button);
 typedef int(__fastcall* ChangeHandler)(TBIButton* p_button, int p_event);

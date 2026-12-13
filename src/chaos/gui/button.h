@@ -77,12 +77,13 @@ public:
     virtual ~TBIButton() {}                                              // vtable+0x0c
     virtual void Move(int p_dx, int p_dy, unsigned char p_keepOrigin);   // vtable+0x10
     virtual void Resize(int p_dx, int p_dy, unsigned char p_keepOrigin); // vtable+0x14
-    virtual void Unk0x18();                                              // vtable+0x18
+    virtual void Measure(int p_frame, TBRect* p_rect);                   // vtable+0x18
     virtual void Enable(unsigned char p_enable);                         // vtable+0x1c
     virtual int GetPropertyPage(_PROPSHEETPAGEA* p_page);                // vtable+0x20
     virtual bool Save(TBFile* p_file);                                   // vtable+0x24
 
-    char m_unk0x4c[0x08];
+    TBFile* m_file; // 0x4c, the page file with the pictures
+    int m_unk0x50;
     unsigned int m_firstFrame; // 0x54
     unsigned int m_frameCount; // 0x58
     int m_unk0x5c;             // 0x5c
@@ -102,6 +103,10 @@ public:
 // switches between its states with every click, m_state is the current one
 class TBIToggleButton : public TBIButton {
 public:
+// only for shell/radiobutton.cpp, which builds on it
+#ifdef TBITOGGLE_CONSTRUCTOR
+    TBIToggleButton(TBIPage* p_page, int p_type, TBFile* p_file) : TBIButton(p_page, p_type, p_file) {}
+#endif
     virtual unsigned int OnInput(unsigned int p_input);
 };
 
