@@ -41,6 +41,7 @@ struct Vehicle : public Target {
     Vector3* GetDirection(); // 0x4230c0
     void Spin(int p_frames);  // 0x423370
     void Shock(int p_frames); // 0x423470
+    void Unk0x004231a0(const Vector3& p_offset); // 0x4231a0, moves the vehicle
 
     char m_unk0x28[0x30];
     Vector3 m_spin;          // 0x58
@@ -75,6 +76,7 @@ struct Vehicles {
     void Unk0x00421df0();
     void Unk0x00422530();
     void Unk0x004210b0();
+    void Unk0x00421590();
 
     char m_unk0x00[8];
     Vehicle m_vehicles[4]; // 0x08
@@ -85,7 +87,8 @@ struct Vehicles {
 };
 
 struct Players {
-    int GetLaps(); // 0x4287c0
+    int GetLaps();         // 0x4287c0
+    const char* GetName(); // 0x428790
 };
 
 // not rebuilt yet, their first byte stands for the whole object

@@ -153,3 +153,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `imul eax, [mem]; mov ecx, eax` vor der Division: `int volume = f(); volume *= x; y = volume / 100;`, ein einzelner Ausdruck ergibt `mov ecx, eax; imul ecx, [mem]` (`ScaleVolume`).
 - Hat ein Global mitten in einem angenommenen Objekt einen eigenen `$E`-Initialisierer, ist das Objekt kleiner als angenommen: die Felder dahinter sind eigene Globals. Sonst zeigt reccmp bei bisherigen Treffern `<OFFSET>` statt `g_x+N` (`Track` endet bei 0x558).
 - Mehrere Globals mit Konstruktor in einer Datei: je Objekt Wrapper, Konstruktor, `atexit`, Destruktor-Thunk (`$E4 $E1 $E3 $E2`, dann `$E9 $E6 $E8 $E7`); alle annotieren, Namen mit `DUMPBIN -disasm` aus dem `.obj` lesen.
+- Kette aus zwei Inline-Funktionen (`Zoom(a, b, t)` ruft `Mix(a, b, t, 1.0f - t)`) lädt anders als dieselbe Rechnung in einer Funktion oder direkt im Aufrufer (`Track::OnLoading` 95 auf 100 %).
+- Kommutative Operanden zweier Globals (`g_scrollX + g_screen.m_first.m_width`) kann allein eine weitere Inline-Funktion in der Datei vertauschen, Umstellen im Ausdruck hilft dann nicht.
+- `bool pressed; if (a || b || c) pressed = 1; else pressed = 0;` legt `pressed` in den Speicher und `this` nach `ebx` (`Track::OnLoading`).
+- Meldung als `const char*&`-Parameter einer Inline-Funktion hält die Variable am Leben; `if (a && !b) X else if (!a) Y else Z` setzt den Fehlerblock hinter X (`Track::OpenTrackCopy`).
+- `const char* message = 0;` am Anfang und `if (!message) { ...; return 1; }` am Ende schiebt die `MessageBoxA` ans Funktionsende (`Track::CopyTrackChunk`).
+- Globals hinter einem Array (`g_route` nach `g_carTypes`, beide mit `= {0}`) bestimmen den Vergleich auf das Array-Ende (`Track::Reload`).
+- Getter erst in eine lokale Variable, dann als Argument: trifft die Reihenfolge der Argumente (`Track::DrawRaceTitle`).
+- Vektor elementweise mit Ganzzahl-`mov` kopieren und danach in der FPU abziehen: zwei Inline-Funktionen `Copy(a, b)` und `Subtract(a, b)`, Strukturzuweisung und `Set(v, x, y, z)` ergeben anderen Code (`CarType::Init`).

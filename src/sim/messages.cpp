@@ -9,7 +9,9 @@
 extern FrameClock g_raceClock;
 extern Font g_font;
 extern Font g_smallFont;
-extern int g_unk0x010d1be0; // 4 = demo
+// race.h would bring in windows.h and its DrawText macro
+class Race;
+extern Race g_race; // its first member m_mode is 4 in the demo
 
 // GLOBAL: RCRACERS 0x010d2980
 unsigned int g_messageEnd;
@@ -79,7 +81,7 @@ bool Messages::OnDraw(const Message* p_message)
         }
     }
 
-    if (g_unk0x010d1be0 == 4 && ((unsigned char) (g_raceClock.m_frames >> 4) & 1)) {
+    if (*(const int*) &g_race == 4 && ((unsigned char) (g_raceClock.m_frames >> 4) & 1)) {
         g_messages.Print("DEMO-MODUS - Dr\xfc" "cken Sie eine Taste, um die Demo abzubrechen.", 0, -1,
                          g_fixedColorIndex[16], &g_smallFont);
     }

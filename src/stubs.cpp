@@ -205,16 +205,6 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x0041b9d0
-void Track::Open()
-{
-}
-
-// STUB: RCRACERS 0x0041b710
-void Track::Close()
-{
-}
-
 // STUB: RCRACERS 0x00423010
 bool Vehicles::AllStopped()
 {
@@ -250,23 +240,6 @@ void ShowMenu()
 
 // STUB: RCRACERS 0x0040ca00
 bool StartMusic(int p_unused)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0041b9f0
-void Track::Reload()
-{
-}
-
-// STUB: RCRACERS 0x0041c7d0
-bool Track::OnMessage(const Message& p_message)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0041b8d0
-void* Track::LoadFile(int p_number, const char* p_name, int p_flags)
 {
     return 0;
 }
@@ -329,15 +302,6 @@ bool Camera::ProjectPoint(const Vector3& p_position, LinePoint* p_result)
 {
     return 0;
 }
-
-// GLOBAL: RCRACERS 0x010d1be0
-int g_unk0x010d1be0;
-
-// GLOBAL: RCRACERS 0x010d5088
-CarType g_carTypes[4];
-
-// GLOBAL: RCRACERS 0x010d6258
-Unk0x010d6258 g_route;
 
 // GLOBAL: RCRACERS 0x010d6ee4
 int g_surfaces[0x100];
@@ -421,11 +385,6 @@ int StartSoundAt(int p_sound, const Vector3& p_position, const void* p_params)
 bool Script::OnMessage(const Message& p_message)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0041b640
-void Track::SetValue(int p_id, int p_value)
-{
 }
 
 // STUB: RCRACERS 0x0041db50
@@ -546,3 +505,115 @@ int GetLoudness(const Vector3& p_position)
 {
     return 0;
 }
+
+// STUB: RCRACERS 0x00410450
+void Camera::SetModel(const void* p_data)
+{
+}
+
+// STUB: RCRACERS 0x0041d7d0
+void Unk0x010d6258::Unk0x0041d7d0()
+{
+}
+
+// STUB: RCRACERS 0x004231a0
+void Vehicle::Unk0x004231a0(const Vector3& p_offset)
+{
+}
+
+// STUB: RCRACERS 0x00421590
+void Vehicles::Unk0x00421590()
+{
+}
+
+// STUB: RCRACERS 0x00428790
+const char* Players::GetName()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040c9d0
+void StopAllSounds()
+{
+}
+
+// STUB: RCRACERS 0x0040cdc0
+bool IsSoundStarted()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040c910
+void StartTrackMusic(const char* p_name, int p_unused)
+{
+}
+
+// STUB: RCRACERS 0x004133f0
+void SetBackdropSize(int p_width, int p_height)
+{
+}
+
+// STUB: RCRACERS 0x00412d60
+void Unk0x00412d60()
+{
+}
+
+// STUB: RCRACERS 0x004134e0
+void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height)
+{
+}
+
+// STUB: RCRACERS 0x00430eb0
+int GetTrackNumber(const char* p_name)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00401910
+void SetDisplayPalette(tagPALETTEENTRY* p_palette, int p_first, int p_count)
+{
+}
+
+// STUB: RCRACERS 0x00409c60
+void Unk0x0046ff80::Unk0x00409c60()
+{
+}
+
+// GLOBAL: RCRACERS 0x0046ff80
+Unk0x0046ff80 g_unk0x0046ff80;
+
+// GLOBAL: RCRACERS 0x00468dc4
+const char* g_dataPaths[9] = {"Data\\"};
+
+// GLOBAL: RCRACERS 0x0046fe0c
+char g_gamePath[260];
+
+// GLOBAL: RCRACERS 0x0046fb10
+HWND g_mainWindow;
+
+// GLOBAL: RCRACERS 0x0046ff38
+HCURSOR g_waitCursor;
+
+// GLOBAL: RCRACERS 0x010da394
+int g_unk0x010da394;
+
+// GLOBAL: RCRACERS 0x010da398
+int g_unk0x010da398;
+
+// GLOBAL: RCRACERS 0x010da95c
+int g_gammaOffset;
+
+// GLOBAL: RCRACERS 0x010da960
+int g_unk0x010da960;
+
+// GLOBAL: RCRACERS 0x010dbf50
+int g_unk0x010dbf50;
+
+// GLOBAL: RCRACERS 0x010dbf64
+int g_unk0x010dbf64;
+
+// GLOBAL: RCRACERS 0x010f4c80
+IniFile g_gameIni(0);
+
+// GLOBAL: RCRACERS 0x010d1be0
+Race g_race;

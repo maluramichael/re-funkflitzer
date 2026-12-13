@@ -104,7 +104,7 @@ bool Script::Load()
 
     char path[40];
     m_frames = 0;
-    sprintf(path, "%s.cs", g_track.m_name);
+    sprintf(path, "%s.cs", g_track.m_info.m_name);
 
     ScriptFile* file = (ScriptFile*) g_resources.Load(path, 1, 0, 0);
 
