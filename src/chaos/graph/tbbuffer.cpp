@@ -934,32 +934,31 @@ void TBBuffer::SetClip(const TBRect* p_rect)
             Trace("SetClipRect, width < 0. \nx = %d, w = %d", old.left, old.right);
             return;
         }
-        if (rect->m_y < 0) {
-            int y = rect->m_y;
+        if (0 > rect->m_y) {
+            rect->m_height += rect->m_y;
             rect->m_y = 0;
-            rect->m_height += y;
             changed = 1;
         }
         if (rect->m_y > m_height) {
             Trace("SetClipRect, y > Buffer height. \nh = %d", rect->m_y);
             return;
+        } else {
+            if (rect->m_height + rect->m_y > m_height) {
+                rect->m_height = m_height - rect->m_y;
+                changed = 1;
+            }
+            if (rect->m_height < 0) {
+                Trace("SetClipRect, height < 0. \ny = %d, h = %d", old.top, old.bottom);
+                return;
+            }
+            if (changed != 0) {
+                Trace("SetClipRect, rect bigger than buffer size. \nx = %d \ny = %d \nw = %d\n h = %d", old.left, old.top, old.right, old.bottom);
+            }
+            m_clip.m_x = rect->m_x;
+            m_clip.m_width = rect->m_width;
+            m_clip.m_y = rect->m_y;
+            m_clip.m_height = rect->m_height;
         }
-        if (rect->m_height + rect->m_y > m_height) {
-            rect->m_height = m_height - rect->m_y;
-            changed = 1;
-        }
-        if (rect->m_height < 0) {
-            Trace("SetClipRect, height < 0. \ny = %d, h = %d", old.top, old.bottom);
-            return;
-        }
-        if (changed) {
-            Trace("SetClipRect, rect bigger than buffer size. \nx = %d \ny = %d \nw = %d\n h = %d", old.left, old.top,
-                  old.right, old.bottom);
-        }
-        m_clip.m_x = rect->m_x;
-        m_clip.m_width = rect->m_width;
-        m_clip.m_y = rect->m_y;
-        m_clip.m_height = rect->m_height;
     }
 }
 

@@ -48,8 +48,10 @@ LineTable::~LineTable()
 // FUNCTION: RCRACERS 0x0044bfa0
 void LineTable::Create(int p_width, int p_height, int p_pitch)
 {
+    unsigned short copy2;
     delete m_lines;
     m_lines = 0;
+    m_height = copy2;
     m_width = p_width;
     m_height = p_height;
 

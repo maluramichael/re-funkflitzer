@@ -136,6 +136,7 @@ TBWinBuffer::TBWinBuffer(HWND p_window, int p_bitsPerPixel, int p_create) : TBBu
     m_width = width;
     m_pitch = (m_bytesPerPixel * width + 3) & ~3;
     m_clip.m_x = 0;
+    m_clip.m_height = client.bottom - client.top;
     m_clip.m_y = 0;
     m_clip.m_width = width;
     SetWindow(p_window);

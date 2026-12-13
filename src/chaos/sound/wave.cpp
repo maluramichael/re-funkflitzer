@@ -388,7 +388,7 @@ void TBSoundDeviceWave::CheckChannels()
     for (int i = 0; i < WAVE_CHANNEL_COUNT; i++, channel++) {
         if (channel->m_sound >= 0) {
             if (!channel->m_wave
-                || ((channel->m_end <= now || channel->m_end - now >= WAVE_MAX_LENGTH) && !channel->m_isLooped)) {
+                || (now >= channel->m_end || channel->m_end - now >= WAVE_MAX_LENGTH) && !channel->m_isLooped) {
                 FindSound(g_waveSounds[channel->m_sound].m_id, -1);
                 channel->m_sound = -1;
                 channel->m_wave = 0;
