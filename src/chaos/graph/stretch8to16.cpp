@@ -396,3 +396,136 @@ void __cdecl Stretch8To16MirroredEmpty(const unsigned char* p_source, int p_sour
     StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
                   p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity, c_empty | c_keyed, -1);
 }
+
+// FUNCTION: RCRACERS 0x00444521
+void __cdecl Stretch8To16MirroredEmptyTranslated(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                                 int p_sourceHeight, int p_fullWidth, int p_fullHeight,
+                                                 unsigned char* p_dest, int p_destSkip, int p_width, int p_height,
+                                                 int p_fullDestWidth, int p_fullDestHeight, int p_skipLeft,
+                                                 int p_skipTop, unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_empty | c_keyed | c_translated, -1);
+}
+
+// FUNCTION: RCRACERS 0x004445e2
+void __cdecl Stretch8To16MirroredStipple(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                         int p_sourceHeight, int p_fullWidth, int p_fullHeight, unsigned char* p_dest,
+                                         int p_destSkip, int p_width, int p_height, int p_fullDestWidth,
+                                         int p_fullDestHeight, int p_skipLeft, int p_skipTop, unsigned int p_palette,
+                                         int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity, c_stipple, -1);
+}
+
+// FUNCTION: RCRACERS 0x004446ab
+void __cdecl Stretch8To16MirroredStippleKeyed(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                              int p_sourceHeight, int p_fullWidth, int p_fullHeight,
+                                              unsigned char* p_dest, int p_destSkip, int p_width, int p_height,
+                                              int p_fullDestWidth, int p_fullDestHeight, int p_skipLeft, int p_skipTop,
+                                              unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity, c_stipple | c_keyed,
+                  -1);
+}
+
+// FUNCTION: RCRACERS 0x0044477a
+void __cdecl Stretch8To16MirroredStippleTranslated(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                                   int p_sourceHeight, int p_fullWidth, int p_fullHeight,
+                                                   unsigned char* p_dest, int p_destSkip, int p_width, int p_height,
+                                                   int p_fullDestWidth, int p_fullDestHeight, int p_skipLeft,
+                                                   int p_skipTop, unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_stipple | c_translated, -1);
+}
+
+// FUNCTION: RCRACERS 0x0044484d
+void __cdecl Stretch8To16MirroredStippleKeyedTranslated(const unsigned char* p_source, int p_sourcePitch,
+                                                        int p_sourceWidth, int p_sourceHeight, int p_fullWidth,
+                                                        int p_fullHeight, unsigned char* p_dest, int p_destSkip,
+                                                        int p_width, int p_height, int p_fullDestWidth,
+                                                        int p_fullDestHeight, int p_skipLeft, int p_skipTop,
+                                                        unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_stipple | c_keyed | c_translated, -1);
+}
+
+// FUNCTION: RCRACERS 0x00444926
+void __cdecl Stretch8To16MirroredStippleEmpty(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                              int p_sourceHeight, int p_fullWidth, int p_fullHeight,
+                                              unsigned char* p_dest, int p_destSkip, int p_width, int p_height,
+                                              int p_fullDestWidth, int p_fullDestHeight, int p_skipLeft, int p_skipTop,
+                                              unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_stipple | c_empty | c_keyed, -1);
+}
+
+// FUNCTION: RCRACERS 0x004449fb
+void __cdecl Stretch8To16MirroredStippleEmptyTranslated(const unsigned char* p_source, int p_sourcePitch,
+                                                        int p_sourceWidth, int p_sourceHeight, int p_fullWidth,
+                                                        int p_fullHeight, unsigned char* p_dest, int p_destSkip,
+                                                        int p_width, int p_height, int p_fullDestWidth,
+                                                        int p_fullDestHeight, int p_skipLeft, int p_skipTop,
+                                                        unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_stipple | c_empty | c_keyed | c_translated, -1);
+}
+
+// FUNCTION: RCRACERS 0x00444ada
+void __cdecl Stretch8To16MirroredXor(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                     int p_sourceHeight, int p_fullWidth, int p_fullHeight, unsigned char* p_dest,
+                                     int p_destSkip, int p_width, int p_height, int p_fullDestWidth,
+                                     int p_fullDestHeight, int p_skipLeft, int p_skipTop, unsigned int p_palette,
+                                     int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity, c_xor | c_keyed, -1);
+}
+
+// FUNCTION: RCRACERS 0x00444b8b
+void __cdecl Stretch8To16MirroredXorTranslated(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                               int p_sourceHeight, int p_fullWidth, int p_fullHeight,
+                                               unsigned char* p_dest, int p_destSkip, int p_width, int p_height,
+                                               int p_fullDestWidth, int p_fullDestHeight, int p_skipLeft, int p_skipTop,
+                                               unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_xor | c_keyed | c_translated, -1);
+}
+
+// FUNCTION: RCRACERS 0x00444c46
+void __cdecl Stretch8To16MirroredXorStipple(const unsigned char* p_source, int p_sourcePitch, int p_sourceWidth,
+                                            int p_sourceHeight, int p_fullWidth, int p_fullHeight,
+                                            unsigned char* p_dest, int p_destSkip, int p_width, int p_height,
+                                            int p_fullDestWidth, int p_fullDestHeight, int p_skipLeft, int p_skipTop,
+                                            unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_xor | c_stipple | c_keyed, -1);
+}
+
+// FUNCTION: RCRACERS 0x00444d15
+void __cdecl Stretch8To16MirroredXorStippleTranslated(const unsigned char* p_source, int p_sourcePitch,
+                                                      int p_sourceWidth, int p_sourceHeight, int p_fullWidth,
+                                                      int p_fullHeight, unsigned char* p_dest, int p_destSkip,
+                                                      int p_width, int p_height, int p_fullDestWidth,
+                                                      int p_fullDestHeight, int p_skipLeft, int p_skipTop,
+                                                      unsigned int p_palette, int p_parity)
+{
+    StretchPixels(p_source, p_sourcePitch, p_fullWidth, p_fullHeight, p_dest, p_destSkip, p_width, p_height,
+                  p_fullDestWidth, p_fullDestHeight, p_skipLeft, p_skipTop, p_palette, p_parity,
+                  c_xor | c_stipple | c_keyed | c_translated, -1);
+}
