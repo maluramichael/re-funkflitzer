@@ -294,3 +294,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `shr eax,0xf; and eax,1`: Inline-Funktion `bool IsFilled(unsigned short)`, derselbe Ausdruck direkt verliert das `and`.
 - `count = rest; if (count >= 0x20) count = 0x20;` ergibt `cmp; mov eax; jl; mov eax,0x20`, der Ternär nicht.
 - Zwei Zeiger je Schleifendurchlauf (`unsigned char* color = &a[i * 4];`) treffen die Induktionsvariablen eines Palettenvergleichs.
+- Inline-Budget trifft nur einzelne Kopien: das Original ruft `SetIdentity` in zwei von vier expandierten `SetRotation`. Eine eigene `__forceinline`-Kopie mit `#pragma inline_depth(0)` um genau den Aufruf trifft das (`Vehicle::OnDraw`). `inline_depth(1)` oder ein Pragma um den äußeren Aufruf wirken nicht so.
+- Bei x87 ändert Vertauschen im Ausdruck die Operandenfolge oft nicht. Teilschritte tun es: `m = a; m *= b;` oder `float t = x * s; t += c * y;` (`OnDraw`, `Rotate`, `Tilt`). Jede Kopie einer Zeile einzeln probieren, die Folge kann je Kopie verschieden sein.
+- `float + (unsigned int) int_feld` legt eine andere Umwandlung an als `float + int_feld` (`Vehicle::UpdateProgress`).
+- `const Vector2* last = (const Vector2*) &f(); Vector2 from = *last;` speichert x vor dem nächsten `push`, die direkte Kopie `Vector2 from = *(Vector2*) &f();` danach.
+- `variants.py` und `climb.py` melden bei Sprungversatz höhere Noten für schlechtere Stände. Verlässlich war `difflib` über die Befehle mit ausgeblendeten Sprungzielen.
+- `variants.py` meldet in `physics.cpp` "does not compile", wenn zwischen Funktionsende und nächster Annotation noch Helfer stehen: die Variante muss diese Zeilen mitbringen.
