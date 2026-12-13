@@ -300,3 +300,13 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `const Vector2* last = (const Vector2*) &f(); Vector2 from = *last;` speichert x vor dem nächsten `push`, die direkte Kopie `Vector2 from = *(Vector2*) &f();` danach.
 - `variants.py` und `climb.py` melden bei Sprungversatz höhere Noten für schlechtere Stände. Verlässlich war `difflib` über die Befehle mit ausgeblendeten Sprungzielen.
 - `variants.py` meldet in `physics.cpp` "does not compile", wenn zwischen Funktionsende und nächster Annotation noch Helfer stehen: die Variante muss diese Zeilen mitbringen.
+- Springt ein frühes `return` im Original hinter den letzten Block statt ans erste Funktionsende: `do { ...; break; ... } while (0);` um den Rumpf (`Vehicle::Unk0x00427a70`).
+- Matrixtausch mit verschränkten Ladebefehlen: ein gemeinsames `float v;` mit ausgeschriebenen Zuweisungen statt `Swap(float&, float&)` (`Prop::Draw`).
+- Speichert das Original zwei von drei Feldern über `eax+4`/`eax+8`: `Vector3& position = objekt.m_position;` (`VehicleDisplay::Begin`).
+- Liest das Original nach einem Store dasselbe Global neu: Ziel als Referenz auf das Element binden (`ControlMap& map = g_controls[i];`, `SelectDevice`).
+- `mov eax, 2; jne; mov eax, edi` entsteht aus `if (a) type = 1; else if (b) type = 2; return type;` (`GetFontType`).
+- `return control` am Schleifenende und gemeinsames `xor eax, eax`: `if (control && passt) return control;` und außen `return 0;` (`FindNextControl`).
+- `inc` erst nach `add esi, n` am Schleifenende: `channel++, i++` statt `i++, channel++` (`IsPlaying`, `Stop`).
+- `sum = parity = 0;` als eigene Kettenzuweisung nach den Zeigern bestimmt die `xor`-Reihenfolge (`TBVolume::Hash`).
+- Stehen `fld`-Ladebefehle hinter dem Laden eines Index-Globals: den Zeiger mit diesem Index vor den `float`-Werten deklarieren (`OnTuningSpin`).
+- `test bp, bp` und später `and ebp, 0xffff`: lokale Größe ist `unsigned short`, nicht `int` (`Bitmap::Draw`).
