@@ -12,6 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TC = Path(os.environ.get("RCR_TC", ROOT / ".local/tc/sp3"))
 BUILD = ROOT / "build"
+# idle priority, no console window: builds must not disturb whoever uses the machine
+QUIET = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
 ORIG = ROOT / ".local/orig/RCRacers.exe"
 
 # /Gr: free functions take ecx/edx in the original. /GX: it has C++ EH frames.
@@ -25,7 +27,7 @@ def run(cmd):
     env["PATH"] = f"{TC / 'BIN'};{env['PATH']}"
     env["INCLUDE"] = str(TC / "INCLUDE")
     env["LIB"] = str(TC / "LIB")
-    done = subprocess.run(cmd, cwd=BUILD, env=env, capture_output=True, timeout=300)
+    done = subprocess.run(cmd, cwd=BUILD, env=env, capture_output=True, timeout=300, creationflags=QUIET)
     out = (done.stdout + done.stderr).decode("cp850", "replace")
     print("\n".join(l for l in out.splitlines() if l.strip()))
     if done.returncode:

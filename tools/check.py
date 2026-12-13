@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from build import QUIET
+
 ROOT = Path(__file__).resolve().parent.parent
 RECCMP = [str(ROOT / ".venv/Scripts/reccmp-reccmp.exe"), "--target", "RCRACERS"]
 
@@ -23,13 +25,13 @@ def annotated():
 
 
 def main():
-    subprocess.run([sys.executable, str(ROOT / "tools/build.py")], check=True, capture_output=False)
+    subprocess.run([sys.executable, str(ROOT / "tools/build.py")], check=True, capture_output=False, creationflags=QUIET)
     if len(sys.argv) > 1:
-        subprocess.run([*RECCMP, "--verbose", sys.argv[1]], cwd=ROOT / "build", check=True, timeout=300)
+        subprocess.run([*RECCMP, "--verbose", sys.argv[1]], cwd=ROOT / "build", check=True, timeout=300, creationflags=QUIET)
         return
     report = ROOT / "build/report.json"
     subprocess.run(
-        [*RECCMP, "--json", report.name, "--silent"], cwd=ROOT / "build", check=True, timeout=300
+        [*RECCMP, "--json", report.name, "--silent"], cwd=ROOT / "build", check=True, timeout=300, creationflags=QUIET
     )
     data = {int(e["address"], 16): e for e in json.loads(report.read_text(encoding="utf-8"))["data"]}
     exact = 0
