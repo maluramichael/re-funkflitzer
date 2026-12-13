@@ -1030,7 +1030,7 @@ void Vehicle::UpdateEffects()
     }
 
     if (!(g_raceClock.m_frames & 1)) {
-        if ((m_unk0x134 & 8) != 8 && IsMoving() && m_wheelParts[3] && m_wheelParts[2]) {
+        if ((m_unk0x134 & 8) != 8 && (unsigned char) IsMoving() && m_wheelParts[3] && m_wheelParts[2]) {
             Matrix3 matrix = m_matrix;
             SwapAxes(matrix);
 

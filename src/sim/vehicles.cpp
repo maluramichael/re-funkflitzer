@@ -1322,18 +1322,6 @@ Vector3* Vehicle::GetDirection()
     return direction;
 }
 
-// four values of a vehicle that are not known yet
-struct Forces {
-    float m_value[4];
-
-    void Clear()
-    {
-        for (int i = 0; i < 4; i++) {
-            m_value[i] = 0.0f;
-        }
-    }
-};
-
 // FUNCTION: RCRACERS 0x00423120
 void Target::Unk0x00423120(const Vector3* p_position)
 {
@@ -1348,9 +1336,9 @@ void Target::Unk0x00423120(const Vector3* p_position)
     vehicle->m_unk0xc4 &= ~0xf;
     vehicle->m_load.x = 0.0f;
     vehicle->m_load.y = 0.0f;
-    *(int*) &vehicle->m_unk0xd4[4] = 0;
+    *(int*) &vehicle->m_unk0xd8 = 0;
     Set(vehicle->m_velocity, 0.0f, 0.0f, 0.0f);
     Set(vehicle->m_spin, 0.0f, 0.0f, 0.0f);
-    *(int*) vehicle->m_unk0xc8 = 0;
-    ((Forces*) &vehicle->m_unk0xd4[8])->Clear();
+    vehicle->m_wheelContact = 0;
+    vehicle->m_wheelAngle.Clear();
 }

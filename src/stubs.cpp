@@ -285,6 +285,31 @@ float g_unk0x010d7364;
 // GLOBAL: RCRACERS 0x010d7368
 float g_unk0x010d7368;
 
+// parts of g_route that the vehicle physics reads
+// GLOBAL: RCRACERS 0x010d72e4
+Vector3 g_startPositions[4];
+
+// GLOBAL: RCRACERS 0x010d7314
+Vector3 g_startDirections[4];
+
+// GLOBAL: RCRACERS 0x010d7354
+int g_turnoverTime;
+
+// GLOBAL: RCRACERS 0x010d7358
+int g_recoverTime;
+
+// GLOBAL: RCRACERS 0x010d736c
+float g_computerSlowDown;
+
+// GLOBAL: RCRACERS 0x010d7370
+float g_easyComputerSlowDown;
+
+// GLOBAL: RCRACERS 0x010d7374
+float g_humanSpeedUp;
+
+// GLOBAL: RCRACERS 0x010d7378
+float g_easyHumanSpeedUp;
+
 // GLOBAL: RCRACERS 0x010d7db0
 Vehicles g_vehicles;
 
@@ -376,44 +401,8 @@ void Trail::Add(const Vector3* p_position, const Vector3* p_velocity, int p_coun
 {
 }
 
-// STUB: RCRACERS 0x004233f0
-void Vehicle::Sink(int p_frames)
-{
-}
-
-// STUB: RCRACERS 0x00423d00
-bool Vehicle::IsMoving()
-{
-    return false;
-}
-
 // STUB: RCRACERS 0x0040c540
 void Unk0x0040c540(int p_vehicle)
-{
-}
-
-// STUB: RCRACERS 0x004234b0
-void Vehicle::Unk0x004234b0(int p_unused)
-{
-}
-
-// STUB: RCRACERS 0x00423d60
-void Vehicle::SetThrottle(float p_throttle)
-{
-}
-
-// STUB: RCRACERS 0x00423e90
-void Vehicle::SetWheel(float p_wheel)
-{
-}
-
-// STUB: RCRACERS 0x00423b90
-void Vehicle::GetWheelOffset(int p_wheel, Vector3* p_offset)
-{
-}
-
-// STUB: RCRACERS 0x00423c20
-void Vehicle::GetSteering(Vector3* p_offset)
 {
 }
 
@@ -466,16 +455,6 @@ bool UpdateSound(int p_sound, const SoundParams* p_params)
     return 0;
 }
 
-// STUB: RCRACERS 0x00423370
-void Vehicle::Spin(int p_frames)
-{
-}
-
-// STUB: RCRACERS 0x00423470
-void Vehicle::Shock(int p_frames)
-{
-}
-
 // STUB: RCRACERS 0x00412bc0
 int GetLoudness(const Vector3& p_position)
 {
@@ -484,11 +463,6 @@ int GetLoudness(const Vector3& p_position)
 
 // STUB: RCRACERS 0x00410450
 void Camera::SetModel(const void* p_data)
-{
-}
-
-// STUB: RCRACERS 0x004231a0
-void Vehicle::Unk0x004231a0(const Vector3& p_offset)
 {
 }
 
@@ -584,32 +558,26 @@ IniFile g_gameIni(0);
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;
 
-// STUB: RCRACERS 0x004238d0
-int Target::GetValue(int p_id)
-{
-    return 0;
-}
 
-// STUB: RCRACERS 0x00423a60
-void Target::SetValue(int p_id, int p_value)
+// STUB: RCRACERS 0x00410830
+void Vehicle::Collide(const Vector3* p_before)
 {
 }
 
-// STUB: RCRACERS 0x00423c60
-void Vehicle::GetCorners(Vector3* p_corners)
+// STUB: RCRACERS 0x00425920
+void Vehicle::Unk0x00425920()
 {
 }
 
-// STUB: RCRACERS 0x00423fc0
-void Vehicle::Reset()
+// STUB: RCRACERS 0x004260f0
+void Vehicle::Unk0x004260f0()
 {
 }
 
-// STUB: RCRACERS 0x00424010
-void Vehicle::GetMatrix(Matrix3* p_matrix)
+// STUB: RCRACERS 0x00427a70
+void Vehicle::Unk0x00427a70()
 {
 }
-
 
 // declared where they are called
 void StartEngineSound(int p_vehicle);
@@ -617,16 +585,6 @@ void StopEngineSound(int p_vehicle);
 void UpdateEngineSounds();
 void ScrollTo(const Point* p_position);
 void RedrawBackdrop();
-
-// STUB: RCRACERS 0x004238b0
-void Target::Release()
-{
-}
-
-// STUB: RCRACERS 0x004235e0
-void Vehicle::Setup()
-{
-}
 
 // STUB: RCRACERS 0x0040c520
 void StartEngineSound(int p_vehicle)

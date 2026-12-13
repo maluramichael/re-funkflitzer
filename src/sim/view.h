@@ -8,6 +8,7 @@ struct View {
     Vehicle* GetVehicle();
     // bit 1 marks the computer players, the shape of the test is the one of the original
     int IsHuman() const { return (unsigned char) ~(m_flags >> 1) & 1; }
+    bool IsComputer() const { return (m_flags & 2) == 2; }
     bool IsFinished() const { return (m_flags & 1) == 1; }
 
     unsigned int m_flags; // 0x00

@@ -17,9 +17,9 @@
 #include "sim/track.h"
 #include "sim/trackpart.h"
 #include "sim/view.h"
-#include "sim/vmodel.h" // race.h and font.h after it: the order decides two commutative operands in OnLoading
-#include "sim/race.h"
+#include "sim/vmodel.h" // font.h and race.h after it: the order decides two commutative operands in OnLoading
 #include "chaos/graph/font.h"
+#include "sim/race.h"
 
 #include <stdio.h>
 #include <string.h>

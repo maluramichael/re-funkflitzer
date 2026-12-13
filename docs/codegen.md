@@ -180,3 +180,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Punkt über eine Inline-Funktion `SetPoint(point, x, y)` setzen: die Argumente werden rechts nach links ausgewertet, y zuerst (`Vehicles::DrawMap`).
 - `const int edge = g_fixedColorIndex[0];` vor Schreibzugriffen über `unsigned char*` lädt das Global nur einmal (`Vehicles::DrawMap`).
 - `p_time / 60`, daraus `/ 60` und `% 60` als eigene Schritte ergibt andere Divisionen als `p_time / 3600` (`FormatTime`).
+- Verschachtelte Inline-Helfer verbrauchen das Inline-Budget: spätere Aufrufe (`SetColumn`, `SetIdentity`) bleiben dann wie im Original echte `call`s. Ein `GetColumn` mit if-Kette wie `SetColumn` zählt dabei mit.
+- Quadratsumme über `double`-Locals ergibt `fld st(0); fmul st(1)`; die Deklarationsreihenfolge von y und z bestimmt, welcher Wert auf der FPU bleibt.
+- Konstanten wie `PI * 0.02f` sind nicht dasselbe `qword` wie `PI / 50.0`.
+- `Matrix3 matrix = m_matrix;` vor `SetRotation` deklariert zieht das `rep movsd` vor den `switch`.
+- Schwerkraft mit `if (v.z > 0.0f) v.z += g * 0.69f; else v.z += g;` hält `g` auf der FPU, `if (...) g *= 0.69f;` schreibt es auf den Stack.
+- Ein `int`-Local kann dem Nullregister (`xor edi,edi`) das Register wegnehmen: ohne das Local (Ausdruck dreimal) stimmen die `mov [x], edi`.
+- `limit = g; limit *= a; limit *= b;` und `g * a * b` in einem Ausdruck laden die Faktoren in verschiedener Reihenfolge, bei Abweichung beide Formen probieren.

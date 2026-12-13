@@ -21,3 +21,12 @@ float Vector3::Length()
 {
     return Magnitude(x, y, z);
 }
+
+// FUNCTION: RCRACERS 0x004123c0
+Vector3& Vector3::Set(const Vector3& p_vector)
+{
+    x = p_vector.x;
+    y = p_vector.y;
+    z = p_vector.z;
+    return *this;
+}

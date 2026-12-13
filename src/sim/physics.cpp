@@ -1,0 +1,1284 @@
+// the physics of a vehicle, part of sim/vmodel.cpp of the original
+#include "chaos/graph/palette.h"
+#include "chaos/io/inifile.h"
+#include "chaos/io/resource.h"
+#include "chaos/common.h"
+#include "chaos/misc/frameclock.h"
+#include "chaos/misc/random.h"
+#include "math/matrix.h"
+#include "math/quaternion.h"
+#include "math/rotation.h"
+#include "sim/bounds.h"
+#include "sim/cartype.h"
+#include "sim/grid.h"
+#include "sim/race.h"
+#include "sim/scriptmath.h"
+#include "sim/track.h"
+#include "sim/trackpart.h"
+#include "sim/vehicle.h"
+#include "sim/view.h"
+#include "sim/vmodel.h"
+
+#include <windows.h>
+
+#include <math.h>
+#include <stdio.h>
+
+extern IniFile g_gameIni;
+extern FrameClock g_raceClock;
+void ReleaseResource(void* p_data); // 0x414eb0
+void Multiply(const Matrix3& p_a, const Matrix3& p_b, Matrix3& p_out); // 0x44e3c0
+
+// parts of g_route, defined in stubs.cpp
+extern Vector3 g_startPositions[4];
+extern Vector3 g_startDirections[4];
+extern int g_turnoverTime;
+extern int g_recoverTime;
+extern float g_computerSlowDown;
+extern float g_easyComputerSlowDown;
+extern float g_humanSpeedUp;
+extern float g_easyHumanSpeedUp;
+
+// which of the two ways of driving is used
+// GLOBAL: RCRACERS 0x010da96c
+int g_physicsMode;
+
+// index of the colour of the dust
+// GLOBAL: RCRACERS 0x010d9058
+int g_dirtColor;
+
+// GLOBAL: RCRACERS 0x00463204
+int g_landingSounds[5] = {3045, 3046, 3047, 3048, 3049};
+
+inline float Magnitude(float p_x, float p_y, float p_z)
+{
+    return (float) sqrt(p_x * p_x + p_y * p_y + p_z * p_z);
+}
+
+// the sum of the squares in double, like in Normalize
+inline float Length(const Vector3& p_vector)
+{
+    double z = p_vector.z;
+    double y = p_vector.y;
+    double squared = z * z + y * y;
+
+    squared += p_vector.x * p_vector.x;
+    return (float) sqrt(squared);
+}
+
+// to the length 1, the sum of the squares is in double like in the original
+inline void Normalize(Vector3& p_vector)
+{
+    double z = p_vector.z;
+    double y = p_vector.y;
+    double squared = z * z + y * y;
+
+    squared += p_vector.x * p_vector.x;
+
+    float factor = 1.0f / (float) sqrt(squared);
+
+    p_vector.x *= factor;
+    p_vector.y *= factor;
+    p_vector.z *= factor;
+}
+
+// the same with y and z taken in the other order
+inline void NormalizeForward(Vector3& p_vector)
+{
+    double y = p_vector.y;
+    double z = p_vector.z;
+    double squared = y * y + z * z;
+
+    squared += p_vector.x * p_vector.x;
+
+    float factor = 1.0f / (float) sqrt(squared);
+
+    p_vector.x *= factor;
+    p_vector.y *= factor;
+    p_vector.z *= factor;
+}
+
+inline void Cross(Vector3& p_result, const Vector3& p_a, const Vector3& p_b)
+{
+    p_result.x = p_a.y * p_b.z - p_a.z * p_b.y;
+    p_result.y = p_a.z * p_b.x - p_a.x * p_b.z;
+    p_result.z = p_a.x * p_b.y - p_a.y * p_b.x;
+}
+
+// small steps in inline functions: how deep they nest decides what VC6 still expands behind them
+inline float Less(float p_value, float p_amount)
+{
+    return p_value - p_amount;
+}
+
+inline void Reduce(Vector3& p_vector, const Vector3& p_amount)
+{
+    p_vector.x = Less(p_vector.x, p_amount.x);
+    p_vector.y = Less(p_vector.y, p_amount.y);
+    p_vector.z = Less(p_vector.z, p_amount.z);
+}
+
+inline float Reciprocal(float p_value)
+{
+    return 1.0f / p_value;
+}
+
+inline void ScaleValue(float& p_value, float p_factor)
+{
+    p_value *= p_factor;
+}
+
+inline void ScaleAxes(Vector3& p_vector, float p_factor)
+{
+    ScaleValue(p_vector.x, p_factor);
+    ScaleValue(p_vector.y, p_factor);
+    ScaleValue(p_vector.z, p_factor);
+}
+
+// to the length 1
+inline void Unit(Vector3& p_vector)
+{
+    ScaleAxes(p_vector, Reciprocal(p_vector.Length()));
+}
+
+inline float Limit(float p_value, float p_min, float p_max)
+{
+    return p_value >= p_max ? p_max : (p_value <= p_min ? p_min : p_value);
+}
+
+inline void Copy(Vector3& p_to, const Vector3& p_from)
+{
+    p_to.x = p_from.x;
+    p_to.y = p_from.y;
+    p_to.z = p_from.z;
+}
+
+inline Vector3 MakeVector(float p_x, float p_y, float p_z)
+{
+    Vector3 vector;
+
+    vector.x = p_x;
+    vector.y = p_y;
+    vector.z = p_z;
+    return vector;
+}
+
+// FUNCTION: RCRACERS 0x004231a0
+void Vehicle::Unk0x004231a0(const Vector3& p_offset)
+{
+    Vector3 forward;
+    Vector3 side;
+    Vector3 up;
+
+    Copy(forward, p_offset);
+    Cross(side, MakeVector(0.0f, 0.0f, 1.0f), forward);
+    Cross(up, forward, side);
+    NormalizeForward(forward);
+    Normalize(side);
+    Normalize(up);
+    m_matrix.SetColumn(0, forward);
+    m_matrix.SetColumn(1, side);
+    m_matrix.SetColumn(2, up);
+}
+
+// FUNCTION: RCRACERS 0x00423320
+void Vehicle::TouchPart(int p_part)
+{
+    TrackPart* part = g_trackParts.Get(p_part);
+
+    if (part) {
+        if (part->m_unk0x0c) {
+            m_unk0x104 = part->m_unk0x0c;
+        }
+
+        if (part->m_unk0x10) {
+            m_unk0x108 = part->m_unk0x10;
+        }
+    }
+
+    g_vehicles.m_vehicles[m_index].EnterPart(p_part);
+}
+
+// either direction
+inline float RandomSign(float p_value)
+{
+    if (g_random.Step() & 1) {
+        p_value = -p_value;
+    }
+
+    return p_value;
+}
+
+// FUNCTION: RCRACERS 0x00423370
+void Vehicle::Spin(int p_frames)
+{
+    if (g_vehicles.m_vehicles[m_index].IsImmune()) {
+        return;
+    }
+
+    if (m_spinTime <= 0) {
+        m_spin.z += g_frameTime * RandomSign(6.2831855f);
+    }
+
+    if (p_frames > m_spinTime) {
+        m_spinTime = p_frames;
+    }
+}
+
+// FUNCTION: RCRACERS 0x004233f0
+void Vehicle::Sink(int p_frames)
+{
+    if (!g_vehicles.m_vehicles[m_index].IsImmune() && p_frames > m_bubbleShockTime) {
+        m_bubbleShockTime = p_frames;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00423430
+void Vehicle::RedShock(int p_frames)
+{
+    if (!g_vehicles.m_vehicles[m_index].IsImmune() && p_frames > m_redShockTime) {
+        m_redShockTime = p_frames;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00423470
+void Vehicle::Shock(int p_frames)
+{
+    if (!g_vehicles.m_vehicles[m_index].IsImmune() && p_frames > m_shockTime) {
+        m_shockTime = p_frames;
+    }
+}
+
+// FUNCTION: RCRACERS 0x004234b0
+bool Vehicle::Unk0x004234b0(int p_unused)
+{
+    GetData();
+
+    Vector3 before;
+
+    before.x = m_position.x;
+    before.y = m_position.y;
+    before.z = m_position.z;
+
+    Move();
+    m_forwardAxis.x *= 0.96f;
+    m_forwardAxis.y *= 0.96f;
+    Collide(&before);
+    m_unk0x104 = 0;
+    m_unk0x108 = 0;
+
+    if (m_spinTime > 0) {
+        m_spinTime--;
+    }
+
+    if (m_bubbleShockTime > 0) {
+        m_bubbleShockTime--;
+    }
+
+    if (m_redShockTime > 0) {
+        m_redShockTime--;
+    }
+
+    if (m_shockTime > 0) {
+        m_shockTime--;
+    }
+
+    Ground();
+    Unk0x00427a70();
+
+    m_speedShare = m_speed / (m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime);
+    m_speedShare = Limit(m_speedShare, 0.0f, 1.0f);
+
+    return false;
+}
+
+// the larger of the two
+inline float Larger(float p_a, float p_b)
+{
+    return p_a > p_b ? p_a : p_b;
+}
+
+inline void Clear(Vector2& p_vector)
+{
+    p_vector.x = 0.0f;
+    p_vector.y = 0.0f;
+}
+
+// FUNCTION: RCRACERS 0x004235e0
+void Vehicle::Setup()
+{
+    m_carType = &g_carTypes[m_type];
+
+    View* view = GetData();
+    char name[20];
+
+    if ((view->m_flags & 2) == 2) {
+        sprintf(name, "%s%c.mod", m_carType->m_name, m_unk0x08 + 0x40);
+    } else {
+        sprintf(name, "%s%d.mod", m_carType->m_name, m_unk0x08);
+    }
+
+    m_model = (ModelData*) g_resources.Find(name, 0);
+
+    if (!m_model) {
+        sprintf(name, "%s.mod", m_carType->m_name);
+        m_model = (ModelData*) g_resources.Find(name, 1);
+    }
+
+    m_wheelParts[0] = m_model->FindPart("FL_Tire");
+    m_wheelParts[1] = m_model->FindPart("FR_Tire");
+    m_wheelParts[3] = m_model->FindPart("RL_Tire");
+    m_wheelParts[2] = m_model->FindPart("RR_Tire");
+    m_steeringPart = m_model->FindPart("antenna");
+
+    if (!m_wheelParts[0] || !m_wheelParts[1]) {
+        Assert("c:\\rcracing\\Dev\\sim\\vmodel.cpp", 416, "No front tires", 1);
+    }
+
+    ModelPart* body = m_model->GetPart(0);
+    Extents extents;
+
+    extents.x = Larger(-body->m_min.x, body->m_max.x);
+    extents.y = Larger(-body->m_min.y, body->m_max.y);
+    extents.z = Larger(-body->m_min.z, body->m_max.z);
+    m_unk0xc4 = 0;
+    m_spinTime = 0;
+    m_bubbleShockTime = 0;
+    m_redShockTime = 0;
+    m_shockTime = 0;
+    m_radius = extents.Length() + 0.1f;
+
+    Unk0x00423120(&g_startPositions[view->m_number]);
+    Unk0x004231a0(g_startDirections[view->m_number]);
+
+    m_unk0x64.x = 0.0f;
+    m_unk0x64.y = 0.0f;
+    m_unk0x64.z = 0.0f;
+    m_sideForce = 1.0f;
+    m_forwardForce = 1.0f;
+    m_unk0xa0 = 0.0f;
+    m_unk0xa4 = 0.0f;
+    m_unk0xa8 = 0.5f;
+    Clear(m_sideAxis);
+    Clear(m_forwardAxis);
+    m_speedShare = 0.0f;
+    m_unk0xc0 = 0.0f;
+
+    unsigned char color[4];
+
+    color[2] = g_gameIni.GetInt("Physics", "DirtColorBlue", 0x10);
+    color[1] = g_gameIni.GetInt("Physics", "DirtColorGreen", 0x60);
+    color[0] = g_gameIni.GetInt("Physics", "DirtColorRed", 0x90);
+    color[3] = 0;
+    g_dirtColor = FindColor(g_track.GetPalette(), color);
+}
+
+// FUNCTION: RCRACERS 0x004238b0
+void Target::Release()
+{
+    Vehicle* vehicle = (Vehicle*) this;
+
+    if (vehicle->m_model) {
+        ReleaseResource(vehicle->m_model);
+        vehicle->m_model = 0;
+    }
+}
+
+// FUNCTION: RCRACERS 0x004238d0
+int Target::GetValue(int p_id)
+{
+    Vehicle* vehicle = (Vehicle*) this;
+
+    int result = 0;
+
+    switch (p_id) {
+    case 306:
+        result = (vehicle->m_unk0xc4 & 4) == 4;
+        break;
+    case 307:
+        result = (vehicle->m_unk0xc4 & 8) == 8;
+        break;
+    case 308:
+        result = (int) (m_position.x * 1000.0f);
+        break;
+    case 309:
+        result = (int) (m_position.y * 1000.0f);
+        break;
+    case 310:
+        result = (int) (m_position.z * 1000.0f);
+        break;
+    case 311:
+        result = (int) (vehicle->m_velocity.x * 1000.0f);
+        break;
+    case 312:
+        result = (int) (vehicle->m_velocity.y * 1000.0f);
+        break;
+    case 313:
+        result = (int) (vehicle->m_velocity.z * 1000.0f);
+        break;
+    case 314:
+        result = (int) (vehicle->m_spin.x * 180.0f * (1.0 / 3.14159265358979323846));
+        break;
+    case 315:
+        result = (int) (vehicle->m_spin.y * 180.0f * (1.0 / 3.14159265358979323846));
+        break;
+    case 316:
+        result = (int) (vehicle->m_spin.z * 180.0f * (1.0 / 3.14159265358979323846));
+        break;
+    case 317:
+        result = vehicle->m_bubbleShockTime;
+        break;
+    case 318:
+        result = vehicle->m_redShockTime;
+        break;
+    case 319:
+        result = vehicle->m_shockTime;
+        break;
+    case 320:
+        result = vehicle->m_spinTime;
+        break;
+    case 321:
+        result = vehicle->GetData()->IsComputer();
+        break;
+    case 322:
+        result = !vehicle->GetData()->IsComputer();
+        break;
+    case 323:
+        result = g_vehicles.m_vehicles[m_index].IsImmune();
+        break;
+    }
+
+    return result;
+}
+
+// FUNCTION: RCRACERS 0x00423a60
+void Target::SetValue(int p_id, int p_value)
+{
+    Vehicle* vehicle = (Vehicle*) this;
+
+    switch (p_id) {
+    case 308:
+        m_position.x = p_value * 0.001f;
+        break;
+    case 309:
+        m_position.y = p_value * 0.001f;
+        break;
+    case 310:
+        m_position.z = p_value * 0.001f;
+        break;
+    case 311:
+        vehicle->m_velocity.x = p_value * 0.001f;
+        break;
+    case 312:
+        vehicle->m_velocity.y = p_value * 0.001f;
+        break;
+    case 313:
+        vehicle->m_velocity.z = p_value * 0.001f;
+
+        if (vehicle->m_velocity.z > 0.0f) {
+            vehicle->m_unk0xc4 |= 4;
+        }
+        break;
+    case 314:
+        vehicle->m_spin.x = (float) (p_value * (3.14159265358979323846 / 180.0));
+        break;
+    case 315:
+        vehicle->m_spin.y = (float) (p_value * (3.14159265358979323846 / 180.0));
+        break;
+    case 316:
+        vehicle->m_spin.z = (float) (p_value * (3.14159265358979323846 / 180.0));
+        break;
+    case 317:
+        vehicle->Sink(p_value);
+        break;
+    case 318:
+        vehicle->RedShock(p_value);
+        break;
+    case 319:
+        vehicle->Shock(p_value);
+        break;
+    case 320:
+        vehicle->Spin(p_value);
+        break;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00423b90
+void Vehicle::GetWheelOffset(int p_wheel, Vector3* p_offset)
+{
+    Set(*p_offset, 0.0f, 0.0f, 0.0f);
+
+    if ((m_wheelContact & (1 << p_wheel)) == (1 << p_wheel) && m_unk0xf0[p_wheel]) {
+        Vector3 up;
+
+        up.x = m_matrix.m[4];
+        up.y = m_matrix.m[5];
+        up.z = m_matrix.m[8];
+        Multiply(up, 0.25f);
+        p_offset->x = up.x;
+        p_offset->y = up.y;
+        p_offset->z = up.z;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00423c20
+void Vehicle::GetSteering(Vector3* p_offset)
+{
+    p_offset->y = m_unk0xd8;
+    p_offset->z = 0.7853982f;
+
+    if (m_type == 2) {
+        p_offset->z = 0.3926991f;
+    }
+
+    p_offset->z = m_load.y * p_offset->z;
+    p_offset->x = p_offset->z * -0.5f;
+}
+
+// the matrix turned the other way around
+inline void Swap(float& p_a, float& p_b)
+{
+    float value = p_a;
+    p_a = p_b;
+    p_b = value;
+}
+
+inline void SwapAxes(Matrix3& p_matrix)
+{
+    Swap(p_matrix.m[1], p_matrix.m[2]);
+    Swap(p_matrix.m[4], p_matrix.m[6]);
+    Swap(p_matrix.m[5], p_matrix.m[7]);
+}
+
+// FUNCTION: RCRACERS 0x00423c60
+void Vehicle::GetCorners(Vector3* p_corners)
+{
+    Matrix3 matrix = m_matrix;
+
+    SwapAxes(matrix);
+
+    for (int i = 0; i < 4; i++) {
+        CarType* type = m_carType;
+
+        Transform(type->m_corners[i], matrix, *p_corners);
+
+        Vector3& corner = *p_corners;
+
+        corner.x += m_position.x;
+        corner.y += m_position.y;
+        corner.z += m_position.z;
+        p_corners++;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00423d00
+int Vehicle::IsMoving()
+{
+    if (Magnitude(m_velocity.x, m_velocity.y, m_velocity.z)
+            > m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime * 0.1f
+        && !(m_unk0xc4 & 0xc)) {
+        return 1;
+    }
+
+    return 0;
+}
+
+// FUNCTION: RCRACERS 0x00423d60
+void Vehicle::SetThrottle(float p_throttle)
+{
+    if ((p_throttle > 0.0f) == (m_load.x > 0.0f)) {
+        if (fabs(p_throttle) > fabs(m_load.x)) {
+            float delta = p_throttle - m_load.x;
+
+            m_load.x += Limit(delta, -m_carType->m_maxThrottleDelta, m_carType->m_maxThrottleDelta);
+        } else {
+            m_load.x = p_throttle;
+        }
+    } else {
+        m_load.x = Limit(p_throttle, -m_carType->m_maxThrottleDelta, m_carType->m_maxThrottleDelta);
+    }
+}
+
+// FUNCTION: RCRACERS 0x00423e90
+void Vehicle::SetWheel(float p_wheel)
+{
+    if ((p_wheel > 0.0f) == (m_load.y > 0.0f)) {
+        if (fabs(p_wheel) > fabs(m_load.y)) {
+            float delta = p_wheel - m_load.y;
+
+            m_load.y += Limit(delta, -m_carType->m_maxWheelDelta, m_carType->m_maxWheelDelta);
+        } else {
+            m_load.y = p_wheel;
+        }
+    } else {
+        m_load.y = Limit(p_wheel, -m_carType->m_maxWheelDelta, m_carType->m_maxWheelDelta);
+    }
+}
+
+// heavier or lighter gravity, a setting of the race
+inline float ScaleGravity(float p_gravity)
+{
+    if ((g_cheats.m_flags & 0x200) == 0x200) {
+        p_gravity *= 0.5f;
+    }
+
+    if ((g_cheats.m_flags & 0x400) == 0x400) {
+        p_gravity = p_gravity + p_gravity;
+    }
+
+    return p_gravity;
+}
+
+// FUNCTION: RCRACERS 0x00423fc0
+void Vehicle::Reset()
+{
+    float gravity = ScaleGravity(-g_gravity) * 2.0f;
+
+    m_unk0xc4 |= 4;
+    m_velocity.z += gravity;
+}
+
+inline void Average(Vector3& p_result, const Vector3& p_a, const Vector3& p_b)
+{
+    p_result.x = (p_a.x + p_b.x) * 0.5f;
+    p_result.y = (p_a.y + p_b.y) * 0.5f;
+    p_result.z = (p_a.z + p_b.z) * 0.5f;
+}
+
+inline void Difference(Vector3& p_result, const Vector3& p_a, const Vector3& p_b)
+{
+    p_result.x = p_a.x - p_b.x;
+    p_result.y = p_a.y - p_b.y;
+    p_result.z = p_a.z - p_b.z;
+}
+
+inline void Subtract(Vector3& p_result, const Vector3& p_vector)
+{
+    p_result.x -= p_vector.x;
+    p_result.y -= p_vector.y;
+    p_result.z -= p_vector.z;
+}
+
+// FUNCTION: RCRACERS 0x00424010
+void Vehicle::GetMatrix(Matrix3* p_matrix)
+{
+    Vector3 corners[4];
+
+    GetCorners(corners);
+
+    for (int i = 0; i < 4; i++) {
+        corners[i].z = g_track.m_grid->GetHeight(corners[i]);
+    }
+
+    Vector3 front;
+    Vector3 back;
+    Vector3 ahead;
+    Vector3 across;
+    Vector3 above;
+
+    Average(front, corners[0], corners[1]);
+    Average(back, corners[3], corners[2]);
+    Difference(ahead, front, back);
+    across.Set(corners[0]);
+    Reduce(across, corners[1]);
+    Cross(above, ahead, across);
+    Cross(across, above, ahead);
+    Unit(ahead);
+    Unit(across);
+    Unit(above);
+    p_matrix->SetColumn(0, ahead);
+    p_matrix->SetColumn(1, across);
+    p_matrix->SetColumn(2, above);
+}
+
+// these go three deep on purpose: it uses up the inline budget of VC6,
+// so the SetColumn calls after them stay calls like in the original
+inline float LengthOf(Vector3& p_vector)
+{
+    return p_vector.Length();
+}
+
+inline void Shrink(Vector3& p_vector)
+{
+    ScaleAxes(p_vector, Reciprocal(LengthOf(p_vector)));
+}
+
+inline void SetColumns(Matrix3& p_matrix, const Vector3& p_first, const Vector3& p_second, const Vector3& p_third)
+{
+    p_matrix.SetColumn(0, p_first);
+    p_matrix.SetColumn(1, p_second);
+    p_matrix.SetColumn(2, p_third);
+}
+
+inline void Assign(Vector2& p_result, const Vector2& p_vector)
+{
+    p_result.x = p_vector.x;
+    p_result.y = p_vector.y;
+}
+
+inline void ToUnit(Vector3& p_vector)
+{
+    Shrink(p_vector);
+}
+
+inline void UnitAxis(Vector3& p_vector)
+{
+    ToUnit(p_vector);
+}
+
+// the counterpart of Matrix3::SetColumn
+inline void GetColumn(const Matrix3& p_matrix, int p_column, Vector3& p_result)
+{
+    if (p_column == 0) {
+        p_result.x = p_matrix.m[0];
+        p_result.y = p_matrix.m[2];
+        p_result.z = p_matrix.m[6];
+    } else if (p_column == 1) {
+        p_result.x = p_matrix.m[1];
+        p_result.y = p_matrix.m[3];
+        p_result.z = p_matrix.m[7];
+    } else {
+        p_result.x = p_matrix.m[4];
+        p_result.y = p_matrix.m[5];
+        p_result.z = p_matrix.m[8];
+    }
+}
+
+// FUNCTION: RCRACERS 0x00424230
+void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
+{
+    Vector3 forward;
+    Vector3 up;
+    Vector3 side;
+
+    GetColumn(m_matrix, 0, forward);
+    GetColumn(m_matrix, 2, up);
+
+    Vector2 offset;
+
+    Assign(offset, p_direction);
+    offset.x *= p_amount;
+    offset.y *= p_amount;
+    forward.x += offset.x;
+    forward.y += offset.y;
+    Cross(side, up, forward);
+    Cross(up, forward, side);
+    float factor = Reciprocal(forward.Length());
+
+    forward.Scale(factor);
+    UnitAxis(side);
+    UnitAxis(up);
+    SetColumns(m_matrix, forward, side, up);
+}
+
+// turns the point (p_x, p_y) by the angle of these cosine and sine
+inline void RotatePair(float& p_x, float& p_y, float p_cos, float p_sin)
+{
+    float x = p_x;
+
+    p_x = x * p_cos - p_sin * p_y;
+    p_y = p_cos * p_y + x * p_sin;
+}
+
+// FUNCTION: RCRACERS 0x004243d0
+void Vehicle::Rotate(const float& p_angle)
+{
+    float angle = p_angle;
+    float c = (float) cos(angle);
+    float s = (float) sin(angle);
+
+    RotatePair(m_matrix.m[0], m_matrix.m[1], c, s);
+    RotatePair(m_matrix.m[2], m_matrix.m[3], c, s);
+    RotatePair(m_matrix.m[6], m_matrix.m[7], c, s);
+}
+
+inline float Dot(const Vector3& p_a, const Vector3& p_b)
+{
+    return p_a.x * p_b.x + p_a.y * p_b.y + p_a.z * p_b.z;
+}
+
+struct GroundPlane {
+    Vector3 normal;
+    float distance;
+};
+
+inline int Volume(int p_value)
+{
+    return p_value >= 100 ? 100 : (p_value > 0 ? p_value : 0);
+}
+
+// FUNCTION: RCRACERS 0x00424450
+void Vehicle::Ground()
+{
+    Vector3 corners[4];
+
+    GetCorners(corners);
+
+    int count = 0;
+    float impact = 0.0f;
+    float fall = 0.0f;
+    float bump = 0.0f;
+    Vector3 sum;
+    Vector3 normal;
+
+    Set(sum, 0.0f, 0.0f, 0.0f);
+
+    for (int i = 0; i < 4; i++) {
+        float height = g_track.m_grid->GetHeight(corners[i]);
+
+        if (!(m_wheelContact & (1 << i))) {
+            if (corners[i].z <= height) {
+                float depth = height - corners[i].z;
+
+                m_wheelContact |= 1 << i;
+
+                if (depth > bump) {
+                    bump = depth;
+                }
+
+                sum.x += corners[i].x;
+                count++;
+                corners[i].z = height;
+                sum.y += corners[i].y;
+                sum.z += height;
+
+                float shock = g_frameTime * ScaleGravity(-g_unk0x010d7348) * m_carType->m_shocksShock[m_levels[1]] * m_carType->m_shocks;
+
+                g_track.m_grid->GetNormal(corners[i], &normal);
+
+                Vector3 velocity = m_velocity;
+                const Vector3& arm = m_carType->m_corners[i];
+
+                float z = m_velocity.z;
+
+                velocity.z = arm.y * m_spin.x + z - arm.x * m_spin.y;
+
+                float speed = -Dot(velocity, normal);
+
+                if (speed > shock) {
+                    float force = (speed - shock) * m_carType->m_shocksCor[m_levels[1]] * m_carType->m_landingCor;
+
+                    if (impact < force) {
+                        impact = force;
+                    }
+                }
+
+                float strength = (float) fabs(speed);
+
+                if (strength > fall) {
+                    fall = strength;
+                }
+            }
+        } else if (corners[i].z <= height) {
+            float depth = height - corners[i].z;
+
+            if (depth > bump) {
+                bump = depth;
+            }
+
+            sum.x += corners[i].x;
+            count++;
+            corners[i].z = height;
+            sum.y += corners[i].y;
+            sum.z += height;
+        } else {
+            m_wheelContact &= ~(1 << i);
+        }
+
+        TouchPart(g_track.m_grid->GetType(corners[i]));
+    }
+
+    if (GetData()->IsHuman() && fall > 0.1f) {
+        SoundParams params = g_defaultSound;
+
+        params.m_volume = Volume((int) (fall * 100.0f));
+        StartSound(g_landingSounds[g_random.Step() % 5], &params);
+    }
+
+    if (count > 0) {
+        float number = (float) count;
+
+        sum.x /= number;
+        sum.y /= number;
+        sum.z /= number;
+    } else {
+        sum.x = m_position.x;
+        sum.y = m_position.y;
+        sum.z = m_position.z;
+    }
+
+    g_track.m_grid->GetNormal(sum, &normal);
+
+    if (impact > 0.0f) {
+        m_velocity.z = impact;
+    }
+
+    Vector3 up;
+
+    up.x = m_matrix.m[4];
+    up.y = m_matrix.m[5];
+    up.z = m_matrix.m[8];
+
+    float dot = Dot(up, normal);
+
+    if (dot > 0.5f && Dot(normal, m_velocity) < 0.0f) {
+        bool left = (m_wheelContact & 1) == 1 || (m_wheelContact & 2) == 2;
+        bool right = (m_wheelContact & 8) == 8 || (m_wheelContact & 4) == 4;
+
+        if (left && right) {
+            m_spin.y = 0.0f;
+        }
+
+        bool front = (m_wheelContact & 1) == 1 || (m_wheelContact & 8) == 8;
+        bool back = (m_wheelContact & 2) == 2 || (m_wheelContact & 4) == 4;
+
+        if (front && back) {
+            m_spin.x = 0.0f;
+        }
+    }
+
+    Vector2 planar;
+
+    planar.x = m_velocity.x;
+    planar.y = m_velocity.y;
+
+    if (count > 2) {
+        float speed = -(planar.x * normal.x + planar.y * normal.y);
+
+        m_velocity.z = speed > m_velocity.z ? speed : m_velocity.z;
+    }
+
+    if (dot > 0.0f) {
+        Vector3 front;
+        Vector3 back;
+        Vector3 forward;
+        Vector3 side;
+
+        Average(front, corners[0], corners[1]);
+        Average(back, corners[3], corners[2]);
+        Difference(forward, front, back);
+        Difference(side, corners[0], corners[1]);
+        Cross(up, forward, side);
+        Cross(side, up, forward);
+        Normalize(forward);
+        Normalize(side);
+        Normalize(up);
+        m_matrix.SetColumn(0, forward);
+        m_matrix.SetColumn(1, side);
+        m_matrix.SetColumn(2, up);
+
+        if (!(m_unk0xc4 & 0x10) && m_wheelContact) {
+            GroundPlane plane;
+
+            plane.normal = up;
+            Normalize(plane.normal);
+            plane.distance = -Dot(plane.normal, front);
+
+            Vector3 point;
+
+            point.Set(m_position);
+
+            if (plane.normal.z != 0.0f) {
+                float d = -(Dot(plane.normal, point) + plane.distance);
+
+                m_position.z = d / plane.normal.z + point.z;
+            }
+
+            if ((m_position.z > corners[0].z && m_position.z > corners[1].z && m_position.z > corners[3].z
+                    && m_position.z > corners[2].z)
+                || (m_position.z < corners[0].z && m_position.z < corners[1].z && m_position.z < corners[3].z
+                    && m_position.z < corners[2].z)) {
+                Average(m_position, front, back);
+            }
+        }
+    } else {
+        m_position.z += bump;
+    }
+
+    if ((m_unk0xc4 & 0x10) == 0x10) {
+        m_unk0xc4 &= ~4;
+        return;
+    }
+
+    if (m_wheelContact) {
+        m_unk0xc4 &= ~0x24;
+
+        if (Dot(up, normal) > 0.0f || up.z > 0.69f) {
+            m_unk0xc4 &= ~8;
+        } else if (!(m_unk0xc4 & 8)) {
+            m_unk0xc4 |= 8;
+            m_flipFrame = g_raceClock.m_frames;
+        }
+    } else {
+        if ((GetData()->m_flags & 2) != 2 && (m_unk0xc4 & 4) == 0) {
+            m_spin.x *= 0.5f;
+            m_spin.y *= 0.5f;
+            m_spin.z *= 0.5f;
+
+            if (!m_unk0x0c) {
+                m_unk0xc4 |= 0x20;
+            }
+        }
+
+        m_unk0xc4 |= 4;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00424df0
+void Vehicle::Move()
+{
+    if ((m_unk0xc4 & 4) == 4) {
+        Fly();
+    } else if ((m_unk0xc4 & 8) == 8 || (m_unk0xc4 & 0x10) == 0x10) {
+        Tumble();
+    } else {
+        switch (g_physicsMode) {
+        case 0:
+            Unk0x00425920();
+            break;
+        case 1:
+            Unk0x004260f0();
+            break;
+        }
+    }
+
+    m_spin.x = Limit(m_spin.x, -0.5f, 0.5f);
+    m_spin.y = Limit(m_spin.y, -0.5f, 0.5f);
+    m_spin.z = Limit(m_spin.z, -0.5f, 0.5f);
+}
+
+inline void Shift(Vector3& p_position, const Vector3& p_way)
+{
+    p_position.x += p_way.x;
+    p_position.y += p_way.y;
+    p_position.z += p_way.z;
+}
+
+// gravity pulls less hard on the way up
+inline float Lighter(float p_gravity, float p_speed)
+{
+    return p_speed > 0.0f ? p_gravity * 0.69f : p_gravity;
+}
+
+// FUNCTION: RCRACERS 0x00424ee0
+void Vehicle::Fly()
+{
+    if ((m_unk0xc4 & 1) == 1) {
+        m_unk0xc4 |= 0x20;
+    }
+
+    m_unk0xc4 &= ~8;
+
+    if (!(m_unk0xc4 & 0x20)) {
+        float frameTime = g_frameTime;
+        float thrust = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * frameTime;
+
+        if ((g_cheats.m_flags & 0x20) == 0x20) {
+            thrust = thrust + thrust;
+        }
+
+        if ((GetData()->m_flags & 2) == 2) {
+            bool behind = false;
+
+            for (unsigned int i = 0; i < g_views.m_count; i++) {
+                Vehicle* other = &g_vehicles.m_vehicles[i];
+
+                unsigned int rank = other->m_rank;
+
+                if (rank > GetData()->GetVehicle()->m_rank && other->GetData()->IsHuman()) {
+                    behind = true;
+                }
+            }
+
+            if (behind == true) {
+                if (!m_unk0x0c) {
+                    thrust *= g_easyComputerSlowDown;
+                } else {
+                    thrust *= g_computerSlowDown;
+                }
+            }
+        } else {
+            bool ahead = false;
+
+            for (unsigned int i = 0; i < g_views.m_count; i++) {
+                Vehicle* other = &g_vehicles.m_vehicles[i];
+
+                unsigned int rank = other->m_rank;
+
+                if (rank < GetData()->GetVehicle()->m_rank && other->GetData()->IsHuman()) {
+                    ahead = true;
+                }
+            }
+
+            if (ahead == true) {
+                if (!m_unk0x0c) {
+                    thrust *= g_easyHumanSpeedUp;
+                } else {
+                    thrust *= g_humanSpeedUp;
+                }
+            }
+        }
+
+        float force = thrust * m_load.x;
+
+        if (force < 0.0f) {
+            force *= m_carType->m_reverseSpeed;
+        }
+
+        if ((m_unk0xc4 & 1) == 1) {
+            force = thrust + thrust;
+        }
+
+        if (m_bubbleShockTime > 0) {
+            force *= 0.5f;
+        }
+
+        if (m_redShockTime > 0) {
+            force *= 0.1f;
+        }
+
+        if (m_shockTime > 0) {
+            force *= 0.1f;
+        }
+
+        if (m_unk0x108) {
+            force = (m_unk0x108 + 100.0f) * force * 0.01f;
+        }
+
+        float limit = m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * frameTime * frameTime;
+        float diff = force - m_speed;
+        float delta = Limit(diff, -limit, limit);
+
+        m_spin.y += (float) (delta * (3.14159265358979323846 * 0.02f));
+        m_speed += delta;
+    }
+
+    Matrix3 matrix = m_matrix;
+    Matrix3 rotation;
+
+    rotation.SetRotation(m_spin);
+
+    Multiply(matrix, rotation, m_matrix);
+    float gravity = ScaleGravity(g_gravity);
+
+    if (m_velocity.z > 0.0f) {
+        m_velocity.z += gravity * 0.69f;
+    } else {
+        m_velocity.z += gravity;
+    }
+    Shift(m_position, m_velocity);
+}
+
+inline void Divide(Vector3& p_vector, float p_divisor)
+{
+    p_vector.x /= p_divisor;
+    p_vector.y /= p_divisor;
+    p_vector.z /= p_divisor;
+}
+
+inline void Negate(Vector3& p_vector)
+{
+    p_vector.x = -p_vector.x;
+    p_vector.y = -p_vector.y;
+    p_vector.z = -p_vector.z;
+}
+
+inline void Negated(Vector3& p_vector, const Vector3& p_source)
+{
+    p_vector.Set(p_source);
+    Negate(p_vector);
+}
+
+// FUNCTION: RCRACERS 0x004253a0
+void Vehicle::Tumble()
+{
+    Vector3 friction;
+
+    Negated(friction, m_velocity);
+
+    float gravity = ScaleGravity(-g_unk0x010d7348);
+    float length = Length(friction);
+    float limit = g_frameTime;
+
+    limit *= m_carType->m_slidingFriction;
+    limit *= gravity;
+
+    if (length > limit) {
+        friction.Scale(limit / length);
+    }
+
+    Shift(m_velocity, friction);
+
+    Vector3 axis;
+
+    axis.x = m_velocity.y;
+    axis.y = -m_velocity.x;
+    axis.z = 0.0f;
+
+    if (m_carType->m_unk0x1ac > 0.0f) {
+        Divide(axis, m_carType->m_unk0x1ac);
+    }
+
+    Vector3 in;
+
+    in.x = axis.x;
+    in.y = axis.y;
+    in.z = axis.z;
+
+    Transform(in, m_matrix, axis);
+    Subtract(axis, m_spin);
+    Multiply(axis, 0.69f);
+    Shift(m_spin, axis);
+
+    Matrix3 matrix = m_matrix;
+    Matrix3 rotation;
+
+    rotation.SetRotation(m_spin);
+
+    Multiply(matrix, rotation, m_matrix);
+
+    // no local for the elapsed time: with one VC6 gives it the register that holds zero in the original
+    if ((int) (g_raceClock.m_frames - m_flipFrame) >= g_recoverTime) {
+        Set(m_velocity, 0.0f, 0.0f, 0.0f);
+        Set(m_spin, 0.0f, 0.0f, 0.0f);
+
+        Vector3 direction;
+
+        direction.Set(g_route.GetPoint(m_waypoint, 0.0f));
+        direction.x -= m_position.x;
+        direction.y -= m_position.y;
+        direction.z = 0.0f;
+        Unk0x004231a0(direction);
+        m_wheelAngle.Clear();
+        m_unk0xc4 = (m_unk0xc4 & ~0x18) | 0x20;
+    } else if ((int) (g_raceClock.m_frames - m_flipFrame) >= g_turnoverTime) {
+        m_unk0xc4 |= 0x10;
+        Set(m_velocity, 0.0f, 0.0f, 0.0f);
+        Set(m_spin, 0.0f, 0.0f, 0.0f);
+        m_position.z += 12.0f / (g_recoverTime - g_turnoverTime);
+
+        Quaternion from;
+
+        from.FromMatrix(m_matrix);
+
+        Vector3 direction;
+
+        direction.Set(g_route.GetPoint(m_waypoint, 0.0f));
+        direction.x -= m_position.x;
+        direction.y -= m_position.y;
+        direction.z = 0.0f;
+        Unk0x004231a0(direction);
+
+        Quaternion to;
+
+        to.FromMatrix(m_matrix);
+        from.Slerp(from, to, 1.0f / (g_recoverTime - (int) (g_raceClock.m_frames - m_flipFrame)));
+        from.ToMatrix(m_matrix);
+    }
+
+    m_velocity.z += Lighter(ScaleGravity(g_gravity), m_velocity.z);
+    Shift(m_position, m_velocity);
+}
+
+// SYNTHETIC: RCRACERS 0x00427a20
+// Matrix3::SetColumn

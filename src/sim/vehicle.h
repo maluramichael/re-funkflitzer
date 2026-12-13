@@ -12,6 +12,18 @@ struct CarType;
 struct ModelData;
 struct Message;
 
+// four values of a vehicle that are not known yet
+struct Forces {
+    float m_value[4];
+
+    void Clear()
+    {
+        for (int i = 0; i < 4; i++) {
+            m_value[i] = 0.0f;
+        }
+    }
+};
+
 // one vehicle of a race, SIZE 0x498; name invented. Target stands for the part of it that is
 // built by the vehicle physics, whose functions are not rebuilt yet.
 struct Vehicle : public Target {
@@ -39,28 +51,43 @@ struct Vehicle : public Target {
     void Think(float* p_throttle, float* p_wheel, bool* p_fire);
     void UpdateForces();          // of the joystick
 
-    // not rebuilt yet, names invented
+    // the property 323 of the scripts, nothing can spin or shock it then
+    bool IsImmune() const { return (m_unk0x134 & 0x20) == 0x20; }
+
+    // names invented
     // the way it looks, overwritten by the next call
     Vector3* GetDirection();                     // 0x4230c0
     void Spin(int p_frames);                     // 0x423370
     void Shock(int p_frames);                    // 0x423470
     void Unk0x004231a0(const Vector3& p_offset); // 0x4231a0, moves the vehicle
     void Sink(int p_frames);                     // 0x4233f0
-    void Unk0x004234b0(int p_unused);            // 0x4234b0
+    bool Unk0x004234b0(int p_unused);            // 0x4234b0, one step
     void Setup();                                // 0x4235e0, takes the measures of its car type
     void GetWheelOffset(int p_wheel, Vector3* p_offset); // 0x423b90
     void GetSteering(Vector3* p_offset);         // 0x423c20
     void GetCorners(Vector3* p_corners);         // 0x423c60
-    bool IsMoving();                             // 0x423d00
+    int IsMoving();                              // 0x423d00
     void SetThrottle(float p_throttle);          // 0x423d60
     void SetWheel(float p_wheel);                // 0x423e90
     void Reset();                                // 0x423fc0
     void GetMatrix(Matrix3* p_matrix);           // 0x424010, of the shadow on the ground
+    void TouchPart(int p_part);                  // 0x423320, what a wheel is on
+    void RedShock(int p_frames);                 // 0x423430
+    void Tilt(const Vector2& p_direction, float p_amount); // 0x424230
+    void Rotate(const float& p_angle);           // 0x4243d0
+    void Ground();                               // 0x424450, the four wheels on the ground
+    void Move();                                 // 0x424df0, one step
+    void Fly();                                  // 0x424ee0
+    void Tumble();                               // 0x4253a0, after it turned over
+    void Unk0x00425920();                        // 0x425920, driving
+    void Unk0x004260f0();                        // 0x4260f0, the other way of driving
+    void Unk0x00427a70();                        // 0x427a70
+    void Collide(const Vector3* p_before);       // 0x410830
 
     Matrix3 m_matrix;        // 0x28
     Vector3 m_velocity;      // 0x4c
     Vector3 m_spin;          // 0x58
-    char m_unk0x64[0xc];
+    Vector3 m_unk0x64;       // 0x64
     ModelData* m_model;      // 0x70
     float m_radius;          // 0x74, of the model
     int m_wheelParts[4];     // 0x78, parts of the model
@@ -70,19 +97,28 @@ struct Vehicle : public Target {
     int m_waypoint;          // 0x94
     float m_sideForce;       // 0x98
     float m_forwardForce;    // 0x9c
-    char m_unk0xa0[0xc];
+    float m_unk0xa0;         // 0xa0
+    float m_unk0xa4;         // 0xa4
+    float m_unk0xa8;         // 0xa8
     Vector2 m_sideAxis;      // 0xac
     Vector2 m_forwardAxis;   // 0xb4
-    char m_unk0xbc[8];
+    float m_speedShare;      // 0xbc, of the top speed, 0 to 1
+    float m_unk0xc0;         // 0xc0
     int m_unk0xc4;           // 0xc4, 1 = turbo, 4 = in the air
-    char m_unk0xc8[4];
+    int m_wheelContact;      // 0xc8, one bit per wheel that is on the ground
     Vector2 m_load;          // 0xcc, how the body is pushed
-    char m_unk0xd4[0x20];
+    float m_speed;           // 0xd4, forward
+    float m_unk0xd8;         // 0xd8
+    Forces m_wheelAngle;     // 0xdc
+    int m_flipFrame;         // 0xec, when it turned over
+    unsigned char m_unk0xf0[4]; // 0xf0, one per wheel
     int m_spinTime;          // 0xf4, frames the vehicle still spins
     int m_bubbleShockTime;   // 0xf8
     int m_redShockTime;      // 0xfc
     int m_shockTime;         // 0x100, set by the octopus
-    char m_unk0x104[0x24];
+    int m_unk0x104;          // 0x104, of the part of the track under it
+    int m_unk0x108;          // 0x108, speeds up
+    char m_unk0x10c[0x1c];
     int m_control;           // 0x128, 0 = axes, 1 = direction, 2 = computer
     float m_wheel;           // 0x12c
     float m_throttle;        // 0x130
