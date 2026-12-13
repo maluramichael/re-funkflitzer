@@ -4,7 +4,9 @@
 #include "chaos/misc/frameclock.h"
 #include "sim/dirty.h"
 #include "sim/messages.h"
+#include "sim/particles.h"
 #include "sim/track.h"
+#include "sim/view.h"
 #include "sim/vmodel.h"
 
 // defined in stubs.cpp: here their constructors would take over the $E names of later files
@@ -198,7 +200,7 @@ void Race::Draw()
         g_screen.Lock();
 
         if (!g_track.m_state) {
-            for (unsigned int i = 0; i < g_viewCount; i++) {
+            for (unsigned int i = 0; i < g_views.m_count; i++) {
                 if (SelectView(i)) {
                     g_vehicles.SetView(i);
                     Unk0x00413590();
@@ -214,7 +216,7 @@ void Race::Draw()
                     g_unk0x010d2e38.Unk0x00418c80();
                     g_vehicles.Unk0x00421c60();
                     g_unk0x010d2ea8.Unk0x0041ac50();
-                    g_unk0x010d2b10.Unk0x004163d0();
+                    g_particles.Draw();
                     g_sprites.DrawAbove();
                     g_models.DrawOverlay();
                     g_vehicles.Unk0x00421df0();

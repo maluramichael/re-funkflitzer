@@ -32,6 +32,11 @@ public:
     ControlMap m_controls; // 0x18
 };
 
+// one vehicle, not rebuilt yet
+struct Vehicle {
+    char m_unk0x00[0x498];
+};
+
 // the other objects of a race, not rebuilt yet; only Vehicles has its name from the RTTI
 struct Vehicles {
     bool AllStopped();                  // 0x423010
@@ -41,6 +46,12 @@ struct Vehicles {
     void Unk0x00421c60();
     void Unk0x00421df0();
     void Unk0x00422530();
+
+    char m_unk0x00[8];
+    Vehicle m_vehicles[4]; // 0x08
+    char m_unk0x1268[0x40];
+    int m_particleColor;   // 0x12a8
+    unsigned int m_flags;  // 0x12ac, 0x200 and 0x400 change the gravity of particles
 };
 
 struct Players {
@@ -55,10 +66,8 @@ struct Unk0x010d2e38 {
 struct Unk0x010d2ea8 {
     void Unk0x0041ac20();
     void Unk0x0041ac50();
-};
-
-struct Unk0x010d2b10 {
-    void Unk0x004163d0();
+    void Unk0x0041aa40();
+    void Unk0x0041ab40();
 };
 
 // not rebuilt yet, their first byte stands for the whole object
@@ -66,9 +75,7 @@ extern Vehicles g_vehicles;          // 0x10d7db0
 extern Players g_players;            // 0x10d9218
 extern Unk0x010d2e38 g_unk0x010d2e38;
 extern Unk0x010d2ea8 g_unk0x010d2ea8;
-extern Unk0x010d2b10 g_unk0x010d2b10;
 extern char g_unk0x010d2e08;
-extern unsigned int g_viewCount;     // 0x10d2bc8
 
 bool SelectView(unsigned int p_view); // 0x412f20
 void Unk0x00413090();

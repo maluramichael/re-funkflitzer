@@ -24,3 +24,10 @@ address|type|symbol
 010d29d8|global|?center@?1??CenterBuffer@@YIPAUCenter@@XZ@4U2@A
 00414f80|function|?center@?1??CenterBuffer@@YIPAUCenter@@XZ@$AU1@A
 00460570|library|__strcmpi
+00456008|library|_free
+00460e96|library|__strdup
+010d2b24|global|??_B?1??DrawStreak@@YIXABUVector3@@0ABH@Z@51
+010d2b18|global|?from@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@4UStreakPoint@@A
+010d2b00|global|?to@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@4UStreakPoint@@A
+004162b0|function|?from@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@$AUStreakPoint@@A
+004162a0|function|?to@?1??DrawStreak@@YIXABUVector3@@0ABH@Z@$AUStreakPoint@@A

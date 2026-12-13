@@ -15,6 +15,7 @@
 #include "chaos/misc/frameclock.h"
 #include "chaos/graph/font.h"
 #include "sim/messages.h"
+#include "sim/pickups.h"
 #include "sim/race.h"
 #include "sim/selection.h"
 #include "sim/sprite.h"
@@ -329,8 +330,18 @@ void Unk0x010d2ea8::Unk0x0041ac50()
 {
 }
 
-// STUB: RCRACERS 0x004163d0
-void Unk0x010d2b10::Unk0x004163d0()
+// STUB: RCRACERS 0x0041aa40
+void Unk0x010d2ea8::Unk0x0041aa40()
+{
+}
+
+// STUB: RCRACERS 0x0041ab40
+void Unk0x010d2ea8::Unk0x0041ab40()
+{
+}
+
+// STUB: RCRACERS 0x004166f0
+void Pickups::Clear()
 {
 }
 
@@ -394,12 +405,6 @@ Unk0x010d2ea8 g_unk0x010d2ea8;
 
 // GLOBAL: RCRACERS 0x010d29e8
 SpriteList g_sprites;
-
-// GLOBAL: RCRACERS 0x010d2b10
-Unk0x010d2b10 g_unk0x010d2b10;
-
-// GLOBAL: RCRACERS 0x010d2bc8
-unsigned int g_viewCount;
 
 // GLOBAL: RCRACERS 0x0046ff10
 Font g_font;

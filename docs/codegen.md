@@ -111,3 +111,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `shr eax,4; test al,1` statt `test byte ptr,0x10`: `(unsigned char) (x >> 4) & 1`.
 - `static`-Objekt mit leerem Destruktor in einer `inline`-Funktion erzeugt Wächter-Variable und `atexit`-Thunk; alle drei Namen kommen nach `data/manual.csv` (`ModelData::GetCenter`).
 - reccmp zeigt `_stricmp` des Originals als `__strcmpi`: der Name in `manual.csv` muss `__strcmpi` sein, sonst fallen bisherige Treffer.
+- Vektorkopie in ein Member ohne `lea` und ohne vorgezogene Ladebefehle: über eine Referenz `Vector3& position = m_position;` schreiben (`TrackPart::SetFrame`, `Particle::Update`).
+- `if (g_table[i]) return ptr + g_table[i];` hält das Byte in `al`, eine lokale `unsigned char`-Variable landet im Stack (`TrackPartList::Get`).
+- Schleife, die nur Felder eines Elements nullt: `View* view = &m_views[i];` trifft die Store-Reihenfolge, `m_views[i].x` oder eine Referenz nicht.
+- Hat ein Objekt Konstruktor, Destruktor und die Datei `static`-Variablen in Inline-Funktionen, heißen die Initialisierer `$E2`, `$E4`, `$E3` statt `$E1`, `$E3`, `$E2`: Namen aus dem `.obj` lesen.
+- Drei Skalierungen mit demselben Faktor: `fmul dword [z]` als letzte (Faktor danach tot) kam erst mit `double f = p_factor; z *= f;` (`Particle::Draw`).
+- `new T[n]` mit leerem Destruktor: das Original pusht die per ICF zusammengelegte leere Funktion, unser Symbol heißt `??1T`, reccmp bleibt unter 100 % (`Particles::Create`, `Release`).

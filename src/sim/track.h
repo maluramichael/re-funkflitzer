@@ -43,6 +43,8 @@ public:
     Camera m_camera;    // 0x108
     char m_unk0x154[0x400];
     int m_state; // 0x554, 0 = ready
+    char m_unk0x558[0x2558];
+    float m_gravity; // 0x2ab0, added to the speed of falling things
 };
 
 extern Track g_track; // 0x10d48a0
