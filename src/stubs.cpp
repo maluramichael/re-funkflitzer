@@ -13,7 +13,11 @@
 #include "chaos/graph/bmtable.h"
 #include "chaos/gui/button.h"
 #include "chaos/misc/frameclock.h"
+#include "chaos/graph/font.h"
+#include "sim/messages.h"
 #include "sim/race.h"
+#include "sim/track.h"
+#include "sim/vmodel.h"
 #include "util/string.h"
 #include "lzo.h"
 
@@ -195,16 +199,6 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x00413dd0
-void Race::Load()
-{
-}
-
-// STUB: RCRACERS 0x00413df0
-void Race::CheckFinish()
-{
-}
-
 // STUB: RCRACERS 0x0041b9d0
 void Track::Open()
 {
@@ -254,6 +248,137 @@ bool StartMusic(int p_unused)
     return 0;
 }
 
+// STUB: RCRACERS 0x0041b9f0
+void Track::Reload()
+{
+}
+
+// STUB: RCRACERS 0x0041c7d0
+bool Track::OnMessage(const Message& p_message)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041b8d0
+void* Track::LoadFile(int p_number, const char* p_name, int p_flags)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00410330
+bool Camera::Project(const Vector3& p_position, Projection* p_result, float p_radius)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00415070
+void ModelData::DrawPart(int p_part, const ModelTransform* p_transform, const PartTransform* p_partTransform)
+{
+}
+
+// STUB: RCRACERS 0x004156b0
+void DoNothing(ModelData* p_model)
+{
+}
+
+// STUB: RCRACERS 0x00414df0
+bool Messages::OnMessage(const Message& p_message)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00414e30
+bool Messages::OnDraw(const Message* p_message)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041b450
+void FrameClock::EndFrame()
+{
+}
+
+// STUB: RCRACERS 0x004218f0
+void Vehicles::SetView(unsigned int p_view)
+{
+}
+
+// STUB: RCRACERS 0x00421ac0
+void Vehicles::Unk0x00421ac0()
+{
+}
+
+// STUB: RCRACERS 0x00421c60
+void Vehicles::Unk0x00421c60()
+{
+}
+
+// STUB: RCRACERS 0x00421df0
+void Vehicles::Unk0x00421df0()
+{
+}
+
+// STUB: RCRACERS 0x00422530
+void Vehicles::Unk0x00422530()
+{
+}
+
+// STUB: RCRACERS 0x00418c50
+void Unk0x010d2e38::Unk0x00418c50()
+{
+}
+
+// STUB: RCRACERS 0x00418c80
+void Unk0x010d2e38::Unk0x00418c80()
+{
+}
+
+// STUB: RCRACERS 0x0041ac20
+void Unk0x010d2ea8::Unk0x0041ac20()
+{
+}
+
+// STUB: RCRACERS 0x0041ac50
+void Unk0x010d2ea8::Unk0x0041ac50()
+{
+}
+
+// STUB: RCRACERS 0x00415c90
+void Unk0x010d29e8::Unk0x00415c90()
+{
+}
+
+// STUB: RCRACERS 0x00415cb0
+void Unk0x010d29e8::Unk0x00415cb0()
+{
+}
+
+// STUB: RCRACERS 0x00415ce0
+void Unk0x010d29e8::Unk0x00415ce0()
+{
+}
+
+// STUB: RCRACERS 0x004163d0
+void Unk0x010d2b10::Unk0x004163d0()
+{
+}
+
+// STUB: RCRACERS 0x00412f20
+bool SelectView(unsigned int p_view)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00413090
+void Unk0x00413090()
+{
+}
+
+// STUB: RCRACERS 0x00413590
+void Unk0x00413590()
+{
+}
+
 // GLOBAL: RCRACERS 0x010d48a0
 Track g_track;
 
@@ -267,7 +392,28 @@ Players g_players;
 char g_unk0x010d2e08;
 
 // GLOBAL: RCRACERS 0x010d2978
-char g_unk0x010d2978;
+Messages g_messages;
+
+// GLOBAL: RCRACERS 0x010d1e78
+VModelList g_models;
+
+// GLOBAL: RCRACERS 0x010d2e38
+Unk0x010d2e38 g_unk0x010d2e38;
+
+// GLOBAL: RCRACERS 0x010d2ea8
+Unk0x010d2ea8 g_unk0x010d2ea8;
+
+// GLOBAL: RCRACERS 0x010d29e8
+Unk0x010d29e8 g_unk0x010d29e8;
+
+// GLOBAL: RCRACERS 0x010d2b10
+Unk0x010d2b10 g_unk0x010d2b10;
+
+// GLOBAL: RCRACERS 0x010d2bc8
+unsigned int g_viewCount;
+
+// GLOBAL: RCRACERS 0x0046ff10
+Font g_font;
 
 // built by the original at the top of the race file
 // GLOBAL: RCRACERS 0x010d1ba8

@@ -18,3 +18,5 @@ address|type|symbol
 00463e70|global|_GUID_Damper
 00463e80|global|_GUID_Inertia
 00463e90|global|_GUID_Friction
+00454e72|library|_sprintf
+00455dd9|library|_floor

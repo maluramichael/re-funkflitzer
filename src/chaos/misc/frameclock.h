@@ -7,6 +7,7 @@ public:
     FrameClock();
     void Reset();
     bool Tick(); // true as long as a step is due
+    void EndFrame(); // 0x41b450, starts counting the steps in a row again
 
     unsigned int m_frames;   // 0x00
     unsigned int m_now;      // 0x04

@@ -94,3 +94,14 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Implizite Konstruktoren mit leeren Member-Konstruktoren bettet VC6 unter `/GX` nicht ein, mit `// NO-EH` springen `$E1`/`$E2` direkt zum Basiskonstruktor.
 - `DIEFFECT effect = {sizeof(effect)};` ergibt `mov 0x34` und `rep stosd`; die Reihenfolge der Deklarationen und Zuweisungen bestimmt die Stores, `climb.py` mit Anweisungs-Permutation trifft sie.
 - `m_laps = a == 1 ? f() : g;` und `if`/`else` mit zwei Zuweisungen planen die folgende Rechnung anders: nur `if`/`else` lässt das Laden von `ecx` für den nächsten Aufruf hinter dem Store (`Race::Start`).
+- Stimmt fast alles außer `sub esp` und den Offsets, ist eine lokale Struktur im Original größer: ungenutzte Felder anhängen oder entfernen (`PartTransform`, `VModel::Draw` 56 auf 100 %).
+- Größere Hilfsfunktionen bettet VC6 trotz `inline` nicht ein, `__forceinline` erzwingt es (Rotationsmatrix in `VModel::Draw`).
+- `m[1] = sin(a); m[0] = cos(a); m[2] = -m[1];` hält den Sinus auf der FPU wie das Original, Zwischenvariablen `s`/`c` speichern ihn in den Stack.
+- Ghidra schneidet Funktionen an der Sprungtabelle eines `switch` ab (`funktionen.csv` nennt 154 statt 1754 Byte): in der `climb.py`-Spec `SIZE` setzen, bei überladenen Namen `SYMBOL`.
+- `Point cell; cell.x = ...; cell.y = ...;` rechnet x vor y, zwei freie `int`-Variablen nicht (`Grid::GetIndex` 62 auf 100 %).
+- Summe dreier Ausdehnungen als Member einer lokalen Struktur mit inline `Length()` speichert den dritten Wert in den Stack (`VModel::Load`).
+- Suchschleife mit Elementzeiger: `VModel* model = m_models; for (...; i++, model++)` initialisiert den Zeiger vor `xor eax, eax` (`VModelList::Add`).
+- `mov dl, 1; jmp` ist ein Wrapper um eine Funktion mit ungenutztem zweiten Parameter (`UpdateDirtyRect`).
+- Zusammengelegte leere Funktionen (ICF) haben nur einen Namen: nicht überladen, Aufruf ohne Argument über einen Funktionszeiger-Cast (`DoNothing`).
+- Eine eigene `// GLOBAL:`-Annotation mitten in einem großen Objekt verhindert den Treffer `g_track+N`: als Member deklarieren.
+- `DrawText` ist ein Makro aus `windows.h` (wie `GetFreeSpace`), eigene Methoden anders nennen.

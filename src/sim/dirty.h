@@ -14,10 +14,20 @@ struct DirtyRect {
 };
 
 // copy p_rect from the backdrop into the frame and remember it
-void RestoreDirtyRect(const DirtyRect* p_rect);
+// p_unused is set to 1 by UpdateDirtyRect and never read
+void RestoreDirtyRect(const DirtyRect* p_rect, unsigned char p_unused);
+
+// RestoreDirtyRect for a model, the original keeps it as a function of its own
+void UpdateDirtyRect(const DirtyRect* p_rect);
 
 void ResetDirtyRects();
 
 extern int g_dirtyCount;
+
+// position of the view inside the backdrop, and the size of the backdrop
+extern int g_scrollX;
+extern int g_scrollY;
+extern int g_backdropPitch;
+extern int g_backdropHeight;
 
 #endif

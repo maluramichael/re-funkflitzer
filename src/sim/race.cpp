@@ -1,10 +1,16 @@
 #include "sim/race.h"
+#include "chaos/graph/font.h"
+#include "chaos/graph/palette.h"
 #include "chaos/misc/frameclock.h"
 #include "sim/dirty.h"
+#include "sim/messages.h"
+#include "sim/track.h"
+#include "sim/vmodel.h"
 
 // defined in stubs.cpp: here their constructors would take over the $E names of later files
 extern SimGroup g_simulation;
 extern FrameClock g_raceClock;
+extern Font g_font;
 
 // GLOBAL: RCRACERS 0x010d1bd4
 int g_raceResult;
@@ -12,9 +18,6 @@ int g_raceResult;
 // escape was pressed, J leaves the race
 // GLOBAL: RCRACERS 0x010d1bd8
 unsigned char g_quitAsked;
-
-// GLOBAL: RCRACERS 0x010d49a0
-int g_unk0x010d49a0;
 
 // GLOBAL: RCRACERS 0x010da970
 int g_unk0x010da970;
@@ -52,10 +55,10 @@ void Race::Start()
         m_paused = 0;
         g_simulation.Clear();
         g_simulation.Add(&g_input);
-        g_simulation.Add((SimObject*) &g_track);
+        g_simulation.Add(&g_track);
         g_simulation.Add((SimObject*) &g_unk0x010d2e08);
         g_simulation.Add((SimObject*) &g_vehicles);
-        g_simulation.Add((SimObject*) &g_unk0x010d2978);
+        g_simulation.Add(&g_messages);
         m_state = 1;
     }
 
@@ -161,7 +164,7 @@ void Race::Update()
         Load();
         break;
     case 2:
-        if (g_unk0x010d49a0) {
+        if (g_track.m_model) {
             m_state = 4;
         }
         break;
@@ -173,5 +176,109 @@ void Race::Update()
             CheckFinish();
         }
         break;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00413b20
+void Race::Draw()
+{
+    Update();
+
+    if (m_state > 1 && m_state < 6) {
+        Message begin;
+        begin.m_id = 0x1001;
+        g_simulation.OnMessage(begin);
+
+        while ((!m_paused || g_track.m_state) && g_raceClock.Tick()) {
+            Message step;
+            step.m_id = 0x1002;
+            g_simulation.OnMessage(step);
+        }
+
+        g_screen.Lock();
+
+        if (!g_track.m_state) {
+            for (unsigned int i = 0; i < g_viewCount; i++) {
+                if (SelectView(i)) {
+                    g_vehicles.SetView(i);
+                    Unk0x00413590();
+                    g_models.RestoreBackground();
+                    g_unk0x010d2e38.Unk0x00418c50();
+                    g_vehicles.Unk0x00421ac0();
+                    g_unk0x010d2ea8.Unk0x0041ac20();
+                    g_unk0x010d29e8.Unk0x00415c90();
+                    g_unk0x010d29e8.Unk0x00415cb0();
+                    // the empty function of VModel::Load, here without its argument
+                    ((void (*)()) DoNothing)();
+                    g_models.DrawSolid();
+                    g_unk0x010d2e38.Unk0x00418c80();
+                    g_vehicles.Unk0x00421c60();
+                    g_unk0x010d2ea8.Unk0x0041ac50();
+                    g_unk0x010d2b10.Unk0x004163d0();
+                    g_unk0x010d29e8.Unk0x00415ce0();
+                    g_models.DrawOverlay();
+                    g_vehicles.Unk0x00421df0();
+                    Unk0x00413090();
+                }
+            }
+
+            g_vehicles.Unk0x00422530();
+            g_messages.OnDraw(0);
+
+            if (m_paused) {
+                const char* text = "Angehalten";
+
+                if (g_quitAsked) {
+                    text = m_mode == 1 ? "Strecke verlassen? (J/N)" : "Rennen verlassen? (J/N)";
+                }
+
+                int width = g_font.GetTextWidth((const unsigned char*) text);
+                int height = g_font.m_data->m_height;
+                Rect box;
+
+                box.x = (g_screen.m_first.m_width - width) / 2 - 10;
+                box.y = (g_screen.m_first.m_height - height) / 2 - 10;
+                box.right = (g_screen.m_first.m_width + width) / 2 + 10;
+                box.bottom = (height + g_screen.m_first.m_height) / 2 + 10;
+
+                g_screen.m_stipple = 1;
+                g_screen.FillRect(&box, g_fixedColorIndex[0]);
+                g_screen.m_stipple = 0;
+                g_messages.Print(text, 0, 0, g_fixedColorIndex[16], &g_font);
+            }
+        } else {
+            Message loading;
+            loading.m_id = 0x1003;
+            g_track.OnMessage(loading);
+        }
+
+        g_raceClock.EndFrame();
+        g_screen.Unlock();
+        g_screen.Flip();
+    }
+}
+
+// FUNCTION: RCRACERS 0x00413da0
+void Race::Restart()
+{
+    if (m_state == 5) {
+        g_track.Close();
+        g_track.Reload();
+        m_state = 2;
+    }
+}
+
+// FUNCTION: RCRACERS 0x00413dd0
+void Race::Load()
+{
+    g_track.Open();
+    m_state = 2;
+}
+
+// FUNCTION: RCRACERS 0x00413df0
+void Race::CheckFinish()
+{
+    if (m_state == 5) {
+        Finish(1);
     }
 }

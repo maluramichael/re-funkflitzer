@@ -33,7 +33,9 @@ if sys.argv[2] == "apply":
 
 name = re.search(r"(?:(\w+)::)?(\w+)\s*\(", original[original.index(marker) + len(marker):])
 symbol = f"?{name[2]}@{name[1]}@@" if name[1] else f"?{name[2]}@@"
-theirs = variants.original_instructions(spec["ADDRESS"], variants.function_size(spec["ADDRESS"]))
+symbol = spec.get("SYMBOL", symbol)  # for overloaded names
+# SIZE overrides funktionen.csv where Ghidra cut a function short at its jump table
+theirs = variants.original_instructions(spec["ADDRESS"], spec.get("SIZE") or variants.function_size(spec["ADDRESS"]))
 norm = lambda x: [re.sub(r"^(j\w+) .*", r"\1", i) for i in x]
 theirs_n = norm(theirs)
 work = Path(".local/analysis/b4/climb_" + Path(sys.argv[1]).stem).resolve()

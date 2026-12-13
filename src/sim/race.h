@@ -15,8 +15,10 @@ public:
     void Abort();
     static int GetResult();
     void Update();
+    void Draw();
+    void Restart();
 
-    // state 1 and 5, not rebuilt yet
+    // states 1 and 5
     void Load();
     void CheckFinish();
 
@@ -29,27 +31,54 @@ public:
     ControlMap m_controls; // 0x18
 };
 
-// the objects of a race that get its messages, not rebuilt yet
-struct Track {
-    void Open();  // 0x41b9d0
-    void Close(); // 0x41b710
-};
-
+// the other objects of a race, not rebuilt yet; only Vehicles has its name from the RTTI
 struct Vehicles {
-    bool AllStopped(); // 0x423010
-    bool IsOver();     // 0x423040
+    bool AllStopped();                  // 0x423010
+    bool IsOver();                      // 0x423040
+    void SetView(unsigned int p_view);  // 0x4218f0
+    void Unk0x00421ac0();
+    void Unk0x00421c60();
+    void Unk0x00421df0();
+    void Unk0x00422530();
 };
 
 struct Players {
     int GetLaps(); // 0x4287c0
 };
 
+struct Unk0x010d2e38 {
+    void Unk0x00418c50();
+    void Unk0x00418c80();
+};
+
+struct Unk0x010d2ea8 {
+    void Unk0x0041ac20();
+    void Unk0x0041ac50();
+};
+
+struct Unk0x010d29e8 {
+    void Unk0x00415c90();
+    void Unk0x00415cb0();
+    void Unk0x00415ce0();
+};
+
+struct Unk0x010d2b10 {
+    void Unk0x004163d0();
+};
+
 // not rebuilt yet, their first byte stands for the whole object
-extern Track g_track;            // 0x10d48a0
-extern Vehicles g_vehicles;      // 0x10d7db0
-extern Players g_players;        // 0x10d9218
+extern Vehicles g_vehicles;          // 0x10d7db0
+extern Players g_players;            // 0x10d9218
+extern Unk0x010d2e38 g_unk0x010d2e38;
+extern Unk0x010d2ea8 g_unk0x010d2ea8;
+extern Unk0x010d29e8 g_unk0x010d29e8;
+extern Unk0x010d2b10 g_unk0x010d2b10;
 extern char g_unk0x010d2e08;
-extern char g_unk0x010d2978;
+extern unsigned int g_viewCount;     // 0x10d2bc8
+
+bool SelectView(unsigned int p_view); // 0x412f20
+void Unk0x00413090();
+void Unk0x00413590();
 
 void CloseNetworkRace();         // 0x40c8a0
 void CloseLocalRace();           // 0x40c940

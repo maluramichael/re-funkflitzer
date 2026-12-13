@@ -20,6 +20,9 @@ int g_scrollY;
 DirtyRect g_dirtyRects[100];
 
 // size assumed
+// GLOBAL: RCRACERS 0x00894520
+int g_backdropHeight;
+
 // GLOBAL: RCRACERS 0x00894528
 unsigned short g_backdrop[2048 * 2048];
 
@@ -46,7 +49,7 @@ void ResetDirtyRects()
 }
 
 // FUNCTION: RCRACERS 0x00413620
-void RestoreDirtyRect(const DirtyRect* p_rect)
+void RestoreDirtyRect(const DirtyRect* p_rect, unsigned char p_unused)
 {
     if (p_rect->max.x >= 0 && p_rect->min.x <= g_screen.m_first.m_width - 1 && p_rect->max.y >= 0 &&
         p_rect->min.y <= g_screen.m_first.m_height - 1) {
@@ -77,4 +80,10 @@ void RestoreDirtyRect(const DirtyRect* p_rect)
         dirty->max.x = right;
         dirty->max.y = bottom;
     }
+}
+
+// FUNCTION: RCRACERS 0x004137b0
+void UpdateDirtyRect(const DirtyRect* p_rect)
+{
+    RestoreDirtyRect(p_rect, 1);
 }

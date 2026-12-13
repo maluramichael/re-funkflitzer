@@ -1,0 +1,47 @@
+#ifndef TRACK_H
+#define TRACK_H
+
+#include "chaos/misc/simbase.h"
+#include "math/vector3.h"
+
+struct Grid;
+struct ModelData;
+
+// a point of the world as it appears on screen
+struct Projection {
+    bool m_visible;  // 0x00
+    int m_x;         // 0x04
+    int m_y;         // 0x08
+    int m_depth;     // 0x0c
+    float m_size;    // 0x10, radius on screen
+};
+
+// not rebuilt yet, name invented
+struct Camera {
+    bool Project(const Vector3& p_position, Projection* p_result, float p_radius); // 0x410330
+
+    char m_unk0x00[0x4c];
+};
+
+// the loaded track, name from the RTTI of the original; only what rebuilt code uses
+class Track : public SimObject {
+public:
+    virtual bool OnMessage(const Message& p_message); // 0x41c7d0
+
+    void Open();   // 0x41b9d0
+    void Close();  // 0x41b710
+    void Reload(); // 0x41b9f0
+    // a file of the track directory, p_number > 0 selects "file_0001_<name>"
+    void* LoadFile(int p_number, const char* p_name, int p_flags); // 0x41b8d0
+
+    char m_unk0x08[0xf8];
+    ModelData* m_model; // 0x100, track.mod
+    Grid* m_grid;       // 0x104, track.grd
+    Camera m_camera;    // 0x108
+    char m_unk0x154[0x400];
+    int m_state; // 0x554, 0 = ready
+};
+
+extern Track g_track; // 0x10d48a0
+
+#endif
