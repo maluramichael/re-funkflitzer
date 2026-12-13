@@ -105,3 +105,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Zusammengelegte leere Funktionen (ICF) haben nur einen Namen: nicht überladen, Aufruf ohne Argument über einen Funktionszeiger-Cast (`DoNothing`).
 - Eine eigene `// GLOBAL:`-Annotation mitten in einem großen Objekt verhindert den Treffer `g_track+N`: als Member deklarieren.
 - `DrawText` ist ein Makro aus `windows.h` (wie `GetFreeSpace`), eigene Methoden anders nennen.
+- Tauschen zweier Array-Elemente über `inline void Swap(Sprite*& a, Sprite*& b)` trifft den Combsort, ausgeschrieben nicht (81 auf 100 %). Dazu `if (gap) {...} else gap = 1;` in dieser Reihenfolge.
+- Wird bei einer Vektorkopie nur x direkt auf die FPU geladen und y, z als Ganzzahlen auf den Stack kopiert, steht im Quelltext eine komponentenweise Zuweisung (`v.x = a.x; v.y = a.y; v.z = a.z;`), keine Strukturzuweisung (`DrawPart` 46 auf 73 %, `IsInside`).
+- `switch` mit `int result = 0;`, `break` und `return result;` erzeugt anderen Code als `return` in jedem Fall (`Sprite::GetValue`, `TrackPart::GetValue`).
+- `shr eax,4; test al,1` statt `test byte ptr,0x10`: `(unsigned char) (x >> 4) & 1`.
+- `static`-Objekt mit leerem Destruktor in einer `inline`-Funktion erzeugt Wächter-Variable und `atexit`-Thunk; alle drei Namen kommen nach `data/manual.csv` (`ModelData::GetCenter`).
+- reccmp zeigt `_stricmp` des Originals als `__strcmpi`: der Name in `manual.csv` muss `__strcmpi` sein, sonst fallen bisherige Treffer.

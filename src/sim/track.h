@@ -5,6 +5,7 @@
 #include "math/vector3.h"
 
 struct Grid;
+struct LinePoint;
 struct ModelData;
 
 // a point of the world as it appears on screen
@@ -19,8 +20,10 @@ struct Projection {
 // not rebuilt yet, name invented
 struct Camera {
     bool Project(const Vector3& p_position, Projection* p_result, float p_radius); // 0x410330
+    bool ProjectPoint(const Vector3& p_position, LinePoint* p_result);            // 0x410230
 
-    char m_unk0x00[0x4c];
+    Vector3 m_position; // 0x00
+    char m_unk0x0c[0x40];
 };
 
 // the loaded track, name from the RTTI of the original; only what rebuilt code uses

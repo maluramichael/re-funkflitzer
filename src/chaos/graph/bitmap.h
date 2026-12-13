@@ -16,7 +16,8 @@ struct Bitmap {
     void SetData(const void* p_data) { m_offset = (const char*) p_data - (const char*) this; }
 
     int m_offset;            // 0x00, of the data, from the header
-    int m_unk0x04;           // 0x04
+    unsigned short m_originX; // 0x04, position on the screen it was cut from
+    unsigned short m_originY; // 0x06
     unsigned short m_width;  // 0x08
     unsigned short m_height; // 0x0a
     unsigned short m_unk0x0c; // 0x0c
@@ -30,7 +31,9 @@ extern UnpackBuffer g_unpackBuffer;
 struct BitmapSet {
     Bitmap* GetFrame(int p_index);
 
-    char m_unk0x00[0x0c];
+    int m_count;        // 0x00
+    int m_width;        // 0x04, of the pictures the frames were cut from
+    int m_height;       // 0x08
     Bitmap m_frames[1]; // 0x0c
 };
 

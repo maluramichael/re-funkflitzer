@@ -13,6 +13,7 @@ public:
     bool OpenFile(const char* p_name, File* p_file);
     void* Load(const char* p_name, unsigned char p_required, void* p_buffer, unsigned int p_capacity);
     void* Find(const char* p_name, unsigned char p_required);
+    void Release(void* p_data); // 0x43a930, empty
 
     int m_count;               // 0x00
     int m_types[10];           // 0x04, 1 = directory, 2 = resource block

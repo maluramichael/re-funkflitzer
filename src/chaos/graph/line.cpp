@@ -116,7 +116,7 @@ void DrawVerticalLine(int p_x, int p_y, int p_length, unsigned char p_color)
 }
 
 // FUNCTION: RCRACERS 0x0044f3e0
-void Surface::DrawLine(const LinePoint& p_from, const LinePoint& p_to, unsigned char p_color)
+void Surface::DrawLine(const LinePoint& p_from, const LinePoint& p_to, int p_color)
 {
     LinePoint from;
     LinePoint to;

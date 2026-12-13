@@ -206,8 +206,8 @@ void Race::Draw()
                     g_unk0x010d2e38.Unk0x00418c50();
                     g_vehicles.Unk0x00421ac0();
                     g_unk0x010d2ea8.Unk0x0041ac20();
-                    g_unk0x010d29e8.Unk0x00415c90();
-                    g_unk0x010d29e8.Unk0x00415cb0();
+                    g_sprites.Prepare();
+                    g_sprites.DrawBelow();
                     // the empty function of VModel::Load, here without its argument
                     ((void (*)()) DoNothing)();
                     g_models.DrawSolid();
@@ -215,7 +215,7 @@ void Race::Draw()
                     g_vehicles.Unk0x00421c60();
                     g_unk0x010d2ea8.Unk0x0041ac50();
                     g_unk0x010d2b10.Unk0x004163d0();
-                    g_unk0x010d29e8.Unk0x00415ce0();
+                    g_sprites.DrawAbove();
                     g_models.DrawOverlay();
                     g_vehicles.Unk0x00421df0();
                     Unk0x00413090();

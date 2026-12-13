@@ -1,11 +1,15 @@
 // the text line shown over the race view
 #include "chaos/graph/font.h"
+#include "chaos/graph/palette.h"
 #include "chaos/misc/frameclock.h"
 #include "sim/messages.h"
 
 #include <string.h>
 
 extern FrameClock g_raceClock;
+extern Font g_font;
+extern Font g_smallFont;
+extern int g_unk0x010d1be0; // 4 = demo
 
 // GLOBAL: RCRACERS 0x010d2980
 unsigned int g_messageEnd;
@@ -59,5 +63,26 @@ void Messages::Show(const char* p_text, int p_duration)
 // FUNCTION: RCRACERS 0x00414e20
 bool Messages::OnStep(const Message& p_message)
 {
+    return 0;
+}
+
+// FUNCTION: RCRACERS 0x00414e30
+bool Messages::OnDraw(const Message* p_message)
+{
+    if (g_messageShown) {
+        if ((unsigned char) (g_raceClock.m_frames >> 4) & 1) {
+            Print(g_messageText, 0, 100, g_fixedColorIndex[16], &g_font);
+        }
+
+        if (g_raceClock.m_frames >= g_messageEnd) {
+            g_messageShown = 0;
+        }
+    }
+
+    if (g_unk0x010d1be0 == 4 && ((unsigned char) (g_raceClock.m_frames >> 4) & 1)) {
+        g_messages.Print("DEMO-MODUS - Dr\xfc" "cken Sie eine Taste, um die Demo abzubrechen.", 0, -1,
+                         g_fixedColorIndex[16], &g_smallFont);
+    }
+
     return 0;
 }

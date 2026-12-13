@@ -16,6 +16,8 @@
 #include "chaos/graph/font.h"
 #include "sim/messages.h"
 #include "sim/race.h"
+#include "sim/selection.h"
+#include "sim/sprite.h"
 #include "sim/track.h"
 #include "sim/vmodel.h"
 #include "util/string.h"
@@ -271,24 +273,8 @@ bool Camera::Project(const Vector3& p_position, Projection* p_result, float p_ra
     return 0;
 }
 
-// STUB: RCRACERS 0x00415070
-void ModelData::DrawPart(int p_part, const ModelTransform* p_transform, const PartTransform* p_partTransform)
-{
-}
-
-// STUB: RCRACERS 0x004156b0
-void DoNothing(ModelData* p_model)
-{
-}
-
 // STUB: RCRACERS 0x00414df0
 bool Messages::OnMessage(const Message& p_message)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00414e30
-bool Messages::OnDraw(const Message* p_message)
 {
     return 0;
 }
@@ -343,21 +329,6 @@ void Unk0x010d2ea8::Unk0x0041ac50()
 {
 }
 
-// STUB: RCRACERS 0x00415c90
-void Unk0x010d29e8::Unk0x00415c90()
-{
-}
-
-// STUB: RCRACERS 0x00415cb0
-void Unk0x010d29e8::Unk0x00415cb0()
-{
-}
-
-// STUB: RCRACERS 0x00415ce0
-void Unk0x010d29e8::Unk0x00415ce0()
-{
-}
-
 // STUB: RCRACERS 0x004163d0
 void Unk0x010d2b10::Unk0x004163d0()
 {
@@ -378,6 +349,24 @@ void Unk0x00413090()
 void Unk0x00413590()
 {
 }
+
+// STUB: RCRACERS 0x00410230
+bool Camera::ProjectPoint(const Vector3& p_position, LinePoint* p_result)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041b490
+Target* Unk0x010d4888::Unk0x0041b490()
+{
+    return 0;
+}
+
+// GLOBAL: RCRACERS 0x010d4888
+Unk0x010d4888 g_unk0x010d4888;
+
+// GLOBAL: RCRACERS 0x010d1be0
+int g_unk0x010d1be0;
 
 // GLOBAL: RCRACERS 0x010d48a0
 Track g_track;
@@ -404,7 +393,7 @@ Unk0x010d2e38 g_unk0x010d2e38;
 Unk0x010d2ea8 g_unk0x010d2ea8;
 
 // GLOBAL: RCRACERS 0x010d29e8
-Unk0x010d29e8 g_unk0x010d29e8;
+SpriteList g_sprites;
 
 // GLOBAL: RCRACERS 0x010d2b10
 Unk0x010d2b10 g_unk0x010d2b10;
@@ -414,6 +403,9 @@ unsigned int g_viewCount;
 
 // GLOBAL: RCRACERS 0x0046ff10
 Font g_font;
+
+// GLOBAL: RCRACERS 0x0046ff20
+Font g_smallFont;
 
 // built by the original at the top of the race file
 // GLOBAL: RCRACERS 0x010d1ba8

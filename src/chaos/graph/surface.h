@@ -110,7 +110,7 @@ public:
     void FillCircle(int p_x, int p_y, int p_radius, int p_color);
     bool ClipRect(Rect* p_rect);
     bool ClipLine(LinePoint* p_from, LinePoint* p_to);
-    void DrawLine(const LinePoint& p_from, const LinePoint& p_to, unsigned char p_color);
+    void DrawLine(const LinePoint& p_from, const LinePoint& p_to, int p_color);
 
     // the same without depth test
     bool ClipLine(Point* p_from, Point* p_to);

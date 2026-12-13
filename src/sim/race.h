@@ -2,6 +2,7 @@
 #define RACE_H
 
 #include "chaos/input/controlmap.h"
+#include "sim/sprite.h"
 
 // the running race: from loading the track to the finish
 // name invented, the class has no RTTI
@@ -56,12 +57,6 @@ struct Unk0x010d2ea8 {
     void Unk0x0041ac50();
 };
 
-struct Unk0x010d29e8 {
-    void Unk0x00415c90();
-    void Unk0x00415cb0();
-    void Unk0x00415ce0();
-};
-
 struct Unk0x010d2b10 {
     void Unk0x004163d0();
 };
@@ -71,7 +66,6 @@ extern Vehicles g_vehicles;          // 0x10d7db0
 extern Players g_players;            // 0x10d9218
 extern Unk0x010d2e38 g_unk0x010d2e38;
 extern Unk0x010d2ea8 g_unk0x010d2ea8;
-extern Unk0x010d29e8 g_unk0x010d29e8;
 extern Unk0x010d2b10 g_unk0x010d2b10;
 extern char g_unk0x010d2e08;
 extern unsigned int g_viewCount;     // 0x10d2bc8

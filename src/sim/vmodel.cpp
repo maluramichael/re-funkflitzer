@@ -64,7 +64,7 @@ void VModel::Load(const char* p_name, const char* p_textureName, const char* p_o
                 m_shadowTexture = (BitmapSet*) g_track.LoadFile(-1, file, 0);
             }
 
-            const ModelPart* part = (const ModelPart*) ((const char*) m_model + m_model->m_partOffsets[0]);
+            const ModelPart* part = m_model->GetPart(0);
             Extents size;
             size.x = Extent(part->m_min.x, part->m_max.x);
             size.y = Extent(part->m_min.y, part->m_max.y);
@@ -73,7 +73,7 @@ void VModel::Load(const char* p_name, const char* p_textureName, const char* p_o
             m_radius = size.Length() + 0.1f;
         }
 
-        m_unk0x3c = 0;
+        m_poseFrame = 0;
     }
 }
 
@@ -175,10 +175,10 @@ void VModel::Draw()
         transform.m_position.x = m_position.x;
         transform.m_position.y = m_position.y;
         transform.m_position.z = m_position.z;
-        transform.m_unk0x00 = m_unk0x3c;
+        transform.m_frame = m_poseFrame;
         SetRotation(transform.m_rotation, m_rotation);
         transform.m_shadow = 0;
-        transform.m_scale = m_scale;
+        transform.m_color = m_color;
 
         Point scroll;
         scroll.x = g_scrollX;
@@ -215,9 +215,9 @@ void VModel::Draw()
                 part.m_offset.y = 0.0f;
                 part.m_offset.z = 0.0f;
                 SetRotation(part.m_rotation, m_partRotation);
-                transform.m_scale = m_partScale;
+                transform.m_color = m_partColor;
                 m_model->DrawPart(i, &transform, &part);
-                transform.m_scale = m_scale;
+                transform.m_color = m_color;
             } else {
                 m_model->DrawPart(i, &transform, 0);
             }

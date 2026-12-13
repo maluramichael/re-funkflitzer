@@ -20,4 +20,6 @@ struct Vector2 {
     float y;
 };
 
+void Transform(const Vector3& p_in, const Matrix3& p_matrix, Vector3& p_out);
+
 #endif
