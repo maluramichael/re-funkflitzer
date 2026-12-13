@@ -287,3 +287,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Zweimal derselbe Aufruf am Ende (`SetScrollBarValue`) kommt aus `if / else if` mit Zuweisung an die Variable und einem Aufruf dahinter.
 - Heißt ein String-Literal im Diff plötzlich `??_R0...+24`, ist der Klassenname zu lang: die Länge des Typdeskriptors verrät den echten Namen (`TBText`).
 - Unbenanntes `<OFFSET>` kurz vor einer Tabelle: die Tabelle beginnt früher und wird ohne `- 1` indiziert.
+- `push esi/edi` erst hinter dem ersten Test statt am Eingang: die Ausgänge umbauen. `return;` beim fehlgeschlagenen Öffnen und je ein eigenes `Close(); return;` statt gemeinsamem `goto`-Ende (`TBBitmapTable::Load`), oder `if/else` mit einem `return` am Ende statt frühem `return` (`TBFrameList::GetRect`).
+- `ATOM atom = FindAtomA(...)` in eigener Zeile: der Aufruf liegt dann vor den `push` des äußeren Aufrufs.
+- Zähler im Stack-Slot eines Parameters: der Parameter wird selbst als Schleifenzähler benutzt.
+- `cmp byte ptr [stack], 'T'` direkt nach `Read`: Inline-Helfer `ReadChar(file)` im Vergleich, keine eigene `char`-Variable.
+- `shr eax,0xf; and eax,1`: Inline-Funktion `bool IsFilled(unsigned short)`, derselbe Ausdruck direkt verliert das `and`.
+- `count = rest; if (count >= 0x20) count = 0x20;` ergibt `cmp; mov eax; jl; mov eax,0x20`, der Ternär nicht.
+- Zwei Zeiger je Schleifendurchlauf (`unsigned char* color = &a[i * 4];`) treffen die Induktionsvariablen eines Palettenvergleichs.
