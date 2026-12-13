@@ -1439,7 +1439,7 @@ def apply():
         for a in wanted:
             t = Target(a, ROOT / where[a])
             if t.body == better[a]["base"]:
-                t.source.write_text(t.head + better[a]["population"][0][2] + t.tail, encoding="utf-8", newline="\n")
+                t.source.write_text(t.head + re.sub(r"\}\n[ \t]*else\b", "} else", better[a]["population"][0][2]) + t.tail, encoding="utf-8", newline="\n")
 
     wanted = [a for a in better if a in where and before.get(a, 0) < 1]
     originals = {ROOT / where[a]: (ROOT / where[a]).read_text(encoding="utf-8") for a in wanted}

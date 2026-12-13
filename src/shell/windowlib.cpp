@@ -782,22 +782,19 @@ void __fastcall ScrollView(HWND p_window, int p_flags, int p_x, int p_y)
             int minimum;
             GetScrollRange(p_window, SB_HORZ, &minimum, &maxX);
             GetScrollRange(p_window, SB_VERT, &minimum, &maxY);
-        }
-        else {
+        } else {
             GetClientRect(p_window, &client);
             maxX = buffer->m_width - client.right;
             maxY = buffer->m_height - client.bottom;
         }
         if (p_flags & 4) {
             p_x -= originX;
-        }
-        else if (!(p_flags & 1)) {
+        } else if (!(p_flags & 1)) {
             p_x = 0;
         }
         if (p_flags & 8) {
             p_y -= originY;
-        }
-        else if (!(p_flags & 2)) {
+        } else if (!(p_flags & 2)) {
             p_y = 0;
         }
         SetScrollRange(p_window, SB_HORZ, 0, maxX < 0 ? 0 : maxX, 0);
