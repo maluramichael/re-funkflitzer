@@ -225,13 +225,11 @@ unsigned int MyScrollBar::OnInput(unsigned int p_input)
                     thumb = (float) (g_mouseY - m_dragOrigin);
                 }
 
-                int range = m_max;
-
-                if (range > 0) {
-                    float pixels = (float) m_travel / range;
+                if (m_max > 0) {
+                    float pixels = (float) m_travel / m_max;
 
                     if (pixels > 0.0f) {
-                        m_value = (int) min((pixels * 0.5 + thumb) / pixels, (double) range);
+                        m_value = (int) min((pixels * 0.5 + thumb) / pixels, (double) m_max);
                     }
                 }
             }
@@ -317,8 +315,8 @@ void MyScrollBar::Draw()
 
     int y = m_y;
     int x = m_x;
-    int shown = m_unk0x5c;
     unsigned int frame = m_frame;
+    int shown = m_unk0x5c;
     m_frame = m_thumbFrame;
     m_unk0x5c = -1;
 
@@ -384,6 +382,12 @@ bool MyScrollBar::Save(TBFile* p_file)
     return g_lastError != 4;
 }
 
+// the call evaluates its arguments before the frame list, the macro does not
+inline void GetFrameRect(TBFile* p_file, int p_frame, TBRect* p_rect)
+{
+    ((PictureFile*) p_file)->m_frames->GetRect(p_frame, p_rect);
+}
+
 // FUNCTION: RCRACERS 0x004091d0
 void MyScrollBar::Measure(int p_frame, TBRect* p_rect)
 {
@@ -413,12 +417,12 @@ void MyScrollBar::Measure(int p_frame, TBRect* p_rect)
 
         m_upFrame = p_frame;
         m_trackFrame = p_frame + count;
-        m_thumbFrame = p_frame + 1 + count * 2;
         m_downFrame = p_frame + count + 1;
-        FRAMES->GetRect(m_trackFrame, &track);
-        FRAMES->GetRect(m_downFrame, &down);
-        FRAMES->GetRect(m_upFrame, &up);
-        FRAMES->GetRect(m_thumbFrame, &thumb);
+        m_thumbFrame = p_frame + 1 + count * 2;
+        GetFrameRect(m_file, m_trackFrame, &track);
+        GetFrameRect(m_file, m_downFrame, &down);
+        GetFrameRect(m_file, m_upFrame, &up);
+        GetFrameRect(m_file, m_thumbFrame, &thumb);
 
         int left = min(min(up.m_x, down.m_x), min(track.m_x, thumb.m_x));
         int top = min(min(up.m_y, down.m_y), min(track.m_y, thumb.m_y));
@@ -432,8 +436,8 @@ void MyScrollBar::Measure(int p_frame, TBRect* p_rect)
                 p_rect->m_y += top - up.m_y;
             }
 
-            m_thumbInset = thumb.m_x - track.m_x;
             m_style |= 2;
+            m_thumbInset = thumb.m_x - track.m_x;
             m_travel = max(1, track.m_width - thumb.m_width);
         }
         else {
@@ -447,8 +451,8 @@ void MyScrollBar::Measure(int p_frame, TBRect* p_rect)
                 p_rect->m_x += left - up.m_x;
             }
 
-            m_thumbInset = thumb.m_y - track.m_y;
             m_style &= ~2;
+            m_thumbInset = thumb.m_y - track.m_y;
             m_travel = max(1, track.m_height - thumb.m_height);
         }
     }

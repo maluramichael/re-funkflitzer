@@ -33,7 +33,7 @@ void __cdecl XorStippleEmptyTranslated(unsigned char* p_pixels, int p_skip, int 
                                        unsigned char p_color, unsigned char p_phase);
 
 void __cdecl FillSpans8(unsigned char* p_pixels, int p_pitch, const Span* p_span, int p_y, int p_color);
-void __cdecl FillSpans16(unsigned short* p_pixels, int p_pitch, const Span* p_span, int p_y, unsigned short p_color);
+void __cdecl FillSpans16(unsigned short* p_pixels, int p_pitch, const Span* p_span, int p_y, int p_color);
 
 // the spans of a line, p_spans needs one entry for each line between the two points
 void __cdecl BuildLineSpans(Span* p_spans, const Point* p_from, const Point* p_to);

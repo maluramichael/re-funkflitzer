@@ -81,10 +81,9 @@ int MyEditButton::GetFontType()
     int type = 0;
     if (m_font) {
         if (dynamic_cast<TBFontTextControl*>(m_font)) {
-            return 1;
-        }
-        if (dynamic_cast<TBBitmapTextControl*>(m_font)) {
-            type = 2;
+            type = 1;
+        } else {
+            type = dynamic_cast<TBBitmapTextControl*>(m_font) ? 2 : type;
         }
     }
     return type;
@@ -168,7 +167,7 @@ void MyEditButton::Draw()
                         m_surface->DrawRect(&rect);
                     }
                     DrawRange(m_text + m_firstChar, m_text + from, m_x + m_marginX, m_y + m_marginY, m_textColor);
-                    DrawRange(m_text + from, m_text + to, GetCharX(from) + m_x, m_y + m_marginY,
+                    DrawRange(m_text + from, m_text + to, GetCharX(from) + m_x, m_marginY + m_y,
                               m_selTextColor >= 0 ? m_selTextColor : m_textColor);
                     DrawRange(m_text + to, m_text + last, GetCharX(to) + m_x, m_y + m_marginY, m_textColor);
                 } else {
@@ -190,11 +189,11 @@ void MyEditButton::Draw()
                     buffer->m_dirty->Add(rect->m_x, rect->m_y, rect->m_width, rect->m_height, 0);
                 }
             }
-        }
 
-        m_surface->ClearMode(8);
-        m_surface->SetMode(mode);
-        m_surface->SetColor(color);
+            m_surface->ClearMode(8);
+            m_surface->SetMode(mode);
+            m_surface->SetColor(color);
+        }
     }
 }
 
@@ -235,10 +234,10 @@ int MyEditButton::GetCharAt(int p_x)
     int i = m_firstChar;
     while (m_text[i]) {
         int right = GetCharX(i + 1);
-        if (p_x <= (right + left) / 2) {
+        if ((right + left) / 2 >= p_x) {
             break;
         }
-        if (m_width - m_marginX < right) {
+        if (right > m_width - m_marginX) {
             return i;
         }
         i++;
@@ -283,9 +282,9 @@ unsigned int MyEditButton::OnInput(unsigned int p_input)
         if (!(p_input & 5)) {
             return OnInput(2);
         }
-        p_input |= 0x200;
         g_activeButton = this;
         m_redraw = 1;
+        p_input |= 0x200;
         if (p_input & 4) {
             m_selStart = 0;
             m_cursor = GetLastVisibleChar();
@@ -370,8 +369,8 @@ bool MyEditButton::Save(TBFile* p_file)
     int state = m_state;
     m_state = 0;
     TBIButton::Save(p_file);
-    int value = m_editFlags;
     m_state = state;
+    int value = m_editFlags;
     p_file->Write(&value, 4);
     value = m_textColor;
     p_file->Write(&value, 4);
@@ -403,7 +402,8 @@ bool MyEditButton::Save(TBFile* p_file)
     }
     value = type;
     p_file->Write(&value, 4);
-    p_file->WriteString(MakeRelativePath(0, name), 0x104);
+    const char* path = MakeRelativePath(0, name);
+    p_file->WriteString(path, 0x104);
     p_file->WriteString(m_text, m_maxLength);
     return g_lastError != 4;
 }

@@ -213,7 +213,7 @@ void __cdecl FillSpans8(unsigned char* p_pixels, int p_pitch, const Span* p_span
 
 // p_pitch is in bytes
 // FUNCTION: RCRACERS 0x0044794b
-void __cdecl FillSpans16(unsigned short* p_pixels, int p_pitch, const Span* p_span, int p_y, unsigned short p_color)
+void __cdecl FillSpans16(unsigned short* p_pixels, int p_pitch, const Span* p_span, int p_y, int p_color)
 {
     unsigned int pitch = (unsigned int) p_pitch >> 1;
     unsigned short* row = p_pixels + pitch * p_y;
@@ -228,7 +228,7 @@ void __cdecl FillSpans16(unsigned short* p_pixels, int p_pitch, const Span* p_sp
             int count = p_span->m_length + 1;
 
             do {
-                *pixel++ = p_color;
+                *pixel++ = (unsigned short) p_color;
             } while (--count);
         }
 

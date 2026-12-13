@@ -753,18 +753,18 @@ void TBBuffer::Paint(HWND p_window, HDC p_dc)
 // FUNCTION: RCRACERS 0x004360a0
 void TBBuffer::DrawRect(TBRect* p_rect)
 {
+    int drawn = 0;
     int x = p_rect->m_x;
     int y = p_rect->m_y;
     int width = p_rect->m_width;
     int height = p_rect->m_height;
-    int drawn = 0;
     RECT edges;
     if (width > 0 && height > 0 && this != g_noBuffer) {
         if (!(m_mode & 8)) {
             int right = x + width - 1;
             DrawLine(&TBRect(x, y, right, y));
+            DrawLine(&TBRect(right, y, right, height + y - 1));
             int bottom = height + y - 1;
-            DrawLine(&TBRect(right, y, right, bottom));
             DrawLine(&TBRect(x, bottom, right, bottom));
             DrawLine(&TBRect(x, y, x, bottom));
         } else {
@@ -789,9 +789,9 @@ void TBBuffer::DrawRect(TBRect* p_rect)
                 } else {
                     Lock(0);
                     BLIT_INDEX(index)
+                    unsigned char* dest = m_bits + x * m_bytesPerPixel + y * m_pitch;
                     int depth = m_bytesPerPixel;
                     int pitch = m_pitch;
-                    unsigned char* dest = m_bits + pitch * y + depth * x;
                     FillFunc fill = 0;
                     if (depth == 1) {
                         fill = g_fill8[index];
@@ -1128,8 +1128,8 @@ void TBBuffer::AddClip(const TBRect* p_rect, unsigned char p_useClip)
 int __fastcall ClipLineToEdges(Point* p_from, Point* p_to, const RECT* p_edges)
 {
     int result = 0;
-    int right = p_edges->right;
     int left = p_edges->left;
+    int right = p_edges->right;
     int top = p_edges->top;
     int bottom = p_edges->bottom;
     int toY = p_to->y;

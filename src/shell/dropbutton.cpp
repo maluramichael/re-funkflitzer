@@ -26,28 +26,15 @@ DropButton::DropButton(TBIPage* p_page, int p_type, TBFile* p_file)
     m_visibleLines = (m_listRect.m_height + lineHeight - 1) / lineHeight - 1;
 
     m_arrowRect.m_x = m_buttonRect.m_width - size + m_buttonRect.m_x;
+    m_thumbRect.m_x = m_barRect.m_x = m_downRect.m_x = m_upRect.m_x = m_arrowRect.m_x;
     m_arrowRect.m_y = m_buttonRect.m_y;
-    m_arrowRect.m_width = size;
-    m_arrowRect.m_height = m_buttonRect.m_height;
-
-    m_upRect.m_x = m_arrowRect.m_x;
     m_upRect.m_y = m_buttonRect.m_y + m_buttonRect.m_height;
-    m_upRect.m_width = size;
-    m_upRect.m_height = m_buttonRect.m_height;
-
-    m_downRect.m_x = m_arrowRect.m_x;
     m_downRect.m_y = m_listRect.m_height - m_buttonRect.m_height + m_listRect.m_y;
-    m_downRect.m_width = size;
-    m_downRect.m_height = m_buttonRect.m_height;
-
-    m_barRect.m_x = m_arrowRect.m_x;
     m_barRect.m_y = m_upRect.m_y + m_buttonRect.m_height;
-    m_barRect.m_width = size;
-    m_barRect.m_height = m_listRect.m_height - 2 * m_buttonRect.m_height - m_buttonRect.m_height / 2;
-
-    m_thumbRect.m_x = m_arrowRect.m_x;
     m_thumbRect.m_y = m_upRect.m_y + m_buttonRect.m_height;
-    m_thumbRect.m_width = size;
+    m_thumbRect.m_width = m_barRect.m_width = m_downRect.m_width = m_upRect.m_width = m_arrowRect.m_width = size;
+    m_downRect.m_height = m_upRect.m_height = m_arrowRect.m_height = m_buttonRect.m_height;
+    m_barRect.m_height = m_listRect.m_height - 2 * m_buttonRect.m_height - m_buttonRect.m_height / 2;
     m_thumbRect.m_height = m_buttonRect.m_height / 2;
 
     m_frameColor = 0xe;
@@ -80,14 +67,15 @@ void DropButton::HideCovered(unsigned char p_open)
 {
     for (TBHotspot* control = FindControls(g_controlList, m_unk0x28, 0); control; control = control->m_nextFound) {
         if (control->m_type == 4 && control) {
-            int right = control->m_x + control->m_width;
             if (control->m_x >= m_listRect.m_x && control->m_x <= m_listRect.m_x + m_listRect.m_width &&
                 control->m_y >= m_listRect.m_y && control->m_y <= m_listRect.m_y + m_listRect.m_height) {
                 Cover((TBIEditButton*) control, p_open);
-            } else if (right - 1 >= m_listRect.m_x && right - 1 <= m_listRect.m_x + m_listRect.m_width &&
+            } else if (control->m_x + control->m_width - 1 >= m_listRect.m_x &&
+                       control->m_x + control->m_width - 1 <= m_listRect.m_x + m_listRect.m_width &&
                        control->m_y >= m_listRect.m_y && control->m_y <= m_listRect.m_y + m_listRect.m_height) {
                 Cover((TBIEditButton*) control, p_open);
-            } else if (control->m_x < m_listRect.m_x && m_listRect.m_x + m_listRect.m_width - 1 < right &&
+            } else if (m_listRect.m_x > control->m_x &&
+                       m_listRect.m_x + m_listRect.m_width - 1 < control->m_x + control->m_width &&
                        control->m_y >= m_listRect.m_y && control->m_y <= m_listRect.m_y + m_listRect.m_height) {
                 Cover((TBIEditButton*) control, p_open);
             }
