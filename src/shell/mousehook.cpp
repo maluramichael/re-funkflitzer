@@ -8,8 +8,7 @@
 #include "shell/library.h"
 #include "chaos/input/mouse.h"
 
-// GLOBAL: RCRACERS 0x00471a4c
-int g_swapMouseButtons; // buttons of the mouse swapped in Windows
+extern int g_swapButtons; // 0x00471a4c, shared
 
 // GLOBAL: RCRACERS 0x0046ff74
 HHOOK g_mouseHook;
@@ -86,7 +85,7 @@ LRESULT CALLBACK MouseHookProc(int p_code, WPARAM p_wParam, LPARAM p_lParam)
 void __fastcall ForwardMouse(POINT* p_point)
 {
     unsigned int buttons = 0;
-    if (g_swapMouseButtons) {
+    if (g_swapButtons) {
         if (GetAsyncKeyState(VK_LBUTTON)) {
             buttons = 2;
         }

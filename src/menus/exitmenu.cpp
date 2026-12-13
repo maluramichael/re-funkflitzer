@@ -16,8 +16,7 @@ void ShutdownApp(); // 0x4019e0
 // GLOBAL: RCRACERS 0x00463470
 extern const int g_unk0x00463470[3] = {0x70f, 0x710, 0};
 
-// GLOBAL: RCRACERS 0x010d9148
-int g_unk0x010d9148;
+extern int g_enterNameChoice; // 0x010d9148, shared
 
 extern int g_newDifficulty; // defined in entername.cpp
 
@@ -49,7 +48,7 @@ int __fastcall OnDifficultyButton(TBIButton* p_button, int p_event)
 int __fastcall OnEnterName(int p_id, int p_value)
 {
     if (p_id >= 0x70b && p_id <= 0x70c) {
-        g_unk0x010d9148 = p_id;
+        g_enterNameChoice = p_id;
     }
 
     return p_value;

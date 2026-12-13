@@ -64,8 +64,7 @@ extern HCURSOR g_pointerImage; // 0x10dbf10
 // GLOBAL: RCRACERS 0x010dbf14
 int g_resizingView;
 
-// GLOBAL: RCRACERS 0x010dd314
-int g_unk0x010dd314;
+extern int g_lastPage; // 0x010dd314, shared
 
 // FUNCTION: RCRACERS 0x00436d70
 int __fastcall IsAlreadyRunning(const char* p_name)
@@ -749,7 +748,7 @@ LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wPar
     case 0x2403: {
         TBWinBuffer* buffer = FindWinBuffer(p_window);
         if (buffer) {
-            UpdateDialogs(g_dialog ? g_dialog->m_page : g_unk0x010dd314);
+            UpdateDialogs(g_dialog ? g_dialog->m_page : g_lastPage);
             if (IsWindowVisible(p_window)) {
                 PressControl(0, 0);
                 if (buffer->m_updates) {

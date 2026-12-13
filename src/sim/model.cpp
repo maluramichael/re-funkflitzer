@@ -8,8 +8,7 @@
 
 #include <string.h>
 
-// GLOBAL: RCRACERS 0x010f0288
-unsigned char g_vertexBuffer[0x4000];
+extern unsigned char g_scaleLine[0x4000]; // 0x010f0288, shared
 
 // FUNCTION: RCRACERS 0x00414eb0
 void ReleaseResource(void* p_data)
@@ -141,9 +140,9 @@ void ModelData::DrawPart(int p_part, const ModelTransform* p_transform, const Pa
     }
 
     // the vertices in the world, behind them the same on screen
-    unsigned char* buffer = g_vertexBuffer;
+    unsigned char* buffer = g_scaleLine;
 
-    if (vertexCount * (sizeof(Vector3) + sizeof(LinePoint)) > sizeof(g_vertexBuffer)) {
+    if (vertexCount * (sizeof(Vector3) + sizeof(LinePoint)) > sizeof(g_scaleLine)) {
         buffer = new unsigned char[vertexCount * (sizeof(Vector3) + sizeof(LinePoint))];
     }
 
@@ -270,7 +269,7 @@ void ModelData::DrawPart(int p_part, const ModelTransform* p_transform, const Pa
         break;
     }
 
-    if (buffer != g_vertexBuffer) {
+    if (buffer != g_scaleLine) {
         delete buffer;
     }
 }
