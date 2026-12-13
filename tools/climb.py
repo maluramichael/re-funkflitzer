@@ -8,7 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path("tools").resolve()))
-import build, variants  # noqa: E402
+import build, guard, variants  # noqa: E402
+
+guard.limit()
 
 spec = runpy.run_path(sys.argv[1])
 source = Path(spec["SOURCE"]).resolve()

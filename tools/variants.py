@@ -59,6 +59,9 @@ def function_size(address):
 
 def main():
     import evolve  # imports this module itself
+    import guard
+
+    guard.limit()
 
     source, address, variants = Path(sys.argv[1]).resolve(), int(sys.argv[2], 16), Path(sys.argv[3])
     target = evolve.Target(address, source)

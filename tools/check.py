@@ -34,6 +34,9 @@ def load():
 
 
 def main():
+    import guard
+
+    guard.limit()  # parallel builds, hard memory limit like every other tool here
     build.main()
     if len(sys.argv) > 1 and sys.argv[1].startswith("0x"):
         from reccmp.report.diff import raw_diff_to_udiff

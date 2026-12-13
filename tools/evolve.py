@@ -26,7 +26,7 @@ import tarfile
 import threading
 import time
 from collections import Counter
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, BrokenExecutor, ProcessPoolExecutor, ThreadPoolExecutor, wait
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
@@ -40,6 +40,7 @@ POPULATION = 12
 COMPILERS = 16
 BATCH = 12  # variants per compiler call
 SLICE = 90  # seconds a worker stays with one function without progress
+MAX_GROWTH = 2  # a child may be this much longer than the source body
 
 # ---------------------------------------------------------------- statement tree
 # ['s', text] statement, ['c', text] comment or label, ['b', items] block,
@@ -54,7 +55,8 @@ def skip_token(text, i):
         end = text.find("\n", i)
         return len(text) if end < 0 else end
     if two == "/*":
-        return text.find("*/", i + 2) + 2
+        end = text.find("*/", i + 2)
+        return len(text) if end < 0 else end + 2  # -1 + 2 jumped backwards and looped until memory ran out
     if text[i] in "\"'":
         j = i + 1
         while text[j] != text[i]:
@@ -117,7 +119,9 @@ class Parser:
             self.space()
             if self.i >= len(self.text):
                 return out
+            before = self.i
             out.append(self.statement())
+            assert self.i > before, "parser stuck"
 
     def statement(self):
         self.space()
@@ -1188,6 +1192,8 @@ def child(t, rng, types, used):
         body = pick()
         if len(t.population) > 1 and rng.random() < 0.25:
             body = crossover(t.body, body, pick(), rng)
+        if len(body) > MAX_GROWTH * len(t.body):
+            continue
         try:
             tree = parse(body)
             used.clear()
@@ -1195,7 +1201,10 @@ def child(t, rng, types, used):
             body = render(tree)
         except (ValueError, AssertionError, IndexError):
             continue
-        if body not in t.seen:
+        except MemoryError:  # keep the text that did it
+            (WORK / f"memory_{t.address:08x}.txt").write_text(body, encoding="utf-8")
+            raise
+        if len(body) <= MAX_GROWTH * len(t.body) and body not in t.seen:
             t.seen.add(body)
             return body
     return None
@@ -1277,6 +1286,7 @@ def run(seconds, addresses, src):
             if old["base"] == t.body:
                 t.symbol, t.tried, t.population, t.start = old["symbol"], old["tried"], old["population"], old["start"]
                 t.stale = old.get("stale", 0)
+                t.population = [e for e in t.population if len(e[2]) <= MAX_GROWTH * len(t.body)] or t.population[:1]
                 return
         first = score(t, t.body, t.include)
         if first is None:
@@ -1298,7 +1308,8 @@ def run(seconds, addresses, src):
     print(f"{len(live)} functions, {sum(t.size for t in live)} bytes to search", flush=True)
     began = last = time.time()
     running, gains, compiles, hits, hit_bytes = {}, Counter(), 0, 0, 0
-    with ProcessPoolExecutor(workers) as pool:
+    pool, strikes = ProcessPoolExecutor(workers), Counter()
+    try:
         while True:
             while live and len(running) < workers and time.time() - began < seconds - 20:
                 busy = {t.address for t in running.values()}
@@ -1311,14 +1322,18 @@ def run(seconds, addresses, src):
             if not running:
                 break
             done, _ = wait(running, return_when=FIRST_COMPLETED)
+            broken = False
             for future in done:
                 t = running.pop(future)
                 before = t.population[0][0]
                 try:
                     t.population, tried, gained = future.result()
                 except Exception as error:  # one broken function must not end the night
-                    print(f"{t.address:#010x} dropped: {error!r}", flush=True)
-                    live.remove(t)
+                    strikes[t.address] += 1
+                    print(f"{t.address:#010x} failed ({strikes[t.address]}): {error!r}", flush=True)
+                    if strikes[t.address] > 1 and t in live:
+                        live.remove(t)
+                    broken = broken or isinstance(error, BrokenExecutor)
                     continue
                 t.tried += tried
                 compiles += tried
@@ -1330,10 +1345,15 @@ def run(seconds, addresses, src):
                     live.remove(t)
                     hits, hit_bytes = hits + 1, hit_bytes + t.size
                     print(f"{time.time() - began:6.0f}s HIT {t.address:#010x} {t.size} bytes ({before:.4f})", flush=True)
+            if broken:  # every other future of this pool is lost too, their functions are free again
+                pool.shutdown(cancel_futures=True)
+                pool, running = ProcessPoolExecutor(workers), {}
             if time.time() - last > 300:
                 last = time.time()
                 print(f"{time.time() - began:6.0f}s: {compiles} compiles ({compiles / (last - began):.0f}/s), "
                       f"{hits} hits, {hit_bytes} bytes", flush=True)
+    finally:
+        pool.shutdown()
     print(f"done: {compiles} compiles, {hits} hits, {hit_bytes} bytes; improvements by mutation: {dict(gains.most_common())}")
 
 
@@ -1500,6 +1520,7 @@ def test():
     assert not independent(["s", "a = m_x;"], ["s", "b = a;"])
     assert not independent(["s", "Use(a);"], ["s", "b = 1;"])
     assert not independent(["s", "*p = 1;"], ["s", "b = 1;"])
+    assert skip_token("x /* open", 2) == 9  # used to return 1 and loop
     assert list(swaps("x = a * b;")) == ["x = b * a;"]
     assert list(swaps("x = c / a * b;")) == [] and list(swaps("x = c - a + b;")) == []
     assert list(swaps("if (a < m_b->c)")) == ["if (m_b->c > a)"]

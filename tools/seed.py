@@ -387,6 +387,9 @@ def measure(address):
 
 
 def main():
+    import guard
+
+    guard.limit()
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "seed.h").write_text(HEADER, encoding="utf-8")
     rows = list(csv.DictReader((ROOT / "docs/funktionen.csv").open(encoding="utf-8")))
