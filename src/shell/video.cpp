@@ -114,10 +114,10 @@ void FlushInput()
 
 inline void CenterVideo(RECT* p_dest, const RECT& p_client, int p_width, int p_height)
 {
-    p_dest->right = p_width;
-    p_dest->bottom = p_height;
     p_dest->left = (p_client.right - p_client.left) / 2 - p_width / 2 + p_client.left;
+    p_dest->right = p_width;
     p_dest->top = (p_client.bottom - p_client.top) / 2 - p_height / 2 + p_client.top;
+    p_dest->bottom = p_height;
 }
 
 // p_flags: 1 full screen, 2 fill the window, 4 keep the proportions, 8 double size, 0x10 wait,
@@ -160,8 +160,9 @@ int __fastcall PlayVideo(HINSTANCE p_instance, HWND p_window, const char* p_file
 
             MCI_DGV_RECT_PARMS dest;
             if (p_flags & 8) {
-                CenterVideo(&dest.rc, client, (source.rc.right - source.rc.left) * 2,
-                            (source.rc.bottom - source.rc.top) * 2);
+                int width = (source.rc.right - source.rc.left) * 2;
+                int height = (source.rc.bottom - source.rc.top) * 2;
+                CenterVideo(&dest.rc, client, width, height);
             } else if (p_flags & 2) {
                 if (p_flags & 4) {
                     int height = (client.right - client.left) * (source.rc.bottom - source.rc.top) /
@@ -174,7 +175,9 @@ int __fastcall PlayVideo(HINSTANCE p_instance, HWND p_window, const char* p_file
                     CopyRect(&dest.rc, &client);
                 }
             } else {
-                CenterVideo(&dest.rc, client, source.rc.right - source.rc.left, source.rc.bottom - source.rc.top);
+                int width = source.rc.right - source.rc.left;
+                int height = source.rc.bottom - source.rc.top;
+                CenterVideo(&dest.rc, client, width, height);
             }
             mciSendCommandA(g_videoDevice, MCI_PUT, MCI_DGV_PUT_DESTINATION | MCI_DGV_RECT | MCI_WAIT,
                             (DWORD) &dest);

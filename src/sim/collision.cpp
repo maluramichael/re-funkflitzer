@@ -354,28 +354,30 @@ bool Vehicle::CheckSteps(const Vector3* p_position, Vector2* p_normal)
 // FUNCTION: RCRACERS 0x00410f50
 void Vehicle::GetWallNormal(const Vector3* p_position, Vector2* p_normal)
 {
-    float centerX = 0.0f;
-    float centerY = 0.0f;
+    Vector2 center;
+    center.x = 0.0f;
+    center.y = 0.0f;
     int count = 0;
     Point cell;
     Point position;
 
     g_track.m_grid->GetCell(*p_position, &cell);
 
-    cell.x -= m_carType->m_maskSize / 2;
-    cell.y -= m_carType->m_maskSize / 2;
-    const unsigned char* mask = m_carType->m_mask;
-    int size = m_carType->m_maskSize;
+    CarType* type = m_carType;
+    cell.x -= type->m_maskSize / 2;
+    cell.y -= type->m_maskSize / 2;
+    const unsigned char* mask = type->m_mask;
 
-    for (int y = 0; y < size; y++) {
-        for (int x = 0; x < size; x++) {
+    Point step;
+    for (step.y = 0; step.y < type->m_maskSize; step.y++) {
+        for (step.x = 0; step.x < type->m_maskSize; step.x++) {
             if (*mask++) {
-                int column = x + cell.x;
-                int row = y + cell.y;
+                int column = step.x + cell.x;
+                int row = step.y + cell.y;
 
                 if (IsWall(g_track.m_grid->m_types[(row << g_track.m_grid->m_shift) + column])) {
-                    centerX += column;
-                    centerY += row;
+                    center.x += column;
+                    center.y += row;
                     count++;
                 }
             }
@@ -383,29 +385,31 @@ void Vehicle::GetWallNormal(const Vector3* p_position, Vector2* p_normal)
     }
 
     if (count) {
-        centerX = centerX / count + 0.5f;
-        centerY = centerY / count + 0.5f;
-
-        int startX = (int) centerX - m_carType->m_maskSize / 2;
-        int startY = (int) centerY - m_carType->m_maskSize / 2;
+        center.x /= count;
+        center.y /= count;
+        center.x += 0.5f;
+        center.y += 0.5f;
+        Point start;
+        start.x = (int) center.x;
+        start.y = (int) center.y;
+        start.x -= type->m_maskSize / 2;
+        start.y -= type->m_maskSize / 2;
         g_track.m_grid->GetCell(*p_position, &position);
 
         float awayX = 0.0f;
         float awayY = 0.0f;
 
         mask = m_carType->m_mask;
-        size = m_carType->m_maskSize;
 
-        for (int row = 0; row < size; row++) {
-            for (int column = 0; column < size; column++) {
+        for (int row = 0; row < m_carType->m_maskSize; row++) {
+            for (int column = 0; column < m_carType->m_maskSize; column++) {
                 if (*mask++) {
-                    int x = column + startX;
-                    int y = row + startY;
 
-                    if (x >= 0 && x < g_track.m_grid->m_width && y >= 0 && y < g_track.m_grid->m_height
-                        && IsWall(g_track.m_grid->m_types[(y << g_track.m_grid->m_shift) + x])) {
-                        int dx = position.x - x;
-                        int dy = position.y - y;
+                    if (column + start.x >= 0 && column + start.x < g_track.m_grid->m_width && row + start.y >= 0
+                        && row + start.y < g_track.m_grid->m_height
+                        && IsWall(g_track.m_grid->m_types[((row + start.y) << g_track.m_grid->m_shift) + column + start.x])) {
+                        int dx = position.x - column - start.x;
+                        int dy = position.y - row - start.y;
                         int square = dx * dx + dy * dy;
 
                         if (square) {
@@ -429,9 +433,11 @@ void Vehicle::GetWallNormal(const Vector3* p_position, Vector2* p_normal)
 // FUNCTION: RCRACERS 0x00411270
 void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
 {
+    Point delta;
+    Vector2 center;
+    center.x = 0.0f;
+    center.y = 0.0f;
     int count = 0;
-    float centerX = 0.0f;
-    float centerY = 0.0f;
     Point cell;
     Point position;
 
@@ -448,10 +454,9 @@ void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
                 int column = x + cell.x;
                 int row = y + cell.y;
 
-                if (g_track.m_grid->GetHeight((row << g_track.m_grid->m_shift) + column) - ground
-                    > g_maxStepHeight) {
-                    centerX += column;
-                    centerY += row;
+                if (g_track.m_grid->GetHeight((row << g_track.m_grid->m_shift) + column) - ground > g_maxStepHeight) {
+                    center.x += column;
+                    center.y += row;
                     count++;
                 }
             }
@@ -459,36 +464,37 @@ void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
     }
 
     if (count) {
-        centerX = centerX / count + 0.5f;
-        centerY = centerY / count + 0.5f;
-
-        int startX = (int) centerX;
-        int startY = (int) centerY;
+        center.x /= count;
+        center.y /= count;
+        center.x += 0.5f;
+        center.y += 0.5f;
+        Point start;
+        start.x = (int) center.x;
+        start.y = (int) center.y;
         g_track.m_grid->GetCell(*p_position, &position);
 
         float awayX = 0.0f;
         float awayY = 0.0f;
 
         mask = m_carType->m_mask;
-        startX -= m_carType->m_maskSize / 2;
-        startY -= m_carType->m_maskSize / 2;
+        start.x -= m_carType->m_maskSize / 2;
+        start.y -= m_carType->m_maskSize / 2;
 
         for (int row = 0; row < m_carType->m_maskSize; row++) {
             for (int column = 0; column < m_carType->m_maskSize; column++) {
                 if (*mask++) {
-                    int x = column + startX;
-                    int y = row + startY;
-
-                    if (x >= 0 && x < g_track.m_grid->m_width && y >= 0 && y < g_track.m_grid->m_height
-                        && g_track.m_grid->GetHeight((y << g_track.m_grid->m_shift) + x) - ground
+                    if (column + start.x >= 0 && column + start.x < g_track.m_grid->m_width && row + start.y >= 0
+                        && row + start.y < g_track.m_grid->m_height
+                        && g_track.m_grid->GetHeight(((row + start.y) << g_track.m_grid->m_shift) + column + start.x)
+                                   - ground
                                > g_maxStepHeight) {
-                        int dx = position.x - x;
-                        int dy = position.y - y;
-                        int square = dx * dx + dy * dy;
+                        delta.x = position.x - column - start.x;
+                        delta.y = position.y - row - start.y;
+                        int square = delta.x * delta.x + delta.y * delta.y;
 
                         if (square) {
-                            awayX += (float) dx / square;
-                            awayY += (float) dy / square;
+                            awayX += (float) delta.x / square;
+                            awayY += (float) delta.y / square;
                         }
                     }
                 }

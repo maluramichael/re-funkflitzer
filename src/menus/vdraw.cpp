@@ -180,7 +180,7 @@ void VehicleDisplay::Draw(int p_slot, int p_x, int p_y)
 
     ModelTransform transform;
     transform.m_frame = 3;
-    Vector3 direction;
+    Vector3& direction = transform.m_position;
     direction.x = g_track.m_camera.m_target.x;
     direction.y = g_track.m_camera.m_target.y;
     direction.z = g_track.m_camera.m_target.z;
@@ -192,9 +192,9 @@ void VehicleDisplay::Draw(int p_slot, int p_x, int p_y)
     direction.x *= factor;
     direction.y *= factor;
     direction.z *= factor;
-    transform.m_position.x = g_track.m_camera.m_position.x + direction.x;
-    transform.m_position.y = g_track.m_camera.m_position.y + direction.y;
-    transform.m_position.z = g_track.m_camera.m_position.z + direction.z;
+    direction.x = g_track.m_camera.m_position.x + direction.x;
+    direction.y = g_track.m_camera.m_position.y + direction.y;
+    direction.z = g_track.m_camera.m_position.z + direction.z;
     transform.m_rotation.SetRotation(*rotation);
     SwapAxes(transform.m_rotation);
     transform.m_shadow = 0;
