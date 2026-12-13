@@ -1,6 +1,6 @@
 """Try many source variants of one function and rank them against the original.
 
-uv run tools/variants.py <src file> <address> <variants file>
+uv run tools/variants.py <src file> <address> <variants file>     variants: whole functions, split by "====="
 
 The variants file holds replacements for the text from the "// FUNCTION:" line of
 that address to the next annotation (or end of file), separated by lines "=====".
@@ -11,6 +11,7 @@ score of tools/evolve.py; relocated operands are ignored. That is a search aid: 
 still has to be confirmed with tools/check.py (reccmp). The source file is not touched.
 """
 
+import os
 import re
 import struct
 import subprocess
@@ -60,17 +61,15 @@ def main():
     import evolve  # imports this module itself
 
     source, address, variants = Path(sys.argv[1]).resolve(), int(sys.argv[2], 16), Path(sys.argv[3])
-    text = source.read_text(encoding="utf-8")
-    marker = f"// FUNCTION: RCRACERS {address:#010x}"
-    start = text.index(marker)
-    after = re.search(r"\n// (FUNCTION|STUB|GLOBAL|SYNTHETIC):", text[start + 10 :])
-    end = start + 10 + after.start() if after else len(text)
     target = evolve.Target(address, source)
     target.include = [build.ROOT / "src", source.parent]
-    bodies = [b if "// FUNCTION:" in b else f"{marker}\n{b}"
-              for b in re.split(r"^=====\n", variants.read_text(encoding="utf-8"), flags=re.M)]
+    # a variant is the whole function (signature and braces), the marker line may be left out
+    before = target.head[: target.head.rindex(target.signature)]
+    marker = f"// FUNCTION: RCRACERS {address:#010x}"
+    bodies = [b.replace(marker, "").strip("\n")
+              for b in re.split(r"^=====\n", variants.read_text(encoding="utf-8"), flags=re.M) if b.strip()]
     whole = evolve.copy.copy(target)
-    whole.head, whole.body, whole.tail = text[:start], bodies[0], text[end:]
+    whole.head, whole.body = before, bodies[0]
     local = threading.local()
 
     def batch(chunk):
@@ -79,7 +78,7 @@ def main():
         return local.batch.compile(chunk)
 
     chunks = [bodies[i : i + 12] for i in range(0, len(bodies), 12)]
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(int(os.environ.get("RCR_JOBS", 4))) as pool:
         results = [r for part in pool.map(batch, chunks) for r in part]
     ranked, known = [], {}
     for n, sections in enumerate(results):
