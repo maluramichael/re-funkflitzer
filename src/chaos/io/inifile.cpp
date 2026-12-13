@@ -70,10 +70,10 @@ float IniFile::GetFloat(const char* p_section, const char* p_key, float p_defaul
 }
 
 // FUNCTION: RCRACERS 0x0044de00
-void IniFile::GetString(const char* p_section, const char* p_key, char* p_dest, unsigned int p_size,
+int IniFile::GetString(const char* p_section, const char* p_key, char* p_dest, unsigned int p_size,
                         const char* p_default)
 {
-    GetPrivateProfileStringA(p_section, p_key, p_default, p_dest, p_size, m_path);
+    return GetPrivateProfileStringA(p_section, p_key, p_default, p_dest, p_size, m_path);
 }
 
 // FUNCTION: RCRACERS 0x0044de30

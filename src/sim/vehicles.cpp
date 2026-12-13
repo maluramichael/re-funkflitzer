@@ -1,4 +1,5 @@
 // the vehicles of a race: loading, the start, the ranking and what is drawn on top of a view
+#include "sim/controlfiles.h"
 #include "chaos/common.h"
 #include "chaos/graph/bitmap.h"
 #include "chaos/graph/font.h"
@@ -352,7 +353,7 @@ void Vehicles::Release()
 }
 
 // FUNCTION: RCRACERS 0x00421630
-void LoadControls()
+void VehicleControls::Load()
 {
     for (int i = 0; i < 4; i++) {
         char name[40];
@@ -362,7 +363,7 @@ void LoadControls()
 }
 
 // FUNCTION: RCRACERS 0x00421670
-void SaveControls()
+void VehicleControls::Save()
 {
     for (int i = 0; i < 4; i++) {
         char name[40];

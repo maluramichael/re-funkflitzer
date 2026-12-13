@@ -9,8 +9,8 @@ public:
     int GetInt(const char* p_section, const char* p_key, int p_default);
     bool WriteInt(const char* p_section, const char* p_key, int p_value);
     float GetFloat(const char* p_section, const char* p_key, float p_default);
-    void GetString(const char* p_section, const char* p_key, char* p_dest, unsigned int p_size,
-                   const char* p_default);
+    int GetString(const char* p_section, const char* p_key, char* p_dest, unsigned int p_size,
+                  const char* p_default);
     bool WriteString(const char* p_section, const char* p_key, const char* p_value);
     void Flush();
 

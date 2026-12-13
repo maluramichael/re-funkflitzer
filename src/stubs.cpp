@@ -17,6 +17,8 @@
 #include "chaos/graph/font.h"
 #include "sim/messages.h"
 #include "menus/tracklist.h"
+#include "menus/screens.h"
+#include "menus/vdraw.h"
 #include "sim/players.h"
 #include "sim/pickups.h"
 #include "sim/race.h"
@@ -685,4 +687,272 @@ const char* __fastcall GetCupName(int p_cup)
 // STUB: RCRACERS 0x00405100
 void __fastcall UpdateMenu(void* p_menu)
 {
+}
+
+// STUB: RCRACERS 0x00402c20
+void __fastcall CloseDialog()
+{
+}
+
+// STUB: RCRACERS 0x00405200
+void __fastcall SetupMainMenu(TBInterface* p_page)
+{
+}
+
+// STUB: RCRACERS 0x00405470
+int __fastcall OnMainMenu(int p_id, int p_value)
+{
+    return 4;
+}
+
+// STUB: RCRACERS 0x0040c7d0
+bool __fastcall ApplyMusicVolume(int p_unused)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040c820
+void __fastcall UpdateMusicVolume()
+{
+}
+
+// STUB: RCRACERS 0x0040c950
+void Unk0x0040c950()
+{
+}
+
+// STUB: RCRACERS 0x00429070
+int __fastcall GetColorIndex(unsigned int p_rgb)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0042aeb0
+void __fastcall OpenControlPrefs()
+{
+}
+
+// STUB: RCRACERS 0x0042b1c0
+void __fastcall TranslateText(char* p_text)
+{
+}
+
+// STUB: RCRACERS 0x0042b490
+int __fastcall ApplyResolution(int p_resolution)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0042bc80
+void __fastcall ShowExitDialog(int p_unused)
+{
+}
+
+// STUB: RCRACERS 0x0042d740
+void __fastcall LoadCurrentSettings()
+{
+}
+
+// STUB: RCRACERS 0x0042d750
+void __fastcall SaveCurrentSettings()
+{
+}
+
+// STUB: RCRACERS 0x0042d760
+void __fastcall ResetCurrentSettings()
+{
+}
+
+// STUB: RCRACERS 0x0042d770
+void __fastcall ApplyCurrentSettings()
+{
+}
+
+// STUB: RCRACERS 0x0042d7d0
+int __fastcall OnChoice(TBIButton* p_button, int p_event, const int* p_choices, int* p_value)
+{
+    return 5;
+}
+
+// STUB: RCRACERS 0x0042d890
+int __fastcall OnSlider(TBIButton* p_button, int p_event, int* p_value, int p_max)
+{
+    return 6;
+}
+
+// STUB: RCRACERS 0x0042dcb0
+void __fastcall OpenRacePrefs()
+{
+}
+
+// STUB: RCRACERS 0x0042dcd0
+void __fastcall SetupSoundPrefs(TBInterface* p_page)
+{
+}
+
+// STUB: RCRACERS 0x00430030
+void __fastcall ShowTrackSelection()
+{
+}
+
+// STUB: RCRACERS 0x004306c0
+int __fastcall OnIntroButton(TBIButton* p_button, int p_event)
+{
+    return 7;
+}
+
+// the object behind the track selection
+struct Unk0x010dac60 {
+    void Unk0x00430300();
+
+    int m_unk0x00;
+};
+
+// STUB: RCRACERS 0x00430300
+void Unk0x010dac60::Unk0x00430300()
+{
+}
+
+// GLOBAL: RCRACERS 0x010dac60
+Unk0x010dac60 g_unk0x010dac60;
+
+// GLOBAL: RCRACERS 0x010dad68
+VehicleDisplay g_vehicleDisplay;
+
+// STUB: RCRACERS 0x00431bc0
+void VehicleDisplay::Open(const char* p_file)
+{
+}
+
+// STUB: RCRACERS 0x00431c10
+void VehicleDisplay::Close()
+{
+}
+
+// STUB: RCRACERS 0x00431c20
+void VehicleDisplay::Load(int p_slot, int p_car, int p_color, unsigned char p_computer)
+{
+}
+
+// STUB: RCRACERS 0x00431d30
+void VehicleDisplay::Begin()
+{
+}
+
+// STUB: RCRACERS 0x00431df0
+void VehicleDisplay::End()
+{
+}
+
+// STUB: RCRACERS 0x00431e10
+void VehicleDisplay::Draw(int p_slot, int p_x, int p_y)
+{
+}
+
+// STUB: RCRACERS 0x00432f20
+int __fastcall SetControlFlags(int p_flags, int p_id, int p_type)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00433510
+void __fastcall SetHandlers(int p_id, DrawHandler p_draw, ChangeHandler p_change, MenuHandler p_click)
+{
+}
+
+// STUB: RCRACERS 0x00433620
+TBFont* __fastcall LoadFont(const char* p_name)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00433e50
+int TBFont::GetWidth(const char* p_text, int p_length, unsigned char p_kerning)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00433ee0
+int TBFont::GetHeight(const char* p_text, int p_length)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00433f50
+void TBFont::DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y, int p_length)
+{
+}
+
+// STUB: RCRACERS 0x00434c90
+TBBuffer* TBBuffer::Select()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00436820
+void TBBuffer::SetColor(int p_color)
+{
+}
+
+// STUB: RCRACERS 0x004368e0
+void TBBuffer::SetMode(int p_mode)
+{
+}
+
+// STUB: RCRACERS 0x00436960
+void TBBuffer::ClearMode(int p_mode)
+{
+}
+
+// STUB: RCRACERS 0x00439c20
+int TBPaletteSearch::FindNearest(const tagPALETTEENTRY* p_color, int p_first, int p_count)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043aaf0
+int __fastcall Wait(int p_time, int p_iconified)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043cd30
+void TBFontTextControl::Unk0x04()
+{
+}
+
+// STUB: RCRACERS 0x0043ce00
+void TBFontTextControl::Unk0x08()
+{
+}
+
+// STUB: RCRACERS 0x0043d060
+TBTextControl::TBTextControl(const char* p_text, unsigned int p_flags)
+{
+}
+
+// STUB: RCRACERS 0x0043d0a0
+void TBTextControl::Unk0x00()
+{
+}
+
+// STUB: RCRACERS 0x0043d0f0
+void TBTextControl::Unk0x04()
+{
+}
+
+// STUB: RCRACERS 0x0043d120
+void TBTextControl::Unk0x08()
+{
+}
+
+// STUB: RCRACERS 0x0043d130
+void TBTextControl::Draw()
+{
+}
+
+// STUB: RCRACERS 0x0043daa0
+int __fastcall SetButtonFrame(int p_id, int p_frame)
+{
+    return 0;
 }
