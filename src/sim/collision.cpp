@@ -171,13 +171,6 @@ inline bool IsWall(int p_type)
     return p_type < 0x100 && !g_surfaces[p_type];
 }
 
-inline void Copy(Vector3& p_to, const Vector3& p_from)
-{
-    p_to.x = p_from.x;
-    p_to.y = p_from.y;
-    p_to.z = p_from.z;
-}
-
 // FUNCTION: RCRACERS 0x004106d0
 bool VehicleCollision::IsWayBlocked(const Vector3* p_from, const Vector3* p_to)
 {
