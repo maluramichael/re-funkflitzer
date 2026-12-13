@@ -9,15 +9,7 @@
 #include <string.h>
 #include <windows.h>
 
-// more of menus/results.cpp, not rebuilt yet
-struct Unk0x010dac60 {
-    void Unk0x004304c0(int p_unk); // 0x4304c0
-    void Unk0x00430550(int p_unk); // 0x430550
-
-    int m_unk0x00; // 0x00, the number of players
-};
-
-extern Unk0x010dac60 g_unk0x010dac60;
+#include "menus/signin.h"
 extern Profile g_profile;
 
 TBIButton* __fastcall FindButton(int p_id, int p_unk0x28);             // 0x432f00
@@ -172,11 +164,11 @@ int __fastcall OnEnterNameButton(TBIButton* p_button, int p_event)
                     g_profile.Save(g_profileNumber);
                     HideMainWindow();
 
-                    if (g_profileNumber + 1 <= (unsigned int) g_unk0x010dac60.m_unk0x00) {
+                    if (g_profileNumber + 1 <= (unsigned int) g_unk0x010dac60.m_players) {
                         g_profileNumber++;
                         OpenMenu("enter_name.tbi", OnEnterName, (MenuSetup) SetupEnterName, &g_unk0x0046ff80);
                     } else {
-                        g_unk0x010dac60.Unk0x00430550(0);
+                        g_unk0x010dac60.GoOn(0);
                     }
                 } else {
                     OpenDialog("name_taken.tbi", OnNameTaken, (MenuSetup) SetupNameTaken, &g_unk0x0046ff80);
@@ -191,7 +183,7 @@ int __fastcall OnEnterNameButton(TBIButton* p_button, int p_event)
                     g_profileNumber--;
                     OpenMenu("enter_name.tbi", OnEnterName, (MenuSetup) SetupEnterName, &g_unk0x0046ff80);
                 } else {
-                    g_unk0x010dac60.Unk0x004304c0(0);
+                    g_unk0x010dac60.GoBack(0);
                 }
                 break;
             }

@@ -25,8 +25,7 @@ extern const int g_computerVehicleChoices[6] = {0x5a3, 0x5a1, 0x5a0, 0x5a2, 0x5a
 extern const int g_opponentCountChoices[5] = {0x580, 0x581, 0x582, 0x583, 0};
 
 // the page of the race options
-// GLOBAL: RCRACERS 0x010d91a4
-int g_unk0x010d91a4;
+extern int g_unk0x010d91a4; // 0x10d91a4, in menus/options.cpp
 
 void __fastcall RedrawRacePrefs();
 void __fastcall RedrawSoundPrefs();
@@ -35,8 +34,8 @@ int __fastcall OnPowerUps(TBIButton* p_button, int p_event);
 int __fastcall OnOpponentKind(TBIButton* p_button, int p_event);
 int __fastcall OnComputerVehicle(TBIButton* p_button, int p_event);
 int __fastcall OnOpponentCount(TBIButton* p_button, int p_event);
-int __fastcall Unk0x0042dbb0(TBIButton* p_button, int p_event);
-int __fastcall Unk0x0042dbc0(TBIButton* p_button, int p_event);
+int __fastcall OnRaceType(TBIButton* p_button, int p_event);
+int __fastcall OnLapCount(TBIButton* p_button, int p_event);
 int __fastcall OnRacePrefs(int p_id, int p_value);
 
 // FUNCTION: RCRACERS 0x0042d740
@@ -176,18 +175,18 @@ void __fastcall SetupRacePrefs(TBInterface* p_page)
     SetHandlers(0x581, 0, OnOpponentCount, OnRacePrefs);
     SetHandlers(0x582, 0, OnOpponentCount, OnRacePrefs);
     SetHandlers(0x583, 0, OnOpponentCount, OnRacePrefs);
-    SetHandlers(0x584, 0, Unk0x0042dbb0, OnRacePrefs);
-    SetHandlers(0x58f, 0, Unk0x0042dbb0, OnRacePrefs);
-    SetHandlers(0x585, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x586, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x587, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x588, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x589, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x58a, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x58b, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x58c, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x58d, 0, Unk0x0042dbc0, OnRacePrefs);
-    SetHandlers(0x58e, 0, Unk0x0042dbc0, OnRacePrefs);
+    SetHandlers(0x584, 0, OnRaceType, OnRacePrefs);
+    SetHandlers(0x58f, 0, OnRaceType, OnRacePrefs);
+    SetHandlers(0x585, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x586, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x587, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x588, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x589, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x58a, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x58b, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x58c, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x58d, 0, OnLapCount, OnRacePrefs);
+    SetHandlers(0x58e, 0, OnLapCount, OnRacePrefs);
     SetButtonFrame(0x579, 3);
     SetControlFlags(0x400, 0x579, 0);
 }

@@ -7,8 +7,8 @@ struct TrackList;
 
 // the signed in player, saved in the .ini of the game; name invented
 struct Profile {
-    void Load(int p_unused); // 0x42e5e0
-    void Save(int p_unused); // 0x42e630
+    void Load(int p_number); // 0x42e5e0, of the player p_number
+    void Save(int p_number); // 0x42e630, p_number is unused
 
     char m_name[0x0c];  // 0x00
     int m_car;          // 0x0c, 1 to 4

@@ -4,16 +4,26 @@
 struct ScriptInfo;
 struct Unk0x0046ff80;
 
-// the tracks of a cup, part of menus/TrackList.cpp; only what rebuilt code calls
+// the tracks of a cup, saved in a section of the .ini of the game; menus/TrackList.cpp
 struct TrackList {
+    TrackList(const char* p_name, int p_capacity);     // 0x430f10
     int Find(const char* p_name);                      // 0x430f40, -1 = not in it
-    bool Select(ScriptInfo* p_tracks, int* p_count);   // 0x431240, the tracks that are there
-    void Shuffle();                                    // 0x4312f0
-    void Add(const char* p_name);                      // 0x430fa0
+    void Clear();                                      // 0x430f90
+    bool Add(const char* p_name);                      // 0x430fa0
+    bool Add(const ScriptInfo* p_info);                // 0x431040
+    int Load();                                        // 0x4310c0, the names from the .ini
+    int Save(const char** p_names);                    // 0x431130
+    bool Update(const ScriptInfo* p_info);             // 0x4311a0, of a track known by name only
+    int GetCount();                                    // 0x431210
     ScriptInfo* Get(int p_index);                      // 0x431220
-    bool Has(int p_index);                             // 0x4312c0
+    bool Select(ScriptInfo* p_tracks, int* p_count);   // 0x431240, the tracks that are there
+    bool Has(int p_index);                             // 0x4312c0, read from its file
+    void Shuffle();                                    // 0x4312f0, four tracks of the super cup
 
-    char m_unk0x00[0x20];
+    char m_name[0x14];      // 0x00, the section
+    ScriptInfo* m_tracks;   // 0x14
+    int m_capacity;         // 0x18
+    int m_count;            // 0x1c
 };
 
 extern TrackList g_amateurTracks; // 0x10daca0

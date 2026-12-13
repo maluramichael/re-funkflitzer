@@ -174,6 +174,32 @@ bool __fastcall FindNextPlayer(Profile* p_profile)
     return 0;
 }
 
+// FUNCTION: RCRACERS 0x0042e5e0
+void Profile::Load(int p_number)
+{
+    char name[12];
+
+    if (g_gameIni.GetString("Player", GetPlayerKey(p_number), name, 11, "") <= 0) {
+        m_name[0] = 0;
+    }
+
+    Read(name);
+}
+
+// FUNCTION: RCRACERS 0x0042e630
+void Profile::Save(int p_number)
+{
+    File file;
+    CreateDirectoryA("player", 0);
+
+    if (file.Open(GetPlayerFile(m_name), 7)) {
+        int version = 0x57;
+        file.Write(&version, sizeof(version));
+        file.Write(this, sizeof(*this));
+        file.Close();
+    }
+}
+
 // FUNCTION: RCRACERS 0x0042e6e0
 bool Profile::IsNameUsed(unsigned int p_number, const char* p_name)
 {

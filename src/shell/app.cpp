@@ -150,8 +150,7 @@ extern int g_unk0x010da960;
 // GLOBAL: RCRACERS 0x010dac30
 int g_fastCd;
 
-// GLOBAL: RCRACERS 0x010dacc0
-TrackList g_commandLineTracks;
+extern TrackList g_commandLineTracks; // 0x10dacc0, menus/tracklist.cpp
 
 // GLOBAL: RCRACERS 0x010dca1c
 char** g_arguments;

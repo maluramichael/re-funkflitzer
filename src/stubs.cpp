@@ -325,12 +325,6 @@ void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height)
 {
 }
 
-// STUB: RCRACERS 0x00430eb0
-int GetTrackNumber(const char* p_name)
-{
-    return 0;
-}
-
 // GLOBAL: RCRACERS 0x00468dc4
 const char* g_dataPaths[9] = {"Data\\"};
 
@@ -369,45 +363,6 @@ int g_signNo;
 // GLOBAL: RCRACERS 0x0046a734
 char* g_trackListTexts[4];
 
-// GLOBAL: RCRACERS 0x010daca0
-TrackList g_amateurTracks;
-
-// GLOBAL: RCRACERS 0x010dac80
-TrackList g_proTracks;
-
-// GLOBAL: RCRACERS 0x010dad00
-TrackList g_superTracks;
-
-// GLOBAL: RCRACERS 0x010dad20
-TrackList g_randomTracks;
-
-// STUB: RCRACERS 0x0042e5e0
-void Profile::Load(int p_unused)
-{
-}
-
-// STUB: RCRACERS 0x0042e630
-void Profile::Save(int p_unused)
-{
-}
-
-// STUB: RCRACERS 0x00430f40
-int TrackList::Find(const char* p_name)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00431240
-bool TrackList::Select(ScriptInfo* p_tracks, int* p_count)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004312f0
-void TrackList::Shuffle()
-{
-}
-
 // STUB: RCRACERS 0x004288b0
 int __fastcall OnContinueDialog(int p_id, int p_value)
 {
@@ -419,56 +374,11 @@ void __fastcall SetupContinueDialog()
 {
 }
 
-// STUB: RCRACERS 0x00430ef0
-const char* __fastcall GetCupName(int p_cup)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00429070
 int __fastcall GetColorIndex(unsigned int p_rgb)
 {
     return 0;
 }
-
-// STUB: RCRACERS 0x0042dcb0
-void __fastcall OpenRacePrefs()
-{
-}
-
-// STUB: RCRACERS 0x0042dcd0
-void __fastcall SetupSoundPrefs(TBInterface* p_page)
-{
-}
-
-// STUB: RCRACERS 0x00430030
-void __fastcall ShowTrackSelection()
-{
-}
-
-// STUB: RCRACERS 0x004306c0
-int __fastcall OnIntroButton(TBIButton* p_button, int p_event)
-{
-    return 7;
-}
-
-// the object behind the track selection
-struct Unk0x010dac60 {
-    void Unk0x00430300();
-    void Unk0x00430350(int p_mode, int p_unk);
-    void Unk0x004304c0(int p_unk);
-    void Unk0x00430550(int p_unk);
-
-    int m_unk0x00;
-};
-
-// STUB: RCRACERS 0x00430300
-void Unk0x010dac60::Unk0x00430300()
-{
-}
-
-// GLOBAL: RCRACERS 0x010dac60
-Unk0x010dac60 g_unk0x010dac60;
 
 // GLOBAL: RCRACERS 0x010dad68
 VehicleDisplay g_vehicleDisplay;
@@ -771,34 +681,6 @@ void InitNetwork()
 {
 }
 
-// STUB: RCRACERS 0x00430000
-void StartLoading()
-{
-}
-
-// STUB: RCRACERS 0x00430820
-unsigned char IsDemo()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00430fa0
-void TrackList::Add(const char* p_name)
-{
-}
-
-// STUB: RCRACERS 0x00431220
-ScriptInfo* TrackList::Get(int p_index)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004312c0
-bool TrackList::Has(int p_index)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x004313b0
 void InitProfiles()
 {
@@ -1031,11 +913,6 @@ void MyEditButton::OnKey(int p_key, int p_char)
 
 // STUB: RCRACERS 0x0042d7c0
 void __fastcall ShowControlPrefs()
-{
-}
-
-// STUB: RCRACERS 0x00430350
-void Unk0x010dac60::Unk0x00430350(int p_mode, int p_unk)
 {
 }
 
@@ -1292,35 +1169,27 @@ void RedrawBindings()
 {
 }
 
-// STUB: RCRACERS 0x004304c0
-void Unk0x010dac60::Unk0x004304c0(int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x00430550
-void Unk0x010dac60::Unk0x00430550(int p_unk)
-{
-}
-
 // STUB: RCRACERS 0x00431b40
 void __fastcall OpenUpgradeShop()
 {
 }
 
-// STUB: RCRACERS 0x0042dbb0
-int __fastcall Unk0x0042dbb0(TBIButton* p_button, int p_event)
+// STUB: RCRACERS 0x00429e10
+void __fastcall OpenCircuitSignIn()
 {
-    return 7;
 }
 
-// STUB: RCRACERS 0x0042dbc0
-int __fastcall Unk0x0042dbc0(TBIButton* p_button, int p_event)
+// STUB: RCRACERS 0x00428f50
+void __fastcall OpenCircuitSelection()
 {
-    return 8;
 }
 
-// STUB: RCRACERS 0x0042dbf0
-int __fastcall OnRacePrefs(int p_id, int p_value)
+// STUB: RCRACERS 0x004322e0
+void __fastcall OpenGarage()
 {
-    return 3;
+}
+
+// STUB: RCRACERS 0x00431370
+void __fastcall OnTrackInfo(int p_number, const ScriptInfo* p_info, void* p_param)
+{
 }

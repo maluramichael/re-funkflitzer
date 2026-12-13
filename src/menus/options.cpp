@@ -1,4 +1,4 @@
-// the option screens for sound and graphics
+// the option screens for sound, graphics and the race
 #include "menus/screens.h"
 
 #include "chaos/common.h"
@@ -9,6 +9,8 @@ extern int g_gammaOffset;
 extern int g_unk0x010da960;
 extern int g_swapStatus;
 extern int g_showNames;
+extern int g_unk0x010da970; // the type of the race
+extern int g_lapCount;
 
 // GLOBAL: RCRACERS 0x010da938
 int g_engineVolume;
@@ -20,6 +22,12 @@ int g_musicVolume;
 int g_announcerVolume;
 
 // the ids of the buttons of one choice, 0 terminated
+// GLOBAL: RCRACERS 0x00463500
+extern const int g_raceTypeChoices[3] = {0x584, 0x58f, 0};
+
+// GLOBAL: RCRACERS 0x0046350c
+extern const int g_lapChoices[5] = {0x585, 0x586, 0x587, 0x588, 0};
+
 // GLOBAL: RCRACERS 0x00463538
 extern const int g_nameChoices[3] = {0x521, 0x520, 0};
 
@@ -33,11 +41,97 @@ extern const int g_resolutions[3] = {0x1e00280, 0x2580320, 0x3000400};
 // GLOBAL: RCRACERS 0x0046355c
 extern const int g_resolutionChoices[4] = {0x51d, 0x51e, 0x51f, 0};
 
+// GLOBAL: RCRACERS 0x010d91a4
+int g_unk0x010d91a4;
+
 // GLOBAL: RCRACERS 0x010d91a8
 int g_unk0x010d91a8;
 
 // GLOBAL: RCRACERS 0x010d91ac
 int g_unk0x010d91ac;
+
+int __fastcall OnRacePrefs(int p_id, int p_value);
+void __fastcall SetupRacePrefs(TBInterface* p_page); // 0x42d920, not rebuilt yet
+int __fastcall OnEngineVolume(TBIButton* p_button, int p_event);
+int __fastcall OnAnnouncerVolume(TBIButton* p_button, int p_event);
+int __fastcall OnSoundVolume(TBIButton* p_button, int p_event);
+int __fastcall OnMusicVolume(TBIButton* p_button, int p_event);
+int __fastcall OnSoundPrefs(int p_id, int p_value);
+
+// FUNCTION: RCRACERS 0x0042dbb0
+int __fastcall OnRaceType(TBIButton* p_button, int p_event)
+{
+    return OnChoice(p_button, p_event, g_raceTypeChoices, &g_unk0x010da970);
+}
+
+// the choices count from 0
+// FUNCTION: RCRACERS 0x0042dbc0
+int __fastcall OnLapCount(TBIButton* p_button, int p_event)
+{
+    g_lapCount--;
+    int result = OnChoice(p_button, p_event, g_lapChoices, &g_lapCount);
+    g_lapCount++;
+    return result;
+}
+
+// FUNCTION: RCRACERS 0x0042dbf0
+int __fastcall OnRacePrefs(int p_id, int p_value)
+{
+    switch (p_id) {
+    case 0x57b:
+        g_unk0x010d91a4 = 0;
+        OpenControlPrefs();
+        break;
+    case 0x57a:
+        g_unk0x010d91a4 = 0;
+        OpenGraphicsPrefs();
+        break;
+    case 0x59a:
+        ResetCurrentSettings();
+        ApplyCurrentSettings();
+        break;
+    case 0x59d:
+        g_unk0x010d91a4 = 0;
+        OpenSoundPrefs();
+        break;
+    case 0x59c:
+        g_unk0x010d91a4 = 0;
+        SaveCurrentSettings();
+        OpenMenu("MainMenu.tbi", OnMainMenu, (MenuSetup) SetupMainMenu, &g_unk0x0046ff80);
+        break;
+    case -1:
+    case 0x59b:
+        g_unk0x010d91a4 = 0;
+        LoadCurrentSettings();
+        ApplyCurrentSettings();
+        OpenMenu("MainMenu.tbi", OnMainMenu, (MenuSetup) SetupMainMenu, &g_unk0x0046ff80);
+        break;
+    }
+
+    return p_value;
+}
+
+// FUNCTION: RCRACERS 0x0042dcb0
+void __fastcall OpenRacePrefs()
+{
+    OpenMenu("prefs_race.tbi", OnRacePrefs, (MenuSetup) SetupRacePrefs, &g_unk0x0046ff80);
+}
+
+// FUNCTION: RCRACERS 0x0042dcd0
+void __fastcall SetupSoundPrefs(TBInterface* p_page)
+{
+    g_unk0x010d91ac = p_page->m_unk0x04;
+    SetHandlers(0x5e4, 0, OnEngineVolume, OnSoundPrefs);
+    SetHandlers(0x5e6, 0, OnAnnouncerVolume, OnSoundPrefs);
+    SetHandlers(0x5e7, 0, OnSoundVolume, OnSoundPrefs);
+    SetHandlers(0x5e8, 0, OnMusicVolume, OnSoundPrefs);
+    SetControlFlags(0x201, 0x5e4, 0);
+    SetControlFlags(0x201, 0x5e6, 0);
+    SetControlFlags(0x201, 0x5e7, 0);
+    SetControlFlags(0x201, 0x5e8, 0);
+    SetButtonFrame(0x5e0, 3);
+    SetControlFlags(0x400, 0x5e0, 0);
+}
 
 // FUNCTION: RCRACERS 0x0042dda0
 int __fastcall OnEngineVolume(TBIButton* p_button, int p_event)

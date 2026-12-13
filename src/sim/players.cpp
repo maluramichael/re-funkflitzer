@@ -2,6 +2,7 @@
 #include "chaos/io/inifile.h"
 #include "chaos/misc/random.h"
 #include "menus/tracklist.h"
+#include "sim/opponent.h"
 #include "sim/players.h"
 #include "sim/race.h"
 #include "sim/track.h"
@@ -17,13 +18,6 @@ extern int g_lapCount;
 void __fastcall LoadUpgrades(const char* p_name, int* p_levels, int p_normal); // 0x41d4b0
 
 typedef int(__fastcall* CompareEntries)(PlayerEntry* p_a, PlayerEntry* p_b);
-
-// the computer players
-struct Opponent {
-    char m_name[0x0c];
-    int m_car;
-    int m_color;
-};
 
 // GLOBAL: RCRACERS 0x0046a5f8
 Opponent g_opponents[15] = {
