@@ -101,8 +101,8 @@ bool SelectView(unsigned int p_view); // 0x412f20
 void Unk0x00413090();
 void Unk0x00413590();
 void Unk0x004018f0(const char* p_title);
-void CloseNetworkRace();         // 0x40c8a0
-void CloseLocalRace();           // 0x40c940
+void StopMusicTrack();           // 0x40c8a0
+bool PlayMenuMusic();            // 0x40c940
 void ShowMenu();                 // 0x4018b0
 bool StartMusic(int p_unused);   // 0x40ca00
 

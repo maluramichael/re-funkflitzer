@@ -155,7 +155,7 @@ void ResetMenuTimeout()
 void __fastcall SetupMainMenu(TBInterface* p_page)
 {
     g_menuTimeout = 90;
-    CloseLocalRace();
+    PlayMenuMusic();
     g_menuPage = p_page->m_unk0x04;
     g_menuCommand = 0;
     SetHandlers(0x83e, 0, OnMenuAnimation, OnMainMenu);

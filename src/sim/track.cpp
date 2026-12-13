@@ -577,7 +577,7 @@ bool Track::OnLoading(const Message& p_message)
         g_track.ApplyPalette();
         SetBackdropSize(2400, 1800);
         Unk0x00412d60();
-        CloseNetworkRace();
+        StopMusicTrack();
         StartSound(g_trackNameSounds[GetTrackNumber(m_info.m_name)], &g_defaultSound);
         m_state = 5;
         break;

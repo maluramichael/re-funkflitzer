@@ -78,9 +78,9 @@ void Race::End()
         m_state = 0;
 
         if (g_raceResult == 1) {
-            CloseNetworkRace();
+            StopMusicTrack();
         } else {
-            CloseLocalRace();
+            PlayMenuMusic();
         }
 
         g_track.Close();

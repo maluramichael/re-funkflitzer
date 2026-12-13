@@ -1,0 +1,10 @@
+#ifndef SOUNDDEVICE_H
+#define SOUNDDEVICE_H
+
+// the sound devices of the library, not rebuilt yet, names invented
+void OpenWaveDevice(unsigned int p_first, int p_count); // 0x440e80
+void ReleaseSoundDevices();                             // 0x4409c0
+int UnloadDeviceSound(int p_sound);                     // 0x440ac0
+void ResetSoundState();                                 // 0x40cd90
+
+#endif

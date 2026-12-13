@@ -18,6 +18,8 @@ struct Prop {
     void SetFrame(int p_frame);
     void NextFrame();
     void Init();
+    void SetPosition(const Vector3* p_position); // 0x418820
+    void SetRotation(const Vector3* p_rotation); // 0x418840
 
     unsigned int m_flags;   // 0x00, 1 = shown
     int m_number;           // 0x04, of the files in the track directory
@@ -38,6 +40,7 @@ struct PropList {
     void Release();
     void MarkDirty(); // only the shown ones
     void Draw();      // only the shown ones
+    Prop* Get(int p_number); // 0x418bc0
 
     Prop* m_entries; // 0x00, numbered from 1
     int m_count;     // 0x04

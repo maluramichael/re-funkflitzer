@@ -109,23 +109,23 @@ void __fastcall SetupRaceResults(TBInterface* p_page)
     g_unk0x010dac34 = p_page->m_unk0x04;
 
     if (g_race.m_mode == 2) {
-        Unk0x0040c950();
+        PlayResultMusic();
         g_resultSound = 0;
     } else {
         int place = GetViewPlace(g_views.m_views);
 
         if (place == 1) {
-            CloseNetworkRace();
+            StopMusicTrack();
             g_resultSound = g_winSounds[g_random.Step() % 5];
             StartSound(g_resultSound, 0);
             PlayCupSound();
         } else if (place > 2) {
-            CloseNetworkRace();
+            StopMusicTrack();
             g_resultSound = 0xbc4;
             StartSound(0xbc4, 0);
         } else {
             g_resultSound = 0;
-            Unk0x0040c950();
+            PlayResultMusic();
         }
     }
 
@@ -247,7 +247,7 @@ int __fastcall OnRaceResults(int p_id, int p_value)
     switch (p_id) {
     case -2:
         if (g_resultSound && IsSoundIdle(g_resultSound)) {
-            Unk0x0040c950();
+            PlayResultMusic();
             g_resultSound = 0;
         }
 
@@ -259,7 +259,7 @@ int __fastcall OnRaceResults(int p_id, int p_value)
         break;
     case 0x8ff:
         CloseRaceResults();
-        CloseLocalRace();
+        PlayMenuMusic();
         g_unk0x010dac60.Unk0x00430300();
         break;
     case 0x8fe:

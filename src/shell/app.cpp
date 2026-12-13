@@ -136,9 +136,6 @@ HCURSOR g_handCursor;
 // GLOBAL: RCRACERS 0x0046ff70
 Unk0x0046ff70 g_unk0x0046ff70;
 
-// GLOBAL: RCRACERS 0x004719e8
-MainWindow g_mainWin;
-
 extern Font g_font;       // 0x46ff10
 extern Font g_statusFont; // 0x46ff18
 extern Font g_smallFont;  // 0x46ff20
@@ -170,7 +167,7 @@ void __fastcall SaveScreenshot(const char* p_path)
 }
 
 // FUNCTION: RCRACERS 0x00401760
-void RedrawScreen()
+void Application::RedrawScreen()
 {
     TBHotspot* control;
     if (g_dialog) {
@@ -230,7 +227,7 @@ void CloseMainWindow()
 {
     OpenMenu(0, 0, 0, 0);
     ShowWindow(g_mainWin.m_window, SW_HIDE);
-    g_mainWin.Create(0);
+    g_mainWin.SetMode(0);
     g_mainWindow = g_mainWin.m_window;
     HideMenu();
 }
@@ -242,7 +239,7 @@ void ShowMenu()
     g_mainWin.SetWallpaper("wallpaper.tbb", 0);
     g_mainWindow = 0;
     ShowWindow(g_mainWin.m_window, SW_HIDE);
-    g_mainWin.Create(1);
+    g_mainWin.SetMode(1);
 }
 
 // FUNCTION: RCRACERS 0x004018f0
@@ -303,11 +300,11 @@ void ShutdownApp()
 void SetDisplayMode()
 {
     if (GetSystemMetrics(SM_CXSCREEN) <= 800) {
-        g_mainWin.SetLayout(6);
+        g_mainWin.SetFlags(6);
         g_mainWin.SetWindowStyle(0);
         g_fullWindow = 1;
     } else {
-        g_mainWin.SetLayout(2);
+        g_mainWin.SetFlags(2);
         g_mainWin.SetWindowStyle(0xcc0000);
         g_fullWindow = 0;
     }
@@ -546,13 +543,13 @@ void SetupWindow()
     g_acceleratorResource = 0;
     g_iconResource = "ApplicationIcon";
     g_childIconResource = "ChildIcon";
-    g_mainWin.SetClassName(g_appName);
+    g_mainWin.SetTitle(g_appName);
     g_mainWin.SetWallpaper("wallpaper.tbb", 0);
     SetDisplayMode();
     g_mainWin.SetStyle(0x400000);
-    g_mainWin.Create(1);
+    g_mainWin.SetMode(1);
     g_mainWin.SetColorDepth(8);
-    g_mainWin.SetPosition(0);
+    g_mainWin.Open(0);
     RefreshMenu();
 }
 
@@ -591,8 +588,7 @@ void __fastcall OpenMenu(const char* p_file, MenuHandler p_handler, MenuSetup p_
         } else {
             g_unk0x004686e8 = 1;
         }
-        ((MenuMainWindow*) &g_mainWin)
-            ->SetSize(((MenuInterface*) g_menu)->m_width, ((MenuInterface*) g_menu)->m_height);
+        g_mainWin.SetFixedSize(((MenuInterface*) g_menu)->m_width, ((MenuInterface*) g_menu)->m_height);
         PressControl(0, 0);
         ShowWindow(g_mainWin.m_window, SW_SHOW);
 

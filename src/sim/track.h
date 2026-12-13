@@ -130,7 +130,7 @@ extern float g_unk0x010d7368;   // 0x10d7368
 // not rebuilt yet, names invented
 void StopAllSounds();                                                         // 0x40c9d0
 bool IsSoundStarted();                                                        // 0x40cdc0
-void StartTrackMusic(const char* p_name, int p_unused);                       // 0x40c910
+bool StartTrackMusic(const char* p_name, int p_unused);                       // 0x40c910
 void SetBackdropSize(int p_width, int p_height);                              // 0x4133f0
 void Unk0x00412d60();                                                         // 0x412d60
 void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height);           // 0x4134e0

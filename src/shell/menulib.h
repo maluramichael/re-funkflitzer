@@ -25,9 +25,6 @@ struct MenuInterface : public Dialog {
     int m_height; // 0x20
 };
 
-struct MenuMainWindow : public MainWindow {
-    void SetSize(int p_width, int p_height); // 0x40b140
-};
 
 class MenuDialogContent : public DialogContent {
 public:

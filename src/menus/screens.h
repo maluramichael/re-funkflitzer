@@ -33,7 +33,7 @@ unsigned char __fastcall ShowIntro();                      // 0x42fe30
 int __fastcall ApplyResolution(int p_resolution);          // 0x42b490
 void __fastcall UpdateMusicVolume();                       // 0x40c820
 bool __fastcall ApplyMusicVolume(int p_unused);            // 0x40c7d0
-void Unk0x0040c950();                                      // 0x40c950
+bool PlayResultMusic();                                    // 0x40c950
 void __fastcall ShowTrackSelection();                      // 0x430030
 
 #endif

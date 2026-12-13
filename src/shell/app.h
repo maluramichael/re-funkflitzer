@@ -5,6 +5,8 @@
 
 #include <windows.h>
 
+#include "shell/window.h"
+
 class TBBuffer;
 class TBPalette;
 
@@ -13,28 +15,12 @@ struct Application {
     bool Init();                            // 0x401b40
     void SetActive(unsigned char p_active); // 0x4017b0
     void Idle();                            // 0x4017e0
+    void RedrawScreen();                    // 0x401760
 
     HINSTANCE m_instance; // 0x00
     HWND m_window;        // 0x04
     int m_unk0x08;        // 0x08
     int m_active;         // 0x0c
-};
-
-// the main window of the library, not rebuilt yet
-struct MainWindow {
-    void SetClassName(const char* p_name);            // 0x40ae00
-    void SetWallpaper(const char* p_name, int p_unk); // 0x40ae50
-    void SetStyle(int p_style);                       // 0x40af50
-    void SetWindowStyle(int p_style);                 // 0x40afa0
-    void SetLayout(int p_layout);                     // 0x40aff0
-    void Create(int p_show);                          // 0x40b020
-    void SetColorDepth(int p_depth);                  // 0x40a520
-    void SetPosition(int p_position);                 // 0x40a2f0
-    void Update(int p_unk);                           // 0x40a780
-
-    HWND m_window;          // 0x00
-    char m_unk0x04[0x54];
-    TBBuffer* m_buffer;     // 0x58, what is drawn into the window
 };
 
 class DialogContent {

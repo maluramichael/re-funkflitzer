@@ -234,7 +234,7 @@ int __fastcall HandleVideoMessage(MSG* p_message)
 void PlayIntro()
 {
     int music = g_musicTrack;
-    CloseNetworkRace();
+    StopMusicTrack();
     StopMusicSystem();
     HideForVideo(g_window);
     if (!ShowIntro() && !IsDemo()) {
@@ -256,7 +256,7 @@ int __fastcall HideForVideo(HWND p_window)
     if (g_wasVisible) {
         ShowWindow(g_mainWin.m_window, SW_HIDE);
     }
-    g_mainWin.SetLayout(8);
+    g_mainWin.SetFlags(8);
     g_mainWin.SetWallpaper(0, 0);
     InvalidateRect(p_window, 0, TRUE);
     UpdateWindow(p_window);

@@ -13,6 +13,7 @@ struct TBPaletteSearch : public TBPalette {
 };
 
 class TBTextControl;
+struct TableImage;
 
 // drawing surface of the library, name from the RTTI, not rebuilt yet; novtable: its vtable stays in the original
 class __declspec(novtable) TBBuffer {
@@ -21,12 +22,17 @@ public:
     virtual void Show(const TBRect* p_rect);       // vtable+0x04
     virtual void Unk0x08();                        // vtable+0x08
     virtual void Unk0x0c();                        // vtable+0x0c
-    virtual void Unk0x10();                        // vtable+0x10
+    virtual void Unk0x10(int p_unk);               // vtable+0x10
     virtual void SetPalette(TBPalette* p_palette); // vtable+0x14
     virtual void DrawRect(TBRect* p_rect);         // vtable+0x18
     virtual void Unk0x1c();                        // vtable+0x1c
     virtual void Unk0x20();                        // vtable+0x20
     virtual HWND GetWindow();                      // vtable+0x24
+    virtual void Paint(HWND p_window, HDC p_dc);   // vtable+0x28
+    virtual void Blit(const TBRect* p_source, TBBuffer* p_target, const TBRect* p_dest); // vtable+0x2c
+
+    void SetOrigin(int p_x, int p_y);                                      // 0x4369d0
+    void DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flags); // 0x435060
 
     // returns the colour that was set before
     int SetColor(int p_color); // 0x436820
@@ -59,6 +65,9 @@ public:
 class __declspec(novtable) TBWinBuffer : public TBBuffer {
 public:
     TBWinBuffer(HWND p_window, int p_bitsPerPixel, int p_unk);
+    TBWinBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_create); // 0x439fe0
+
+    void SetWindow(HWND p_window); // 0x43a3a0
 
     HWND m_window; // 0x50
     char m_unk0x54[0x18];

@@ -28,7 +28,7 @@ extern IniFile g_gameIni;
 extern FrameClock g_raceClock;
 extern Race g_race;
 extern WeaponList g_weapons;
-void Unk0x0040c540(int p_vehicle); // 0x40c540
+void UpdateEngineSound(int p_vehicle); // 0x40c540
 void DoNothing(ModelData* p_model); // 0x4156b0
 void SetForceVector(const Vector3& p_force); // 0x44d1b0
 
@@ -644,7 +644,7 @@ bool Vehicle::OnStep(const Message& p_message)
 
     if (!(m_unk0x134 & 8) && g_running) {
         Unk0x004234b0(0);
-        Unk0x0040c540(m_index);
+        UpdateEngineSound(m_index);
     } else {
         m_driveFrame = g_raceClock.m_frames;
     }

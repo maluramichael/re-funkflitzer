@@ -20,12 +20,12 @@ struct Unk0x0046ff70 {
 };
 
 void SetupAbout();                                                // 0x401000
-void StartMusicSystem();                                          // 0x40c790
+bool StartMusicSystem();                                          // 0x40c790
 void StopMusicSystem();                                           // 0x40c7b0
-void __fastcall PlayMusicTrack(int p_track);                          // 0x40c8c0
-void CloseNetworkRace();                                          // 0x40c8a0
+bool __fastcall PlayMusicTrack(int p_track);                      // 0x40c8c0
+void StopMusicTrack();                                            // 0x40c8a0
 void UpdateMusic();                                               // 0x40c960
-void InitSound();                                                 // 0x40c990
+bool InitSound();                                                 // 0x40c990
 void ShutdownSound();                                             // 0x40c9c0
 void UpdateSound();                                               // 0x40cd70
 void UpdateNetwork();                                             // 0x409660

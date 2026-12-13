@@ -1,5 +1,6 @@
 // Placeholders for functions that matched code calls but that are not rebuilt yet.
 // They only give reccmp a name for the call target.
+#define PICKUPS_ADD // see sim/pickups.h
 #include "chaos/graph/polygon.h"
 #include "chaos/common.h"
 #include "chaos/graph/surface.h"
@@ -42,6 +43,10 @@
 #include "shell/stringlistbox.h"
 #include "shell/tooltip.h"
 #include "chaos/sound/device.h"
+#include "shell/windowlib.h"
+#include "sim/musicplayer.h"
+#include "sim/props.h"
+#include "sim/sounddevice.h"
 
 // GLOBAL: RCRACERS 0x010dd0b4
 int g_lastError;
@@ -221,16 +226,6 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x0040c8a0
-void CloseNetworkRace()
-{
-}
-
-// STUB: RCRACERS 0x0040c940
-void CloseLocalRace()
-{
-}
-
 // STUB: RCRACERS 0x0040ca00
 bool StartMusic(int p_unused)
 {
@@ -360,12 +355,6 @@ Random g_random;
 // GLOBAL: RCRACERS 0x010f4e94
 Random g_effectRandom;
 
-// STUB: RCRACERS 0x0040c070
-ScriptFunction GetScriptFunction(int p_index)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0040cc80
 int StartSound(int p_sound, const void* p_params)
 {
@@ -397,11 +386,6 @@ void Trail::Start(void* p_bitmap, float p_size)
 
 // STUB: RCRACERS 0x0040fee0
 void Trail::Add(const Vector3* p_position, const Vector3* p_velocity, int p_count)
-{
-}
-
-// STUB: RCRACERS 0x0040c540
-void Unk0x0040c540(int p_vehicle)
 {
 }
 
@@ -465,20 +449,10 @@ void Camera::SetModel(const void* p_data)
 {
 }
 
-// STUB: RCRACERS 0x0040c9d0
-void StopAllSounds()
-{
-}
-
 // STUB: RCRACERS 0x0040cdc0
 bool IsSoundStarted()
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0040c910
-void StartTrackMusic(const char* p_name, int p_unused)
-{
 }
 
 // STUB: RCRACERS 0x004133f0
@@ -546,28 +520,12 @@ IniFile g_gameIni(0);
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;
 
-
 // declared where they are called
 void StartEngineSound(int p_vehicle);
 void StopEngineSound(int p_vehicle);
 void UpdateEngineSounds();
 void ScrollTo(const Point* p_position);
 void RedrawBackdrop();
-
-// STUB: RCRACERS 0x0040c520
-void StartEngineSound(int p_vehicle)
-{
-}
-
-// STUB: RCRACERS 0x0040c530
-void StopEngineSound(int p_vehicle)
-{
-}
-
-// STUB: RCRACERS 0x0040c670
-void UpdateEngineSounds()
-{
-}
 
 // STUB: RCRACERS 0x00413410
 void ScrollTo(const Point* p_position)
@@ -663,22 +621,6 @@ void __fastcall SetupContinueDialog()
 const char* __fastcall GetCupName(int p_cup)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0040c7d0
-bool __fastcall ApplyMusicVolume(int p_unused)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040c820
-void __fastcall UpdateMusicVolume()
-{
-}
-
-// STUB: RCRACERS 0x0040c950
-void Unk0x0040c950()
-{
 }
 
 // STUB: RCRACERS 0x00429070
@@ -1099,81 +1041,6 @@ void TrackScreen::Unk0x00409de0(TBPalette* p_palette)
 {
 }
 
-// STUB: RCRACERS 0x0040a2f0
-void MainWindow::SetPosition(int p_position)
-{
-}
-
-// STUB: RCRACERS 0x0040a520
-void MainWindow::SetColorDepth(int p_depth)
-{
-}
-
-// STUB: RCRACERS 0x0040a780
-void MainWindow::Update(int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x0040ae00
-void MainWindow::SetClassName(const char* p_name)
-{
-}
-
-// STUB: RCRACERS 0x0040ae50
-void MainWindow::SetWallpaper(const char* p_name, int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x0040af50
-void MainWindow::SetStyle(int p_style)
-{
-}
-
-// STUB: RCRACERS 0x0040afa0
-void MainWindow::SetWindowStyle(int p_style)
-{
-}
-
-// STUB: RCRACERS 0x0040aff0
-void MainWindow::SetLayout(int p_layout)
-{
-}
-
-// STUB: RCRACERS 0x0040b020
-void MainWindow::Create(int p_show)
-{
-}
-
-// STUB: RCRACERS 0x0040c790
-void StartMusicSystem()
-{
-}
-
-// STUB: RCRACERS 0x0040c7b0
-void StopMusicSystem()
-{
-}
-
-// STUB: RCRACERS 0x0040c8c0
-void __fastcall PlayMusicTrack(int p_track)
-{
-}
-
-// STUB: RCRACERS 0x0040c960
-void UpdateMusic()
-{
-}
-
-// STUB: RCRACERS 0x0040c990
-void InitSound()
-{
-}
-
-// STUB: RCRACERS 0x0040c9c0
-void ShutdownSound()
-{
-}
-
 // STUB: RCRACERS 0x0040cd70
 void UpdateSound()
 {
@@ -1468,11 +1335,6 @@ Dialog* __fastcall LoadInterface(const char* p_file, int p_type, MenuHandler p_h
     return 0;
 }
 
-// STUB: RCRACERS 0x0040b140
-void MenuMainWindow::SetSize(int p_width, int p_height)
-{
-}
-
 // STUB: RCRACERS 0x00412af0
 void __fastcall Unk0x00412af0()
 {
@@ -1576,4 +1438,178 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
 const char* FontName::Get()
 {
     return 0;
+}
+
+// STUB: RCRACERS 0x0040cd90
+void ResetSoundState()
+{
+}
+
+// STUB: RCRACERS 0x0040d000
+void MusicPlayer::OnMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+}
+
+// STUB: RCRACERS 0x0040d050
+void MusicPlayer::Open()
+{
+}
+
+// STUB: RCRACERS 0x0040d130
+void MusicPlayer::Close()
+{
+}
+
+// STUB: RCRACERS 0x0040d1c0
+int MusicPlayer::GetState()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040d2d0
+bool MusicPlayer::Play(int p_track)
+{
+    return false;
+}
+
+// STUB: RCRACERS 0x0040d4b0
+void MusicPlayer::Stop()
+{
+}
+
+// STUB: RCRACERS 0x0040d640
+void MusicPlayer::SetVolume(float p_volume)
+{
+}
+
+// STUB: RCRACERS 0x00416710
+void Pickups::Add(const Vector3* p_position, int p_type)
+{
+}
+
+// STUB: RCRACERS 0x00418820
+void Prop::SetPosition(const Vector3* p_position)
+{
+}
+
+// STUB: RCRACERS 0x00418840
+void Prop::SetRotation(const Vector3* p_rotation)
+{
+}
+
+// STUB: RCRACERS 0x00418bc0
+Prop* PropList::Get(int p_number)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0042bcb0
+void FatalError()
+{
+}
+
+// STUB: RCRACERS 0x00432fc0
+void RedrawControls(int p_redraw, int p_id, int p_page)
+{
+}
+
+// STUB: RCRACERS 0x004334f0
+int MoveControls(TBBuffer* p_from, TBBuffer* p_to)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00435060
+void TBBuffer::DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flags)
+{
+}
+
+// STUB: RCRACERS 0x004369d0
+void TBBuffer::SetOrigin(int p_x, int p_y)
+{
+}
+
+// STUB: RCRACERS 0x00436e10
+void CreateFrameWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p_x, int p_y, int p_width,
+                       int p_height)
+{
+}
+
+// STUB: RCRACERS 0x00437150
+HWND CreateViewWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p_x, int p_y, int p_width,
+                      int p_height)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004374c0
+LRESULT __stdcall LibraryFrameProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00439a40
+TBPalette* PaletteColors::CopyColors(const TBPalette* p_source)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00439fe0
+TBWinBuffer::TBWinBuffer(int p_width, int p_height, int p_bitsPerPixel, int p_create)
+{
+}
+
+// STUB: RCRACERS 0x0043a3a0
+void TBWinBuffer::SetWindow(HWND p_window)
+{
+}
+
+// STUB: RCRACERS 0x0043c630
+char* CopyStringN(char* p_dest, const char* p_source, int p_size)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0043ed10
+TableImage* LoadedTable::GetImage(int p_index)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004407b0
+int ChangeDirectory(const char* p_path)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004409c0
+void ReleaseSoundDevices()
+{
+}
+
+// STUB: RCRACERS 0x00440a60
+void StopDeviceSound(int p_sound)
+{
+}
+
+// STUB: RCRACERS 0x00440ac0
+int UnloadDeviceSound(int p_sound)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440b70
+int PauseSound(int p_sound, int p_pause)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440e60
+void StopSoundStreams()
+{
+}
+
+// STUB: RCRACERS 0x00440e80
+void OpenWaveDevice(unsigned int p_first, int p_count)
+{
 }
