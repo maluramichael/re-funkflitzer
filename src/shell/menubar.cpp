@@ -25,7 +25,7 @@ void ShowAboutDialog();                                 // 0x401730
 void PlayIntro();                                       // 0x404f30
 void __fastcall ShowControlPrefs();                     // 0x42d7c0
 void __fastcall SelectResolution(unsigned int p_id);    // 0x42b6d0, only acts on ids of resolutions
-void __fastcall Unk0x00412af0();                        // 0x412af0
+void OpenTuningDialog();                          // 0x412af0
 
 extern int g_engineVolume;      // 0x10da938, the settings, see menus/settings.h
 extern int g_soundVolume;       // 0x10da93c
@@ -597,7 +597,7 @@ void __fastcall OnMenuCommand(int p_id)
         g_showOverlay4 = !g_showOverlay4;
         break;
     case 0x9cb2:
-        Unk0x00412af0();
+        OpenTuningDialog();
         break;
     }
     SelectResolution(p_id);

@@ -13,30 +13,37 @@ struct TrailPoint : public Vector3 {
     TrailPoint() {}
 };
 
-// one particle of a trail; its empty constructor is folded into the one of TrailPoint in the original
-struct TrailParticle : public TrailPoint {
-    int m_unk0x0c;
+// where a puff of a trail is on screen, right and bottom inclusive; its empty constructor is folded
+// into the one of TrailPoint in the original
+struct TrailBox {
+    TrailBox() {}
+    int m_left;
+    int m_top;
+    int m_right;
+    int m_bottom;
 };
 
-// the particle trail behind a weapon, name invented, SIZE 0x160, not rebuilt yet
+// the particle trail behind a weapon, name invented, SIZE 0x160; point 0 is where it starts
 struct Trail {
     void Start(void* p_bitmap, float p_size);                                  // 0x40fec0
-    void Add(const Vector3* p_position, const Vector3* p_velocity, int p_count); // 0x40fee0
+    void Add(const Vector3* p_position, const Vector3* p_velocity, unsigned char p_stipple); // 0x40fee0
     void Prepare();                                                            // 0x40ffb0
     void Draw();                                                               // 0x410100
 
-    void* m_bitmap;                 // 0x00
+    BitmapSet* m_bitmaps;           // 0x00
     float m_size;                   // 0x04
     TrailPoint m_positions[8];      // 0x08
     TrailPoint m_velocities[8];     // 0x68
-    TrailParticle m_particles[8];   // 0xc8
-    char m_unk0x148[0x18];
+    TrailBox m_boxes[8];            // 0xc8
+    unsigned short m_depths[8];     // 0x148
+    int m_visible;                  // 0x158, a bit per point
+    int m_stippled;                 // 0x15c, a bit per point
 };
 
-// one animated picture at a point of the world, name invented, SIZE 0x0c, not rebuilt yet
+// one animated picture at a point of the world, name invented, SIZE 0x0c
 struct Billboard {
     void Set(BitmapSet* p_bitmaps, float p_size);                    // 0x40fd40
-    void Draw(const Vector3& p_position, unsigned char p_keepDepth); // 0x40fd60
+    void Draw(const Vector3& p_position, unsigned char p_stipple);   // 0x40fd60
     bool Next();                                                     // 0x40fe90
 
     BitmapSet* m_bitmaps; // 0x00

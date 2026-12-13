@@ -39,8 +39,7 @@ struct EngineSound {
     float m_nextPush;   // 0x24
 };
 
-// GLOBAL: RCRACERS 0x004691f0
-SoundParams g_squealSound = {0, 100, 0, 100};
+extern SoundParams g_singleSound; // 0x4691f0, in shell/soundfx.cpp
 
 // GLOBAL: RCRACERS 0x00471a68
 EngineSound g_engineSounds[4];
@@ -110,7 +109,7 @@ void EngineSound::Update()
         if (fabs(change) >= 0.2f && fabs(push) >= 0.2f && IsSoundIdle(0xbdd)) {
             int volume = (int) (GetLoudness(m_position) * 0.7f);
             if (volume > 0) {
-                SoundParams params = g_squealSound;
+                SoundParams params = g_singleSound;
                 params.m_volume = volume;
                 StartSound(0xbdd, &params);
             }

@@ -224,7 +224,7 @@ void Race::Draw()
                     g_sprites.DrawAbove();
                     g_models.DrawOverlay();
                     g_vehicles.DrawStatus();
-                    Unk0x00413090();
+                    FinishView();
                 }
             }
 

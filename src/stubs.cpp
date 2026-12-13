@@ -44,9 +44,9 @@
 #include "shell/tooltip.h"
 #include "chaos/sound/device.h"
 #include "shell/windowlib.h"
-#include "sim/musicplayer.h"
 #include "sim/props.h"
 #include "sim/sounddevice.h"
+#include "chaos/sound/dispatch.h"
 
 // GLOBAL: RCRACERS 0x010dd0b4
 int g_lastError;
@@ -208,44 +208,15 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x0040ca00
-bool StartMusic(int p_unused)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00410330
-bool Camera::Project(const Vector3& p_position, Projection* p_result, float p_radius)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00414df0
 bool Messages::OnMessage(const Message& p_message)
 {
     return 0;
 }
 
-// STUB: RCRACERS 0x00412f20
-bool SelectView(unsigned int p_view)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00413090
-void Unk0x00413090()
-{
-}
-
 // STUB: RCRACERS 0x00413590
 void Unk0x00413590()
 {
-}
-
-// STUB: RCRACERS 0x00410230
-bool Camera::ProjectPoint(const Vector3& p_position, LinePoint* p_result)
-{
-    return 0;
 }
 
 // GLOBAL: RCRACERS 0x010d6ee4
@@ -337,18 +308,6 @@ Random g_random;
 // GLOBAL: RCRACERS 0x010f4e94
 Random g_effectRandom;
 
-// STUB: RCRACERS 0x0040cc80
-int StartSound(int p_sound, const void* p_params)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040cca0
-int StartSoundAt(int p_sound, const Vector3& p_position, const void* p_params)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00417ed0
 bool Script::OnMessage(const Message& p_message)
 {
@@ -359,92 +318,6 @@ bool Script::OnMessage(const Message& p_message)
 int Track::GetValue(int p_id)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0040fec0
-void Trail::Start(void* p_bitmap, float p_size)
-{
-}
-
-// STUB: RCRACERS 0x0040fee0
-void Trail::Add(const Vector3* p_position, const Vector3* p_velocity, int p_count)
-{
-}
-
-// STUB: RCRACERS 0x0040fd40
-void Billboard::Set(BitmapSet* p_bitmaps, float p_size)
-{
-}
-
-// STUB: RCRACERS 0x0040fd60
-void Billboard::Draw(const Vector3& p_position, unsigned char p_keepDepth)
-{
-}
-
-// STUB: RCRACERS 0x0040fe90
-bool Billboard::Next()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040ffb0
-void Trail::Prepare()
-{
-}
-
-// STUB: RCRACERS 0x00410100
-void Trail::Draw()
-{
-}
-
-// STUB: RCRACERS 0x004101d0
-int GetTrackColor(int p_red, int p_green, int p_blue)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040ca70
-bool IsSoundIdle(int p_sound)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040ca90
-void StopSound(int p_sound)
-{
-}
-
-// STUB: RCRACERS 0x0040cba0
-bool UpdateSound(int p_sound, const SoundParams* p_params)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00412bc0
-int GetLoudness(const Vector3& p_position)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00410450
-void Camera::SetModel(const void* p_data)
-{
-}
-
-// STUB: RCRACERS 0x0040cdc0
-bool IsSoundStarted()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004133f0
-void SetBackdropSize(int p_width, int p_height)
-{
-}
-
-// STUB: RCRACERS 0x00412d60
-void Unk0x00412d60()
-{
 }
 
 // STUB: RCRACERS 0x004134e0
@@ -493,23 +366,6 @@ IniFile g_gameIni(0);
 
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;
-
-// declared where they are called
-void StartEngineSound(int p_vehicle);
-void StopEngineSound(int p_vehicle);
-void UpdateEngineSounds();
-void ScrollTo(const Point* p_position);
-void RedrawBackdrop();
-
-// STUB: RCRACERS 0x00413410
-void ScrollTo(const Point* p_position)
-{
-}
-
-// STUB: RCRACERS 0x00412b90
-void RedrawBackdrop()
-{
-}
 
 // behind g_controls, the loops over them end here; VC6 lays out .bss by a hash of the
 // name, and this one lands there
@@ -989,18 +845,8 @@ void SetupAbout()
 {
 }
 
-// STUB: RCRACERS 0x0040cd70
-void UpdateSound()
-{
-}
-
 // STUB: RCRACERS 0x00412b80
 void InitNetwork()
-{
-}
-
-// STUB: RCRACERS 0x00412ee0
-void ShutdownNetwork()
 {
 }
 
@@ -1272,11 +1118,6 @@ void MyEditButton::OnKey(int p_key, int p_char)
 {
 }
 
-// STUB: RCRACERS 0x00412af0
-void __fastcall Unk0x00412af0()
-{
-}
-
 // STUB: RCRACERS 0x0042b6d0
 void __fastcall SelectResolution(unsigned int p_id)
 {
@@ -1375,48 +1216,6 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
 const char* FontName::Get()
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0040cd90
-void ResetSoundState()
-{
-}
-
-// STUB: RCRACERS 0x0040d000
-void MusicPlayer::OnMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
-{
-}
-
-// STUB: RCRACERS 0x0040d050
-void MusicPlayer::Open()
-{
-}
-
-// STUB: RCRACERS 0x0040d130
-void MusicPlayer::Close()
-{
-}
-
-// STUB: RCRACERS 0x0040d1c0
-int MusicPlayer::GetState()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0040d2d0
-bool MusicPlayer::Play(int p_track)
-{
-    return false;
-}
-
-// STUB: RCRACERS 0x0040d4b0
-void MusicPlayer::Stop()
-{
-}
-
-// STUB: RCRACERS 0x0040d640
-void MusicPlayer::SetVolume(float p_volume)
-{
 }
 
 // STUB: RCRACERS 0x00416710
@@ -1554,4 +1353,35 @@ void OpenWaveDevice(unsigned int p_first, int p_count)
 // STUB: RCRACERS 0x0043da60
 void TBIButton::Measure(int p_frame, TBRect* p_rect)
 {
+}
+
+// declared where they are called
+void StartEngineSound(int p_vehicle);
+void StopEngineSound(int p_vehicle);
+void UpdateEngineSounds();
+void ScrollTo(const Point* p_position);
+
+// STUB: RCRACERS 0x00440a20
+int PlayDeviceSound(unsigned int p_id, unsigned int p_priority, unsigned int p_flags, int p_pan, int p_volume,
+                    int p_frequency)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440aa0
+int IsDeviceSoundPlaying(unsigned int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440b10
+int SetDeviceEnabled(int p_id, int p_enabled)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00440b50
+int SetDeviceVolume(unsigned int p_id, int p_volume)
+{
+    return 0;
 }

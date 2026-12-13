@@ -20,14 +20,18 @@ struct Projection {
     float m_size;    // 0x10, radius on screen
 };
 
-// not rebuilt yet, name invented
+// the eye of the race view, name invented, SIZE 0x4c
 struct Camera {
     bool Project(const Vector3& p_position, Projection* p_result, float p_radius); // 0x410330
     bool ProjectPoint(const Vector3& p_position, LinePoint* p_result);            // 0x410230
     void SetModel(const void* p_data);                                            // 0x410450
 
     Vector3 m_position; // 0x00
-    char m_unk0x0c[0x40];
+    Vector3 m_target;   // 0x0c, looked at
+    float m_fov;        // 0x18, degrees from the middle to the side
+    Matrix3 m_rotation; // 0x1c, into right, depth and up of the screen
+    float m_zoom;       // 0x40
+    int m_center[2];    // 0x44, on the backdrop
 };
 
 // the way around the track, the script properties 104, together with the other settings of the
@@ -132,7 +136,7 @@ void StopAllSounds();                                                         //
 bool IsSoundStarted();                                                        // 0x40cdc0
 bool StartTrackMusic(const char* p_name, int p_unused);                       // 0x40c910
 void SetBackdropSize(int p_width, int p_height);                              // 0x4133f0
-void Unk0x00412d60();                                                         // 0x412d60
+void OpenViews();                                                             // 0x412d60
 void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height);           // 0x4134e0
 int GetTrackNumber(const char* p_name);                                       // 0x430eb0, 0 = not one of the game
 void SetDisplayPalette(tagPALETTEENTRY* p_palette, int p_first, int p_count); // 0x401910

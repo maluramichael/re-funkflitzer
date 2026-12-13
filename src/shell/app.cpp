@@ -235,7 +235,7 @@ void CloseMainWindow()
 // FUNCTION: RCRACERS 0x004018b0
 void ShowMenu()
 {
-    ShutdownNetwork();
+    CloseViews();
     g_mainWin.SetWallpaper("wallpaper.tbb", 0);
     g_mainWindow = 0;
     ShowWindow(g_mainWin.m_window, SW_HIDE);
@@ -275,7 +275,7 @@ inline void RemoveTrackSwapFile()
 // FUNCTION: RCRACERS 0x004019e0
 void ShutdownApp()
 {
-    ShutdownNetwork();
+    CloseViews();
     g_unk0x0046ff70.Shutdown();
     g_input.Close();
     g_views.Clear();

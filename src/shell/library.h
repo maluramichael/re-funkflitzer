@@ -30,7 +30,7 @@ void ShutdownSound();                                             // 0x40c9c0
 void UpdateSound();                                               // 0x40cd70
 void HandleMenuKeys();                                            // 0x409660
 void InitNetwork();                                               // 0x412b80
-void ShutdownNetwork();                                           // 0x412ee0
+void CloseViews();                                                // 0x412ee0
 void PlayIntroVideo();                                            // 0x405080
 unsigned char IsDemo();                                           // 0x430820
 void __fastcall UpdateDialogs(int p_unk);                         // 0x433000

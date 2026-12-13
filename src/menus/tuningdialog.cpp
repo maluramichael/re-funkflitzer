@@ -1,6 +1,8 @@
 // the dialog that changes the settings of the four car types while the game runs
+#include "shell/app.h"
 #include "sim/cartype.h"
 
+#include <commctrl.h>
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
@@ -77,6 +79,17 @@ float* g_settings[CAR_COUNT][SETTING_COUNT] = {SETTINGS_OF(0), SETTINGS_OF(1), S
 
 // GLOBAL: RCRACERS 0x00469614
 int g_shownSettings[SLOT_COUNT] = {6, 7, 10, 8};
+
+// GLOBAL: RCRACERS 0x00469494
+float g_settingMaxima[SETTING_COUNT] = {100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f,
+                                        100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f};
+
+// GLOBAL: RCRACERS 0x004694d4
+float g_settingSteps[SETTING_COUNT] = {0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f,
+                                       0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f};
+
+// GLOBAL: RCRACERS 0x00475360
+float g_settingMinima[SETTING_COUNT];
 
 // GLOBAL: RCRACERS 0x004753a0
 bool g_tuningOpen;
@@ -235,4 +248,78 @@ int OnTuningClose(HWND p_dialog)
 {
     g_tuningOpen = false;
     return 1;
+}
+
+static inline float ClampSetting(float p_value, float p_low, float p_high)
+{
+    return p_value >= p_high ? p_high : p_value <= p_low ? p_low : p_value;
+}
+
+// one of the four spin buttons was pressed, up lowers the value
+// FUNCTION: RCRACERS 0x00412960
+int OnTuningSpin(int p_id, int p_delta)
+{
+    int setting = g_shownSettings[0];
+
+    switch (p_id) {
+    case 0x485:
+        setting = g_shownSettings[0];
+        break;
+    case 0x4a4:
+        setting = g_shownSettings[1];
+        break;
+    case 0x4a8:
+        setting = g_shownSettings[2];
+        break;
+    case 0x4ac:
+        setting = g_shownSettings[3];
+        break;
+    }
+
+    float low = g_settingMinima[setting];
+    float high = g_settingMaxima[setting];
+    float step = g_settingSteps[setting];
+    float* value = g_settings[g_tunedCar][setting];
+
+    if (p_delta > 0) {
+        *value -= step;
+    }
+    if (p_delta < 0) {
+        *value += step;
+    }
+    *value = ClampSetting(*value, low, high);
+    return 0;
+}
+
+// FUNCTION: RCRACERS 0x00412a60
+BOOL CALLBACK TuningDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+    switch (p_message) {
+    case WM_INITDIALOG:
+        return OnTuningInit(p_dialog, (HWND) p_wParam, p_lParam);
+    case WM_COMMAND:
+        OnTuningCommand(p_dialog, LOWORD(p_wParam), (HWND) p_lParam, HIWORD(p_wParam));
+        break;
+    case WM_DESTROY:
+        OnTuningClose(p_dialog);
+        break;
+    case WM_NOTIFY: {
+        const NM_UPDOWN* notification = (const NM_UPDOWN*) p_lParam;
+
+        if (notification->hdr.code == UDN_DELTAPOS) {
+            OnTuningSpin(notification->hdr.idFrom, notification->iDelta);
+            FillTuningDialog(p_dialog);
+        }
+        break;
+    }
+    }
+    return 0;
+}
+
+// FUNCTION: RCRACERS 0x00412af0
+void OpenTuningDialog()
+{
+    if (!g_tuningOpen) {
+        CreateDialogParamA(g_app.m_instance, MAKEINTRESOURCE(0x181), g_app.m_window, TuningDialogProc, 0);
+    }
 }

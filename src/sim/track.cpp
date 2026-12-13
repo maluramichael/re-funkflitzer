@@ -13,9 +13,9 @@
 #include "sim/messages.h"
 #include "sim/particles.h"
 #include "sim/script.h"
-#include "sim/sounds.h"
 #include "sim/track.h"
 #include "sim/trackpart.h"
+#include "sim/sounds.h"
 #include "sim/view.h"
 #include "sim/vmodel.h" // font.h and race.h after it: the order decides two commutative operands in OnLoading
 #include "chaos/graph/font.h"
@@ -576,7 +576,7 @@ bool Track::OnLoading(const Message& p_message)
         g_loadingBitmaps = (BitmapSet*) g_resources.Find(name, 1);
         g_track.ApplyPalette();
         SetBackdropSize(2400, 1800);
-        Unk0x00412d60();
+        OpenViews();
         StopMusicTrack();
         StartSound(g_trackNameSounds[GetTrackNumber(m_info.m_name)], &g_defaultSound);
         m_state = 5;

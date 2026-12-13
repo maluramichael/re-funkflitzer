@@ -3,7 +3,7 @@
 #include "chaos/io/inifile.h"
 #include "menus/screens.h"
 #include "shell/library.h"
-#include "sim/musicplayer.h"
+#include "chaos/sound/redbook.h"
 #include "sim/race.h"
 #include "sim/sounddevice.h"
 #include "sim/sounds.h"
@@ -21,13 +21,10 @@ void StopDeviceSound(int p_sound);                                              
 
 bool IsMusicAtEnd();
 
-// GLOBAL: RCRACERS 0x00471b60
-MusicPlayer g_musicPlayer;
-
 // FUNCTION: RCRACERS 0x0040c790
 bool StartMusicSystem()
 {
-    g_musicPlayer.Open();
+    g_redbook.OpenDevice();
     UpdateMusicVolume();
     return true;
 }
@@ -35,15 +32,15 @@ bool StartMusicSystem()
 // FUNCTION: RCRACERS 0x0040c7b0
 void StopMusicSystem()
 {
-    g_musicPlayer.Stop();
-    g_musicPlayer.Close();
+    g_redbook.Stop();
+    g_redbook.Close();
 }
 
 // FUNCTION: RCRACERS 0x0040c7d0
 bool __fastcall ApplyMusicVolume(int p_unused)
 {
     if (!g_musicVolume) {
-        g_musicPlayer.Stop();
+        g_redbook.Stop();
         UpdateMusicVolume();
         return false;
     }
@@ -55,27 +52,27 @@ bool __fastcall ApplyMusicVolume(int p_unused)
 // FUNCTION: RCRACERS 0x0040c800
 bool IsMusicAtEnd()
 {
-    return g_musicPlayer.GetState() == 3;
+    return g_redbook.GetStatus() == 3;
 }
 
 // FUNCTION: RCRACERS 0x0040c820
 void __fastcall UpdateMusicVolume()
 {
     float volume = 1.0f - g_musicVolume * 0.01f;
-    g_musicPlayer.SetVolume(LIMIT(volume, 0.0f, 1.0f));
+    g_redbook.SetVolume(LIMIT(volume, 0.0f, 1.0f));
 }
 
 // FUNCTION: RCRACERS 0x0040c8a0
 void StopMusicTrack()
 {
-    g_musicPlayer.Stop();
+    g_redbook.Stop();
     g_musicTrack = 0;
 }
 
 // FUNCTION: RCRACERS 0x0040c8c0
 bool __fastcall PlayMusicTrack(int p_track)
 {
-    if (g_musicTrack == p_track && g_musicPlayer.GetState() == 2) {
+    if (g_musicTrack == p_track && g_redbook.GetStatus() == 2) {
         return true;
     }
     StopMusicTrack();
@@ -83,7 +80,7 @@ bool __fastcall PlayMusicTrack(int p_track)
     if (!g_musicVolume) {
         return false;
     }
-    return g_musicPlayer.Play(p_track);
+    return g_redbook.PlayTrack(p_track);
 }
 
 // FUNCTION: RCRACERS 0x0040c910
@@ -128,7 +125,7 @@ bool InitSound()
 void ShutdownSound()
 {
     ReleaseSoundDevices();
-    ResetSoundState();
+    ClearAnnouncements();
 }
 
 // FUNCTION: RCRACERS 0x0040c9d0
@@ -138,5 +135,5 @@ void StopAllSounds()
         StopDeviceSound(sound);
         UnloadDeviceSound(sound);
     }
-    ResetSoundState();
+    ClearAnnouncements();
 }

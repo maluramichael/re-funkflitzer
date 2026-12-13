@@ -12,7 +12,7 @@
 #include "shell/controls.h"
 #include "shell/tooltip.h"
 #include "shell/windowlib.h"
-#include "sim/musicplayer.h"
+#include "chaos/sound/redbook.h"
 #include "sim/race.h"
 #include "util/string.h"
 
@@ -897,7 +897,7 @@ LRESULT MainWindow::OnFrameMessage(HWND p_window, UINT p_message, WPARAM p_wPara
     case MM_MCINOTIFY:
     case 0x3d0:
     case 0x3d1:
-        g_musicPlayer.OnMessage(p_message, p_wParam, p_lParam);
+        g_redbook.OnMessage(p_message, p_wParam, p_lParam);
         break;
     }
     return LibraryFrameProc(p_window, p_message, p_wParam, p_lParam);

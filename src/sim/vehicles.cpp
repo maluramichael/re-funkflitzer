@@ -60,7 +60,7 @@ void StartEngineSound(int p_vehicle); // 0x40c520
 void StopEngineSound(int p_vehicle);  // 0x40c530
 void UpdateEngineSounds();            // 0x40c670
 void ScrollTo(const Point* p_position); // 0x413410
-void RedrawBackdrop();                // 0x412b90
+void ShowSingleView(int p_view);      // 0x412b90
 
 // GLOBAL: RCRACERS 0x010d9020
 VModel* g_startSign;
@@ -1149,7 +1149,7 @@ void Vehicles::UpdateRanking()
     if (g_race.m_mode == 4) {
         if (--g_cameraTime <= 0) {
             g_camera = (g_camera + 1) % g_views.m_count;
-            RedrawBackdrop();
+            ShowSingleView(g_camera);
             g_cameraTime = 600;
         }
     }

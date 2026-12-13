@@ -98,7 +98,7 @@ extern unsigned int g_scrollTime; // 0x10d73a4, the mouse scrolls again then
 extern Vehicles g_vehicles;          // 0x10d7db0
 
 bool SelectView(unsigned int p_view); // 0x412f20
-void Unk0x00413090();
+void FinishView(); // 0x413090
 void Unk0x00413590();
 void Unk0x004018f0(const char* p_title);
 void StopMusicTrack();           // 0x40c8a0

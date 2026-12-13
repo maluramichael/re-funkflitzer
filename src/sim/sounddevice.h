@@ -5,6 +5,6 @@
 void OpenWaveDevice(unsigned int p_first, int p_count); // 0x440e80
 void ReleaseSoundDevices();                             // 0x4409c0
 int UnloadDeviceSound(int p_sound);                     // 0x440ac0
-void ResetSoundState();                                 // 0x40cd90
+void ClearAnnouncements();                                 // 0x40cd90
 
 #endif
