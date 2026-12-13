@@ -17,7 +17,7 @@ void TBBitmapTable::Load(const char* p_path, int p_headerOnly)
         stream = m_file;
     }
     else if (!file.Open(p_path, "rb")) {
-        goto leave;
+        return;
     }
 
     TableImage* images;
@@ -144,14 +144,12 @@ void TBBitmapTable::Load(const char* p_path, int p_headerOnly)
         }
     }
 
-    goto done;
+    file.Close();
+    return;
 
 bad:
     g_lastError = 2;
-
-done:
     file.Close();
-leave:;
 }
 
 // FUNCTION: RCRACERS 0x0044a840
@@ -248,6 +246,7 @@ int ReadImage(TBFile* p_file, TableImage* p_image, int p_version)
 // FUNCTION: RCRACERS 0x0044aa30
 void TBBitmapTable::LoadBmp(const char* p_path)
 {
+    BITMAPFILEHEADER header;
     TBFile unused;
     int isCore = 0;
     TBBFile file;
@@ -260,7 +259,6 @@ void TBBitmapTable::LoadBmp(const char* p_path)
         return;
     }
 
-    BITMAPFILEHEADER header;
     BITMAPINFOHEADER info;
     int is24;
     TableImage* image;
@@ -394,11 +392,10 @@ void TBBitmapTable::LoadBmp(const char* p_path)
         return;
     }
 
-    goto done;
+    file.Close();
+    return;
 
 bad:
     g_lastError = 2;
-
-done:
     file.Close();
 }

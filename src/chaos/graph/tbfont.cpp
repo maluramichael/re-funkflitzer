@@ -207,13 +207,12 @@ TBFont* __fastcall CreateFontResource(HFONT p_font, int p_antialias)
     }
 
     CopyStringN(font->m_name, logFont.lfFaceName, 0x1f);
-    int format = p_antialias ? GGO_GRAY8_BITMAP : GGO_BITMAP;
-
-    GLYPHMETRICS glyphMetrics;
+    int i = 0;
     unsigned int size = 0;
-    int i;
+    int format = p_antialias ? GGO_GRAY8_BITMAP : GGO_BITMAP;
+    GLYPHMETRICS glyphMetrics;
     FontGlyph* glyph = font->m_glyphs;
-    for (i = 0; i < 256; i++, glyph++) {
+    for (; i < 256; i++, glyph++) {
         DWORD length = GetGlyphOutlineA(dc, i, format, &glyphMetrics, 0, 0, &g_identityMatrix);
         if (length == GDI_ERROR) {
             delete font;
@@ -236,8 +235,8 @@ TBFont* __fastcall CreateFontResource(HFONT p_font, int p_antialias)
         return 0;
     }
 
-    unsigned char* bits = font->m_bits;
     size = 0;
+    unsigned char* bits = font->m_bits;
     glyph = font->m_glyphs;
     for (i = 0; i < 256; i++, glyph++) {
         DWORD length =
@@ -303,14 +302,13 @@ bool TBFont::Save(const char* p_name)
         WriteDword(file, m_flags);
 
         for (int i = 0; i < 256; i++) {
-            FontGlyph* glyph = &m_glyphs[i];
-            WriteDword(file, glyph->m_offset);
-            WriteWord(file, glyph->m_left);
-            WriteWord(file, glyph->m_top);
-            WriteWord(file, glyph->m_width);
-            WriteWord(file, glyph->m_height);
-            WriteWord(file, glyph->m_advance);
-            WriteWord(file, glyph->m_lineHeight);
+            WriteDword(file, m_glyphs[i].m_offset);
+            WriteWord(file, m_glyphs[i].m_left);
+            WriteWord(file, m_glyphs[i].m_top);
+            WriteWord(file, m_glyphs[i].m_width);
+            WriteWord(file, m_glyphs[i].m_height);
+            WriteWord(file, m_glyphs[i].m_advance);
+            WriteWord(file, m_glyphs[i].m_lineHeight);
         }
 
         WriteDword(file, m_bitsSize);
@@ -345,14 +343,13 @@ int TBFont::GetWidth(const char* p_text, int p_length, unsigned char p_kerning)
 int TBFont::GetHeight(const char* p_text, int p_length)
 {
     int height = 0;
-    const unsigned char* text = (const unsigned char*) p_text;
 
-    if (text) {
-        while (p_length-- && *text) {
-            if (m_glyphs[*text].m_lineHeight > height) {
-                height = m_glyphs[*text].m_lineHeight;
+    if (p_text) {
+        while (p_length-- && *p_text) {
+            if (m_glyphs[(unsigned char) *p_text].m_lineHeight > height) {
+                height = m_glyphs[(unsigned char) *p_text].m_lineHeight;
             }
-            text++;
+            p_text++;
         }
     }
 
@@ -483,10 +480,10 @@ void __fastcall DrawGlyphBits8(unsigned char* p_dest, int p_destSkip, int p_widt
     while (p_rows--) {
         int bits = *p_bits++ << p_shift;
         int count = 0x20 - p_shift;
-        if (count > p_width) {
-            count = p_width;
-        }
         int rest = p_width;
+        if (count > rest) {
+            count = rest;
+        }
 
         if (rest > 0) {
             for (;;) {
@@ -502,7 +499,10 @@ void __fastcall DrawGlyphBits8(unsigned char* p_dest, int p_destSkip, int p_widt
                 if (rest <= 0) {
                     break;
                 }
-                count = rest >= 0x20 ? 0x20 : rest;
+                count = rest;
+                if (count >= 0x20) {
+                    count = 0x20;
+                }
                 bits = *p_bits++;
             }
         }
@@ -519,10 +519,10 @@ void __fastcall DrawGlyphBits16(unsigned short* p_dest, int p_destSkip, int p_wi
     while (p_rows--) {
         int bits = *p_bits++ << p_shift;
         int count = 0x20 - p_shift;
-        if (count > p_width) {
-            count = p_width;
-        }
         int rest = p_width;
+        if (count > rest) {
+            count = rest;
+        }
 
         if (rest > 0) {
             for (;;) {
@@ -538,7 +538,10 @@ void __fastcall DrawGlyphBits16(unsigned short* p_dest, int p_destSkip, int p_wi
                 if (rest <= 0) {
                     break;
                 }
-                count = rest >= 0x20 ? 0x20 : rest;
+                count = rest;
+                if (count >= 0x20) {
+                    count = 0x20;
+                }
                 bits = *p_bits++;
             }
         }
@@ -604,12 +607,10 @@ void __fastcall DrawGlyphAlpha16(unsigned short* p_dest, int p_destSkip, int p_w
                 *p_dest = (unsigned short) p_color;
             }
             else if (alpha) {
-                int inverse = 0xff - alpha;
                 unsigned int back = *p_dest;
-                unsigned int green = (back & 0x3e0) * inverse + (p_color & 0x3e0) * alpha;
-                unsigned int blue = (back & 0x1f) * inverse + (p_color & 0x1f) * alpha;
-                unsigned int red = (back & 0x7c00) * inverse + (p_color & 0x7c00) * alpha;
-                *p_dest = (unsigned short) (((green >> 8) & 0x3e0) | ((blue >> 8) & 0x1f) | ((red >> 8) & 0x7c00));
+                *p_dest = (unsigned short) (((((back & 0x3e0) * (0xff - alpha) + (p_color & 0x3e0) * alpha) >> 8) & 0x3e0)
+                                            | ((((back & 0x1f) * (0xff - alpha) + (p_color & 0x1f) * alpha) >> 8) & 0x1f)
+                                            | ((((back & 0x7c00) * (0xff - alpha) + (p_color & 0x7c00) * alpha) >> 8) & 0x7c00));
             }
             p_dest++;
         }
@@ -663,9 +664,9 @@ void __fastcall UpdateBlendTable(TBPalette* p_palette, unsigned char p_invalidat
         if (p_palette && !((PaletteData*) p_palette)->IsEqual(&TBFont::s_palette)) {
             memset(equal, 0, sizeof(equal));
             for (i = 0; i < 256; i++) {
-                equal[i] = p_palette->m_colors[i * 4] == TBFont::s_palette.m_colors[i * 4] &&
-                           p_palette->m_colors[i * 4 + 1] == TBFont::s_palette.m_colors[i * 4 + 1] &&
-                           p_palette->m_colors[i * 4 + 2] == TBFont::s_palette.m_colors[i * 4 + 2];
+                unsigned char* color = &p_palette->m_colors[i * 4];
+                unsigned char* shown = &TBFont::s_palette.m_colors[i * 4];
+                equal[i] = color[0] == shown[0] && color[1] == shown[1] && color[2] == shown[2];
             }
 
             g_blendTableComplete = 0;

@@ -19,6 +19,13 @@ extern int g_unk0x010dd0a4; // shell/window.cpp
 
 #define ANIM_TABLES 0x5fc1 // name table with the files of the bitmap tables
 
+inline char ReadChar(TBFile& p_file)
+{
+    char value;
+    p_file.Read(&value, 1);
+    return value;
+}
+
 inline unsigned short ReadWord(TBFile& p_file)
 {
     unsigned short value;
@@ -56,11 +63,8 @@ TBAnim* __fastcall LoadAnim(const char* p_path, TBAnim* p_anim)
     }
 
     if (file.Open(p_path, "rb") && file.FindChunk("ANM:", 0)) {
-        char id;
-        file.Read(&id, 1);
-        if (id == 'T') {
-            file.Read(&id, 1);
-            if (id == 'B') {
+        if (ReadChar(file) == 'T') {
+            if (ReadChar(file) == 'B') {
                 int version = (short) ReadWord(file);
                 int mapCount = (short) ReadWord(file);
                 int frameCount = (short) ReadWord(file);
@@ -108,9 +112,9 @@ TBAnim* __fastcall LoadAnim(const char* p_path, TBAnim* p_anim)
                             *map++ = ReadWord(file);
                         }
 
-                        AnimFrame* frame = anim->m_frames;
                         int base = 0;
                         int previous = 0;
+                        AnimFrame* frame = anim->m_frames;
                         for (; frameCount; frameCount--) {
                             frame->m_x = ReadWord(file);
                             frame->m_y = ReadWord(file);
@@ -123,14 +127,14 @@ TBAnim* __fastcall LoadAnim(const char* p_path, TBAnim* p_anim)
                             }
                             previous = offset;
                             frame->m_commands = data + offset + base;
+                            frame++;
                             if (version >= 1002) {
                                 file.Seek(2, 1);
                             }
-                            frame++;
                         }
 
                         AnimSequence* sequence = anim->m_sequences;
-                        for (int n = anim->m_sequenceCount; n; n--) {
+                        for (int n = sequenceCount; n; n--) {
                             sequence->m_start = ReadWord(file);
                             sequence->m_id = ReadWord(file);
                             sequence++;
@@ -296,17 +300,17 @@ bool TBFrameList::GetRect(int p_frame, TBRect* p_rect)
         p_rect->m_y = 0;
         p_rect->m_width = anim->m_width;
         p_rect->m_height = anim->m_height;
-        for (unsigned int i = 0; i < anim->m_count; i++) {
+        for (p_frame = 0; (unsigned int) p_frame < anim->m_count; p_frame++) {
             TBRect rect;
-            GetRect(i, &rect);
+            GetRect(p_frame, &rect);
 
             int x = p_rect->m_x;
             if (rect.m_width + rect.m_x > p_rect->m_width + x) {
                 p_rect->m_width = rect.m_width - x + rect.m_x;
             }
             if (rect.m_x < x) {
-                p_rect->m_x = rect.m_x;
                 p_rect->m_width += x - rect.m_x;
+                p_rect->m_x = rect.m_x;
             }
 
             int y = p_rect->m_y;
@@ -314,26 +318,29 @@ bool TBFrameList::GetRect(int p_frame, TBRect* p_rect)
                 p_rect->m_height = rect.m_height - y + rect.m_y;
             }
             if (rect.m_y < y) {
-                p_rect->m_y = rect.m_y;
                 p_rect->m_height += y - rect.m_y;
+                p_rect->m_y = rect.m_y;
             }
         }
-        return true;
+    }
+    else {
+        if ((unsigned int) p_frame >= anim->m_count) {
+            return false;
+        }
+        int index = anim->m_remap ? anim->m_remap[p_frame] : p_frame;
+        AnimFrame* frame = &anim->m_frames[index];
+        p_rect->m_x = frame->m_x;
+        p_rect->m_y = frame->m_y;
+        p_rect->m_width = frame->m_width;
+        p_rect->m_height = frame->m_height;
     }
 
-    if ((unsigned int) p_frame >= anim->m_count) {
-        return false;
-    }
-    if (anim->m_remap) {
-        p_frame = anim->m_remap[p_frame];
-    }
-
-    AnimFrame* frame = &anim->m_frames[p_frame];
-    p_rect->m_x = frame->m_x;
-    p_rect->m_y = frame->m_y;
-    p_rect->m_width = frame->m_width;
-    p_rect->m_height = frame->m_height;
     return true;
+}
+
+inline bool IsFilled(unsigned short value)
+{
+    return (value >> 15) & 1;
 }
 
 // FUNCTION: RCRACERS 0x0043e3c0
@@ -342,6 +349,8 @@ void TBAnim::DrawFrame(AnimFrame* p_frame, int p_x, int p_y, int p_flags)
     TBBuffer* buffer = (TBBuffer*) g_winBuffer;
     int dx;
     int dy;
+    int color;
+    unsigned int mode;
     if (buffer) {
         for (unsigned short* command = p_frame->m_commands; *command && *command != 1;
              command += g_commandSizes[*command]) {
@@ -366,9 +375,7 @@ void TBAnim::DrawFrame(AnimFrame* p_frame, int p_x, int p_y, int p_flags)
             }
             case 3: {
                 TBRect rect(dx + p_x, dy + p_y, args[3], args[4]);
-                int filled = command[6] >> 15;
-                int color;
-                unsigned int mode;
+                int filled = IsFilled(command[6]);
                 if (filled) {
                     mode = buffer->SetMode(8);
                     color = buffer->SetColor(command[6] & 0x7fff);
@@ -403,7 +410,7 @@ void TBAnim::DrawFrame(AnimFrame* p_frame, int p_x, int p_y, int p_flags)
             }
             case 4: {
                 TBRect line(args[1], args[2], args[3], args[4]);
-                int color = buffer->SetColor(args[5]);
+                color = buffer->SetColor(args[5]);
                 if (p_flags & 1) {
                     line.m_x = p_frame->m_width - line.m_x;
                     line.m_width = p_frame->m_width - line.m_width;

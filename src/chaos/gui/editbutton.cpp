@@ -117,9 +117,10 @@ void TBIEditButton::CreateControl()
         unsigned int style = m_style & 0x2ffeffff | (WS_CHILD | WS_VISIBLE | WS_TABSTOP);
         int x = m_x - m_surface->m_originX;
         int y = m_y - m_surface->m_originY;
-        m_window = CreateWindowExA(0, "Edit", m_text, style, x, y, m_width, m_height, parent, (HMENU) m_id,
+        int width = m_width;
+        int height = m_height;
+        m_window = CreateWindowExA(0, "Edit", m_text, style, x, y, width, height, parent, (HMENU) m_id,
                                    g_instance, 0);
-
         if (m_window) {
             long proc = GetWindowLongA(m_window, GWL_WNDPROC);
 
@@ -243,8 +244,8 @@ bool TBIEditButton::Save(TBFile* p_file)
     int created = m_state;
     m_state = 0;
     TBIButton::Save(p_file);
-    int value = m_style;
     m_state = created;
+    int value = m_style;
     p_file->Write(&value, 4);
     value = m_textColor;
     p_file->Write(&value, 4);
@@ -787,6 +788,6 @@ LRESULT CALLBACK EditControlProc(HWND p_window, UINT p_message, WPARAM p_wParam,
         break;
     }
 
-    return CallWindowProcA((WNDPROC) GetPropA(p_window, (LPCSTR) FindAtomA("ToolboxDefaultEditProc")), p_window,
-                           p_message, p_wParam, p_lParam);
+    ATOM atom = FindAtomA("ToolboxDefaultEditProc");
+    return CallWindowProcA((WNDPROC) GetPropA(p_window, (LPCSTR) atom), p_window, p_message, p_wParam, p_lParam);
 }
