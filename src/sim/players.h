@@ -18,9 +18,14 @@ struct Profile {
     int m_difficulty;   // 0x54, 0 = easy
     int m_races;        // 0x58
     int m_wins;         // 0x5c
-    int m_wonCup;       // 0x60, of the last final
-    int m_wonPlace;     // 0x64
-    char m_unk0x68[0x14c8];
+    int m_wonCup;       // 0x60
+    int m_wonPlace;     // 0x64, in the finished cup m_wonCup, 0 = none
+    // the cup under way, a Players from here to the end: m_active, m_mode and entry 0 of them
+    unsigned char m_cupActive; // 0x68
+    int m_cupMode;             // 0x6c
+    char m_unk0x70[0x1188];
+    int m_cupCar;              // 0x11f8, 1 to 4
+    char m_unk0x11fc[0x334];
 
     void SetDefaultName(int p_number);                              // 0x42e1b0
     bool Read(const char* p_name);                                  // 0x42e270, from its file

@@ -31,7 +31,8 @@ public:
     void Release();
 // only for the script functions: one more declaration here changes the code of Track::OnLoading
 #ifdef PICKUPS_ADD
-    void Add(const Vector3* p_position, int p_type); // 0x416710
+    Pickups() {} // builds nothing, as in the original
+    bool Add(const Vector3* p_position, int p_type); // 0x416710, false = no room
 #endif
 
     Pickup m_pickups[20];   // 0x00

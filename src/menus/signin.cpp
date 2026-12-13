@@ -34,7 +34,7 @@ void __fastcall SetupTrackSelect(TBInterface* p_page);   // 0x430860
 int __fastcall OnEnterName(int p_id, int p_value);       // 0x42bb90, not rebuilt yet
 void __fastcall SetupEnterName(TBInterface* p_page);     // 0x42b7e0, not rebuilt yet
 void __fastcall OpenCircuitSignIn();                     // 0x429e10, not rebuilt yet
-void __fastcall OpenCircuitSelection();                  // 0x428f50, not rebuilt yet
+void __fastcall ShowCupScreen();                  // 0x428f50, not rebuilt yet
 void __fastcall OpenUpgradeShop();                          // 0x431b40, not rebuilt yet
 void __fastcall OpenGarage();                            // 0x4322e0, not rebuilt yet
 
@@ -260,7 +260,7 @@ void Unk0x010dac60::GoBack(int p_stage)
     case 3:
         switch (g_race.m_mode) {
         case 1:
-            OpenCircuitSelection();
+            ShowCupScreen();
             break;
         case 0:
         case 2:
@@ -301,7 +301,7 @@ void Unk0x010dac60::GoOn(int p_stage)
                     OpenUpgradeShop();
                 }
             } else {
-                OpenCircuitSelection();
+                ShowCupScreen();
             }
 
             break;

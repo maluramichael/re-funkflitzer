@@ -350,3 +350,44 @@ void SumBackdrop()
         g_backdropSum += g_backdrop[i] + g_backdropPixels[i];
     }
 }
+
+// the part of the backdrop picture from p_x, p_y, scaled to the whole screen
+// FUNCTION: RCRACERS 0x004134e0
+void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height)
+{
+    int width = g_screen.m_first.m_width;
+    int height = g_screen.m_first.m_height;
+    int stepX = (p_width << 16) / width;
+    int y = p_y << 16;
+    int stepY = (p_height << 16) / height;
+    unsigned char* pixel = g_screen.m_first.m_pixels;
+
+    for (int row = height; row; row--) {
+        int x = p_x << 16;
+
+        for (int column = g_screen.m_first.m_width; column; column--) {
+            *pixel++ = g_backdropPixels[(y >> 16) * g_backdropPitch + (x >> 16)];
+            x += stepX;
+        }
+
+        y += stepY;
+        pixel += g_screen.m_first.m_pitch - g_screen.m_first.m_width;
+    }
+}
+
+// the part of the backdrop a view shows, and the depth that belongs to it
+// FUNCTION: RCRACERS 0x00413590
+void Unk0x00413590()
+{
+    int offset = g_scrollY * g_backdropPitch + g_scrollX;
+    unsigned char* source = g_backdropPixels + offset;
+    unsigned char* pixel = g_screen.m_first.m_pixels;
+
+    for (int row = g_screen.m_first.m_height; row; row--) {
+        memcpy(pixel, source, g_screen.m_first.m_width);
+        source += g_backdropPitch;
+        pixel += g_screen.m_first.m_pitch;
+    }
+
+    g_screen.m_second.m_pixels = (unsigned char*) (g_backdrop + offset);
+}

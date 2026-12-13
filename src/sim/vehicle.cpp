@@ -23,7 +23,6 @@
 #include <string.h>
 
 // defined in stubs.cpp: a global with a constructor would add initializers to this file
-extern ControlMap g_controls[4];
 extern IniFile g_gameIni;
 extern FrameClock g_raceClock;
 extern Race g_race;
@@ -31,6 +30,29 @@ extern WeaponList g_weapons;
 void UpdateEngineSound(int p_vehicle); // 0x40c540
 void DoNothing(ModelData* p_model); // 0x4156b0
 void SetForceVector(const Vector3& p_force); // 0x44d1b0
+
+// GLOBAL: RCRACERS 0x010d73a8
+ControlMap g_controls[4];
+
+// SYNTHETIC: RCRACERS 0x0041dc40
+// $E3
+
+// SYNTHETIC: RCRACERS 0x0041dc50
+// $E2
+
+// behind g_controls, the loops over them end here; VC6 lays out .bss by a hash of the
+// name, and this one lands there
+// GLOBAL: RCRACERS 0x010d7da8
+int g_signNo;
+
+// GLOBAL: RCRACERS 0x010d7db0
+Vehicles g_vehicles;
+
+// SYNTHETIC: RCRACERS 0x0041dc70
+// $E6
+
+// SYNTHETIC: RCRACERS 0x0041dc80
+// $E5
 
 // GLOBAL: RCRACERS 0x010da94c
 int g_drawVehicles;

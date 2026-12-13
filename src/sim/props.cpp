@@ -226,6 +226,23 @@ void CollectShownProps()
     }
 }
 
+// FUNCTION: RCRACERS 0x00418820
+void Prop::SetPosition(const Vector3* p_position)
+{
+    m_position.x = p_position->x;
+    m_position.y = p_position->y;
+    m_position.z = p_position->z;
+}
+
+// FUNCTION: RCRACERS 0x00418840
+void Prop::SetRotation(const Vector3* p_rotation)
+{
+    m_rotation.x = p_rotation->x;
+    m_rotation.y = p_rotation->y;
+    m_rotation.z = p_rotation->z;
+    m_matrix.SetRotation(m_rotation);
+}
+
 // FUNCTION: RCRACERS 0x004189d0
 void Prop::SetFrame(int p_frame)
 {
@@ -249,6 +266,12 @@ void Prop::Init()
     m_part = 0;
     Load();
     m_frameCount = *(int*) m_bitmaps;
+}
+
+// FUNCTION: RCRACERS 0x00418bc0
+Prop* PropList::Get(int p_number)
+{
+    return &m_entries[p_number];
 }
 
 // FUNCTION: RCRACERS 0x00418be0

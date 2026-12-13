@@ -13,6 +13,15 @@ extern Font g_smallFont;
 class Race;
 extern Race g_race; // its first member m_mode is 4 in the demo
 
+// GLOBAL: RCRACERS 0x010d2978
+Messages g_messages;
+
+// SYNTHETIC: RCRACERS 0x00414cf0
+// $E2
+
+// SYNTHETIC: RCRACERS 0x00414d00
+// $E1
+
 // GLOBAL: RCRACERS 0x010d2980
 unsigned int g_messageEnd;
 
@@ -60,6 +69,19 @@ void Messages::Show(const char* p_text, int p_duration)
     g_messageShown = 1;
     g_messageEnd = g_raceClock.m_frames + p_duration;
     strncpy(g_messageText, p_text, sizeof(g_messageText));
+}
+
+// FUNCTION: RCRACERS 0x00414df0
+bool Messages::OnMessage(const Message& p_message)
+{
+    switch (p_message.m_id) {
+    case 0x1002:
+        return OnStep(p_message);
+    case 0x1003:
+        return OnDraw(&p_message);
+    }
+
+    return false;
 }
 
 // FUNCTION: RCRACERS 0x00414e20

@@ -12,6 +12,15 @@
 #include <stdio.h>
 #include <string.h>
 
+// GLOBAL: RCRACERS 0x010d1e78
+VModelList g_models;
+
+// SYNTHETIC: RCRACERS 0x00413e00
+// $E2
+
+// SYNTHETIC: RCRACERS 0x00413e10
+// $E1
+
 // GLOBAL: RCRACERS 0x010d29e5
 unsigned char g_drawingModel;
 
@@ -233,6 +242,21 @@ VModel* VModelList::Add(const char* p_name)
             model->Load(p_name, 0, 0);
             return model;
         }
+    }
+
+    return 0;
+}
+
+// FUNCTION: RCRACERS 0x00414760
+VModel* VModelList::Add(const char* p_name, const Vector3* p_position)
+{
+    VModel* model = Add(p_name);
+
+    if (model) {
+        model->m_position.x = p_position->x;
+        model->m_position.y = p_position->y;
+        model->m_position.z = p_position->z;
+        return model;
     }
 
     return 0;

@@ -1,7 +1,10 @@
 // the pickups of a race
+#define PICKUPS_ADD
+
 #include "chaos/graph/bitmap.h"
 #include "chaos/misc/frameclock.h"
 #include "chaos/misc/random.h"
+#include "sim/grid.h"
 #include "sim/pickups.h"
 #include "sim/weapons.h"
 #include "sim/race.h"
@@ -13,6 +16,8 @@
 #include <stdio.h>
 
 extern FrameClock g_raceClock;
+extern int g_powerUps; // 0x10da968
+int FindTrackColor(int p_color); // 0x410200
 
 // GLOBAL: RCRACERS 0x00469818
 const char* g_pickupNames[8] = {0, "TURBO", "ROCKET", "BOMB", "OIL", "BUBBLE", "MONEY", "OCTOPUS"};
@@ -25,6 +30,12 @@ PickupType g_pickupTypes[8] = {
 
 // GLOBAL: RCRACERS 0x010d2bd0
 Pickups g_pickups;
+
+// SYNTHETIC: RCRACERS 0x00416620
+// $E3
+
+// SYNTHETIC: RCRACERS 0x00416630
+// $E2
 
 // FUNCTION: RCRACERS 0x00416640
 void Pickups::Load()
@@ -60,6 +71,29 @@ void Pickups::Clear()
     for (int i = 0; i < 20; i++) {
         m_pickups[i].m_type = 0;
     }
+}
+
+// FUNCTION: RCRACERS 0x00416710
+bool Pickups::Add(const Vector3* p_position, int p_type)
+{
+    if (p_type > 0 && p_type < 8 && g_powerUps) {
+        Pickup* pickup = m_pickups;
+
+        for (int i = 0; i < 20; i++, pickup++) {
+            if (!pickup->m_type) {
+                pickup->m_type = p_type;
+                (Coord&) pickup->m_position = *p_position;
+                pickup->m_position.z = g_track.m_grid->GetHeight(*p_position) + 1.0f;
+                pickup->m_time = 0;
+                pickup->m_model = g_models.Add(g_pickupNames[p_type], &pickup->m_position);
+                pickup->m_model->m_ownPart = pickup->m_model->m_model->FindPart("ring");
+                pickup->m_model->m_partColor = FindTrackColor(g_pickupTypes[p_type].m_color);
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 // FUNCTION: RCRACERS 0x004167c0

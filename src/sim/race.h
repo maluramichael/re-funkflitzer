@@ -1,6 +1,7 @@
 #ifndef RACE_H
 #define RACE_H
 
+#include "chaos/misc/simbase.h"
 #include "chaos/input/controlmap.h"
 #include "math/vector3.h"
 #include "sim/selection.h"
@@ -41,7 +42,9 @@ public:
 
 // the other objects of a race, not rebuilt yet; only Vehicles has its name from the RTTI
 // names of the methods invented
-struct Vehicles {
+struct Vehicles : public SimObject {
+    virtual bool OnMessage(const Message& p_message); // 0x4227e0
+
     void Init();      // 0x421010, once at the start of the program
     void Load();      // 0x4210b0, when the script of the track starts the race
     void Release();   // 0x421590
@@ -62,7 +65,6 @@ struct Vehicles {
     bool AllStopped();                      // 0x423010
     bool IsOver();                          // 0x423040
 
-    char m_unk0x00[8];
     Vehicle m_vehicles[4]; // 0x08
     Vehicle* m_current;    // 0x1268, the one scripts act for by default
     Vehicle* m_viewVehicle; // 0x126c

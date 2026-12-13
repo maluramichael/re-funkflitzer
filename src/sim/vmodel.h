@@ -111,9 +111,11 @@ public:
 // all objects of a race, name invented
 class VModelList {
 public:
+    VModelList() {} // the original builds the object with a constructor that does nothing
     void Clear();
     void Reset(); // only clears
     VModel* Add(const char* p_name);
+    VModel* Add(const char* p_name, const Vector3* p_position); // 0x414760
     void Remove(VModel* p_model);
     void RestoreBackground();
     void DrawSolid();

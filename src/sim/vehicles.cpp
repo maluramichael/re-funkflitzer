@@ -128,18 +128,29 @@ int g_minuteSounds[4][2] = {{0xc96, 0xc97}, {0xc94, 0xc95}, {0xc92, 0xc93}, {0xc
 
 // where the status of a view goes, negative counts from the right edge
 struct StatusPosition {
-    StatusPosition(int p_x, int p_y) : x(p_x), y(p_y) {}
-    ~StatusPosition() {}
-
     int x;
     int y;
+};
+
+// both of them, with one destructor for the pair
+struct StatusPositions {
+    StatusPositions()
+    {
+        m_entries[0].x = 5;
+        m_entries[0].y = 5;
+        m_entries[1].x = -5;
+        m_entries[1].y = 5;
+    }
+    ~StatusPositions() {}
+
+    StatusPosition m_entries[2];
 };
 
 // inline, so that the static variable has a public name
 inline StatusPosition* GetStatusPositions()
 {
-    static StatusPosition positions[2] = {StatusPosition(5, 5), StatusPosition(-5, 5)};
-    return positions;
+    static StatusPositions positions;
+    return positions.m_entries;
 }
 
 inline int ClampLevel(int p_value)
@@ -943,6 +954,23 @@ void Vehicles::DrawOverlay()
             DoNothing((ModelData*) &m_vehicles[i]);
         }
     }
+}
+
+// FUNCTION: RCRACERS 0x004227e0
+bool Vehicles::OnMessage(const Message& p_message)
+{
+    if (g_passive) {
+        return false;
+    }
+
+    switch (p_message.m_id) {
+    case 0x1001:
+        return OnFrame(p_message);
+    case 0x1002:
+        return OnStep(p_message);
+    }
+
+    return false;
 }
 
 // FUNCTION: RCRACERS 0x00422820

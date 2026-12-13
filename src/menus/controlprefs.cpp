@@ -14,7 +14,7 @@ extern int g_forceFeedback; // sim/vehicle.cpp
 extern int g_digitalInput;
 
 TBIButton* __fastcall FindButton(int p_id, int p_unk0x28); // 0x432f00
-void RedrawBindings();                                     // 0x429e30, not rebuilt yet
+void Unk0x00429e30();                                     // 0x429e30, redraws the bindings
 void __fastcall OpenTuningPrefs();                         // 0x42b1a0
 
 class BindingCapture;
@@ -189,7 +189,7 @@ void BindingCapture::Finish()
             }
         }
 
-        RedrawBindings();
+        Unk0x00429e30();
     }
 
     m_button->m_redraw = 1;
@@ -521,7 +521,7 @@ int __fastcall OnDeviceButton(TBIButton* p_button, int p_event)
         SelectDevice(g_bindingDevice);
     }
 
-    RedrawBindings();
+    Unk0x00429e30();
     return result;
 }
 
@@ -541,7 +541,7 @@ void __fastcall SelectBindingPlayer(int p_player)
         SelectDevice(g_bindingDevice);
     }
 
-    RedrawBindings();
+    Unk0x00429e30();
 }
 
 // FUNCTION: RCRACERS 0x0042ac10
@@ -566,7 +566,7 @@ int __fastcall OnSettingSwitch(TBIButton* p_button, int p_event)
         if (p_button->m_id == 0x4bb) {
             g_vehicles.SetDefaultControls(g_bindingPlayer);
             g_controls[g_bindingPlayer].m_device = 2;
-            RedrawBindings();
+            Unk0x00429e30();
         }
     }
 
@@ -628,7 +628,7 @@ int __fastcall OnControlPrefs(int p_id, int p_value)
     case 0x4bd:
         ResetCurrentSettings();
         SelectBindingPlayer(g_bindingPlayer);
-        RedrawBindings();
+        Unk0x00429e30();
         break;
     case 0x4ba:
         CloseControlPrefs();

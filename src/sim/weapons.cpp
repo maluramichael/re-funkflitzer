@@ -21,6 +21,15 @@
 
 extern FrameClock g_raceClock;
 
+// GLOBAL: RCRACERS 0x010d2ea8
+WeaponList g_weapons;
+
+// SYNTHETIC: RCRACERS 0x00418e60
+// $E3
+
+// SYNTHETIC: RCRACERS 0x00418e70
+// $E2
+
 // GLOBAL: RCRACERS 0x010d2e68
 Billboard g_sparks;
 

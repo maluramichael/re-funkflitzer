@@ -208,17 +208,6 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x00414df0
-bool Messages::OnMessage(const Message& p_message)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00413590
-void Unk0x00413590()
-{
-}
-
 // GLOBAL: RCRACERS 0x010d6ee4
 int g_surfaces[0x100];
 
@@ -262,18 +251,6 @@ float g_humanSpeedUp;
 // GLOBAL: RCRACERS 0x010d7378
 float g_easyHumanSpeedUp;
 
-// GLOBAL: RCRACERS 0x010d7db0
-Vehicles g_vehicles;
-
-// GLOBAL: RCRACERS 0x010d2978
-Messages g_messages;
-
-// GLOBAL: RCRACERS 0x010d1e78
-VModelList g_models;
-
-// GLOBAL: RCRACERS 0x010d2ea8
-WeaponList g_weapons;
-
 // GLOBAL: RCRACERS 0x010d29e8
 SpriteList g_sprites;
 
@@ -290,9 +267,6 @@ SimGroup g_simulation;
 // GLOBAL: RCRACERS 0x010f4ec8
 FrameClock g_raceClock;
 
-// GLOBAL: RCRACERS 0x010d73a8
-ControlMap g_controls[4];
-
 // GLOBAL: RCRACERS 0x0046ff18
 Font g_statusFont;
 
@@ -308,21 +282,10 @@ Random g_random;
 // GLOBAL: RCRACERS 0x010f4e94
 Random g_effectRandom;
 
-// STUB: RCRACERS 0x00417ed0
-bool Script::OnMessage(const Message& p_message)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00440e50
 int Track::GetValue(int p_id)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x004134e0
-void DrawBackdropPart(int p_x, int p_y, int p_width, int p_height)
-{
 }
 
 // GLOBAL: RCRACERS 0x00468dc4
@@ -355,30 +318,8 @@ IniFile g_gameIni(0);
 // GLOBAL: RCRACERS 0x010d1be0
 Race g_race;
 
-// behind g_controls, the loops over them end here; VC6 lays out .bss by a hash of the
-// name, and this one lands there
-// GLOBAL: RCRACERS 0x010d7da8
-int g_signNo;
-
 // GLOBAL: RCRACERS 0x0046a734
 char* g_trackListTexts[4];
-
-// STUB: RCRACERS 0x004288b0
-int __fastcall OnContinueDialog(int p_id, int p_value)
-{
-    return 3;
-}
-
-// STUB: RCRACERS 0x00428820
-void __fastcall SetupContinueDialog()
-{
-}
-
-// STUB: RCRACERS 0x00429070
-int __fastcall GetColorIndex(unsigned int p_rgb)
-{
-    return 0;
-}
 
 // GLOBAL: RCRACERS 0x010dad68
 VehicleDisplay g_vehicleDisplay;
@@ -1001,27 +942,6 @@ const char* FontName::Get()
     return 0;
 }
 
-// STUB: RCRACERS 0x00416710
-void Pickups::Add(const Vector3* p_position, int p_type)
-{
-}
-
-// STUB: RCRACERS 0x00418820
-void Prop::SetPosition(const Vector3* p_position)
-{
-}
-
-// STUB: RCRACERS 0x00418840
-void Prop::SetRotation(const Vector3* p_rotation)
-{
-}
-
-// STUB: RCRACERS 0x00418bc0
-Prop* PropList::Get(int p_number)
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x00432fc0
 void RedrawControls(int p_redraw, int p_id, int p_page)
 {
@@ -1164,23 +1084,8 @@ int SetDeviceVolume(unsigned int p_id, int p_volume)
     return 0;
 }
 
-// STUB: RCRACERS 0x00429e30
-void RedrawBindings()
-{
-}
-
 // STUB: RCRACERS 0x00431b40
 void __fastcall OpenUpgradeShop()
-{
-}
-
-// STUB: RCRACERS 0x00429e10
-void __fastcall OpenCircuitSignIn()
-{
-}
-
-// STUB: RCRACERS 0x00428f50
-void __fastcall OpenCircuitSelection()
 {
 }
 
@@ -1192,4 +1097,20 @@ void __fastcall OpenGarage()
 // STUB: RCRACERS 0x00431370
 void __fastcall OnTrackInfo(int p_number, const ScriptInfo* p_info, void* p_param)
 {
+}
+
+// the object behind the track selection
+struct Unk0x010dac60 {
+    void Unk0x00430300();
+    void Unk0x00430350(int p_mode, int p_unk);
+    void Unk0x004304c0(int p_unk);
+    void Unk0x00430550(int p_unk);
+
+    int m_unk0x00;
+};
+
+// STUB: RCRACERS 0x00433240
+int __fastcall ClickControl(int p_id, int p_input)
+{
+    return 0;
 }

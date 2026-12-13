@@ -666,6 +666,20 @@ int Script::Evaluate(int p_offset)
     return *top;
 }
 
+// FUNCTION: RCRACERS 0x00417ed0
+bool Script::OnMessage(const Message& p_message)
+{
+    switch (p_message.m_id) {
+    case 0x1001:
+        // empty functions are folded into one in the original, this one is listed as Messages::OnStep
+        return ((Messages*) this)->OnStep(p_message);
+    case 0x1002:
+        return OnFrame(p_message);
+    }
+
+    return false;
+}
+
 // FUNCTION: RCRACERS 0x00417f00
 bool Script::OnFrame(const Message& p_message)
 {
