@@ -11,6 +11,7 @@
 #include "sim/bounds.h"
 #include "sim/cartype.h"
 #include "sim/grid.h"
+#include "sim/particles.h"
 #include "sim/race.h"
 #include "sim/scriptmath.h"
 #include "sim/track.h"
@@ -23,9 +24,11 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 extern IniFile g_gameIni;
 extern FrameClock g_raceClock;
+extern Random g_effectRandom; // 0x10f4e94
 void ReleaseResource(void* p_data); // 0x414eb0
 void Multiply(const Matrix3& p_a, const Matrix3& p_b, Matrix3& p_out); // 0x44e3c0
 
@@ -1280,5 +1283,627 @@ void Vehicle::Tumble()
     Shift(m_position, m_velocity);
 }
 
+inline int LimitSteps(int p_value, int p_min, int p_max)
+{
+    return p_value >= p_max ? p_max : (p_value <= p_min ? p_min : p_value);
+}
+
+// only over the ground, z stays
+inline void NormalizeGround(Vector3& p_vector)
+{
+    float factor = 1.0f / (float) sqrt(p_vector.x * p_vector.x + p_vector.y * p_vector.y);
+
+    ScaleValue(p_vector.x, factor);
+    ScaleValue(p_vector.y, factor);
+}
+
+inline void Times(Vector3& p_result, const Vector3& p_vector, float p_factor)
+{
+    p_result.x = p_vector.x * p_factor;
+    p_result.y = p_vector.y * p_factor;
+    p_result.z = p_vector.z * p_factor;
+}
+
+inline bool IsFlat(float p_x, float p_y, float p_z)
+{
+    return fabs(p_x) < 0.000001 && fabs(p_y) < 0.000001 && fabs(p_z) < 0.000001;
+}
+
+// FUNCTION: RCRACERS 0x00425920
+void Vehicle::Unk0x00425920()
+{
+    m_unk0xc4 &= ~8;
+
+    Vector3 dir;
+
+    GetColumn(m_matrix, 0, dir);
+
+    float forward = dir.z * m_velocity.z + dir.y * m_velocity.y + dir.x * m_velocity.x;
+    float speed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
+
+    if ((g_cheats.m_flags & 0x20) == 0x20) {
+        speed = speed + speed;
+    }
+
+    if ((GetData()->m_flags & 2) == 2) {
+        bool behind = false;
+
+        for (unsigned int i = 0; i < g_views.m_count; i++) {
+            Vehicle* other = &g_vehicles.m_vehicles[i];
+
+            unsigned int rank = other->m_rank;
+
+            if (rank > GetData()->GetVehicle()->m_rank && other->GetData()->IsHuman()) {
+                behind = true;
+            }
+        }
+
+        if (behind == true) {
+            if (!m_unk0x0c) {
+                speed *= g_easyComputerSlowDown;
+            } else {
+                speed *= g_computerSlowDown;
+            }
+        }
+    } else {
+        bool ahead = false;
+
+        for (unsigned int i = 0; i < g_views.m_count; i++) {
+            Vehicle* other = &g_vehicles.m_vehicles[i];
+
+            unsigned int rank = other->m_rank;
+
+            if (rank < GetData()->GetVehicle()->m_rank && other->GetData()->IsHuman()) {
+                ahead = true;
+            }
+        }
+
+        if (ahead == true) {
+            if (!m_unk0x0c) {
+                speed *= g_easyHumanSpeedUp;
+            } else {
+                speed *= g_humanSpeedUp;
+            }
+        }
+    }
+
+    speed *= m_load.x;
+
+    if (m_unk0x108) {
+        if (speed < 0.0f) {
+            m_unk0x108 = -m_unk0x108;
+        }
+
+        speed += m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * LimitSteps(m_unk0x108, -90, 90) *
+                 g_frameTime * 0.01f;
+    }
+
+    float grip = m_carType->m_turning * 0.5f;
+    float change = -(grip * m_load.y);
+
+    if (!(m_unk0xc4 & 2)) {
+        float limit = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime * 0.02f;
+        float squared = forward * forward;
+
+        if (squared < limit) {
+            change *= squared / limit;
+        }
+    }
+
+    if (forward < 0.0f) {
+        change = -change;
+    }
+
+    float most = grip * 0.06666667f;
+
+    change -= m_spin.z;
+    change = Limit(change, -most, most);
+    m_spin.z = change + m_spin.z;
+    m_spin.x = 0.0f;
+    m_spin.y = 0.0f;
+
+    Matrix3 matrix = m_matrix;
+    Matrix3 rotation;
+
+    rotation.SetRotation(m_spin);
+
+    Multiply(matrix, rotation, m_matrix);
+
+    Vector3 along;
+    Vector3 side;
+
+    Times(along, dir, forward);
+    Copy(side, m_velocity);
+    Subtract(side, along);
+
+    if (fabs(speed) < 0.000001) {
+        ScaleValue(along.x, 0.99f);
+        ScaleValue(along.y, 0.99f);
+    } else {
+        float accel = (1.0f - Limit((float) fabs(m_load.y), 0.0f, 1.0f) * 0.75f) *
+                      m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * g_frameTime * g_frameTime;
+
+        if (speed > forward) {
+            if (forward + accel > speed) {
+                Times(along, dir, speed);
+            } else {
+                Times(along, dir, forward + accel);
+            }
+        } else {
+            if (forward - accel < speed) {
+                Times(along, dir, speed);
+            } else {
+                Times(along, dir, forward - accel);
+            }
+        }
+    }
+
+    float damping = m_carType->m_traction;
+
+    if (m_unk0x104) {
+        damping += m_carType->m_traction * LimitSteps(m_unk0x104, -90, 90) * 0.01f;
+    }
+
+    float keep = Limit(1.0f - damping, 0.0f, 0.99f);
+    if (IsFlat(dir.x, dir.y, 0.0f)) {
+        ScaleAxes(side, keep);
+    } else {
+        dir.z = 0.0f;
+        Normalize(dir);
+        ScaleAxes(dir, Dot(side, dir));
+        Subtract(side, dir);
+        ScaleAxes(side, keep);
+        Shift(side, dir);
+    }
+
+    Shift(side, along);
+    Copy(m_velocity, side);
+    Shift(m_position, m_velocity);
+}
+
+// a vector turned where it is
+inline void Turn(Vector3& p_vector, const Matrix3& p_matrix)
+{
+    Vector3 in = p_vector;
+
+    Transform(in, p_matrix, p_vector);
+}
+
+// how far p_value moves to the end of -1 to 1 that p_amount points to
+inline float Toward(const float& p_value, const float& p_amount)
+{
+    return (p_amount < 0.0f ? -((-1.0f - p_value) * p_amount) : (1.0f - p_value) * p_amount) + p_value;
+}
+
+inline float AtLeast(float p_value, float p_min)
+{
+    return p_value < p_min ? p_min : p_value;
+}
+
+inline Vector3 Scaled(const Vector3& p_vector, float p_factor)
+{
+    return MakeVector(p_vector.x * p_factor, p_vector.y * p_factor, p_vector.z * p_factor);
+}
+
+// the other way of driving: every wheel has its own speed and grip
+// FUNCTION: RCRACERS 0x004260f0
+void Vehicle::Unk0x004260f0()
+{
+    m_unk0xc4 &= ~8;
+
+    float frameTime = g_frameTime;
+    Vector3 corners[4];
+
+    GetCorners(corners);
+
+    float top = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * frameTime;
+
+    if ((g_cheats.m_flags & 0x20) == 0x20) {
+        top = top + top;
+    }
+
+    if ((GetData()->m_flags & 2) == 2) {
+        bool behind = false;
+
+        for (unsigned int i = 0; i < g_views.m_count; i++) {
+            Vehicle* other = &g_vehicles.m_vehicles[i];
+
+            unsigned int rank = other->m_rank;
+
+            if (rank > GetData()->GetVehicle()->m_rank && other->GetData()->IsHuman()) {
+                behind = true;
+            }
+        }
+
+        if (behind == true) {
+            if (!m_unk0x0c) {
+                top *= g_easyComputerSlowDown;
+            } else {
+                top *= g_computerSlowDown;
+            }
+        }
+    } else {
+        bool ahead = false;
+
+        for (unsigned int i = 0; i < g_views.m_count; i++) {
+            Vehicle* other = &g_vehicles.m_vehicles[i];
+
+            unsigned int rank = other->m_rank;
+
+            if (rank < GetData()->GetVehicle()->m_rank && other->GetData()->IsHuman()) {
+                ahead = true;
+            }
+        }
+
+        if (ahead == true) {
+            if (!m_unk0x0c) {
+                top *= g_easyHumanSpeedUp;
+            } else {
+                top *= g_humanSpeedUp;
+            }
+        }
+    }
+
+    float force = top * m_load.x;
+
+    if (force < 0.0f) {
+        force *= m_carType->m_reverseSpeed;
+    }
+
+    if ((m_unk0xc4 & 1) == 1) {
+        force = top + top;
+    }
+
+    if (m_bubbleShockTime > 0) {
+        force *= 0.5f;
+    }
+
+    if (m_redShockTime > 0) {
+        force *= 0.1f;
+    }
+
+    if (m_shockTime > 0) {
+        force *= 0.1f;
+    }
+
+    if (m_unk0x108) {
+        force = (m_unk0x108 + 100.0f) * force * 0.01f;
+    }
+
+    float limit = m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * frameTime * frameTime;
+    m_speed = Limit(force - m_speed, -limit, limit) + m_speed;
+
+    float steering = (float) (m_carType->m_turningRating * (3.14159265358979323846 * 0.005));
+
+    if (m_type == 2) {
+        steering *= 0.5f;
+    }
+
+    steering *= m_load.y;
+
+    float sideways = Toward(m_carType->m_balance.x, m_unk0x64.x);
+    float lengthways = Toward(m_carType->m_balance.y, m_unk0x64.y);
+    Matrix3 matrix = m_matrix;
+    Matrix3 inverse = m_matrix;
+    float shares[4];
+
+    float atFront = (lengthways + 1.0f) * 0.5f;
+    float atRight = (sideways + 1.0f) * 0.5f;
+
+    shares[0] = atRight * atFront;
+
+    float atBack = (1.0f - lengthways) * 0.5f;
+
+    shares[1] = atBack * atRight;
+
+    float atLeft = (1.0f - sideways) * 0.5f;
+
+    shares[3] = atLeft * atFront;
+    shares[2] = atLeft * atBack;
+    shares[0] += 0.25f;
+    shares[1] += 0.25f;
+    shares[2] += 0.25f;
+    shares[3] += 0.25f;
+    shares[0] *= 0.5f;
+    shares[1] *= 0.5f;
+    shares[2] *= 0.5f;
+    shares[3] *= 0.5f;
+
+    SwapAxes(inverse);
+
+    Matrix3 steer[4];
+    Matrix3 back[4];
+    Matrix3 toCar[4];
+    Matrix3 fromCar[4];
+    Matrix3 rotation;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (m_carType->m_drives[i] == true) {
+            if (i == 0 || i == 1) {
+                steer[i].SetRotation(MakeVector(0.0f, 0.0f, -steering));
+            } else {
+                steer[i].SetRotation(MakeVector(0.0f, 0.0f, steering));
+            }
+        } else {
+#pragma inline_depth(0)
+            steer[i].SetIdentity();
+#pragma inline_depth()
+        }
+
+        back[i] = steer[i];
+        SwapAxes(back[i]);
+        Multiply(m_carType->m_inverses[i], steer[i], toCar[i]);
+        Multiply(back[i], m_carType->m_rotations[i], fromCar[i]);
+    }
+
+    Vector3 velocity;
+    Vector3 speeds[4];
+    Vector3 angles;
+    Vector3 slip;
+    Vector3 spray;
+
+    Transform(m_velocity, matrix, velocity);
+
+    for (i = 0; i < 4; i++) {
+        Transform(velocity, m_carType->m_rotations[i], speeds[i]);
+    }
+
+    for (i = 0; i < 4; i++) {
+        speeds[i].y -= Magnitude(m_carType->m_wheels[i].x, m_carType->m_wheels[i].y, m_carType->m_wheels[i].z)
+                       * m_carType->m_rotationalInertiaMultiplier * m_spin.z;
+        speeds[i].y = Limit(speeds[i].y, top * -2.0f, top + top);
+    }
+
+    for (i = 0; i < 4; i++) {
+        Turn(speeds[i], toCar[i]);
+    }
+
+    float gravity = ScaleGravity(-g_unk0x010d7348);
+    Vector3 forces[4];
+    bool skids[4];
+
+    for (i = 0; i < 4; i++) {
+        Copy(slip, speeds[i]);
+        Negate(slip);
+
+        if (m_carType->m_steers[i] == true) {
+            slip.x = m_speed - speeds[i].x;
+
+            if (force >= 0.0f && slip.x < 0.0f && m_carType->m_coastingDuration != 0.0f) {
+                slip.x /= m_carType->m_coastingDuration;
+            }
+        } else {
+            slip.x = 0.0f;
+        }
+
+        float grip = gravity * shares[i] * frameTime
+                     * (i == 0 || i == 1
+                            ? m_carType->m_tiresFront[m_levels[0]] * m_carType->m_frontWheelTraction
+                            : m_carType->m_tiresRear[m_levels[0]] * m_carType->m_rearWheelTraction);
+
+        if (m_spinTime > 0) {
+            grip = 0.0f;
+        }
+
+        if ((g_cheats.m_flags & 8) == 8) {
+            grip = gravity * frameTime * 5.0f;
+        } else if ((g_cheats.m_flags & 0x10) == 0x10) {
+            grip *= 0.2f;
+        }
+
+        if (Magnitude(slip.x, slip.y, slip.z) > grip) {
+            Vector3 point;
+
+            Transform(m_carType->m_corners[i], inverse, point);
+            Shift(point, m_position);
+
+            spray.x = -slip.x;
+            spray.y = -slip.y;
+            spray.z = -slip.z;
+
+            float squared = spray.z * spray.z + spray.x * spray.x + spray.y * spray.y;
+
+            spray.z = (g_effectRandom.Step() % 5 + 5.0f) * 0.1f * (float) sqrt(squared);
+            ScaleAxes(spray, (g_effectRandom.Step() % 5 + 5.0f) * 0.1f);
+
+            unsigned int first = g_effectRandom.Step() % 200;
+            unsigned int second = g_effectRandom.Step() % 200;
+            unsigned int third = g_effectRandom.Step() % 200;
+            angles = MakeVector((150.0f - second) * 0.005f, (100.0f - first) * 0.005f, (100.0f - third) * 0.005f);
+
+// the original calls these, its inline budget was used up by here
+#pragma inline_depth(0)
+            rotation.SetRotation(angles);
+#pragma inline_depth()
+            Turn(spray, rotation);
+            Turn(spray, inverse);
+            g_particles.Add(point, spray, g_dirtColor);
+            slip.Scale(grip * m_carType->m_kineticFrictionAdjust / Magnitude(slip.x, slip.y, slip.z));
+            skids[i] = true;
+        } else {
+            skids[i] = false;
+        }
+
+        forces[i] = slip;
+        Shift(speeds[i], slip);
+    }
+
+    Vector3 old = velocity;
+    Vector3 total = velocity;
+    Vector3 spin = m_spin;
+    Vector3 moved = m_velocity;
+    Vector3 other = m_spin;
+
+    for (i = 0; i < 4; i++) {
+        Turn(speeds[i], fromCar[i]);
+        Turn(forces[i], fromCar[i]);
+    }
+
+    float inertia = m_carType->m_momentOfInertia * m_carType->m_weight;
+
+    for (i = 0; i < 4; i++) {
+        spin.z -= Magnitude(m_carType->m_wheels[i].x, m_carType->m_wheels[i].y, m_carType->m_wheels[i].z)
+                  * forces[i].y * frameTime / AtLeast(inertia, 0.1f);
+    }
+
+    for (i = 0; i < 4; i++) {
+        Turn(speeds[i], m_carType->m_inverses[i]);
+        Turn(forces[i], m_carType->m_inverses[i]);
+    }
+
+    for (i = 0; i < 4; i++) {
+        Vector3 part = forces[i];
+
+        ScaleAxes(part, frameTime);
+        Shift(total, part);
+    }
+
+    for (i = 0; i < 4; i++) {
+        Turn(speeds[i], inverse);
+        Turn(forces[i], inverse);
+    }
+
+    Vector3 ahead;
+    Vector3 behind;
+
+    Average(ahead, corners[0], corners[1]);
+    Average(behind, corners[2], corners[3]);
+
+    float before = (float) atan2(ahead.y - behind.y, ahead.x - behind.x);
+    Vector3 oldCenter;
+    Vector3 newCenter;
+
+    Set(oldCenter, 0.0f, 0.0f, 0.0f);
+    Set(newCenter, 0.0f, 0.0f, 0.0f);
+
+    for (i = 0; i < 4; i++) {
+        Shift(oldCenter, corners[i]);
+        Shift(corners[i], speeds[i]);
+        Shift(newCenter, corners[i]);
+    }
+
+    ScaleAxes(oldCenter, 0.25f);
+    ScaleAxes(newCenter, 0.25f);
+    Average(ahead, corners[0], corners[1]);
+    Average(behind, corners[2], corners[3]);
+
+    Vector2 heading;
+
+    heading.x = ahead.x - behind.x;
+    heading.y = ahead.y - behind.y;
+    moved.x = newCenter.x - oldCenter.x;
+    moved.y = newCenter.y - oldCenter.y;
+    Turn(moved, matrix);
+
+    float turned = (float) fmod(before - (float) atan2(heading.y, heading.x), 6.283185307179586);
+
+    turned = (float) fmod(turned + 6.2831855f, 6.283185307179586);
+
+    if (turned > 3.141592653589793) {
+        turned -= 6.2831855f;
+    }
+
+    float share = Limit(Magnitude(m_velocity.x, m_velocity.y, m_velocity.z) / (top * 0.3f), 0.0f, 1.0f);
+
+    float rest = 1.0f - share;
+
+    velocity = Scaled(total, share);
+    Shift(velocity, Scaled(moved, rest));
+    other.z = turned;
+    m_spin = Scaled(spin, share);
+    Shift(m_spin, Scaled(other, rest));
+
+    if (m_spinTime <= 0) {
+        m_spin.z = m_carType->m_rotationalInertiaDecay * m_spin.z;
+
+        if ((velocity.x >= 0.0f) == ((m_spin.z > 0.0f) == (m_load.y > 0.0f))) {
+            m_spin.z *= 1.0f - Limit(m_carType->m_straightWheelForce, 0.0f, 1.0f);
+        } else if (fabs(m_load.y) < m_carType->m_straightWheelThresh) {
+            float straight = (m_carType->m_straightWheelThresh - (float) fabs(m_load.y)) * m_carType->m_straightWheelForce
+                             / m_carType->m_straightWheelThresh;
+
+            m_spin.z *= 1.0f - Limit(straight, 0.0f, 1.0f);
+        }
+    }
+
+    Matrix3 orientation = m_matrix;
+
+    if (m_spinTime > 0) {
+        Vector3 whirl = MakeVector(m_spin.x, m_spin.y, m_spin.z * 4.0f);
+
+#pragma inline_depth(0)
+        rotation.SetRotation(whirl);
+        Multiply(orientation, rotation, m_matrix);
+    } else {
+        rotation.SetRotation(m_spin);
+        Multiply(orientation, rotation, m_matrix);
+    }
+#pragma inline_depth()
+
+    Transform(velocity, inverse, m_velocity);
+    m_velocity.z += Lighter(ScaleGravity(g_gravity), m_velocity.z);
+    Shift(m_position, m_velocity);
+
+    float accel = m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * frameTime * frameTime;
+    Vector3 pull;
+
+    Difference(pull, old, velocity);
+    Divide(pull, accel);
+
+    float length = Magnitude(pull.x, pull.y, pull.z);
+
+    if (length > 1.0f) {
+        ScaleAxes(pull, 1.0f / length);
+    }
+
+    m_sideAxis.x = -pull.y;
+    m_sideAxis.y = -pull.x;
+    Subtract(pull, m_unk0x64);
+    length = Magnitude(pull.x, pull.y, pull.z);
+
+    if (length > m_carType->m_maxWeightShift) {
+        ScaleAxes(pull, m_carType->m_maxWeightShift / length);
+    }
+
+    Shift(m_unk0x64, pull);
+}
+
 // SYNTHETIC: RCRACERS 0x00427a20
 // Matrix3::SetColumn
+
+// the way over the ground in the direction the matrix points to
+inline float Along(const Matrix3& p_matrix, const Vector3& p_way)
+{
+    Vector3 dir;
+
+    GetColumn(p_matrix, 0, dir);
+    return dir.x * p_way.x + dir.y * p_way.y;
+}
+
+// FUNCTION: RCRACERS 0x00427a70
+void Vehicle::Unk0x00427a70()
+{
+    m_unk0xd8 +=
+        (m_unk0xc4 & 4) != 4 ? Along(m_matrix, m_velocity) : m_speed;
+
+    float share = Magnitude(m_velocity.x, m_velocity.y, m_velocity.z) /
+                  (m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime);
+
+    if (share < 1.0f) {
+        if (share > 0.0f && share > 0.1f) {
+            if (share <= 0.5f && !(g_raceClock.m_frames & 1)) {
+                return;
+            }
+        } else {
+            for (int k = 0; k < 4; k++) {
+                m_unk0xf0[k] = 0;
+            }
+            return;
+        }
+    }
+
+    for (int i = 0; i < 4; i++) {
+        m_unk0xf0[i] = g_random.Step() & 1;
+    }
+}

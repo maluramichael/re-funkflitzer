@@ -19,6 +19,11 @@
 #include "sim/view.h"
 #include "sim/vmodel.h" // font.h and race.h after it: the order decides two commutative operands in OnLoading
 #include "chaos/graph/font.h"
+// only the name of the heat is used here, all of sim/players.h would swap two operands in OnLoading
+struct Players {
+    const char* GetName(); // 0x428790
+};
+extern Players g_players; // 0x10d9218
 #include "sim/race.h"
 
 #include <stdio.h>

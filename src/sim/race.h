@@ -81,10 +81,10 @@ extern unsigned int g_banners;   // 0x10d9040, bits 1, 2 and 4: the pictures tha
 
 // the cheats that are on, 0x200 and 0x400 change the gravity of particles
 struct Cheats {
-    void Clear(); // 0x427b60
+    void Clear();          // 0x427b60
+    void Type(int p_key);  // 0x427b90, a key of a cheat code
 
     unsigned int m_flags; // 0x00
-    int m_count[11];
 };
 
 extern Cheats g_cheats; // 0x10d905c
@@ -94,14 +94,8 @@ extern unsigned int g_raceTime; // 0x10d739c
 extern int g_endDelay;          // 0x10d73a0, frames until the race ends
 extern unsigned int g_scrollTime; // 0x10d73a4, the mouse scrolls again then
 
-struct Players {
-    int GetLaps();         // 0x4287c0
-    const char* GetName(); // 0x428790
-};
-
 // not rebuilt yet, their first byte stands for the whole object
 extern Vehicles g_vehicles;          // 0x10d7db0
-extern Players g_players;            // 0x10d9218
 
 bool SelectView(unsigned int p_view); // 0x412f20
 void Unk0x00413090();

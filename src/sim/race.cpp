@@ -1,5 +1,6 @@
 #include "sim/props.h"
 #include "sim/race.h"
+#include "sim/players.h"
 #include "chaos/graph/font.h"
 #include "chaos/graph/palette.h"
 #include "chaos/misc/frameclock.h"

@@ -187,3 +187,13 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Schwerkraft mit `if (v.z > 0.0f) v.z += g * 0.69f; else v.z += g;` hält `g` auf der FPU, `if (...) g *= 0.69f;` schreibt es auf den Stack.
 - Ein `int`-Local kann dem Nullregister (`xor edi,edi`) das Register wegnehmen: ohne das Local (Ausdruck dreimal) stimmen die `mov [x], edi`.
 - `limit = g; limit *= a; limit *= b;` und `g * a * b` in einem Ausdruck laden die Faktoren in verschiedener Reihenfolge, bei Abweichung beide Formen probieren.
+- Zwei Vergleiche, die in dasselbe `sub` münden, brauchen den Gleichheitsfall zuerst in der Verschachtelung.
+- Bubblesort `for (j = 1; j <= i; j++)` über `[j - 1]` und `[j]` trifft die Induktionsvariable.
+- `LapTime` mit `const float&`-Parametern: By-Value-`float` einer Inline-Funktion wird in eine Kopie geladen und vergrößert den Rahmen.
+- `1.0f / 1500.0f` ergibt eine andere Konstante als `0.000666667f`.
+- `cup < 9` und `cup <= 8` erzeugen verschiedene `cmp`; eine Schleife über ein Array kann auf der Adresse des folgenden Globals enden, das dann deklariert sein muss.
+- `&array[i++]` legt den Induktionszeiger erst hinter dem Schleifenwächter an.
+- Braucht eine Datei nur eine Methode einer Klasse, vertauscht eine lokale Minimaldeklaration statt des ganzen Headers keine Operanden in fremden Funktionen.
+- Ruft das Original Methoden auf, die wir noch expandieren (Inline-Budget erschöpft), erzwingt `#pragma inline_depth(0)` um genau diese Aufrufe den `call`.
+- `Toward(const float&, const float&)` spart die Kopien, die By-Value-Parameter auf dem Stack anlegen.
+- Oben in der Funktion deklarierte statt blocklokale `Vector3` ändern die Größe des Stackrahmens (`Unk0x004260f0`).

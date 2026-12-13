@@ -16,6 +16,8 @@
 #include "chaos/misc/frameclock.h"
 #include "chaos/graph/font.h"
 #include "sim/messages.h"
+#include "menus/tracklist.h"
+#include "sim/players.h"
 #include "sim/pickups.h"
 #include "sim/race.h"
 #include "sim/script.h"
@@ -206,12 +208,6 @@ int __cdecl FixedDiv(int p_a, int p_b)
     return 0;
 }
 
-// STUB: RCRACERS 0x004287c0
-int Players::GetLaps()
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0040c8a0
 void CloseNetworkRace()
 {
@@ -313,9 +309,6 @@ float g_easyHumanSpeedUp;
 // GLOBAL: RCRACERS 0x010d7db0
 Vehicles g_vehicles;
 
-// GLOBAL: RCRACERS 0x010d9218
-Players g_players;
-
 // GLOBAL: RCRACERS 0x010d2978
 Messages g_messages;
 
@@ -355,6 +348,9 @@ TrackSoundList g_trackSounds;
 
 // GLOBAL: RCRACERS 0x010f4e90
 Random g_random;
+
+// GLOBAL: RCRACERS 0x010f4e94
+Random g_effectRandom;
 
 // STUB: RCRACERS 0x004018f0
 void Unk0x004018f0(const char* p_title)
@@ -466,12 +462,6 @@ void Camera::SetModel(const void* p_data)
 {
 }
 
-// STUB: RCRACERS 0x00428790
-const char* Players::GetName()
-{
-    return 0;
-}
-
 // STUB: RCRACERS 0x0040c9d0
 void StopAllSounds()
 {
@@ -564,21 +554,6 @@ void Vehicle::Collide(const Vector3* p_before)
 {
 }
 
-// STUB: RCRACERS 0x00425920
-void Vehicle::Unk0x00425920()
-{
-}
-
-// STUB: RCRACERS 0x004260f0
-void Vehicle::Unk0x004260f0()
-{
-}
-
-// STUB: RCRACERS 0x00427a70
-void Vehicle::Unk0x00427a70()
-{
-}
-
 // declared where they are called
 void StartEngineSound(int p_vehicle);
 void StopEngineSound(int p_vehicle);
@@ -611,12 +586,103 @@ void RedrawBackdrop()
 {
 }
 
-// STUB: RCRACERS 0x00427b60
-void Cheats::Clear()
-{
-}
-
 // behind g_controls, the loops over them end here; VC6 lays out .bss by a hash of the
 // name, and this one lands there
 // GLOBAL: RCRACERS 0x010d7da8
 int g_signNo;
+
+// GLOBAL: RCRACERS 0x0046a734
+char* g_trackListTexts[4];
+
+// GLOBAL: RCRACERS 0x010daca0
+TrackList g_amateurTracks;
+
+// GLOBAL: RCRACERS 0x010dac80
+TrackList g_proTracks;
+
+// GLOBAL: RCRACERS 0x010dad00
+TrackList g_superTracks;
+
+// GLOBAL: RCRACERS 0x010dad20
+TrackList g_randomTracks;
+
+// STUB: RCRACERS 0x0042e5e0
+void Profile::Load(int p_unused)
+{
+}
+
+// STUB: RCRACERS 0x0042e630
+void Profile::Save(int p_unused)
+{
+}
+
+// STUB: RCRACERS 0x00430f40
+int TrackList::Find(const char* p_name)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00431240
+bool TrackList::Select(ScriptInfo* p_tracks, int* p_count)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004312f0
+void TrackList::Shuffle()
+{
+}
+
+// STUB: RCRACERS 0x004027a0
+void __fastcall OpenMenu(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
+{
+}
+
+// STUB: RCRACERS 0x00402960
+void __fastcall OpenDialog(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
+{
+}
+
+// STUB: RCRACERS 0x0042c320
+int __fastcall OnHeatResults(int p_id, int p_value)
+{
+    return 1;
+}
+
+// STUB: RCRACERS 0x0042bcd0
+void __fastcall SetupHeatResults()
+{
+}
+
+// STUB: RCRACERS 0x0042cec0
+int __fastcall OnQualifyingResults(int p_id, int p_value)
+{
+    return 2;
+}
+
+// STUB: RCRACERS 0x0042c8d0
+void __fastcall SetupQualifyingResults()
+{
+}
+
+// STUB: RCRACERS 0x004288b0
+int __fastcall OnContinueDialog(int p_id, int p_value)
+{
+    return 3;
+}
+
+// STUB: RCRACERS 0x00428820
+void __fastcall SetupContinueDialog()
+{
+}
+
+// STUB: RCRACERS 0x00430ef0
+const char* __fastcall GetCupName(int p_cup)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00405100
+void __fastcall UpdateMenu(void* p_menu)
+{
+}

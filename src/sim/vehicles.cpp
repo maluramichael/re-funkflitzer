@@ -15,6 +15,7 @@
 #include "sim/grid.h"
 #include "sim/messages.h"
 #include "sim/pickups.h"
+#include "sim/players.h"
 #include "sim/race.h"
 #include "sim/scriptmath.h"
 #include "sim/sounds.h"
@@ -95,13 +96,6 @@ BitmapSet* g_mapBitmaps;
 
 // GLOBAL: RCRACERS 0x010d73a4
 unsigned int g_scrollTime; // the mouse scrolls again then
-
-// GLOBAL: RCRACERS 0x010d91b0
-char g_cheatName[0x20];
-
-// by car type: tires, shocks and motor
-// GLOBAL: RCRACERS 0x010d91d0
-int g_upgradeLevels[4][3];
 
 // GLOBAL: RCRACERS 0x010da964
 int g_swapStatus;
@@ -237,7 +231,7 @@ void Vehicles::Load()
             minimum[2] = g_gameIni.GetInt("RaceComputer", "MinMotor", 2);
 
             for (int k = 0; k < 3; k++) {
-                vehicle->m_levels[k] = g_upgradeLevels[vehicle->m_type][k];
+                vehicle->m_levels[k] = g_profile.m_levels[vehicle->m_type][k];
 
                 if (!g_race.m_mode && vehicle->m_levels[k] < minimum[k]) {
                     vehicle->m_levels[k] = minimum[k];
@@ -1013,7 +1007,7 @@ void Vehicles::UpdateRanking()
         g_endDelay--;
     }
 
-    if ((g_cheats.m_flags & 2) == 2 && !_stricmp(g_cheatName, "i cheat")) {
+    if ((g_cheats.m_flags & 2) == 2 && !_stricmp(g_profile.m_name, "i cheat")) {
         unsigned char done = 0;
         View* view = g_views.m_views;
 

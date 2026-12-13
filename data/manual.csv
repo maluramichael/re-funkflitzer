@@ -38,3 +38,5 @@ address|type|symbol
 010d7388|global|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@4PAU2@A
 010d9025|global|??_B?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@51
 004220f0|function|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@$APAU1@A
+004562a2|library|_toupper
+004563dd|library|_sscanf
