@@ -278,7 +278,7 @@ void ShutdownApp()
     g_unk0x0046ff70.Shutdown();
     g_input.Close();
     g_views.Clear();
-    g_screen.Close();
+    g_screen.Shutdown();
     StopMusicSystem();
     ShutdownSound();
     g_font.Free();
@@ -415,8 +415,8 @@ void __fastcall ParseCommandLine(char** p_args)
     }
 
     if (p_args) {
-        for (; *p_args; p_args++) {
-            char* arg = *p_args;
+        for (int i = 0; p_args[i]; i++) {
+            char* arg = p_args[i];
             if (*arg != '-') {
                 g_commandLineTracks.Add(arg);
             } else if (!_strnicmp(arg, "-count:", 7)) {
@@ -690,4 +690,11 @@ void CloseDialog()
             EndDialog(((TBWinBuffer*) control->m_surface)->m_window, 0);
         }
     }
+}
+
+// Lies with cgraph.cpp in the original; the program closes the screen through this.
+// FUNCTION: RCRACERS 0x0044c030
+void Surface::Shutdown()
+{
+    Close();
 }

@@ -210,7 +210,8 @@ int MainWindow::SetColorDepth(int p_depth)
         FatalError();
     }
     m_buffer->Select();
-    m_buffer->Show(&TBRect(0, 0, m_buffer->m_width, m_buffer->m_height));
+    TBBuffer* buffer = m_buffer;
+    buffer->Show(&TBRect(0, 0, buffer->m_width, buffer->m_height));
     m_buffer->SetMode(0x10);
     m_depth = m_buffer->m_bytesPerPixel * 8;
     m_bufferWidth = m_buffer->m_width;
@@ -227,7 +228,7 @@ int MainWindow::SetColorDepth(int p_depth)
 void MainWindow::Update(int p_hideMenu)
 {
     UpdateMenuBar();
-    if (((g_unk0x010dbf54 | g_unk0x010dbf50) & 8) || g_mouseX != g_idleMouseX || g_mouseY != g_idleMouseY) {
+    if (((g_unk0x010dbf50 | g_unk0x010dbf54) & 8) || g_mouseX != g_idleMouseX || g_mouseY != g_idleMouseY) {
         g_idleMouseX = g_mouseX;
         g_idleMouseY = g_mouseY;
         ResetMenuTimeout();
@@ -384,7 +385,8 @@ void MainWindow::GetPlacement(HWND p_window, RECT* p_rect)
         p_rect->left -= p_rect->left % 4;
         p_rect->right += p_rect->left;
         p_rect->bottom += p_rect->top;
-        AdjustWindowRect(p_rect, GetWindowLongA(p_window, GWL_STYLE), FALSE);
+        LONG style = GetWindowLongA(p_window, GWL_STYLE);
+        AdjustWindowRect(p_rect, style, FALSE);
         p_rect->right -= p_rect->left;
         p_rect->bottom -= p_rect->top;
         if (m_menuHidden && GetMenu(g_window)) {
@@ -578,21 +580,22 @@ LRESULT MainWindow::OnViewMessage(HWND p_window, UINT p_message, WPARAM p_wParam
             }
             if (m_maximized && (!m_stretched || m_mode) && position->cx && position->cy) {
                 if (m_menuHidden != 1 && !m_updates) {
-                    RECT rect = {0, 0, 0, 0};
-                    AdjustWindowRect(&rect, GetWindowLongA(p_window, GWL_STYLE), GetMenu(p_window) != 0);
+                    // the four values of a RECT, m_width and m_height are right and bottom here
+                    TBRect rect(0, 0, 0, 0);
+                    AdjustWindowRect((RECT*) &rect, GetWindowLongA(p_window, GWL_STYLE), GetMenu(p_window) != 0);
                     if (m_menuHidden && GetMenu(g_window)) {
-                        rect.top = rect.top - GetSystemMetrics(SM_CYMENU) - GetSystemMetrics(SM_CYCAPTION);
-                        rect.bottom = rect.bottom - GetSystemMetrics(SM_CYMENU) - GetSystemMetrics(SM_CYCAPTION);
+                        rect.m_y = rect.m_y - GetSystemMetrics(SM_CYMENU) - GetSystemMetrics(SM_CYCAPTION);
+                        rect.m_height = rect.m_height - GetSystemMetrics(SM_CYMENU) - GetSystemMetrics(SM_CYCAPTION);
                     }
                     int fixedFrame = GetSystemMetrics(SM_CXSCREEN) > m_fixedWidth && m_mode == 1
                         && (m_fixedStyle & WS_CAPTION) && !(m_fixedStyle & WS_DLGFRAME);
                     if (!m_mode || fixedFrame) {
-                        m_bounds.m_x = position->x - rect.left;
-                        m_bounds.m_y = position->y - rect.top;
+                        m_bounds.m_x = position->x - rect.m_x;
+                        m_bounds.m_y = position->y - rect.m_y;
                     }
                     if (!m_mode) {
-                        m_bounds.m_width = position->cx - rect.right + rect.left;
-                        m_bounds.m_height = position->cy - rect.bottom + rect.top;
+                        m_bounds.m_width = position->cx - rect.m_width + rect.m_x;
+                        m_bounds.m_height = position->cy - rect.m_height + rect.m_y;
                     }
                 }
                 GetPlacement(p_window, (RECT*) &position->x);

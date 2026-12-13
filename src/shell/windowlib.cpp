@@ -574,9 +574,19 @@ LRESULT __stdcall LibraryWindowProc(HWND p_window, UINT p_message, WPARAM p_wPar
     return DefWindowProcA(p_window, WM_ACTIVATE, p_wParam, p_lParam);
 }
 
+// InvalidateTree for the main window: the handle is read again after every call
+inline void InvalidateMain(const HWND& p_window)
+{
+    InvalidateRect(p_window, 0, 0);
+    for (HWND child = GetWindow(p_window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) {
+        InvalidateRect(child, 0, 0);
+    }
+}
+
 // FUNCTION: RCRACERS 0x00437f10
 LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
+    POINT point;
     int result = 1;
     switch (p_message) {
     case WM_DESTROY: {
@@ -587,14 +597,13 @@ LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wPar
         HWND next = GetTopWindow(GetParent(p_window));
         if (next) {
             BringWindowToTop(next);
-            do {
+            for (; next; next = GetWindow(next, GW_HWNDNEXT)) {
                 TBWinBuffer* buffer = FindWinBuffer(next);
                 if (buffer && buffer->m_palette) {
                     buffer->UpdatePalette(0);
                     break;
                 }
-                next = GetWindow(next, GW_HWNDNEXT);
-            } while (next);
+            }
         }
         break;
     }
@@ -617,7 +626,6 @@ LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wPar
         break;
     case WM_SETCURSOR: {
         HandleKeyMessage(p_window, p_message, p_wParam, p_lParam);
-        POINT point;
         GetCursorPos(&point);
         ScreenToClient(p_window, &point);
         UINT mouseMessage = HIWORD(p_lParam);
@@ -652,8 +660,7 @@ LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wPar
         HWND child = GetWindow(p_window, GW_CHILD);
         if (!child) {
             child = CreateWindowExA(0, "STATIC", "", WS_CHILD, 0, 0, 1, 1, p_window, 0, g_instance, 0);
-            LONG childProc = GetWindowLongA(child, GWL_WNDPROC);
-            if (SetPropA(child, (LPCSTR) atom, (HANDLE) childProc)) {
+            if (SetPropA(child, (LPCSTR) atom, (HANDLE) GetWindowLongA(child, GWL_WNDPROC))) {
                 SetWindowLongA(child, GWL_WNDPROC, (LONG) DialogChildProc);
             }
             SetPropA(p_window, (LPCSTR) AddAtomA("StubWnd"), child);
@@ -665,17 +672,16 @@ LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wPar
                 buffer->SetMode(0x10);
                 buffer->SetWindow(p_window);
                 buffer->SetBackColor(0);
-                RECT client;
-                GetClientRect(p_window, &client);
-                int width = buffer->m_width - client.right + client.left;
-                int height = buffer->m_height - client.bottom + client.top;
-                RECT bounds;
-                GetWindowRect(p_window, &bounds);
-                bounds.left -= width / 2;
-                bounds.top -= height / 2;
-                bounds.right += width - width / 2;
-                bounds.bottom += height - height / 2;
-                MoveWindow(p_window, bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top,
+                RECT rect;
+                GetClientRect(p_window, &rect);
+                int width = buffer->m_width - rect.right + rect.left;
+                int height = buffer->m_height - rect.bottom + rect.top;
+                GetWindowRect(p_window, &rect);
+                rect.left -= width / 2;
+                rect.top -= height / 2;
+                rect.right += width - width / 2;
+                rect.bottom += height - height / 2;
+                MoveWindow(p_window, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
                            1);
             }
         }
@@ -737,7 +743,7 @@ LRESULT __stdcall LibraryDialogProc(HWND p_window, UINT p_message, WPARAM p_wPar
         }
         if (RealizePalette(dc)) {
             InvalidateTree(p_window);
-            InvalidateTree(g_window);
+            InvalidateMain(g_window);
         }
         ReleaseDC(p_window, dc);
         break;
@@ -969,7 +975,8 @@ LRESULT __stdcall DialogChildProc(HWND p_window, UINT p_message, WPARAM p_wParam
         }
         break;
     case WM_ACTIVATE: {
-        HWND child = (HWND) GetPropA(p_window, (LPCSTR) (ATOM) FindAtomA("StubWnd"));
+        ATOM stub = FindAtomA("StubWnd");
+        HWND child = (HWND) GetPropA(p_window, (LPCSTR) stub);
         if (child) {
             SetFocus(child);
         }

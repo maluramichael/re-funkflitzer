@@ -98,6 +98,7 @@ public:
     // the screen: full screen through DirectDraw, or a plain buffer if p_fullscreen is 0
     bool Open(unsigned char p_fullscreen, int p_width, int p_height, tagPALETTEENTRY* p_palette);
     void Close();
+    void Shutdown(); // 0x44c030, only Close
     bool Lock(); // sets m_first.m_pixels
     void Unlock();
     void Flip();
