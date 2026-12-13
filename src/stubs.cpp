@@ -343,12 +343,6 @@ HWND g_mainWindow;
 // GLOBAL: RCRACERS 0x0046ff38
 HCURSOR g_waitCursor;
 
-// GLOBAL: RCRACERS 0x010da394
-int g_unk0x010da394;
-
-// GLOBAL: RCRACERS 0x010da398
-int g_unk0x010da398;
-
 // GLOBAL: RCRACERS 0x010da95c
 int g_gammaOffset;
 
@@ -414,28 +408,6 @@ void TrackList::Shuffle()
 {
 }
 
-// STUB: RCRACERS 0x0042c320
-int __fastcall OnHeatResults(int p_id, int p_value)
-{
-    return 1;
-}
-
-// STUB: RCRACERS 0x0042bcd0
-void __fastcall SetupHeatResults()
-{
-}
-
-// STUB: RCRACERS 0x0042cec0
-int __fastcall OnQualifyingResults(int p_id, int p_value)
-{
-    return 2;
-}
-
-// STUB: RCRACERS 0x0042c8d0
-void __fastcall SetupQualifyingResults()
-{
-}
-
 // STUB: RCRACERS 0x004288b0
 int __fastcall OnContinueDialog(int p_id, int p_value)
 {
@@ -457,43 +429,6 @@ const char* __fastcall GetCupName(int p_cup)
 int __fastcall GetColorIndex(unsigned int p_rgb)
 {
     return 0;
-}
-
-// STUB: RCRACERS 0x0042bc80
-void __fastcall ShowExitDialog(int p_unused)
-{
-}
-
-// STUB: RCRACERS 0x0042d740
-void __fastcall LoadCurrentSettings()
-{
-}
-
-// STUB: RCRACERS 0x0042d750
-void __fastcall SaveCurrentSettings()
-{
-}
-
-// STUB: RCRACERS 0x0042d760
-void __fastcall ResetCurrentSettings()
-{
-}
-
-// STUB: RCRACERS 0x0042d770
-void __fastcall ApplyCurrentSettings()
-{
-}
-
-// STUB: RCRACERS 0x0042d7d0
-int __fastcall OnChoice(TBIButton* p_button, int p_event, const int* p_choices, int* p_value)
-{
-    return 5;
-}
-
-// STUB: RCRACERS 0x0042d890
-int __fastcall OnSlider(TBIButton* p_button, int p_event, int* p_value, int p_max)
-{
-    return 6;
 }
 
 // STUB: RCRACERS 0x0042dcb0
@@ -833,11 +768,6 @@ void SetupAbout()
 
 // STUB: RCRACERS 0x00412b80
 void InitNetwork()
-{
-}
-
-// STUB: RCRACERS 0x0042bca0
-void ExitWithoutStart()
 {
 }
 
@@ -1215,11 +1145,6 @@ Prop* PropList::Get(int p_number)
     return 0;
 }
 
-// STUB: RCRACERS 0x0042bcb0
-void FatalError()
-{
-}
-
 // STUB: RCRACERS 0x00432fc0
 void RedrawControls(int p_redraw, int p_id, int p_page)
 {
@@ -1367,23 +1292,6 @@ void RedrawBindings()
 {
 }
 
-// STUB: RCRACERS 0x0042bb50
-void RestoreMenuWindow()
-{
-}
-
-// STUB: RCRACERS 0x0042bb80
-int __fastcall OnDifficultyButton(TBIButton* p_button, int p_event)
-{
-    return 8;
-}
-
-// STUB: RCRACERS 0x0042bb90
-int __fastcall OnEnterName(int p_id, int p_value)
-{
-    return 9;
-}
-
 // STUB: RCRACERS 0x004304c0
 void Unk0x010dac60::Unk0x004304c0(int p_unk)
 {
@@ -1392,4 +1300,27 @@ void Unk0x010dac60::Unk0x004304c0(int p_unk)
 // STUB: RCRACERS 0x00430550
 void Unk0x010dac60::Unk0x00430550(int p_unk)
 {
+}
+
+// STUB: RCRACERS 0x00431b40
+void __fastcall OpenUpgradeShop()
+{
+}
+
+// STUB: RCRACERS 0x0042dbb0
+int __fastcall Unk0x0042dbb0(TBIButton* p_button, int p_event)
+{
+    return 7;
+}
+
+// STUB: RCRACERS 0x0042dbc0
+int __fastcall Unk0x0042dbc0(TBIButton* p_button, int p_event)
+{
+    return 8;
+}
+
+// STUB: RCRACERS 0x0042dbf0
+int __fastcall OnRacePrefs(int p_id, int p_value)
+{
+    return 3;
 }

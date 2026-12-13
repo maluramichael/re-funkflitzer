@@ -18,7 +18,9 @@ struct Profile {
     int m_difficulty;   // 0x54, 0 = easy
     int m_races;        // 0x58
     int m_wins;         // 0x5c
-    char m_unk0x60[0x14d0];
+    int m_wonCup;       // 0x60, of the last final
+    int m_wonPlace;     // 0x64
+    char m_unk0x68[0x14c8];
 
     void SetDefaultName(int p_number);                              // 0x42e1b0
     bool Read(const char* p_name);                                  // 0x42e270, from its file

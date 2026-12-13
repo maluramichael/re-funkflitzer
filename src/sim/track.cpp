@@ -19,9 +19,13 @@
 #include "sim/view.h"
 #include "sim/vmodel.h" // font.h and race.h after it: the order decides two commutative operands in OnLoading
 #include "chaos/graph/font.h"
-// only the name of the heat is used here, all of sim/players.h would swap two operands in OnLoading
+// only a part of the class is used here, all of sim/players.h would swap two operands in OnLoading
 struct Players {
     const char* GetName(); // 0x428790
+
+    char m_unk0x00[0x117c];
+    int m_current; // 0x117c
+    int m_inHeats; // 0x1180
 };
 extern Players g_players; // 0x10d9218
 #include "sim/race.h"
@@ -42,8 +46,6 @@ extern const char* g_dataPaths[];    // 0x468dc4, directories with the data, 0 e
 extern char g_gamePath[];            // 0x46fe0c, directory of the game
 extern HWND g_mainWindow;            // 0x46fb10
 extern HCURSOR g_waitCursor;         // 0x46ff38
-extern int g_unk0x010da394;          // 0x10da394
-extern int g_unk0x010da398;          // 0x10da398
 extern int g_gammaOffset;            // 0x10da95c, of the options
 extern int g_unk0x010da960;          // 0x10da960
 extern int g_pressedKey;             // 0x10dbf74
@@ -740,8 +742,8 @@ void DrawRaceTitle()
 
         g_messages.Print(text, 0, y, g_fixedColorIndex[16], &g_font);
 
-        if (g_race.m_mode == 1 && !g_unk0x010da398) {
-            if (g_unk0x010da394 == 0 || g_unk0x010da394 == 3) {
+        if (g_race.m_mode == 1 && !g_players.m_inHeats) {
+            if (g_players.m_current == 0 || g_players.m_current == 3) {
                 StartSound(g_titleSounds[g_random.Step() & 3], 0);
             }
 

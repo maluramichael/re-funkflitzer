@@ -31,9 +31,9 @@ void __fastcall OpenDialog(const char* p_file, MenuHandler p_handler, MenuSetup 
                            Unk0x0046ff80* p_window); // 0x402960
 
 int __fastcall OnHeatResults(int p_id, int p_value);       // 0x42c320
-void __fastcall SetupHeatResults();                        // 0x42bcd0
+void __fastcall SetupHeatResults(class TBInterface* p_page);       // 0x42bcd0
 int __fastcall OnQualifyingResults(int p_id, int p_value); // 0x42cec0
-void __fastcall SetupQualifyingResults();                  // 0x42c8d0
+void __fastcall SetupQualifyingResults(class TBInterface* p_page);  // 0x42c8d0
 int __fastcall OnContinueDialog(int p_id, int p_value);    // 0x4288b0
 void __fastcall SetupContinueDialog();                     // 0x428820
 

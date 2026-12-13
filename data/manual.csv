@@ -51,3 +51,4 @@ address|type|symbol
 00468ea0|global|??_R0?AVTBBitmapTextControl@@@8
 00468f60|global|??_R0?AVMyScrollBar@@@8
 00455690|library|_memmove
+00456770|library|_abort

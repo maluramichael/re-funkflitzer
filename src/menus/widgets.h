@@ -48,7 +48,8 @@ inline void TBBuffer::DrawControl(TBTextControl* p_control)
 
 // a page of controls loaded from a .tbi file
 #ifndef SHELL_PROGINTERFACE_H // shell/proginterface.h has the full class
-struct TBInterface {
+class TBInterface {
+public:
     int m_unk0x00;
     int m_unk0x04;
 };

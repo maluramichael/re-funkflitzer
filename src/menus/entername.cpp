@@ -27,9 +27,9 @@ void __fastcall SetEditColors(int p_id, int p_textColor, int p_backColor, int p_
                               int p_cursorColor);                      // 0x407a80
 void __fastcall SetEditMargins(int p_id, int p_marginX, int p_marginY); // 0x407b30
 int __fastcall SetEditFlags(int p_id, int p_flags);                    // 0x407af0
-void RestoreMenuWindow();                                              // 0x42bb50, not rebuilt yet
-int __fastcall OnDifficultyButton(TBIButton* p_button, int p_event);   // 0x42bb80, not rebuilt yet
-int __fastcall OnEnterName(int p_id, int p_value);                     // 0x42bb90, not rebuilt yet
+void HideMainWindow();                                              // 0x42bb50
+int __fastcall OnDifficultyButton(TBIButton* p_button, int p_event);   // 0x42bb80
+int __fastcall OnEnterName(int p_id, int p_value);                     // 0x42bb90
 
 void __fastcall SetupNameTaken(TBInterface* p_page);
 int __fastcall OnNameTakenButton(TBIButton* p_button, int p_event);
@@ -170,7 +170,7 @@ int __fastcall OnEnterNameButton(TBIButton* p_button, int p_event)
 
                 if (g_profile.Register(g_profileNumber)) {
                     g_profile.Save(g_profileNumber);
-                    RestoreMenuWindow();
+                    HideMainWindow();
 
                     if (g_profileNumber + 1 <= (unsigned int) g_unk0x010dac60.m_unk0x00) {
                         g_profileNumber++;
@@ -180,12 +180,12 @@ int __fastcall OnEnterNameButton(TBIButton* p_button, int p_event)
                     }
                 } else {
                     OpenDialog("name_taken.tbi", OnNameTaken, (MenuSetup) SetupNameTaken, &g_unk0x0046ff80);
-                    RestoreMenuWindow();
+                    HideMainWindow();
                     OpenMenu("enter_name.tbi", OnEnterName, (MenuSetup) SetupEnterName, &g_unk0x0046ff80);
                 }
                 break;
             case 0x70b:
-                RestoreMenuWindow();
+                HideMainWindow();
 
                 if (g_profileNumber > 1) {
                     g_profileNumber--;

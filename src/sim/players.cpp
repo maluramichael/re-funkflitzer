@@ -439,10 +439,10 @@ void Players::Evaluate()
     g_profile.Save(1);
 
     if (m_inHeats) {
-        OpenMenu("heat_results.tbi", OnHeatResults, SetupHeatResults, &g_unk0x0046ff80);
+        OpenMenu("heat_results.tbi", OnHeatResults, (MenuSetup) SetupHeatResults, &g_unk0x0046ff80);
     } else {
         DrawHeats();
-        OpenMenu("heat_results.tbi", OnQualifyingResults, SetupQualifyingResults, &g_unk0x0046ff80);
+        OpenMenu("heat_results.tbi", OnQualifyingResults, (MenuSetup) SetupQualifyingResults, &g_unk0x0046ff80);
     }
 }
 
