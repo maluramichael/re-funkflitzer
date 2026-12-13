@@ -115,8 +115,8 @@ void __fastcall DrawUpgradePrice(TBIButton* p_control)
 
     int price = g_partPrices[part];
     char text[80];
-    int length = sprintf(text, "%s ", g_partNames[part]);
-    sprintf(text + length, "$%d", price / 100);
+    char* end = text + sprintf(text, "%s ", g_partNames[part]);
+    sprintf(end, "$%d", price / 100);
     ToUpper(text);
     int x = (p_control->m_width - g_upgradePriceFont->GetWidth(text, -1, 1)) / 2 + p_control->m_x;
     int y = (p_control->m_height - g_upgradePriceFont->GetHeight(text, -1)) / 2 + p_control->m_y;
@@ -142,7 +142,8 @@ void __fastcall DrawUpgradeMessage(TBIButton* p_control)
     p_control->Draw();
 
     PALETTEENTRY color = {0, 0x24, 0, 0};
-    p_control->m_surface->SetColor(p_control->m_surface->m_palette->FindNearest(&color, 10, 0xec));
+    TBPaletteSearch* palette = p_control->m_surface->m_palette;
+    p_control->m_surface->SetColor(palette->FindNearest(&color, 10, 0xec));
     p_control->m_surface->SetMode(8);
     p_control->m_surface->DrawRect(p_control);
     p_control->m_surface->AddClip(p_control, 0);

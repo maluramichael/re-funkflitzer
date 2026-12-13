@@ -247,14 +247,13 @@ int TBInterface::Load(const char* p_path, int p_flags)
 void TBInterface::Clear()
 {
     if (m_page) {
-        TBHotspot* control = RemoveControl(0, m_page);
+        TBIButton* remaining = (TBIButton*) RemoveControl(0, m_page);
 
-        if (control) {
-            do {
-                TBIButton* button = (TBIButton*) control;
-                control = control->m_next;
+        if (remaining) {
+            for (TBIButton* button = remaining; button; button = remaining) {
+                remaining = (TBIButton*) button->m_next;
                 delete button;
-            } while (control);
+            }
 
             if (m_pictures) {
                 ((LoadedTable*) m_pictures)->Release();

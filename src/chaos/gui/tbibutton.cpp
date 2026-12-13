@@ -175,6 +175,16 @@ bool TBIButton::Save(TBFile* p_file)
     return g_lastError != 4;
 }
 
+inline int Right(const TBRect& p_rect)
+{
+    return p_rect.m_x + p_rect.m_width;
+}
+
+inline int Bottom(const TBRect& p_rect)
+{
+    return p_rect.m_y + p_rect.m_height;
+}
+
 // FUNCTION: RCRACERS 0x0043d7d0
 void __fastcall EraseControl(int p_id)
 {
@@ -195,15 +205,15 @@ void __fastcall EraseControl(int p_id)
             rect.m_width += rect.m_x - clip.m_x;
             rect.m_x = clip.m_x;
         }
-        if (rect.m_width + rect.m_x > clip.m_width + clip.m_x) {
-            rect.m_width = clip.m_width - rect.m_x + clip.m_x;
+        if (Right(clip) < Right(rect)) {
+            rect.m_width = Right(clip) - rect.m_x;
         }
         if (clip.m_y > rect.m_y) {
             rect.m_height += rect.m_y - clip.m_y;
             rect.m_y = clip.m_y;
         }
-        if (rect.m_height + rect.m_y > clip.m_height + clip.m_y) {
-            rect.m_height = clip.m_height - rect.m_y + clip.m_y;
+        if (Bottom(clip) < Bottom(rect)) {
+            rect.m_height = Bottom(clip) - rect.m_y;
         }
 
         if (rect.m_width > 0 && rect.m_height > 0) {

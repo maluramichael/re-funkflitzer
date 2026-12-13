@@ -271,8 +271,8 @@ void FinishView()
     if (g_viewCount > 1 && g_currentView == g_viewCount - 1) {
         if (g_viewCount == 3) {
             // the fourth part stays empty
-            g_screen.m_first.m_pixels =
-                g_screenPixels + g_screen.m_first.m_lines[g_screenHeight / 2] + g_screenWidth / 2;
+            g_screen.m_first.m_pixels = g_screenPixels;
+            g_screen.m_first.m_pixels += g_screen.m_first.m_lines[g_screenHeight / 2] + g_screenWidth / 2;
             g_screen.SetSize(g_screenWidth / 2, g_screenHeight / 2);
             g_screen.Clear(g_fixedColorIndex[0]);
         }
@@ -280,8 +280,8 @@ void FinishView()
         g_screen.SetSize(g_screenWidth, g_screenHeight);
         g_screen.m_second.m_pixels = 0;
 
-        int x = g_screen.m_first.m_width >> 1;
         if (g_viewCount > 2) {
+            int x = g_screen.m_first.m_width >> 1;
             int y = g_screen.m_first.m_height >> 1;
 
             g_screen.DrawLine(x - 2, 0, x - 2, g_screen.m_first.m_height - 1, g_fixedColorIndex[16]);
@@ -293,6 +293,7 @@ void FinishView()
             g_screen.DrawLine(0, y, g_screen.m_first.m_width - 1, y, g_fixedColorIndex[8]);
             g_screen.DrawLine(0, y + 1, g_screen.m_first.m_width - 1, y + 1, g_fixedColorIndex[0]);
         } else {
+            int x = g_screen.m_first.m_width >> 1;
             g_screen.DrawLine(x - 2, 0, x - 2, g_screen.m_first.m_height - 1, g_fixedColorIndex[16]);
             g_screen.DrawLine(x - 1, 0, x - 1, g_screen.m_first.m_height - 1, g_fixedColorIndex[7]);
             g_screen.DrawLine(x, 0, x, g_screen.m_first.m_height - 1, g_fixedColorIndex[8]);

@@ -759,6 +759,11 @@ inline const char* FormatTime(unsigned int p_time, const char* p_long, const cha
 
 
 
+inline int CenterText(const char* p_text)
+{
+    return (g_screen.m_first.m_width - g_statusFont.GetTextWidth((const unsigned char*) p_text)) / 2;
+}
+
 // FUNCTION: RCRACERS 0x00422100
 void Vehicles::DrawTime()
 {
@@ -766,8 +771,7 @@ void Vehicles::DrawTime()
 
     if (g_race.m_unk0x04 == 1) {
         const char* text = FormatTime(g_raceTime, "Zeit: %d:%02d:%02d", "Zeit: %d:%02d");
-        int width = g_statusFont.GetTextWidth((const unsigned char*) "Time: 00:00");
-        g_messages.Print(text, (g_screen.m_first.m_width - width) / 2 + 7, 5, g_fixedColorIndex[16], &g_statusFont);
+        g_messages.Print(text, CenterText("Time: 00:00") + 7, 5, g_fixedColorIndex[16], &g_statusFont);
 
         if (blink) {
             unsigned char last = 0;
@@ -781,20 +785,17 @@ void Vehicles::DrawTime()
             }
 
             if (last) {
-                int width = g_statusFont.GetTextWidth((const unsigned char*) "Letzte Runde");
-                g_messages.Print("Letzte Runde", (g_screen.m_first.m_width - width) / 2, g_statusFont.m_data->m_height + 6,
+                g_messages.Print("Letzte Runde", CenterText("Letzte Runde"), g_statusFont.m_data->m_height + 6,
                                  g_fixedColorIndex[16], &g_statusFont);
             }
         }
     } else if ((unsigned int) g_openEnd > 1800 || blink) {
         const char* text =
             FormatTime(g_openEnd, "Verbleibende Zeit: %d:%02d:%02d", "Verbleibende Zeit: %d:%02d");
-        int width = g_statusFont.GetTextWidth((const unsigned char*) "Time Left: 00:00");
-        g_messages.Print(text, (g_screen.m_first.m_width - width) / 2, 5, g_fixedColorIndex[16], &g_statusFont);
+        g_messages.Print(text, CenterText("Time Left: 00:00"), 5, g_fixedColorIndex[16], &g_statusFont);
 
         if (!g_openEnd) {
-            int width = g_statusFont.GetTextWidth((const unsigned char*) "Runde beenden");
-            g_messages.Print("Runde beenden", (g_screen.m_first.m_width - width) / 2, g_statusFont.m_data->m_height + 6,
+            g_messages.Print("Runde beenden", CenterText("Runde beenden"), g_statusFont.m_data->m_height + 6,
                              g_fixedColorIndex[16], &g_statusFont);
         }
     }

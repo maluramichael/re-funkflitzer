@@ -38,9 +38,13 @@ bool TBClipboard::Open(const char* p_format, const char* p_mode)
 
         UINT format = !CompareNoCase(m_format, "Text") ? CF_TEXT : RegisterClipboardFormatA(m_format);
         HANDLE data = GetClipboardData(format);
-        unsigned int* bytes;
+        unsigned int* bytes = 0;
 
-        if (!data || !(bytes = (unsigned int*) GlobalLock(data))) {
+        if (data) {
+            bytes = (unsigned int*) GlobalLock(data);
+        }
+
+        if (!bytes) {
             CloseClipboard();
             return 0;
         }

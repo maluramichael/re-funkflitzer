@@ -117,19 +117,18 @@ void TBPalette::Update()
 // FUNCTION: RCRACERS 0x00439c20
 int TBPaletteSearch::FindNearest(const tagPALETTEENTRY* p_color, int p_first, int p_count)
 {
-    unsigned int best = 0xffffffff;
     int nearest = 0;
-    PALETTEENTRY* colors = GetColors(this);
+    unsigned int best = 0xffffffff;
 
     for (int i = p_first; i < p_first + p_count; i++) {
-        int red = (p_color->peRed - colors[i].peRed) * 0x76 / 100;
-        int green = (p_color->peGreen - colors[i].peGreen) * 0x4b / 100;
-        int blue = (p_color->peBlue - colors[i].peBlue) * 0x4b / 100;
+        int red = (p_color->peRed - GetColors(this)[i].peRed) * 0x76 / 100;
+        int green = (p_color->peGreen - GetColors(this)[i].peGreen) * 0x4b / 100;
+        int blue = (p_color->peBlue - GetColors(this)[i].peBlue) * 0x4b / 100;
         unsigned int distance = blue * blue + green * green + red * red;
 
         if (distance < best) {
-            nearest = i;
             best = distance;
+            nearest = i;
         }
     }
 

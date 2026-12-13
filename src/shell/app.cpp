@@ -157,7 +157,6 @@ char** g_arguments;
 
 BOOL CALLBACK AppDialogProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam);
 
-#define LIMIT(value, low, high) ((value) >= (high) ? (high) : (value) <= (low) ? (low) : (value))
 
 // FUNCTION: RCRACERS 0x00401750
 void __fastcall SaveScreenshot(const char* p_path)
@@ -309,6 +308,17 @@ void SetDisplayMode()
     }
 }
 
+inline int Limit(int p_value, int p_low, int p_high)
+{
+    if (p_value >= p_high) {
+        return p_high;
+    }
+    if (p_value <= p_low) {
+        return p_low;
+    }
+    return p_value;
+}
+
 // FUNCTION: RCRACERS 0x00401b40
 bool Application::Init()
 {
@@ -375,9 +385,9 @@ bool Application::Init()
         g_track.SetInfo(g_commandLineTracks.Get(0));
         StartLoading();
         g_views.Clear();
-        g_playerCount = LIMIT(g_playerCount, 1, 4);
-        g_vehicleType = LIMIT(g_vehicleType, 1, 4);
-        g_paint = LIMIT(g_paint, 1, 6);
+        g_playerCount = Limit(g_playerCount, 1, 4);
+        g_vehicleType = Limit(g_vehicleType, 1, 4);
+        g_paint = Limit(g_paint, 1, 6);
 
         char names[4][16] = {"Homer", "ai_Marge", "ai_Bart", "ai_Lisa"};
         IniFile prefs("player");

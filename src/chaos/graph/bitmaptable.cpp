@@ -193,24 +193,20 @@ TableImage* LoadedTable::GetImage(int p_index)
         if (!table->m_count) {
             int headerOnly = ((table->m_flags & 1) && p_index != -1) ? 1 : 0;
             g_lastError = 0;
-            int format = 0;
-            if (g_lastError != 1) {
-                do {
-                    switch (format) {
-                    case 0:
-                        table->Load(name, headerOnly);
-                        break;
-                    case 1:
-                        table->LoadBmp(name);
-                        break;
-                    default:
-                        return 0;
-                    }
-                    if (table->m_count) {
-                        break;
-                    }
-                    format++;
-                } while (g_lastError != 8);
+            for (int format = 0; g_lastError != 8 && g_lastError != 1; format++) {
+                switch (format) {
+                case 0:
+                    table->Load(name, headerOnly);
+                    break;
+                case 1:
+                    table->LoadBmp(name);
+                    break;
+                default:
+                    return 0;
+                }
+                if (table->m_count) {
+                    break;
+                }
             }
             if (!table->m_count) {
                 return 0;
@@ -226,6 +222,7 @@ TableImage* LoadedTable::GetImage(int p_index)
             return 0;
         }
         table->LoadFrame(name, p_index);
+        return &table->m_images[p_index];
     }
 
     return &table->m_images[p_index];

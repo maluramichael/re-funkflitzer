@@ -25,18 +25,19 @@ int __fastcall SplitCommandLine(char* p_commandLine)
         }
         if (*text) {
             count++;
-            while (*text && *text != ' ') {
-                if (*text == '"') {
-                    do {
-                        text++;
-                    } while (*text && *text != '"');
-                    if (*text) {
-                        text++;
-                    }
-                }
-                else {
+        }
+        while (*text && *text != ' ') {
+            if (*text == '"') {
+                text++;
+                while (*text && *text != '"') {
                     text++;
                 }
+                if (*text) {
+                    text++;
+                }
+            }
+            else {
+                text++;
             }
         }
     }

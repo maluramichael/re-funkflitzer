@@ -373,11 +373,8 @@ void __fastcall ApplyPalette(TBPalette* p_palette, int p_flags)
         return;
     }
 
-    if (g_palette && ((PaletteData*) p_palette)->IsEqual(&AppliedPalette::m_palette)) {
-        if (!p_flags) {
-            return;
-        }
-    } else {
+    bool unchanged = g_palette && ((PaletteData*) p_palette)->IsEqual(&AppliedPalette::m_palette);
+    if (!unchanged) {
         LOGPALETTE* logPalette = CreateLogPalette(p_palette);
         if (logPalette) {
             if (g_palette) {
@@ -387,6 +384,8 @@ void __fastcall ApplyPalette(TBPalette* p_palette, int p_flags)
             FreeMemory(logPalette);
             ((PaletteColors*) &AppliedPalette::m_palette)->CopyColors(p_palette);
         }
+    } else if (!p_flags) {
+        return;
     }
 
     if (!g_palette) {
@@ -413,11 +412,9 @@ void __fastcall ApplyPalette(TBPalette* p_palette, int p_flags)
                     RECT client;
                     GetClientRect(window, &client);
                     BitBlt(dc, 0, 0, client.right, client.bottom, 0, 0, 0, BLACKNESS);
-                } else if (p_flags & 2) {
-                    if (g_palette) {
-                        SelectPalette(dc, g_palette, FALSE);
-                        RealizePalette(dc);
-                    }
+                } else if ((p_flags & 2) && g_palette) {
+                    SelectPalette(dc, g_palette, FALSE);
+                    RealizePalette(dc);
                 } else if (p_flags & 4) {
                     RedrawWindow(window, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW | RDW_FRAME);
                 } else if (p_flags & 8) {
@@ -450,6 +447,8 @@ void __fastcall ApplyPalette(TBPalette* p_palette, int p_flags)
             p_flags &= ~4;
         } else if (p_flags & 8) {
             p_flags &= ~8;
+        } else {
+            return;
         }
     }
 }

@@ -115,8 +115,8 @@ TBHotspot* __fastcall RemoveControl(int p_id, int p_page)
             next = control->m_next;
             if (control->m_id == p_id || (!p_id && p_page && control->m_unk0x28 == p_page)) {
                 if (control == g_currentControl) {
-                    g_controlRemoved = 1;
                     g_currentControl = control->m_previous;
+                    g_controlRemoved = 1;
                 }
 
                 if (!control->m_previous) {
@@ -133,12 +133,14 @@ TBHotspot* __fastcall RemoveControl(int p_id, int p_page)
                     control->m_next->m_previous = control->m_previous;
                 }
                 else {
-                    g_lastControl = control->m_previous;
-                    control->m_previous->m_next = 0;
+                    TBHotspot* previous = control->m_previous;
+                    g_lastControl = previous;
+                    previous->m_next = 0;
                 }
 
                 if (!tail) {
                     removed = control;
+                    tail = control;
                     control->m_previous = 0;
                     control->m_next = 0;
                 }
@@ -146,8 +148,8 @@ TBHotspot* __fastcall RemoveControl(int p_id, int p_page)
                     tail->m_next = control;
                     control->m_previous = tail;
                     control->m_next = 0;
+                    tail = control;
                 }
-                tail = control;
 
                 if (g_activeButton == control) {
                     g_activeButton = 0;

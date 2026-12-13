@@ -43,8 +43,8 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
         CopyString(FindLast(base, '\\'), 0);
     }
 
-    char* from = base;
     char* to = path;
+    char* from = base;
 
     if (base[StringLength(base) - 1] != '\\') {
         AppendString(base, "\\");

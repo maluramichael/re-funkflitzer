@@ -684,7 +684,7 @@ bool __fastcall FileExists(const char* p_path, unsigned char p_diskOnly)
 const char* __fastcall FindVolumeFile(const char* p_name)
 {
     TBVolume* volume = g_volumes;
-    const char* directory = p_name;
+    const char* directory;
     const char* path;
 
     for (int i = 0; i < 3; i++) {
