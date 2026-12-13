@@ -328,3 +328,15 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Kopie eines Vektors in ein lokales Ziel mit früh geladenem y: `Vector3& position = m_position; ground.x = position.x; ...` (`Vehicle::DrawDebugBox`, 90 auf 100 %).
 - Vertauschte Operanden an ganz anderer Stelle (`fld a; fadd b`) verschwinden oft erst, wenn ein entfernter Ausdruck stimmt: zuletzt behandeln.
 - Verändern sich viele Varianten gleich, den Befehlsbereich der Stelle getrennt zählen (difflib je Indexbereich), die Gesamtnote verdeckt Teiltreffer durch Stack-Versatz.
+- `T* p = 0; if (x) { p = Lock(x); } if (!p) {...}` legt den Fehlerblock direkt hinter den Test.
+- `bool unchanged = a && b; if (!unchanged) {...} else if (!flags) return;` ergibt eine andere Blockreihenfolge als `if (!a || !b)`.
+- Rechteckkanten über Inline-Helfer `Right(rect)` / `Bottom(rect)` vergleichen.
+- Speichert das Original einen Zeiger zweimal: `p = base; p += offset;` schreiben.
+- Listen abräumen mit `for (b = first; b; b = remaining) { remaining = b->next; delete b; }` verdoppelt das `mov ecx, esi` am Schleifenende.
+- Uninitialisiertes `const char* directory;` lädt den Parameter neu vom Stack.
+- `GetColors(this)[i]` wiederholt aufrufen statt lokalen Zeiger halten ändert die Basis der Induktionsvariablen.
+- Schleife mit zwei Fehlercodes als Abbruch: beide in die `for`-Bedingung.
+- `char* end = text + sprintf(...)` ergibt `lea` direkt nach dem Call.
+- `if (*text) count++; while (...)` ungeschachtelt behält den doppelten Test.
+- Mehrfaches "Textbreite messen und zentrieren" ist ein Inline-Helfer `CenterText(text)` mit dem Messaufruf im Ausdruck (DrawTime 90 % auf 100 %).
+- Ein Klemm-Makro durch Inline-Funktion mit zwei `if` ersetzen: Parameter werden Register-Konstanten, Zuweisung nur einmal (Application::Init).
