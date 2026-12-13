@@ -302,6 +302,12 @@ int CompareLayers(const Sprite* p_a, const Sprite* p_b)
     return p_b->m_layer - p_a->m_layer;
 }
 
+// FUNCTION: RCRACERS 0x00415c50
+void SpriteList::Load()
+{
+    Sort();
+}
+
 // FUNCTION: RCRACERS 0x00415c60
 void SpriteList::Release()
 {

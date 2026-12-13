@@ -28,7 +28,7 @@ bool Font::Load(const char* p_name)
 void Font::Free()
 {
     if (m_data) {
-        FreeResource(m_data);
+        FreeLoaded(m_data);
         m_data = 0;
     }
 }

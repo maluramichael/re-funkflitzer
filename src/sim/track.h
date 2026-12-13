@@ -26,6 +26,14 @@ struct Camera {
     char m_unk0x0c[0x40];
 };
 
+// part of the track, the script properties 104
+struct Unk0x010d6258 {
+    int Unk0x0041db50();             // 0x41db50
+    void Unk0x0041db70(int p_value); // 0x41db70
+
+    char m_unk0x00[0x32c];
+};
+
 // the loaded track, name from the RTTI of the original; only what rebuilt code uses
 class Track : public SimObject {
 public:
@@ -36,14 +44,19 @@ public:
     void Reload(); // 0x41b9f0
     // a file of the track directory, p_number > 0 selects "file_0001_<name>"
     void* LoadFile(int p_number, const char* p_name, int p_flags); // 0x41b8d0
+    // the properties 800 to 803 of the scripts
+    int GetValue(int p_id);                // 0x440e50, returns 0
+    void SetValue(int p_id, int p_value);  // 0x41b640
 
-    char m_unk0x08[0xf8];
+    char m_name[0xf8]; // 0x08, of the track directory
     ModelData* m_model; // 0x100, track.mod
     Grid* m_grid;       // 0x104, track.grd
     Camera m_camera;    // 0x108
     char m_unk0x154[0x400];
     int m_state; // 0x554, 0 = ready
-    char m_unk0x558[0x2558];
+    char m_unk0x558[0x1460];
+    Unk0x010d6258 m_unk0x19b8; // 0x19b8
+    char m_unk0x1ce4[0xdcc];
     float m_gravity; // 0x2ab0, added to the speed of falling things
 };
 

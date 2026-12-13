@@ -1,11 +1,4 @@
-// 32-bit shift register: the new top bit is the parity of some low bits.
-class Random {
-public:
-    unsigned int Step();
-    int Range(int p_min, int p_max);
-
-    unsigned int m_state; // 0x00
-};
+#include "chaos/misc/random.h"
 
 // FUNCTION: RCRACERS 0x0044dfa0
 unsigned int Random::Step()

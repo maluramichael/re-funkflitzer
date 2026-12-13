@@ -5,6 +5,7 @@
 #include "sim/dirty.h"
 #include "sim/messages.h"
 #include "sim/particles.h"
+#include "sim/script.h"
 #include "sim/track.h"
 #include "sim/view.h"
 #include "sim/vmodel.h"
@@ -58,7 +59,7 @@ void Race::Start()
         g_simulation.Clear();
         g_simulation.Add(&g_input);
         g_simulation.Add(&g_track);
-        g_simulation.Add((SimObject*) &g_unk0x010d2e08);
+        g_simulation.Add(&g_script);
         g_simulation.Add((SimObject*) &g_vehicles);
         g_simulation.Add(&g_messages);
         m_state = 1;

@@ -112,6 +112,7 @@ public:
 class VModelList {
 public:
     void Clear();
+    void Reset(); // only clears
     VModel* Add(const char* p_name);
     void Remove(VModel* p_model);
     void RestoreBackground();

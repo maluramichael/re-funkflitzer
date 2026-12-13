@@ -33,6 +33,7 @@ struct Sprite {
 // all sprites of a track, name invented
 struct SpriteList {
     void Sort();
+    void Load(); // only sorts
     void Release();
     void Prepare();
     void DrawBelow(); // layer >= 0

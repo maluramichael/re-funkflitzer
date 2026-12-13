@@ -117,3 +117,12 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Hat ein Objekt Konstruktor, Destruktor und die Datei `static`-Variablen in Inline-Funktionen, heißen die Initialisierer `$E2`, `$E4`, `$E3` statt `$E1`, `$E3`, `$E2`: Namen aus dem `.obj` lesen.
 - Drei Skalierungen mit demselben Faktor: `fmul dword [z]` als letzte (Faktor danach tot) kam erst mit `double f = p_factor; z *= f;` (`Particle::Draw`).
 - `new T[n]` mit leerem Destruktor: das Original pusht die per ICF zusammengelegte leere Funktion, unser Symbol heißt `??1T`, reccmp bleibt unter 100 % (`Particles::Create`, `Release`).
+- Die `$E`-Nummern der Initialisierer und Wrapper hängen an allen Objekten: fehlt in einem früher gelinkten `.obj` die `// SYNTHETIC:`-Annotation, greift reccmp dessen gleichnamigen Wrapper und bisherige Treffer fallen (`particles.cpp`).
+- Destruktor-Thunk eines globalen Objekts trifft nur, wenn der Destruktor nicht inline ist (`Script::~Script`).
+- Eine eigene Funktion darf nicht `FreeResource` heißen, sobald `windows.h` in derselben Übersetzung liegt.
+- `and ecx,0xfffffff0` statt `and ecx,0xfff0`: im Quelltext steht `code & ~0xf`, nicht `code & 0xfff0` (`Script::Call`).
+- `unsigned short`-Parameter, dessen Kopie in `eax` die Vergleiche trägt: `int code = p_opcode & 0xffff; switch (code)` (`Script::Call`).
+- Wird in einem `switch`-Fall erst `p_args[0]` und dann `p_args[1]` geladen: Objekt zuerst als Referenz binden (`TrackPart& object = ...; object.GetValue(p_args[1]);`).
+- Liest das Original `[esi+8]` vor `add esi,8`: `p_stack += 2;` und danach `*p_stack`, nicht `p_stack[2]` vor dem Erhöhen. Davon hängt auch ab, ob `this` oder der Zeiger in `esi` landet (`Script::Operate`).
+- Die Reihenfolge der `case`-Blöcke im Quelltext ist die im Binary, auch `default` kann in der Mitte stehen. Gleiche Enden (`next = p_end; break;`) legt der Compiler zusammen (`Script::Execute`).
+- Eine Methode, die nur eine andere ruft (`void Load() { Sort(); }`), ist im Original ein `jmp` von 5 Byte mit eigener Adresse.

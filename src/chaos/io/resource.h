@@ -22,8 +22,8 @@ public:
     unsigned char m_isOpen;    // 0x234
 };
 
-// free what Resources::Load allocated
-void FreeResource(void* p_data);
+// free what Resources::Load allocated; FreeResource is taken by windows.h
+void FreeLoaded(void* p_data);
 
 extern Resources g_resources;
 

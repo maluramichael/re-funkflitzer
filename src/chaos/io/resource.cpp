@@ -126,7 +126,7 @@ void* Resources::Load(const char* p_name, unsigned char p_required, void* p_buff
 }
 
 // FUNCTION: RCRACERS 0x0044c7d0
-void FreeResource(void* p_data)
+void FreeLoaded(void* p_data)
 {
     if (p_data) {
         delete p_data;

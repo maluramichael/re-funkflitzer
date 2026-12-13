@@ -269,6 +269,12 @@ void VModel::Draw()
     }
 }
 
+// FUNCTION: RCRACERS 0x004146e0
+void VModelList::Reset()
+{
+    Clear();
+}
+
 // FUNCTION: RCRACERS 0x004146f0
 void VModelList::Clear()
 {

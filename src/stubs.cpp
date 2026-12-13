@@ -17,6 +17,8 @@
 #include "sim/messages.h"
 #include "sim/pickups.h"
 #include "sim/race.h"
+#include "sim/script.h"
+#include "chaos/misc/random.h"
 #include "sim/selection.h"
 #include "sim/sprite.h"
 #include "sim/track.h"
@@ -340,11 +342,6 @@ void Unk0x010d2ea8::Unk0x0041ab40()
 {
 }
 
-// STUB: RCRACERS 0x004166f0
-void Pickups::Clear()
-{
-}
-
 // STUB: RCRACERS 0x00412f20
 bool SelectView(unsigned int p_view)
 {
@@ -388,9 +385,6 @@ Vehicles g_vehicles;
 // GLOBAL: RCRACERS 0x010d9218
 Players g_players;
 
-// GLOBAL: RCRACERS 0x010d2e08
-char g_unk0x010d2e08;
-
 // GLOBAL: RCRACERS 0x010d2978
 Messages g_messages;
 
@@ -418,3 +412,180 @@ SimGroup g_simulation;
 
 // GLOBAL: RCRACERS 0x010f4ec8
 FrameClock g_raceClock;
+
+// GLOBAL: RCRACERS 0x010d4878
+Unk0x010d4878 g_unk0x010d4878;
+
+// GLOBAL: RCRACERS 0x010f4e90
+Random g_random;
+
+// STUB: RCRACERS 0x004018f0
+void Unk0x004018f0(const char* p_title)
+{
+}
+
+// STUB: RCRACERS 0x0040c070
+ScriptFunction GetScriptFunction(int p_index)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040cc80
+int StartSound(int p_sound, const void* p_params)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040cca0
+int StartSoundAt(int p_sound, const Vector3& p_position, const void* p_params)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00417e00
+int Script::Evaluate(int p_offset)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00417ed0
+bool Script::OnMessage(const Message& p_message)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x00418a00
+void Unk0x010d2e38Entry::Unk0x00418a00()
+{
+}
+
+// STUB: RCRACERS 0x004182c0
+int Unk0x010d2e38Entry::Unk0x004182c0(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x004183d0
+void Unk0x010d2e38Entry::Unk0x004183d0(int p_id, int p_value)
+{
+}
+
+// STUB: RCRACERS 0x00418be0
+void Unk0x010d2e38::Unk0x00418be0()
+{
+}
+
+// STUB: RCRACERS 0x00418c20
+void Unk0x010d2e38::Unk0x00418c20()
+{
+}
+
+// STUB: RCRACERS 0x0041ab80
+void Unk0x010d2ea8::Unk0x0041ab80(int p_vehicle, int p_type)
+{
+}
+
+// STUB: RCRACERS 0x0041abe0
+void Unk0x010d2ea8::Unk0x0041abe0()
+{
+}
+
+// STUB: RCRACERS 0x0041adf0
+int Unk0x010d4878Entry::Unk0x0041adf0(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041ae60
+void Unk0x010d4878Entry::Unk0x0041ae60(int p_id, int p_value)
+{
+}
+
+// STUB: RCRACERS 0x0041af20
+void Unk0x010d4878Entry::Unk0x0041af20(int p_value)
+{
+}
+
+// STUB: RCRACERS 0x0041b050
+void Unk0x010d4878Entry::Unk0x0041b050(int p_value)
+{
+}
+
+// STUB: RCRACERS 0x0041b1a0
+void Unk0x010d4878Entry::Unk0x0041b1a0()
+{
+}
+
+// STUB: RCRACERS 0x0041b200
+void Unk0x010d4878::Unk0x0041b200()
+{
+}
+
+// STUB: RCRACERS 0x0041b2f0
+int Unk0x010d4888Entry::Unk0x0041b2f0(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041b330
+void Unk0x010d4888Entry::Unk0x0041b330(int p_id, int p_value)
+{
+}
+
+// STUB: RCRACERS 0x0041b340
+void Unk0x010d4888Entry::Unk0x0041b340()
+{
+}
+
+// STUB: RCRACERS 0x0041b380
+void Unk0x010d4888Entry::Unk0x0041b380()
+{
+}
+
+// STUB: RCRACERS 0x0041b3b0
+void Unk0x010d4888Entry::Unk0x0041b3b0()
+{
+}
+
+// STUB: RCRACERS 0x0041b640
+void Track::SetValue(int p_id, int p_value)
+{
+}
+
+// STUB: RCRACERS 0x0041db50
+int Unk0x010d6258::Unk0x0041db50()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041db70
+void Unk0x010d6258::Unk0x0041db70(int p_value)
+{
+}
+
+// STUB: RCRACERS 0x0041dd70
+int Target::Unk0x0041dd70(int p_id)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041de40
+void Target::Unk0x0041de40(int p_id, int p_value)
+{
+}
+
+// STUB: RCRACERS 0x004210b0
+void Vehicles::Unk0x004210b0()
+{
+}
+
+// STUB: RCRACERS 0x00423120
+void Target::Unk0x00423120(const Vector3* p_position)
+{
+}
+
+// STUB: RCRACERS 0x00440e50
+int Track::GetValue(int p_id)
+{
+    return 0;
+}
