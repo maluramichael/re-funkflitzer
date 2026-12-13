@@ -320,3 +320,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Sprungbaum im switch: leere IDs als einzelne `case X: break;` statt zusammengefasst, `default: return 1;`, `return 0;` dahinter.
 - Konstruktor, der alle Felder nullt und `this` in ecx behält: `memset(this, 0, sizeof(*this));`.
 - Zeigerschleife mit `jge` raus und `jmp` zurück: `while (1) { ...; i++; if (i < 256) continue; break; }`.
+- Zwei float-Member sollen per `mov` kopiert und erst danach verrechnet werden: Kopie über einen Helfer mit Referenzen (`Copy(Vector3&, const Vector3&)`). `Set(v, x, y, z)` mit Wertparametern verschmilzt Kopie und `-=` auf der FPU (`Vehicle::Think`).
+- Zwei FPU-Werte einmal laden und mit sich selbst multiplizieren (`fld y; fld z; fld st(0); fmul st(1)`): `double y = v.y; double z = v.z;` vor `Sq(y) + Sq(z) + Sq(v.x)`.
+- Bleibt die Summandenfolge an einer einzelnen Aufrufstelle falsch: dort ausschreiben und schrittweise summieren (`double sum = z * z; sum += x * x; sum += y * y;`).
+- `fld konst_member; fsubr [ziel]` und später `fld member; fadd st(1)`: das Member über einen Inline-Getter lesen, beide Male, keine lokale Variable.
+- `Magnitude(a) < Distance(b, c)`, bei dem das Original zuerst `Distance` rechnet: Inline-Helfer, der `float distance = Distance(b, c);` in eine Variable legt und dann vergleicht.
+- Kopie eines Vektors in ein lokales Ziel mit früh geladenem y: `Vector3& position = m_position; ground.x = position.x; ...` (`Vehicle::DrawDebugBox`, 90 auf 100 %).
+- Vertauschte Operanden an ganz anderer Stelle (`fld a; fadd b`) verschwinden oft erst, wenn ein entfernter Ausdruck stimmt: zuletzt behandeln.
+- Verändern sich viele Varianten gleich, den Befehlsbereich der Stelle getrennt zählen (difflib je Indexbereich), die Gesamtnote verdeckt Teiltreffer durch Stack-Versatz.
