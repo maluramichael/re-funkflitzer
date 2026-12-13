@@ -1216,9 +1216,10 @@ def work(t, types, seconds, end):
             break
         for (body, mutations), sections in zip(children, batch.compile([b for b, _ in children])):
             tried += 1
-            if sections is None:
+            result = sections and judge(t, sections, known)
+            if not result:
                 continue
-            value, asm, _ = judge(t, sections, known)
+            value, asm, _ = result
             if value > t.population[0][0]:
                 stop = time.time()
                 gains.update(mutations)
@@ -1309,7 +1310,12 @@ def run(seconds, addresses, src):
             for future in done:
                 t = running.pop(future)
                 before = t.population[0][0]
-                t.population, tried, gained = future.result()
+                try:
+                    t.population, tried, gained = future.result()
+                except Exception as error:  # one broken function must not end the night
+                    print(f"{t.address:#010x} dropped: {error!r}", flush=True)
+                    live.remove(t)
+                    continue
                 t.tried += tried
                 compiles += tried
                 gains.update(gained)
