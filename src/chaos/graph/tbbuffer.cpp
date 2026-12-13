@@ -602,17 +602,17 @@ void TBBuffer::StretchImageRotated(const TableImage* p_image, int p_x, int p_y, 
 {
     int drawn = 0;
     if (p_image && p_image->m_bits && this != g_noBuffer && p_width > 0 && p_height > 0) {
-        int turn = (~p_flags >> 1 & 1) | ((p_flags & 1) << 1) | (p_flags & 0xc);
+        unsigned int turn = (~(unsigned int) p_flags >> 1 & 1) | ((p_flags & 1) << 1) | (p_flags & 0xc);
         RECT edges;
         GetClipEdges(&edges);
+        int sourceX = 0;
+        int sourceY = 0;
         int sourceWidth = p_image->m_width;
-        int sourceHeight = p_image->m_height;
         int fullWidth = sourceWidth;
+        int sourceHeight = p_image->m_height;
         int fullHeight = sourceHeight;
         int destWidth = p_width;
         int destHeight = p_height;
-        int sourceX = 0;
-        int sourceY = 0;
         int skipLeft = 0;
         int skipTop = 0;
         // on the screen the picture is p_height wide and p_width high
@@ -641,8 +641,8 @@ void TBBuffer::StretchImageRotated(const TableImage* p_image, int p_x, int p_y, 
             sourceWidth -= cut * fullWidth / destWidth;
         }
         if (p_width > 0 && p_height > 0 && sourceWidth > 0 && sourceHeight > 0) {
-            int y = p_y;
-            int x = p_x;
+            int top = p_y;
+            int left = p_x;
             Lock(0);
             int destSkip;
             int sourcePitch;
@@ -653,7 +653,7 @@ void TBBuffer::StretchImageRotated(const TableImage* p_image, int p_x, int p_y, 
                 break;
             case 1:
                 destSkip = m_bytesPerPixel * p_height + m_pitch;
-                x += p_height - 1;
+                p_x += p_height - 1;
                 sourcePitch = p_image->m_pitch;
                 sourceY = fullHeight - sourceHeight - sourceY;
                 break;
@@ -665,7 +665,7 @@ void TBBuffer::StretchImageRotated(const TableImage* p_image, int p_x, int p_y, 
                 break;
             case 3:
                 destSkip = m_bytesPerPixel * p_height - m_pitch;
-                x += p_height - 1;
+                p_x += p_height - 1;
                 p_y += p_width - 1;
                 sourcePitch = p_image->m_pitch;
                 sourceX = fullWidth - sourceWidth - sourceX;
@@ -674,19 +674,36 @@ void TBBuffer::StretchImageRotated(const TableImage* p_image, int p_x, int p_y, 
             }
             short depth = p_image->m_bytesPerPixel;
             const unsigned char* source = p_image->m_bits + p_image->m_pitch * sourceY + depth * sourceX;
-            unsigned char* dest = m_bits + m_pitch * p_y + m_bytesPerPixel * x;
-            BLIT_INDEX(index)
+            unsigned char* dest = m_bits + m_pitch * p_y + m_bytesPerPixel * p_x;
+            // BLIT_INDEX written out: this function only matches with the index declared first
+            int index = 0;
+            unsigned int mode = m_mode;
+            if (mode & 1) {
+                index = 1;
+            }
+            if (mode & 0x100) {
+                index |= 2;
+            }
+            if (mode & 0x80) {
+                index |= 4;
+            }
+            if (mode & 4) {
+                index |= 8;
+            }
+            if (mode & 0x200) {
+                index |= 0x10;
+            }
             if (depth == 1 && m_bytesPerPixel == 1) {
                 StretchFunc blit = g_rotateStretch8[index];
                 if (blit) {
                     blit(source, sourcePitch, sourceWidth, sourceHeight, fullWidth, fullHeight, dest, destSkip,
-                         p_width, p_height, destWidth, destHeight, skipTop, skipLeft, turn & 1, (x + p_y) & 1);
+                         p_width, p_height, destWidth, destHeight, skipTop, skipLeft, turn & 1, (p_x + p_y) & 1);
                     drawn = 1;
                 }
             }
             Unlock(0);
             if (drawn && m_updates && (m_mode & 0x10)) {
-                m_updates->Add(p_x, y, p_height, p_width, &m_clip);
+                m_updates->Add(left, top, p_height, p_width, &m_clip);
             }
         }
     }

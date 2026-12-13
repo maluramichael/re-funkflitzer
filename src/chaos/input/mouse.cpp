@@ -135,10 +135,10 @@ inline int IsKeyPressed(int p_key)
     return (GetAsyncKeyState(p_key) & 0x8000) || (GetKeyState(p_key) & 0x8000);
 }
 
-inline void SetModifiers(unsigned char p_shift, unsigned char p_control, unsigned char p_alt, unsigned char p_altGr)
+inline void SetModifiers(unsigned char p_altGr, unsigned char p_alt, unsigned char p_control, unsigned char p_shift)
 {
-    g_pendingModifiers = (g_pendingModifiers & 0x10) | (p_shift ? 4 : 0) | (p_control ? 1 : 0) | (p_alt ? 2 : 0)
-                         | (p_altGr ? 8 : 0);
+    g_pendingModifiers = (p_shift ? 4 : 0) | (p_control ? 1 : 0) | (p_alt ? 2 : 0) | (p_altGr ? 8 : 0)
+                         | (g_pendingModifiers & 0x10);
 }
 
 // FUNCTION: RCRACERS 0x00438ee0
@@ -356,12 +356,15 @@ int __fastcall SetCursorShape(HCURSOR p_cursor, int p_priority)
 // FUNCTION: RCRACERS 0x004393e0
 void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
+    POINT point;
+
     // a mouse message of the main window goes to the child window under the pointer
     if ((p_wParam == 0x8000 || GetCapture() == g_window) && p_window == g_window && p_message >= WM_MOUSEMOVE
         && p_message <= WM_MBUTTONDBLCLK) {
-        POINT point;
         point.x = (short) LOWORD(p_lParam);
         point.y = (short) HIWORD(p_lParam);
+        // stays the main window when the point lies outside
+        p_window = g_window;
 
         if (point.x >= 0 && point.y >= 0) {
             p_window = ChildWindowFromPoint(g_window, point);
@@ -377,6 +380,11 @@ void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_l
             }
         }
     }
+
+    // where a button went down, the same three for the window frame and the client area
+    TBBuffer* buffer;
+    int y;
+    int x;
 
     switch (p_message) {
     case WM_SETCURSOR:
@@ -394,15 +402,11 @@ void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_l
     case WM_NCMBUTTONDOWN:
     case WM_NCMBUTTONUP:
     case WM_NCMBUTTONDBLCLK: {
-        TBBuffer* buffer;
-        int x;
-        int y;
         if (p_window == g_window) {
             x = 0;
             y = 0;
             buffer = 0;
         } else {
-            POINT point;
             point.x = (short) LOWORD(p_lParam);
             point.y = (short) HIWORD(p_lParam);
             ScreenToClient(g_window, &point);
@@ -410,11 +414,7 @@ void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_l
             y = point.y;
             buffer = 0;
         }
-        g_pressedBuffer = buffer;
-        Mouse::m_pressed.x = x;
-        Mouse::m_pressed.y = y;
-        g_pressTime = GetMessageTime();
-        break;
+        goto pressed;
     }
     case WM_MOUSEMOVE:
     case WM_LBUTTONDOWN:
@@ -426,9 +426,9 @@ void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_l
     case WM_MBUTTONDOWN:
     case WM_MBUTTONUP:
     case WM_MBUTTONDBLCLK: {
-        int x = (short) LOWORD(p_lParam);
-        int y = (short) HIWORD(p_lParam);
-        TBBuffer* buffer = (TBBuffer*) g_winBuffer;
+        x = (short) LOWORD(p_lParam);
+        y = (short) HIWORD(p_lParam);
+        buffer = (TBBuffer*) g_winBuffer;
 
         while (buffer) {
             int originX = buffer->m_originX;
@@ -446,9 +446,8 @@ void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_l
         }
 
         if (!buffer && p_window != g_window) {
-            POINT point;
             point.x = (short) LOWORD(p_lParam);
-            point.y = y;
+            point.y = (short) HIWORD(p_lParam);
             ClientToScreen(p_window, &point);
             ScreenToClient(g_window, &point);
             x = point.x;
@@ -463,9 +462,10 @@ void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_l
             g_clickTime = GetMessageTime();
             g_clickPending = 1;
         }
-        g_pressedBuffer = buffer;
+    pressed:
         Mouse::m_pressed.x = x;
         Mouse::m_pressed.y = y;
+        g_pressedBuffer = buffer;
         g_pressTime = GetMessageTime();
         break;
     }
@@ -498,7 +498,7 @@ void HandleKeyMessage(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM p_l
         int control = IsKeyPressed(VK_CONTROL);
         int alt = IsKeyPressed(VK_MENU);
         int altGr = IsKeyPressed(VK_RMENU);
-        SetModifiers(shift, control, alt, altGr);
+        SetModifiers(altGr, alt, control, shift);
         break;
     }
     case WM_LBUTTONDOWN:

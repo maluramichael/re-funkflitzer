@@ -83,13 +83,23 @@ int TBClipboard::Close()
             return -1;
         }
 
-        int size;
-        HGLOBAL data;
+        if (!file.Open(path, "rb")) {
+            CloseClipboard();
+            return -1;
+        }
+
+        file.Seek(0, 2);
+        int size = file.Tell();
+        file.Seek(0, 0);
+        HGLOBAL data = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, size + 4);
         unsigned char* bytes;
 
-        if (!file.Open(path, "rb") || (file.Seek(0, 2), size = file.Tell(), file.Seek(0, 0),
-                                       !(data = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, size + 4))) ||
-            !(bytes = (unsigned char*) GlobalLock(data))) {
+        if (!data) {
+            CloseClipboard();
+            return -1;
+        }
+
+        if (!(bytes = (unsigned char*) GlobalLock(data))) {
             CloseClipboard();
             return -1;
         }

@@ -649,30 +649,32 @@ void Vehicles::DrawStatus()
 
     StatusPosition* positions = GetStatusPositions();
 
+    Vehicle* vehicle = g_view->GetVehicle();
     View* view = g_view;
-    Vehicle* vehicle = view->GetVehicle();
-    int side = vehicle->m_index & 1;
+    int index = vehicle->m_index;
+    int side = index & 1;
 
     if (g_swapStatus) {
-        side ^= 1;
+        side = side ^ 1;
     }
 
     if (g_race.m_mode == 4) {
         side = 0;
     }
 
-    int nameY, lapY;
-    nameY = lapY = positions[side].y;
-    int color = g_fixedColorIndex[g_vehicleColors[vehicle->m_index]];
-    int lineHeight = g_nameFont.m_data->m_height - 2;
-
-    if (nameY < 0) {
-        nameY -= lineHeight;
-    } else {
-        lapY += lineHeight;
-    }
-
     StatusPosition* position = &positions[side];
+    int y = position->y;
+    int color = g_fixedColorIndex[g_vehicleColors[index]];
+    int lineHeight = g_nameFont.m_data->m_height - 2;
+    int nameY, lapY;
+
+    if (y < 0) {
+        nameY = y - lineHeight;
+        lapY = y;
+    } else {
+        lapY = y + lineHeight;
+        nameY = y;
+    }
     g_messages.Print(view->m_name, position->x, nameY, color, &g_nameFont);
 
     if (!view->IsFinished()) {

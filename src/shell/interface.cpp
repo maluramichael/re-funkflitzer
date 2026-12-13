@@ -184,8 +184,8 @@ int TBInterface::Load(const char* p_path, int p_flags)
         }
 
         button->m_unk0x28 = m_page;
-        button->m_flags |= 0x100;
         button->m_file = (TBFile*) this;
+        button->m_flags |= 0x100;
 
         if (!button->m_next && !AddControl(button)) {
             complete = 0;
@@ -197,11 +197,11 @@ int TBInterface::Load(const char* p_path, int p_flags)
     }
 
     TBHotspot* controls = FindControls(g_controlList, m_page, 0);
-    int left;
     int top;
+    int left;
     int right;
     int bottom;
-    left = top = 0x1e61;
+    top = left = 0x1e61;
     right = bottom = 0;
     TBHotspot* control;
 
@@ -240,11 +240,7 @@ int TBInterface::Load(const char* p_path, int p_flags)
     m_bounds.m_width = right - left;
     m_bounds.m_height = bottom - top;
 
-    if (complete) {
-        return m_page;
-    }
-
-    return 0;
+    return complete ? m_page : 0;
 }
 
 // FUNCTION: RCRACERS 0x004406f0

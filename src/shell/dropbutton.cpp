@@ -191,13 +191,19 @@ void DropButton::DrawList(unsigned char p_open, unsigned char p_bar)
     m_surface->SetColor(oldColor);
 }
 
+// a list longer than the open box needs the scroll bar
+inline bool NeedsScrollBar(const int& p_count, const int& p_visible)
+{
+    return p_count && p_count > p_visible;
+}
+
 // FUNCTION: RCRACERS 0x00404150
 void DropButton::Draw()
 {
     if (!(m_flags & 4)) {
         TBRect area = *static_cast<TBRect*>(this);
 
-        m_needsBar = m_count && m_count > m_visibleLines;
+        m_needsBar = NeedsScrollBar(m_count, m_visibleLines);
         if (!m_needsBar) {
             if (m_top > 0) {
                 m_top = 0;
@@ -220,8 +226,7 @@ void DropButton::Draw()
 
         area.m_width -= area.m_height;
         if (m_hasText) {
-            TBFontTextControl text(0);
-            text.m_font = m_font;
+            TBFontTextControl text(m_font);
             text.m_text = m_text;
             text.m_x = area.m_x + 1;
             text.m_y = area.m_y + 1;

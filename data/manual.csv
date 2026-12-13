@@ -35,7 +35,7 @@ address|type|symbol
 010d9048|global|?direction@?1??DirectionBuffer@@YIPAUDirection@@XZ@4U2@A
 010d9054|global|??_B?1??DirectionBuffer@@YIPAUDirection@@XZ@51
 00423110|function|?direction@?1??DirectionBuffer@@YIPAUDirection@@XZ@$AU1@A
-010d7388|global|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@4PAU2@A
+010d7388|global|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@4UStatusPositions@@A
 010d9025|global|??_B?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@51
 004220f0|function|?positions@?1??GetStatusPositions@@YIPAUStatusPosition@@XZ@$AUStatusPositions@@A
 004562a2|library|_toupper
