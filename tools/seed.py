@@ -174,8 +174,10 @@ def translate(address, sigs, image):
     body = body.replace("(code *)0x0", "0").replace("operator_new(", "operator new(").replace("operator_delete(", "operator delete(")
     body = re.sub(r"\b__(snprintf|vsnprintf|stricmp|strnicmp|itoa)\(", r"_\1(", body)
     body = re.sub(r"(?<![\w.>])_(strncpy|sprintf|sscanf|free|malloc|memset|memcpy|strchr|strrchr|strstr|strtok|strncmp|atoi|atof|rand|srand|fopen|fclose|fread|fwrite|fseek|ftell|fprintf|fgets|qsort)\(", r"\1(", body)
+    # one statement per line, the error repair works line by line
+    body = re.sub(r"(?<!\*/)(?<=[,=(&|+\-*])\n\s+", " ", body)
     body = body.replace("___RTDynamicCast", "__RTDynamicCast")
-    body = re.sub(r"__RTDynamicCast\((?=\w)", "__RTDynamicCast((void *)", body)
+    body = re.sub(r"__RTDynamicCast\((?=[\w*&(])", "__RTDynamicCast((void *)", body)
     body = re.sub(r"\bthunk_(FUN_[0-9a-f]{8})", r"\1", body)
     body = re.sub(r"(\w+)::(\w+)", r"\1__\2", body)  # class scoped symbols become plain names
     body = indirect(body)
@@ -222,7 +224,9 @@ def translate(address, sigs, image):
         if re.search(rf"^\s*{g}:|goto {g};", body, re.M) or (g.startswith("FUN_") and re.search(rf"\b{g}\(", body)):
             continue
         where = int(re.findall(r"[0-9a-f]{8}", g)[-1], 16)
-        if g.startswith(("s_", "u_", "LAB_", "FUN_")) or re.search(rf"\b{g}\[", body):
+        if g.startswith("FUN_"):
+            decls.append(f"int {g}();")  # only its address is taken
+        elif g.startswith(("s_", "u_", "LAB_")) or re.search(rf"\b{g}\[", body):
             elem = widths.get(where) or ("char" if g.startswith(("s_", "u_")) else "int")
             decls.append(f"extern {elem} {g}[];")
         else:
