@@ -281,3 +281,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Rahmengröße nachrechnen: zwei nacheinander gefüllte `RECT` können im Original eines sein, ein `POINT` aus einem `case` oben in der Funktion deklariert (`LibraryDialogProc` 83 auf 92 %).
 - Ein Aufruf auf eine Adresse, die nur `jmp` ist, braucht eine eigene weiterreichende Methode (`Surface::Shutdown`).
 - Fehlt nur der Vergleichsbaum eines `switch` (anderer Pivot), hat das Original einen `case` mehr, dessen Code wegoptimiert wurde. Ein `case X: break;` zählt dabei nicht (`MainWindow::OnFrameMessage`, offen).
+- Pusht das Original die Argumente erst nach einem Aufruf, der eines davon berechnet, steht das Ergebnis vorher in einer Variable (`int x = (800 - GetWidth(...)) / 2;`, `const char* relative = MakeRelativePath(0, path);`).
+- Die Reihenfolge im `for`-Kopf zählt: `y += 0x1c, row++` und `row++, y += 0x1c` erzeugen verschiedenen Code.
+- `xor; test; setle; dec; and` ist `max(wert, 0)` aus `windows.h`.
+- Zweimal derselbe Aufruf am Ende (`SetScrollBarValue`) kommt aus `if / else if` mit Zuweisung an die Variable und einem Aufruf dahinter.
+- Heißt ein String-Literal im Diff plötzlich `??_R0...+24`, ist der Klassenname zu lang: die Länge des Typdeskriptors verrät den echten Namen (`TBText`).
+- Unbenanntes `<OFFSET>` kurz vor einer Tabelle: die Tabelle beginnt früher und wird ohne `- 1` indiziert.
