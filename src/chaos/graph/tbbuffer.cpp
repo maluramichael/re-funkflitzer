@@ -21,7 +21,7 @@ struct DirtyList {
     }
     ~DirtyList() { ((UpdateList*) this)->Clear(); }
 
-    void Add(int p_x, int p_y, int p_width, int p_height, int p_unk);  // 0x43ef40
+    void Add(int p_x, int p_y, int p_width, int p_height, const TBRect* p_clip); // 0x43ef40
     void AddLine(const TBRect* p_line, const TBRect* p_clip);          // 0x43f2b0
 
     int m_unk0x00[2];
@@ -392,7 +392,7 @@ void TBBuffer::DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flag
             }
             Unlock(0);
             if (m_updates && (m_mode & 0x10)) {
-                m_updates->Add(p_x, p_y, width, height, (int) &m_clip);
+                m_updates->Add(p_x, p_y, width, height, &m_clip);
             }
         }
     }
@@ -475,7 +475,7 @@ void TBBuffer::DrawImageRotated(const TableImage* p_image, int p_x, int p_y, int
             }
             Unlock(0);
             if (m_updates && (m_mode & 0x10)) {
-                m_updates->Add(p_x, p_y, width, height, (int) &m_clip);
+                m_updates->Add(p_x, p_y, width, height, &m_clip);
             }
         }
     }
@@ -590,7 +590,7 @@ void TBBuffer::StretchImage(const TableImage* p_image, int p_x, int p_y, int p_w
             }
             Unlock(0);
             if (drawn && m_updates && (m_mode & 0x10)) {
-                m_updates->Add(p_x, p_y, p_width, p_height, (int) &m_clip);
+                m_updates->Add(p_x, p_y, p_width, p_height, &m_clip);
             }
         }
     }
@@ -686,7 +686,7 @@ void TBBuffer::StretchImageRotated(const TableImage* p_image, int p_x, int p_y, 
             }
             Unlock(0);
             if (drawn && m_updates && (m_mode & 0x10)) {
-                m_updates->Add(p_x, y, p_height, p_width, (int) &m_clip);
+                m_updates->Add(p_x, y, p_height, p_width, &m_clip);
             }
         }
     }
@@ -787,7 +787,7 @@ void TBBuffer::DrawRect(TBRect* p_rect)
                     }
                     Unlock(0);
                     if (drawn && m_updates && (m_mode & 0x10)) {
-                        m_updates->Add(x, y, width, height, (int) &m_clip);
+                        m_updates->Add(x, y, width, height, &m_clip);
                     }
                 }
             }
@@ -1090,7 +1090,7 @@ void WinBuffer::Show(int p_x, int p_y, int p_width, int p_height, unsigned char 
         buffer->m_updates = new DirtyList;
     }
     if (buffer->m_updates) {
-        buffer->m_updates->Add(p_x, p_y, p_width, p_height, (int) (p_stretch ? &buffer->m_clip : 0));
+        buffer->m_updates->Add(p_x, p_y, p_width, p_height, p_stretch ? &buffer->m_clip : 0);
     }
 }
 
@@ -1102,7 +1102,7 @@ void TBBuffer::AddClip(const TBRect* p_rect, unsigned char p_useClip)
     }
     if (m_updates) {
         m_updates->Add(p_rect->m_x, p_rect->m_y, p_rect->m_width, p_rect->m_height,
-                       (int) (p_useClip ? &m_clip : 0));
+                       p_useClip ? &m_clip : 0);
     }
 }
 

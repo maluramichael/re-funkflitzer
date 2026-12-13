@@ -2,6 +2,7 @@
 // NO-EH (the original has no unwind tables here)
 #define TBBITMAPTABLE_RESOURCE // see chaos/graph/bmtable.h
 #define TBRECT_PLAIN           // see chaos/gui/button.h
+#include "chaos/io/tbresource.h"
 #include "chaos/graph/bmtable.h"
 #include "chaos/graph/surface.h"
 #include "chaos/misc/error.h"
@@ -10,15 +11,6 @@
 #include "shell/windowlib.h"
 
 #include <string.h>
-
-struct FontName {
-    const char* Get(); // 0x440130, the name of a resource
-};
-
-// more of TBBitmapTable, name invented
-struct TBTableFrames {
-    void Free(int p_index); // 0x43ee10, -1 = all
-};
 
 // the fifth virtual of the text controls; kept apart, one more virtual changes other code
 class TBBitmapTextLine : public TBBitmapTextControl {
@@ -174,7 +166,7 @@ bool TBBitmapTable::Release()
     if (m_file) {
         delete m_file;
     }
-    ((TBTableFrames*) this)->Free(-1);
+    ((TBBitmapTable*) this)->FreeImages(-1);
     if (m_palette) {
         delete m_palette;
     }
@@ -192,7 +184,7 @@ TableImage* LoadedTable::GetImage(int p_index)
     TBBitmapTable* table = (TBBitmapTable*) this;
     if ((unsigned int) p_index >= (unsigned int) table->m_count || !table->m_images ||
         !table->m_images[p_index].m_bits) {
-        const char* name = ((FontName*) this)->Get();
+        const char* name = ((TBResource*) this)->GetPath();
         if (!name) {
             g_lastError = 1;
             return 0;

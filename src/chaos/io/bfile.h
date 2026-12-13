@@ -34,13 +34,27 @@ public:
 };
 
 // stream over a file of chunks, SIZE 0x48
+// VTABLE: RCRACERS 0x004636f0
 class TBBFile : public TBFile {
 public:
     TBBFile();
     ~TBBFile();
-    virtual bool FindChunk(const char* p_tag, int p_index);
+    virtual bool FindChunk(const char* p_tag, int p_index); // 0x43f780
+    virtual bool CreateChunk(const char* p_tag);            // 0x43f640
+    virtual bool EndChunk();                                // 0x43f6d0, writes the size
 
-    char m_unk0x1c[0x2c];
+    // where the reader is, SIZE 0x28
+    struct ChunkState {
+        int m_level;             // how deep inside chunks
+        int m_index;             // which one of the last tag
+        unsigned int m_ends[3];  // of the file and the open chunks, top bit: holds chunks
+        unsigned int m_position; // of the data
+        unsigned int m_size;     // of the data
+        char m_tags[3][4];       // of the open chunks
+    };
+
+    int m_depth;        // 0x1c, chunks being written
+    ChunkState m_state; // 0x20
 };
 
 #endif

@@ -33,6 +33,8 @@ public:
     void LoadFrame(const char* p_path, int p_index);
     void LoadBmp(const char* p_path);
     void ApplyColorMap(TableImage* p_image, unsigned char* p_map);
+    // frees the pixels of one frame, -1 = of all of them
+    void FreeImages(unsigned int p_index); // 0x43ee10
 
 #ifndef TBBITMAPTABLE_RESOURCE
     char m_unk0x00[0x18]; // TBResource

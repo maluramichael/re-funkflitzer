@@ -106,6 +106,7 @@ public:
 };
 
 // switches between its states with every click, m_state is the current one
+// VTABLE: RCRACERS 0x00463700
 class TBIToggleButton : public TBIButton {
 public:
 // only for shell/radiobutton.cpp, which builds on it

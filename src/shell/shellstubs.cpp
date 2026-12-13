@@ -9,68 +9,9 @@
 #include "shell/scrollbar.h"
 #include "shell/updates.h"
 
-// STUB: RCRACERS 0x00440200
-TBInterface::TBInterface()
-{
-}
-
-// STUB: RCRACERS 0x00440230
-TBIButton* TBInterface::CreateButton(int p_type, TBFile* p_file)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440330
-void TBInterface::Unk0x04()
-{
-}
-
-// STUB: RCRACERS 0x004403a0
-void TBInterface::Unk0x08()
-{
-}
-
-// STUB: RCRACERS 0x00440410
-int TBInterface::Load(const char* p_path, int p_flags)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440750
-void TBInterface::SetBuffer(TBBuffer* p_buffer)
-{
-}
-
-// STUB: RCRACERS 0x004406f0
-void TBInterface::Clear()
-{
-}
-
-// STUB: RCRACERS 0x00440850
-void __fastcall GetDirectory(int p_drive, char* p_path)
-{
-}
-
-// STUB: RCRACERS 0x00440820
-const char* __fastcall GetDirectoryOfPath(const char* p_path)
-{
-    return 0;
-}
-
 // with the arguments the original passes, the function is empty
 void __cdecl Trace(const char* p_format, ...)
 {
-}
-
-// STUB: RCRACERS 0x0043f460
-void PendingUpdates::Show(void* p_buffer)
-{
-}
-
-// STUB: RCRACERS 0x004408c0
-char* __fastcall GetFullPath(const char* p_directory, const char* p_path)
-{
-    return 0;
 }
 
 // GLOBAL: RCRACERS 0x010dbf7c

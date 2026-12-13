@@ -10,7 +10,7 @@
 #include "shell/scrollbar.h"
 
 void __cdecl Trace(const char* p_format, ...);                  // 0x4033d0, empty
-void __fastcall GetDirectory(int p_drive, char* p_path);        // 0x440850
+int __fastcall GetDirectory(int p_drive, char* p_path);        // 0x440850
 int __fastcall ChangeDirectory(const char* p_path);               // 0x4407b0
 const char* __fastcall GetDirectoryOfPath(const char* p_path);  // 0x440820
 
@@ -112,10 +112,12 @@ TBIButton* ProgInterface::CreateButton(int p_type, TBFile* p_file)
 // SYNTHETIC: RCRACERS 0x00409b40
 // TBInterface::~TBInterface
 
-void ProgInterface::Unk0x04()
+const char* ProgInterface::GetButtonName(int p_type)
 {
+    return 0;
 }
 
-void ProgInterface::Unk0x08()
+const char* ProgInterface::GetButtonDescription(int p_type)
 {
+    return 0;
 }

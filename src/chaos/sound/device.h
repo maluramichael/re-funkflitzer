@@ -75,6 +75,6 @@ struct AdpcmState {
 };
 
 int __cdecl UnpackAdpcm(AdpcmState* p_state, int p_size); // 0x4414d0
-void __cdecl Trace(const char* p_text);                   // 0x4033d0, empty
+void __cdecl Trace(const char* p_format, ...);            // 0x4033d0, empty
 
 #endif

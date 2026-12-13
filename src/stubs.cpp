@@ -57,46 +57,9 @@ int g_lastError;
 // GLOBAL: RCRACERS 0x010dbec8
 WinBuffer* g_winBuffer;
 
-// STUB: RCRACERS 0x0043f590
-void UpdateList::Clear()
-{
-}
-
-// STUB: RCRACERS 0x0043ee80
-void TBBitmapTable::ApplyColorMap(TableImage* p_image, unsigned char* p_map)
-{
-}
-
 // hand written assembly in the original, not rebuilt
 // STUB: RCRACERS 0x0044b5b0
 void __cdecl FlipRows(void* p_data, unsigned int p_width, unsigned int p_height, int p_pitch)
-{
-}
-
-// STUB: RCRACERS 0x0043f5e0
-TBBFile::TBBFile()
-{
-}
-
-// STUB: RCRACERS 0x0043f610
-TBBFile::~TBBFile()
-{
-}
-
-// STUB: RCRACERS 0x0043f780
-bool TBBFile::FindChunk(const char* p_tag, int p_index)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440990
-void* __fastcall AllocMemory(unsigned int p_size, unsigned int p_flags)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004409b0
-void __fastcall FreeMemory(void* p_data)
 {
 }
 
@@ -299,39 +262,6 @@ int __cdecl GetCpuType(int p_unk)
     return 0;
 }
 
-// STUB: RCRACERS 0x004409e0
-TBSoundDevice* FindSoundDevice(unsigned int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440bb0
-char* GetSoundFileName(unsigned int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440bd0
-void NotifySoundStreamed(unsigned int p_id, int p_value)
-{
-}
-
-// STUB: RCRACERS 0x00440bf0
-WaveData* ReadWave(const char* p_name, int p_headOnly)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440dc0
-TBSoundDevice::TBSoundDevice()
-{
-}
-
-// STUB: RCRACERS 0x00440df0
-TBSoundDevice::~TBSoundDevice()
-{
-}
-
 // folded with other empty functions in the original (0x4033d0). reccmp takes one name per address and
 // shell/tooltip.cpp has it, so the call in ReadStream stays at 98.59 %
 void __cdecl Trace(const char* p_text)
@@ -339,10 +269,6 @@ void __cdecl Trace(const char* p_text)
 }
 
 // called by the menus and the menu bar
-
-struct FontName {
-    const char* Get();
-};
 
 // STUB: RCRACERS 0x00406ff0
 void MyEditButton::OnKey(int p_key, int p_char)
@@ -359,81 +285,11 @@ struct DirtyList {
     void AddLine(const TBRect* p_line, const TBRect* p_clip);
 };
 
-// STUB: RCRACERS 0x0043ef40
-void DirtyList::Add(int p_x, int p_y, int p_width, int p_height, int p_unk)
-{
-}
-
-// STUB: RCRACERS 0x0043fe20
-const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
-{
-    return p_path;
-}
-
-// STUB: RCRACERS 0x00440130
-const char* FontName::Get()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004407b0
-int ChangeDirectory(const char* p_path)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004409c0
-void ReleaseSoundDevices()
-{
-}
-
-// STUB: RCRACERS 0x00440a60
-void StopDeviceSound(int p_sound)
-{
-}
-
-// STUB: RCRACERS 0x00440ac0
-int UnloadDeviceSound(int p_sound)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440b70
-int PauseSound(int p_sound, int p_pause)
-{
-    return 0;
-}
-
 // declared where they are called
 void StartEngineSound(int p_vehicle);
 void StopEngineSound(int p_vehicle);
 void UpdateEngineSounds();
 void ScrollTo(const Point* p_position);
-
-// STUB: RCRACERS 0x00440a20
-int PlayDeviceSound(unsigned int p_id, unsigned int p_priority, unsigned int p_flags, int p_pan, int p_volume,
-                    int p_frequency)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440aa0
-int IsDeviceSoundPlaying(unsigned int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440b10
-int SetDeviceEnabled(int p_id, int p_enabled)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440b50
-int SetDeviceVolume(unsigned int p_id, int p_volume)
-{
-    return 0;
-}
 
 // the object behind the track selection
 struct Unk0x010dac60 {
@@ -445,43 +301,8 @@ struct Unk0x010dac60 {
     int m_unk0x00;
 };
 
-// STUB: RCRACERS 0x0043f640
-bool ChunkWriter::CreateChunk(const char* p_tag)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0043ffb0
-bool TBResource::Register(const char* p_name)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440040
-bool TBResource::Release()
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440110
-int TBResource::AddRef(int p_count)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x00440180
-TBResource* __fastcall FindTBResource(const char* p_name)
-{
-    return 0;
-}
-
 // GLOBAL: RCRACERS 0x010dbea8
 int g_unk0x010dbea8;
-
-// STUB: RCRACERS 0x0043f2b0
-void DirtyList::AddLine(const TBRect* p_line, const TBRect* p_clip)
-{
-}
 
 // a WM_COMMAND of the frame window, the id of the menu entry
 // STUB: RCRACERS 0x00406530
@@ -493,7 +314,4 @@ struct TBTableFrames {
     void Free(int p_index);
 };
 
-// STUB: RCRACERS 0x0043ee10
-void TBTableFrames::Free(int p_index)
-{
-}
+class LoadedTable;

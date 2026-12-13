@@ -4,6 +4,7 @@
 #include "shell/listbox.h"
 #include "shell/updates.h"
 #include "chaos/input/mouse.h"
+#include "chaos/io/tbresource.h"
 
 int __fastcall CompareText(const char* p_a, const char* p_b);              // 0x43c740
 struct FontName {
@@ -11,7 +12,7 @@ struct FontName {
 };
 
 struct DirtyList {
-    void Add(int p_x, int p_y, int p_width, int p_height, int p_unk); // 0x43ef40
+    void Add(int p_x, int p_y, int p_width, int p_height, const TBRect* p_clip); // 0x43ef40
 };
 const char* __fastcall MakeRelativePath(const char* p_from, const char* p_path); // 0x43fe20
 
@@ -342,7 +343,7 @@ bool MyStringListBox::Save(TBFile* p_file)
     TBStringTable* table = FindStringTable(m_firstString);
 
     if (table) {
-        path = ((FontName*) table)->Get();
+        path = ((TBResource*) table)->GetPath();
     }
 
     p_file->WriteString(MakeRelativePath(0, path), 0x104);
@@ -355,14 +356,14 @@ bool MyStringListBox::Save(TBFile* p_file)
             TBFont* font = ((TBFontTextControl*) (TBTextControl*) m_font)->m_font;
 
             if (font) {
-                path = ((FontName*) font)->Get();
+                path = ((TBResource*) font)->GetPath();
             }
         }
         else if (type == 2) {
             void* font = ((TBFontTextControl*) (TBTextControl*) m_font)->m_font;
 
             if (font) {
-                path = ((FontName*) font)->Get();
+                path = ((TBResource*) font)->GetPath();
             }
         }
     }

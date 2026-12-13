@@ -19,7 +19,7 @@ void RunApp();                                          // 0x402770
 void ExitWithoutStart();                                // 0x42bca0
 void FatalError();                                      // 0x42bcb0
 char* CopyString(char* p_dest, const char* p_source);   // 0x43c600
-void __fastcall GetDirectory(int p_drive, char* p_path); // 0x440850
+int __fastcall GetDirectory(int p_drive, char* p_path); // 0x440850
 int ChangeDirectory(const char* p_path);                // 0x4407b0
 int __fastcall SplitCommandLine(char* p_commandLine);   // 0x43ad20
 

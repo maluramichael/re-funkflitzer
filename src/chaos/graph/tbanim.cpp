@@ -1,5 +1,6 @@
 // TBAnim: the animations of the library
 // NO-EH (the original has no unwind tables here)
+#include "chaos/io/tbresource.h"
 #include "chaos/graph/surface.h"
 #include "chaos/graph/tbanim.h"
 #include "chaos/graph/tbbuffer.h"
@@ -13,10 +14,6 @@
 #include "util/string.h"
 
 #include <string.h>
-
-struct FontName {
-    const char* Get(); // 0x440130, the name of a resource
-};
 
 extern int g_unk0x010dd0a4; // shell/window.cpp
 
@@ -168,7 +165,7 @@ TBAnim* __fastcall LoadAnim(const char* p_path, TBAnim* p_anim)
                         else {
                             // the tables lie beside the animation
                             char path[300];
-                            CopyString(path, ((FontName*) anim)->Get());
+                            CopyString(path, ((TBResource*) anim)->GetPath());
                             char* name = (char*) GetFileName(path);
                             for (int i = 1; i < anim->m_tableCount; i++) {
                                 const char* tag = GetName(ANIM_TABLES, i);

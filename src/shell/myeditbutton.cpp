@@ -6,6 +6,7 @@
 #include "shell/menulib.h"
 #include "shell/myeditbutton.h"
 #include "chaos/input/mouse.h"
+#include "chaos/io/tbresource.h"
 
 extern int g_pressedKey; // 0x10dbf74
 
@@ -19,7 +20,7 @@ struct FontName {
 
 // what a window collects of the areas to copy to the screen
 struct DirtyList {
-    void Add(int p_x, int p_y, int p_width, int p_height, int p_unk); // 0x43ef40
+    void Add(int p_x, int p_y, int p_width, int p_height, const TBRect* p_clip); // 0x43ef40
 };
 
 struct DirtyBuffer {
@@ -391,12 +392,12 @@ bool MyEditButton::Save(TBFile* p_file)
         if (type == 1) {
             TBFont* font = ((TBFontTextControl*) m_font)->m_font;
             if (font) {
-                name = ((FontName*) font)->Get();
+                name = ((TBResource*) font)->GetPath();
             }
         } else if (type == 2) {
             TBBitmapFont* font = ((TBBitmapTextControl*) m_font)->m_font;
             if (font) {
-                name = ((FontName*) font)->Get();
+                name = ((TBResource*) font)->GetPath();
             }
         }
     }

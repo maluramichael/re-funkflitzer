@@ -17,8 +17,8 @@ public:
     ~TBInterface() { Clear(); }
 
     virtual TBIButton* CreateButton(int p_type, TBFile* p_file); // vtable+0x00, 0x440230
-    virtual void Unk0x04();                                      // vtable+0x04
-    virtual void Unk0x08();                                      // vtable+0x08
+    virtual const char* GetButtonName(int p_type);               // vtable+0x04, 0x440330
+    virtual const char* GetButtonDescription(int p_type);        // vtable+0x08, 0x4403a0
 
     int Load(const char* p_path, int p_flags); // 0x440410
     void SetBuffer(TBBuffer* p_buffer);        // 0x440750
@@ -39,8 +39,8 @@ public:
     ~ProgInterface(); // 0x4095f0
 
     virtual TBIButton* CreateButton(int p_type, TBFile* p_file);
-    virtual void Unk0x04();
-    virtual void Unk0x08();
+    virtual const char* GetButtonName(int p_type);
+    virtual const char* GetButtonDescription(int p_type);
 
     unsigned char m_ownsBuffer; // 0x24, delete m_buffer with the page
 };

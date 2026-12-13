@@ -297,7 +297,7 @@ bool TBFont::Release()
 bool TBFont::Save(const char* p_name)
 {
     TBBFile file;
-    if (file.Open(p_name, "wb") && ((ChunkWriter*) &file)->CreateChunk("TBF:")) {
+    if (file.Open(p_name, "wb") && file.CreateChunk("TBF:")) {
         WriteWord(file, 1002);
         file.WriteString(m_name, 0);
         WriteDword(file, m_flags);
