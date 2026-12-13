@@ -428,7 +428,9 @@ void Redbook::Open()
                     g_cdDetails.paDetails = &g_cdValue;
                     if (mixerGetControlDetailsA((HMIXEROBJ) g_cdDevice, &g_cdDetails, 0) == 0) {
                         g_cdUsesMixer = 1;
-                        goto opened;
+                        g_cdIsOpen = 1;
+                        g_cdVolume = g_cdOriginalVolume = Get();
+                        return;
                     }
                 }
             }
@@ -443,13 +445,10 @@ void Redbook::Open()
             if (caps.wTechnology == AUXCAPS_CDAUDIO && (caps.dwSupport & AUXCAPS_VOLUME)) {
                 g_cdDevice = j;
                 g_cdUsesMixer = 0;
-                goto opened;
+                g_cdIsOpen = 1;
+                g_cdVolume = g_cdOriginalVolume = Get();
+                return;
             }
         }
     }
-    return;
-
-opened:
-    g_cdIsOpen = 1;
-    g_cdVolume = g_cdOriginalVolume = Get();
 }

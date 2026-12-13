@@ -467,6 +467,11 @@ inline void Include(DirtyRect& p_rect, const Projection& p_point)
     }
 }
 
+inline float Square(double p_v)
+{
+    return p_v * p_v;
+}
+
 // FUNCTION: RCRACERS 0x004218f0
 void Vehicles::SetView(unsigned int p_view)
 {
@@ -482,10 +487,15 @@ void Vehicles::SetView(unsigned int p_view)
             Point mouse;
             mouse.x = g_input.m_mouse[0];
             mouse.y = g_input.m_mouse[1];
-            mouse.x -= g_screen.m_first.m_width / 2;
-            mouse.y -= g_screen.m_first.m_height / 2;
-            scroll.x += mouse.x / 4;
-            scroll.y += mouse.y / 4;
+            Point center;
+            center.x = g_screen.m_first.m_width / 2;
+            center.y = g_screen.m_first.m_height / 2;
+            mouse.x -= center.x;
+            mouse.y -= center.y;
+            mouse.x /= 4;
+            mouse.y /= 4;
+            scroll.x += mouse.x;
+            scroll.y += mouse.y;
             g_scrollTime = g_raceClock.m_now + 33;
         }
 
@@ -496,36 +506,35 @@ void Vehicles::SetView(unsigned int p_view)
     if (!g_view) {
         return;
     }
-    {
-        Point scroll;
-        scroll.x = g_scrollX;
-        scroll.y = g_scrollY;
 
-        LinePoint screen;
-        Vehicle* vehicle = g_view->GetVehicle();
-        g_track.m_camera.ProjectPoint(vehicle->m_position, &screen);
+    Point scroll;
+    scroll.x = g_scrollX;
+    scroll.y = g_scrollY;
 
-        int halfWidth = g_screen.m_first.m_width / 2;
-        int halfHeight = g_screen.m_first.m_height / 2;
-        Vector2 offset;
-        offset.x = (float) (screen.x - halfWidth);
-        offset.y = (float) (screen.y - halfHeight);
-        float& x = offset.x;
-        float& y = offset.y;
-        float length = (float) sqrt(x * x + y * y);
+    LinePoint screen;
+    Vehicle* vehicle = g_view->GetVehicle();
+    g_track.m_camera.ProjectPoint(vehicle->m_position, &screen);
 
-        if (length > 20.0f) {
-            length = 20.0f / length;
-            x *= length;
-            y *= length;
-        }
+    int halfWidth = g_screen.m_first.m_width / 2;
+    Vector2 offset;
+    offset.x = (float) (screen.x - halfWidth);
+    int halfHeight = g_screen.m_first.m_height / 2;
+    offset.y = (float) (screen.y - halfHeight);
+    float& x = offset.x;
+    float& y = offset.y;
+    float length = (float) sqrt(x * x + Square(y));
 
-        screen.x -= x;
-        screen.y -= y;
-        scroll.x += screen.x - halfWidth;
-        scroll.y += screen.y - halfHeight;
-        ScrollTo(&scroll);
+    if (length > 20.0f) {
+        length = 20.0f / length;
+        x *= length;
+        y *= length;
     }
+
+    screen.x -= x;
+    screen.y -= y;
+    scroll.x += screen.x - halfWidth;
+    scroll.y += screen.y - halfHeight;
+    ScrollTo(&scroll);
 }
 
 // FUNCTION: RCRACERS 0x00421ac0

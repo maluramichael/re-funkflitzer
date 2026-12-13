@@ -164,16 +164,14 @@ int TBSoundDeviceWave::Play(unsigned int p_id, unsigned int p_priority, unsigned
         WaveChannel* channel = 0;
         WaveChannel* quietest = 0;
         unsigned int lowest = p_priority;
-        WaveChannel* current = g_waveChannels;
-
-        for (int i = 0; current < g_waveChannels + WAVE_CHANNEL_COUNT; current++, i++) {
-            if (!current->m_wave) {
+        for (int i = 0; i < WAVE_CHANNEL_COUNT; i++) {
+            if (!g_waveChannels[i].m_wave) {
                 channel = &g_waveChannels[i];
                 break;
             }
-            if (current->m_priority <= (int) lowest) {
-                lowest = current->m_priority;
-                quietest = current;
+            if (g_waveChannels[i].m_priority <= (int) lowest) {
+                lowest = g_waveChannels[i].m_priority;
+                quietest = &g_waveChannels[i];
             }
         }
         if (!channel) {
@@ -189,15 +187,11 @@ int TBSoundDeviceWave::Play(unsigned int p_id, unsigned int p_priority, unsigned
         int sound = FindSound(p_id, 1);
 
         if (sound != -1) {
-            WaveData* wave = g_waveSounds[sound].m_wave;
-
-            channel->m_wave = wave;
-            unsigned int end = timeGetTime() + wave->m_size * 1000 / wave->m_bytesPerSecond;
-            const char* data = (const char*) g_waveSounds[sound].m_wave;
+            channel->m_wave = g_waveSounds[sound].m_wave;
+            channel->m_end = timeGetTime() + channel->m_wave->m_size * 1000 / channel->m_wave->m_bytesPerSecond;
             channel->m_sound = sound;
-            channel->m_end = end;
             channel->m_isLooped = (p_flags >> 1) & 1;
-            return sndPlaySoundA(data, (channel->m_isLooped ? SND_LOOP : 0) | SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
+            return sndPlaySoundA((const char*) g_waveSounds[sound].m_wave, (channel->m_isLooped ? SND_LOOP : 0) | SND_ASYNC | SND_NODEFAULT | SND_MEMORY);
         }
     }
     return 0;
@@ -256,7 +250,7 @@ int TBSoundDeviceWave::Load(unsigned int p_id)
 // FUNCTION: RCRACERS 0x004411c0
 int TBSoundDeviceWave::Unload(unsigned int p_id)
 {
-    int sound = p_id;
+    int sound;
 
     if (p_id != m_first) {
         sound = FindSound(p_id, 0);
@@ -281,7 +275,8 @@ int TBSoundDeviceWave::Unload(unsigned int p_id)
     WaveChannel* channel = g_waveChannels;
 
     for (int i = 0; i < WAVE_CHANNEL_COUNT; i++, channel++) {
-        if (channel->m_sound >= 0 && (g_waveSounds[channel->m_sound].m_id == p_id || p_id == m_first)) {
+        int other = channel->m_sound;
+        if (other >= 0 && (g_waveSounds[other].m_id == p_id || p_id == m_first)) {
             sndPlaySoundA(0, 0);
             channel->m_wave = 0;
             channel->m_sound = -1;

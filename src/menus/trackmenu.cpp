@@ -262,7 +262,8 @@ void __fastcall OnDrawTrackKind(TBIButton* p_button)
 
     int width = g_cupFont->GetWidth(line, -1, 1);
     DrawRgbText(g_cupFont, line, (p_button->m_width - width - 0x2e) / 2 + left, top, 0x3be125);
-    top += g_cupFont->GetHeight(line, -1);
+    TBFont* font = g_cupFont;
+    top += font->GetHeight(line, -1);
 
     sprintf(line, "   %s", text);
 
@@ -278,33 +279,35 @@ void __fastcall OnDrawTrackKind(TBIButton* p_button)
         char* end = start + 1;
         char* space = start + strlen(start);
         int c;
-
-        for (;; end++) {
+        while (1) {
             c = *end;
 
-            if (!c) {
-                space = end;
-                break;
+            if (c) {
+                *end = 0;
+                int length = g_cupFont->GetWidth(start, -1, 1);
+                *end = c;
+
+                if (length > p_button->m_width - 0x2e) {
+                    break;
+                }
+
+                if (c == ' ') {
+                    space = end;
+                }
+
+                end++;
+                continue;
             }
 
-            *end = 0;
-            int length = g_cupFont->GetWidth(start, -1, 1);
-            *end = c;
-
-            if (length > p_button->m_width - 0x2e) {
-                break;
-            }
-
-            if (c == ' ') {
-                space = end;
-            }
+            space = end;
+            break;
         }
 
         int rest = *space;
         *space = 0;
 
-        int length = g_cupFont->GetWidth(start, -1, 1);
-        DrawRgbText(g_cupFont, start, (p_button->m_width - length - 0x2e) / 2 + left, top, 0x3be125);
+        int x = (p_button->m_width - g_cupFont->GetWidth(start, -1, 1) - 0x2e) / 2 + left;
+        DrawRgbText(g_cupFont, start, x, top, 0x3be125);
         top += g_cupFont->GetHeight(start, -1);
 
         if (!rest) {

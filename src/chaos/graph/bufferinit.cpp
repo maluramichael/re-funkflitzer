@@ -49,6 +49,9 @@ struct LineSpanSetup {
 // SYNTHETIC: RCRACERS 0x00434a00
 // $E3
 
+// GLOBAL: RCRACERS 0x010db638
+// $S4
+
 // GLOBAL: RCRACERS 0x010db690
 TBPalette BufferPalette::s_palette(0, 0);
 

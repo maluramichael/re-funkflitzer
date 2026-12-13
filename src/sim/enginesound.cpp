@@ -132,21 +132,46 @@ void StopEngineSound(int p_vehicle)
     g_engineSounds[p_vehicle].Stop();
 }
 
+inline void GetColumn(const Matrix3& p_matrix, int p_column, Vector3& p_result)
+{
+    if (p_column == 0) {
+        p_result.x = p_matrix.m[0];
+        p_result.y = p_matrix.m[2];
+        p_result.z = p_matrix.m[6];
+    } else if (p_column == 1) {
+        p_result.x = p_matrix.m[1];
+        p_result.y = p_matrix.m[3];
+        p_result.z = p_matrix.m[7];
+    } else {
+        p_result.x = p_matrix.m[4];
+        p_result.y = p_matrix.m[5];
+        p_result.z = p_matrix.m[8];
+    }
+}
+
+inline float Dot(const Vector3& p_a, const Vector3& p_b)
+{
+    return p_a.x * p_b.x + p_a.y * p_b.y + p_a.z * p_b.z;
+}
+
 // FUNCTION: RCRACERS 0x0040c540
 void UpdateEngineSound(int p_vehicle)
 {
     EngineSound* sound = &g_engineSounds[p_vehicle];
     Vehicle* vehicle = &g_vehicles.m_vehicles[p_vehicle];
     const CarType* carType = &g_carTypes[vehicle->m_type];
-    float rpm = (vehicle->m_matrix.m[0] * vehicle->m_velocity.x + vehicle->m_matrix.m[2] * vehicle->m_velocity.y
-                    + vehicle->m_matrix.m[6] * vehicle->m_velocity.z)
+    Vector3 forward;
+    GetColumn(vehicle->m_matrix, 0, forward);
+    float rpm = Dot(forward, vehicle->m_velocity)
         / (carType->m_motorTopSpeed[vehicle->m_levels[2]] * carType->m_speed * g_frameTime);
     rpm = LIMIT(rpm, -1.0f, 1.0f);
-    float sideLoad = LIMIT(vehicle->m_load.x, -1.0f, 1.0f);
+    float load = vehicle->m_load.x;
+    float sideLoad = LIMIT(load, -1.0f, 1.0f);
 
     sound->SetRpm(rpm * 0.9);
     sound->SetSideLoad(sideLoad);
-    sound->SetPush(vehicle->m_load.y);
+    float push = vehicle->m_load.y;
+    sound->SetPush(push);
     sound->SetPosition(vehicle->m_position);
     sound->Update();
 }

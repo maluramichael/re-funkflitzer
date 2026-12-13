@@ -453,6 +453,14 @@ void __fastcall ApplyPalette(TBPalette* p_palette, int p_flags)
     }
 }
 
+inline void Swap(BYTE& p_a, BYTE& p_b)
+{
+    BYTE a = p_a;
+    BYTE b = p_b;
+    p_a = b;
+    p_b = a;
+}
+
 // FUNCTION: RCRACERS 0x0043a8a0
 void TBWinBuffer::SetPalette(TBPalette* p_palette)
 {
@@ -463,14 +471,12 @@ void TBWinBuffer::SetPalette(TBPalette* p_palette)
             LOGPALETTE* logPalette = CreateLogPalette(m_palette);
             if (logPalette) {
                 // the entries have red first, the colour table of a bitmap has blue first
-                RGBQUAD* colors = (RGBQUAD*) logPalette->palPalEntry;
                 for (int i = 0; i < 256; i++) {
-                    BYTE red = colors[i].rgbBlue;
-                    colors[i].rgbBlue = colors[i].rgbRed;
-                    colors[i].rgbRed = red;
-                    colors[i].rgbReserved = 0;
+                    PALETTEENTRY& entry = logPalette->palPalEntry[i];
+                    Swap(entry.peRed, entry.peBlue);
+                    entry.peFlags = 0;
                 }
-                WinG::m_setColorTable(m_memoryDC, 0, 256, colors);
+                WinG::m_setColorTable(m_memoryDC, 0, 256, (RGBQUAD*) logPalette->palPalEntry);
                 FreeMemory(logPalette);
             }
         }

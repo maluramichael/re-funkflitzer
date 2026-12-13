@@ -66,11 +66,11 @@ bool Camera::ProjectPoint(const Vector3& p_position, LinePoint* p_result)
 
     if (view.y > 0.0f) {
         int left = m_center[0] - g_scrollX;
-        float x = view.x * m_zoom / view.y;
-        float y = view.z * m_zoom / view.y;
-
-        p_result->x = left + (int) x;
-        p_result->y = m_center[1] - (int) y - g_scrollY;
+        Vector2 screen;
+        screen.x = view.x * m_zoom / view.y;
+        screen.y = view.z * m_zoom / view.y;
+        p_result->x = left + (int) screen.x;
+        p_result->y = m_center[1] - (int) screen.y - g_scrollY;
         p_result->z = ToDepth(view.y);
         return true;
     }
@@ -89,11 +89,12 @@ bool Camera::Project(const Vector3& p_position, Projection* p_result, float p_ra
 
     if (view.y > 0.0f) {
         int left = m_center[0] - g_scrollX;
-        float x = view.x * m_zoom / view.y;
-        float y = view.z * m_zoom / view.y;
+        Vector2 screen;
+        screen.x = view.x * m_zoom / view.y;
+        screen.y = view.z * m_zoom / view.y;
 
-        p_result->m_x = left + (int) x;
-        p_result->m_y = m_center[1] - (int) y - g_scrollY;
+        p_result->m_x = left + (int) screen.x;
+        p_result->m_y = m_center[1] - (int) screen.y - g_scrollY;
         p_result->m_depth = ToDepth(view.y);
         p_result->m_size = p_radius * m_zoom / view.y;
         p_result->m_visible = true;
