@@ -106,8 +106,8 @@ void DropButton::DrawList(unsigned char p_open, unsigned char p_bar)
     int quarter = m_arrowRect.m_width / 4;
     int i;
     for (i = 0; i < half + 1; i++) {
-        int x = m_arrowRect.m_x + quarter + i;
         int y = m_arrowRect.m_y + top + i;
+        int x = m_arrowRect.m_x + quarter + i;
         DrawLineInBuffer(x, y, x - 2 * i + third, y);
     }
 
@@ -137,8 +137,8 @@ void DropButton::DrawList(unsigned char p_open, unsigned char p_bar)
             m_surface->DrawRect(&m_upRect);
             m_surface->DrawRect(&m_downRect);
             part.m_x = m_thumbRect.m_x;
-            part.m_width = m_thumbRect.m_width;
             part.m_height = m_thumbRect.m_height;
+            part.m_width = m_thumbRect.m_width;
             part.m_y = m_thumbOffset + m_thumbRect.m_y;
             m_surface->DrawRect(&part);
             m_surface->ClearMode(8);

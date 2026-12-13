@@ -97,7 +97,9 @@ void DirtyList::Add(int p_x, int p_y, int p_width, int p_height, const TBRect* p
         DirtyRect* other = m_first;
         DirtyRect* end;
 
-        if (other) {
+        // walks on from the start of the list until it is back where the last join happened; with a
+        // plain "if" the blocks behind the loop come out in another order
+        for (; other; other = 0) {
             do {
                 end = stop;
                 DirtyRect* next = other->m_next;
@@ -150,8 +152,8 @@ void DirtyList::Add(int p_x, int p_y, int p_width, int p_height, const TBRect* p
                     int area = (bottom - top) * (right - left);
 
                     if ((unsigned int) area <= (unsigned int) (sum + 0x14)) {
-                        rect->m_right = right;
                         rect->m_left = left;
+                        rect->m_right = right;
                         rect->m_top = top;
                         rect->m_bottom = bottom;
                         rect->m_area = area;
@@ -178,16 +180,16 @@ void DirtyList::Add(int p_x, int p_y, int p_width, int p_height, const TBRect* p
 
                 previous = other;
 
-                if (!next) {
+                if (next) {
+                    other = next;
+                } else {
                     if (!end) {
                         break;
                     }
 
-                    next = m_first;
+                    other = m_first;
                     previous = 0;
                 }
-
-                other = next;
             } while (other != end);
         }
     }

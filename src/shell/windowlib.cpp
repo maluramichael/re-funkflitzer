@@ -857,8 +857,8 @@ int __fastcall ResizeView(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM
         buffer->Show(&TBRect(0, 0, buffer->m_width, buffer->m_height));
         return 0;
     }
-    g_viewHeight = HIWORD(p_lParam);
     g_viewWidth = LOWORD(p_lParam);
+    g_viewHeight = HIWORD(p_lParam);
     if (g_resizingView) {
         SetScrollRange(p_window, SB_HORZ, 0, buffer->m_width - g_viewWidth, 0);
         SetScrollRange(p_window, SB_VERT, 0, buffer->m_height - g_viewHeight, 0);
@@ -887,8 +887,8 @@ int __fastcall ResizeView(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM
         WINDOWPLACEMENT placement;
         if (GetWindowPlacement(p_window, &placement)) {
             GetWindowRect(p_window, &rect);
-            placement.rcNormalPosition.right = rect.right - rect.left + placement.rcNormalPosition.left;
-            placement.rcNormalPosition.bottom = rect.bottom - rect.top + placement.rcNormalPosition.top;
+            placement.rcNormalPosition.right = placement.rcNormalPosition.left + rect.right - rect.left;
+            placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + rect.bottom - rect.top;
             placement.showCmd = SW_SHOWNORMAL;
             SetWindowPlacement(p_window, &placement);
         }

@@ -1034,12 +1034,16 @@ inline Vector2 Flat(const Vector3& p_point)
 
 inline float Len(float p_x, float p_y)
 {
-    return (float) sqrt(p_x * p_x + p_y * p_y);
+    return sqrtf(p_x * p_x + p_y * p_y);
 }
 
-inline float Sqr(float p_v)
+inline void SetFlag(int& p_flags, unsigned int p_bit, int p_on)
 {
-    return p_v * p_v;
+    if (p_on) {
+        p_flags |= p_bit;
+    } else {
+        p_flags &= ~p_bit;
+    }
 }
 
 // FUNCTION: RCRACERS 0x004228c0
@@ -1103,8 +1107,8 @@ void Vehicles::UpdateRanking()
                 }
             }
 
-            sorted++;
             order[k] = vehicle;
+            sorted++;
         }
     }
 
@@ -1143,18 +1147,14 @@ void Vehicles::UpdateRanking()
                     }
 
                     Vector2 to = Flat(g_route.GetPoint(next, 0.0f));
-                    Vector2 delta;
-                    delta.x = to.x - from.x;
-                    delta.y = to.y - from.y;
-                    float x = delta.x;
-                    float y = delta.y;
-                    total += (float) sqrt(Sqr(x) + Sqr(y));
+
+                    total += Len(to.x - from.x, to.y - from.y);
 
                     if (point == placed->m_waypoint - 1) {
                         float restY = to.y - placed->m_position.y;
                         float restX = to.x - placed->m_position.x;
-                        left = sqrtf(restX * restX + restY * restY);
-                        float length = (float) sqrt((double) x * x + (double) y * y);
+                        left = Len(restX, restY);
+                        float length = Len(to.x - from.x, to.y - from.y);
 
                         if (left >= length) {
                             left = length;
@@ -1162,7 +1162,7 @@ void Vehicles::UpdateRanking()
                             left = 0.0f;
                         }
                     } else if (point >= (unsigned int) placed->m_waypoint) {
-                        left += Len(x, y);
+                        left += Len(to.x - from.x, to.y - from.y);
                     }
                 }
 
@@ -1204,16 +1204,9 @@ void Vehicles::UpdateRanking()
 
         if (view->IsHuman()) {
             if (vehicle->m_rank != vehicle->m_previousRank) {
-                unsigned int flags;
-
-                if (vehicle->m_rank == 1 && vehicle->m_rankFrame &&
-                    g_raceClock.m_frames > vehicle->m_rankFrame + 180) {
-                    flags = vehicle->m_unk0x134 | 0x200;
-                } else {
-                    flags = vehicle->m_unk0x134 & ~0x200;
-                }
-
-                vehicle->m_unk0x134 = flags;
+                SetFlag(vehicle->m_unk0x134, 0x200,
+                        vehicle->m_rank == 1 && vehicle->m_rankFrame &&
+                            g_raceClock.m_frames > vehicle->m_rankFrame + 180);
 
                 vehicle->m_previousRank = vehicle->m_rank;
                 vehicle->m_rankFrame = g_raceClock.m_frames;

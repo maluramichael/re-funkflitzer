@@ -139,10 +139,10 @@ bool TextLayout::Arrange(TBTextControl* p_box, bool p_force)
                     lineWidth = 0;
                 }
                 else {
+                    *line++ = start;
                     y += lineHeight;
                     lineHeight = defaultHeight;
                     lineWidth = 0;
-                    *line++ = start;
                     start = next;
                     lines++;
 
@@ -161,18 +161,15 @@ bool TextLayout::Arrange(TBTextControl* p_box, bool p_force)
         }
     }
 
-    int height = !*cursor && cursor > p_box->m_text && cursor[-1] != '\n' ? y + lineHeight : y;
+    if (!*cursor && cursor > p_box->m_text && cursor[-1] != '\n') {
+        y += lineHeight;
+    }
 
     line[0] = start;
     line[1] = 0;
     g_cachedLayout.m_lines = lines + 1;
 
-
-    if (!height) {
-        height = defaultHeight;
-    }
-
-    g_cachedLayout.m_height = height;
+    g_cachedLayout.m_height = y ? y : defaultHeight;
     *this = g_cachedLayout;
     return true;
 }
