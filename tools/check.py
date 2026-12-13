@@ -10,7 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from build import QUIET
+# idle priority only: CREATE_NO_WINDOW here would swallow the output of the children
+QUIET = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
 
 ROOT = Path(__file__).resolve().parent.parent
 RECCMP = [str(ROOT / ".venv/Scripts/reccmp-reccmp.exe"), "--target", "RCRACERS"]
