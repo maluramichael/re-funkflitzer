@@ -139,3 +139,13 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `fstp st(3)` nach `fsqrt`: die Inline-Funktion legt das Ergebnis erst in eine benannte lokale Variable (`Distance3d`).
 - `lea ebx,[model+0x28]` für einen Winkel: Referenz `float& rotation` binden (`Weapon::UpdateRocket`).
 - `variants.py` und `climb.py` rechnen ein anderes Verhältnis als reccmp: den besten Stand immer mit `check.py` gegenprüfen.
+- `m_model->m_poseFrame` direkt wiederholen statt lokalem `VModel* model` kann erst die Registerwahl treffen (`Weapon::UpdateOil`).
+- `test al, al` auf einem `int`-Rückgabewert: `if ((unsigned char) f())` (`Weapon::StartOil`).
+- `__fastcall`-Parameter `unsigned char` lädt `mov dl, imm; xor cl, cl`, `int` lädt `mov edx, imm; xor ecx, ecx` (`GetTrackColor`).
+- Ruf-Ergebnis als Argument vor einer float-Konstante: erst in eine lokale Variable, dann wird die Konstante nach dem `call` geschoben (`Billboard::Set`-Aufrufer).
+- Schleife über zwei parallele Arrays: eigene Zeiger mit `i++, view++, vehicle++` treffen die Reihenfolge der `push` im Prolog (`Weapon::DrawOil`, `WeaponList::Draw`).
+- `mov eax,100; mov [mem],eax; ret` in eigenem Block: Begrenzung als Inline mit `if (v >= 100) return 100; return v > 0 ? v : 0;` (`TrackSound::SetVolume`).
+- `lea ecx` an der richtigen Stelle vor einem Ruf mit Vektorkopie: Kopie als elementweise Inline-Funktion (`TrackSound::Update`).
+- Nur bei x `fld [this]; fadd [other]`: elementweise Inline-Funktion `Add(a, b)` statt `Coord::operator+=` (`Weapon::StartOil`).
+- `sqrt(y*y + x*x)` mit beiden Differenzen auf dem FPU-Stack: das erste Quadrat in eine lokale Variable (`float squared = x * x;`), sonst kippt die Reihenfolge (`Weapon::DrawOctopus`).
+- Zeiger in `edi`, der neben dem Zähler um 12 wächst: eigene Variable `LinePoint* point` im `for`-Kopf; Linienzug mit `lea esi,[points+0xc]`: `from`-Zeiger und Index ab 1 (`Weapon::DrawOctopus`).

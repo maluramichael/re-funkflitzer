@@ -313,26 +313,6 @@ void Vehicles::Unk0x00422530()
 {
 }
 
-// STUB: RCRACERS 0x0041ac20
-void Unk0x010d2ea8::Unk0x0041ac20()
-{
-}
-
-// STUB: RCRACERS 0x0041ac50
-void Unk0x010d2ea8::Unk0x0041ac50()
-{
-}
-
-// STUB: RCRACERS 0x0041aa40
-void Unk0x010d2ea8::Unk0x0041aa40()
-{
-}
-
-// STUB: RCRACERS 0x0041ab40
-void Unk0x010d2ea8::Unk0x0041ab40()
-{
-}
-
 // STUB: RCRACERS 0x00412f20
 bool SelectView(unsigned int p_view)
 {
@@ -388,7 +368,7 @@ Messages g_messages;
 VModelList g_models;
 
 // GLOBAL: RCRACERS 0x010d2ea8
-Unk0x010d2ea8 g_unk0x010d2ea8;
+WeaponList g_weapons;
 
 // GLOBAL: RCRACERS 0x010d29e8
 SpriteList g_sprites;
@@ -407,7 +387,7 @@ SimGroup g_simulation;
 FrameClock g_raceClock;
 
 // GLOBAL: RCRACERS 0x010d4878
-Unk0x010d4878 g_unk0x010d4878;
+TrackSoundList g_trackSounds;
 
 // GLOBAL: RCRACERS 0x010f4e90
 Random g_random;
@@ -441,49 +421,23 @@ bool Script::OnMessage(const Message& p_message)
     return 0;
 }
 
-// STUB: RCRACERS 0x0041ab80
-void Unk0x010d2ea8::Unk0x0041ab80(int p_vehicle, int p_type)
-{
-}
-
-// STUB: RCRACERS 0x0041abe0
-void Unk0x010d2ea8::Unk0x0041abe0()
-{
-}
-
-// STUB: RCRACERS 0x0041adf0
-int Unk0x010d4878Entry::Unk0x0041adf0(int p_id)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x0041ae60
-void Unk0x010d4878Entry::Unk0x0041ae60(int p_id, int p_value)
-{
-}
-
-// STUB: RCRACERS 0x0041af20
-void Unk0x010d4878Entry::Unk0x0041af20(int p_value)
-{
-}
-
 // STUB: RCRACERS 0x0041b050
-void Unk0x010d4878Entry::Unk0x0041b050(int p_value)
+void TrackSound::Play(const SoundParams* p_params)
 {
 }
 
 // STUB: RCRACERS 0x0041b1a0
-void Unk0x010d4878Entry::Unk0x0041b1a0()
+void TrackSound::Stop()
 {
 }
 
 // STUB: RCRACERS 0x0041b200
-void Unk0x010d4878::Unk0x0041b200()
+void TrackSoundList::Unk0x0041b200()
 {
 }
 
 // STUB: RCRACERS 0x0041b210
-void Unk0x010d4878::Unk0x0041b210()
+void TrackSoundList::Unk0x0041b210()
 {
 }
 
@@ -570,4 +524,68 @@ void Trail::Add(const Vector3& p_position, const Vector3& p_velocity, int p_coun
 Vector3* Vehicle::GetDirection()
 {
     return 0;
+}
+
+// STUB: RCRACERS 0x0040fd40
+void Billboard::Set(BitmapSet* p_bitmaps, float p_size)
+{
+}
+
+// STUB: RCRACERS 0x0040fd60
+void Billboard::Draw(const Vector3& p_position, unsigned char p_keepDepth)
+{
+}
+
+// STUB: RCRACERS 0x0040fe90
+bool Billboard::Next()
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040ffb0
+void Trail::Prepare()
+{
+}
+
+// STUB: RCRACERS 0x00410100
+void Trail::Draw()
+{
+}
+
+// STUB: RCRACERS 0x004101d0
+int GetTrackColor(int p_red, int p_green, int p_blue)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040ca70
+bool IsSoundIdle(int p_sound)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0040ca90
+void StopSound(int p_sound)
+{
+}
+
+// STUB: RCRACERS 0x0040cba0
+bool UpdateSound(int p_sound, const SoundParams* p_params)
+{
+    return 0;
+}
+
+// STUB: RCRACERS 0x0041b020
+void ScaleVolume(const Vector3& p_position, SoundParams* p_params)
+{
+}
+
+// STUB: RCRACERS 0x00423370
+void Vehicle::Spin(int p_frames)
+{
+}
+
+// STUB: RCRACERS 0x00423470
+void Vehicle::Shock(int p_frames)
+{
 }

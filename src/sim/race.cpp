@@ -10,6 +10,7 @@
 #include "sim/track.h"
 #include "sim/view.h"
 #include "sim/vmodel.h"
+#include "sim/weapons.h"
 
 // defined in stubs.cpp: here their constructors would take over the $E names of later files
 extern SimGroup g_simulation;
@@ -209,7 +210,7 @@ void Race::Draw()
                     g_models.RestoreBackground();
                     g_props.MarkDirty();
                     g_vehicles.Unk0x00421ac0();
-                    g_unk0x010d2ea8.Unk0x0041ac20();
+                    g_weapons.Prepare();
                     g_sprites.Prepare();
                     g_sprites.DrawBelow();
                     // the empty function of VModel::Load, here without its argument
@@ -217,7 +218,7 @@ void Race::Draw()
                     g_models.DrawSolid();
                     g_props.Draw();
                     g_vehicles.Unk0x00421c60();
-                    g_unk0x010d2ea8.Unk0x0041ac50();
+                    g_weapons.Draw();
                     g_particles.Draw();
                     g_sprites.DrawAbove();
                     g_models.DrawOverlay();

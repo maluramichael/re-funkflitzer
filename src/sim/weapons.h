@@ -3,6 +3,8 @@
 
 #include "math/vector3.h"
 
+struct BitmapSet;
+
 struct Vehicle;
 class VModel;
 
@@ -10,8 +12,21 @@ class VModel;
 struct Trail {
     void Start(void* p_bitmap, float p_size);                                  // 0x40fec0
     void Add(const Vector3& p_position, const Vector3& p_velocity, int p_count); // 0x40fee0
+    void Prepare();                                                            // 0x40ffb0
+    void Draw();                                                               // 0x410100
 
     char m_unk0x00[0x160];
+};
+
+// one animated picture at a point of the world, name invented, SIZE 0x0c, not rebuilt yet
+struct Billboard {
+    void Set(BitmapSet* p_bitmaps, float p_size);                    // 0x40fd40
+    void Draw(const Vector3& p_position, unsigned char p_keepDepth); // 0x40fd60
+    bool Next();                                                     // 0x40fe90
+
+    BitmapSet* m_bitmaps; // 0x00
+    float m_size;         // 0x04
+    int m_frame;          // 0x08
 };
 
 // a vector with operators of its own, copied value by value; name invented
@@ -50,13 +65,25 @@ struct Weapon {
     void UpdateTurbo();
     void FireRocket();
     void UpdateRocket();
+    void DrawRocket();
+    void StartBubble();
+    void UpdateBubble();
+    void StartOil();
+    void UpdateOil();
+    void DrawOil();
+    void StartOctopus();
+    void UpdateOctopus();
+    void DrawOctopus();
+    bool Start(int p_vehicle, int p_type);
+    void Stop();
+    void Update();
 
     int m_vehicle;         // 0x00
     int m_type;            // 0x04, of g_pickupNames
     int m_state;           // 0x08
     int m_unk0x0c;         // 0x0c
     int m_timer;           // 0x10
-    int m_unk0x14;         // 0x14
+    int m_sound;           // 0x14, the sound that loops while it is used
     Coord m_position;      // 0x18
     Coord m_velocity;      // 0x24
     VModel* m_model;       // 0x30
@@ -65,7 +92,26 @@ struct Weapon {
     unsigned int m_waypoint; // 0x198
 };
 
+// all weapons in use, name invented
+struct WeaponList {
+    void Init();
+    void Release();
+    void Clear();
+    bool Use(int p_vehicle, int p_type);
+    bool IsUsing(int p_vehicle);
+    void Update();
+    void Prepare();
+    void Draw();
+
+    Weapon m_weapons[16];
+};
+
+extern WeaponList g_weapons; // 0x10d2ea8
+
 // p_sound of the explosion, the vehicle that caused it
 void Explode(int p_sound, int p_vehicle, const Vector3& p_position); // 0x4193a0
+
+// of the palette of the track
+int GetTrackColor(int p_red, int p_green, int p_blue); // 0x4101d0
 
 #endif

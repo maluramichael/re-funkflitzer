@@ -3,6 +3,7 @@
 #include "chaos/misc/frameclock.h"
 #include "chaos/misc/random.h"
 #include "sim/pickups.h"
+#include "sim/weapons.h"
 #include "sim/race.h"
 #include "sim/track.h"
 #include "sim/view.h"
@@ -37,7 +38,7 @@ void Pickups::Load()
     Clear();
     m_frame = 0;
     m_nextFrame = 0;
-    g_unk0x010d2ea8.Unk0x0041aa40();
+    g_weapons.Init();
 }
 
 // FUNCTION: RCRACERS 0x004166c0
@@ -50,7 +51,7 @@ void Pickups::Release()
     }
 
     Clear();
-    g_unk0x010d2ea8.Unk0x0041ab40();
+    g_weapons.Release();
 }
 
 // FUNCTION: RCRACERS 0x004166f0
@@ -92,7 +93,7 @@ void Pickups::Update()
         }
     }
 
-    g_unk0x010d2ea8.Unk0x0041abe0();
+    g_weapons.Update();
 }
 
 // FUNCTION: RCRACERS 0x004168b0
@@ -141,7 +142,7 @@ void PickupSlot::Use(bool p_fire)
 
         if (!m_cooldown && !(m_type == 5 && (vehicle->m_unk0x134 & 0x20) == 0x20) &&
             !(m_type == 1 && (vehicle->m_unk0xc4 & 1) == 1)) {
-            g_unk0x010d2ea8.Unk0x0041ab80(m_vehicle, m_type);
+            g_weapons.Use(m_vehicle, m_type);
 
             if (--m_count <= 0) {
                 m_type = 0;
