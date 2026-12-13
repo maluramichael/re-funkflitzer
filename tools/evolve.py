@@ -1238,6 +1238,10 @@ def prospect(t):
 def run(seconds, addresses, src):
     import ctypes
 
+    import guard
+
+    guard.limit()  # a worker once grew to 219 GB
+
     ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x40)  # idle, children inherit it
     workers = int(os.environ.get("EVOLVE_WORKERS", 14))
     WORK.joinpath("state").mkdir(parents=True, exist_ok=True)
