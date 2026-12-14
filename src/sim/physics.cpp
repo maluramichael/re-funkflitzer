@@ -789,9 +789,9 @@ inline void SideAxis(Vector3& p_vector)
 // FUNCTION: RCRACERS 0x00424230
 void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
 {
+    Vector3 side;
     Vector3 forward;
     Vector3 up;
-    Vector3 side;
 
     GetColumn(m_matrix, 0, forward);
     GetColumn(m_matrix, 2, up);
@@ -799,10 +799,12 @@ void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
     Vector2 offset;
 
     Assign(offset, p_direction);
-    offset.x *= p_amount;
-    offset.y *= p_amount;
+    float x = offset.x;
+    float scaled = x;
+    offset.x = p_amount * scaled;
+    offset.y = p_amount * offset.y;
     forward.x += offset.x;
-    forward.y += offset.y;
+    forward.y = offset.y + forward.y;
     Cross(side, up, forward);
     CrossStepped(up, forward, side);
     float factor = Reciprocal(forward.Length());

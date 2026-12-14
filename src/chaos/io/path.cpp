@@ -24,73 +24,76 @@ char g_fullPath[256];
 // FUNCTION: RCRACERS 0x0043fe20
 const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
 {
+    char* from;
     if (!p_path) {
         return 0;
     }
+    char* to;
 
     if (!p_base) {
         p_base = ".";
     }
 
     char base[300];
-    char path[300];
     GetFullPathNameA(p_base, sizeof(base), base, 0);
+    char path[300];
+    char* slash;
     GetFullPathNameA(p_path, sizeof(path), path, 0);
-
-    char* slash = FindLast(base, '\\');
+    to = path;
+    slash = FindLast(base, '\\');
 
     if (FindLast(base, '.') > slash) {
         CopyString(FindLast(base, '\\'), 0);
     }
-
-    char* to = path;
-    char* from = base;
+    from = base;
+    to = path;
 
     if (base[StringLength(base) - 1] != '\\') {
         AppendString(base, "\\");
     }
-
-    while (*from && *to && toupper(*from) == toupper(*to)) {
-        from++;
-        to++;
-    }
-
-    if (*to == '.' && to > path && to[-1] != '\\') {
-        from--;
-        to--;
-    }
-
-    while (from > base) {
-        if (*from == '\\' || *from == ':') {
-            break;
+    {
+        while (*from && *to && toupper(*from) == toupper(*to)) {
+            from++;
+            to++;
+        }
+        if (*to == '.' && to > path) {
+            if (to[-1] != '\\') {
+                --from;
+                --to;
+            }
         }
 
-        from--;
-        to--;
-    }
+        while (from > base) {
+            if (*from == '\\' || *from == ':') {
+                break;
+            }
 
-    if (*from == '\\') {
-        if (from > base && from[-1] == '\\') {
             from--;
             to--;
         }
-
-        if (*from == '\\' && from != base) {
-            g_relativePath[0] = 0;
-            from++;
-
-            do {
-                if (*from == '\\') {
-                    AppendString(g_relativePath, "..\\");
-                }
-            } while (*from++);
-
-            AppendString(g_relativePath, to + 1);
-        } else {
+        if (*from != '\\') {
             CopyString(g_relativePath, path);
+        } else {
+            if (from > base && from[-1] == '\\') {
+                --from;
+                to--;
+            }
+
+            if (*from == '\\' && from != base) {
+                g_relativePath[0] = 0;
+                from++;
+
+                do {
+                    if (*from == '\\') {
+                        AppendString(g_relativePath, "..\\");
+                    }
+                } while (*from++);
+
+                AppendString(g_relativePath, to + 1);
+            } else {
+                CopyString(g_relativePath, path);
+            }
         }
-    } else {
-        CopyString(g_relativePath, path);
     }
 
     return g_relativePath;

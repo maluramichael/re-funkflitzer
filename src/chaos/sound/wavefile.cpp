@@ -52,9 +52,10 @@ WaveData* ReadWave(const char* p_name, int p_headOnly)
 WaveData* __fastcall UnpackWave(WaveData* p_wave)
 {
     WaveData header;
+    WaveData* wave;
     memcpy(&header, p_wave, 0x2c);
-
-    WaveData* wave = (WaveData*) AllocMemory(header.m_size + 0x2c, 0);
+    wave = (WaveData*) AllocMemory(header.m_size + 0x2c, 0);
+    short bits;
 
     if (!wave) {
         Trace("TBSound::Decompress();\nDecompression failed.");
@@ -67,16 +68,15 @@ WaveData* __fastcall UnpackWave(WaveData* p_wave)
     }
 
     memcpy(wave, &header, 0x2c);
-
-    short bits = header.m_bits;
+    bits = header.m_bits;
     AdpcmState state;
     memset(&state, 0, sizeof(state));
-    state.m_bits = bits;
-    state.m_targetSize = header.m_size;
     state.m_sourceSize = (int) header.m_size / (bits / 4);
+    state.m_bits = bits;
     state.m_source = p_wave->m_data;
-    state.m_step = 7;
+    state.m_targetSize = header.m_size;
     state.m_target = wave->m_data;
+    state.m_step = 7;
     UnpackAdpcm(&state, header.m_size);
     FreeMemory(p_wave);
     return wave;

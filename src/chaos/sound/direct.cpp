@@ -642,16 +642,17 @@ int TBSoundDeviceDirect::Load(unsigned int p_id)
 int TBSoundDeviceDirect::Unload(unsigned int p_id)
 {
     int sound;
-
-    if (p_id != m_first || m_isStreamed) {
-        sound = FindSound(p_id, 0);
+    SoundChannel * channel;
+    long id = p_id;
+    channel = g_channels;
+    if (id != m_first || m_isStreamed) {
+        sound = FindSound(id, 0);
         if (sound < 0) {
             return 0;
         }
 
         int users = g_loadedSounds[sound].m_users;
-
-        for (int i = 0; i < CHANNEL_COUNT; i++) {
+        for (long i = 0; i < CHANNEL_COUNT; i++) {
             if (g_channels[i].m_sound == sound) {
                 users--;
             }
@@ -662,20 +663,25 @@ int TBSoundDeviceDirect::Unload(unsigned int p_id)
                 return 0;
             }
         }
+        // Second test as in the original: with one user left the first channel is cleared as well
+        if (users > 0) {
+            if (--users > 0) {
+                return 0;
+            }
+            channel->m_lock = 0;
+            channel->m_streaming = 0;
+            channel->m_sound = -1;
+        }
     }
-
-    SoundChannel* channel = g_channels;
-
     for (int j = 0; j < CHANNEL_COUNT; j++, channel++) {
-
-        if (channel->m_sound >= 0 && (g_loadedSounds[channel->m_sound].m_id == p_id || p_id == m_first)) {
+        if (channel->m_sound >= 0 && (g_loadedSounds[channel->m_sound].m_id == id || id == m_first)) {
             LockChannel(channel);
             if (channel->m_buffer) {
                 channel->m_buffer->Stop();
                 channel->m_buffer->Release();
                 channel->m_buffer = 0;
             }
-            if (channel->m_file) {
+            if (channel->m_file != 0) {
                 fclose(channel->m_file);
                 channel->m_file = 0;
             }
@@ -684,9 +690,8 @@ int TBSoundDeviceDirect::Unload(unsigned int p_id)
             channel->m_sound = -1;
         }
     }
-
-    if (p_id == m_first) {
-        for (int k = 0; k < SOUND_COUNT; k++) {
+    if (id == m_first) {
+        for (unsigned int k = 0; k < SOUND_COUNT; k++) {
             FreeSound(&g_loadedSounds[k]);
         }
         return 1;
