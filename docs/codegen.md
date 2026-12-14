@@ -471,3 +471,12 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Inline-Setter, der einen Parameter in ein Global und in ein Feld schreibt (`SetDevice(map, 0)`), ergibt zwei Speicherungen mit Immediate 0 und danach ein Neulesen des Globals. Zwei direkte Zuweisungen von 0 tun das nicht (`SelectBindingPlayer`, 100 %).
 - Zeigt der Diff am Funktionsende nur zusätzliche Zeilen (`call`, `delete`, `ret`), ist unsere Funktion meist zu kurz: ohne bekannte Originalgröße liest reccmp vom Original nur so viele Bytes wie bei uns. Das ist kein zusätzlicher Aufruf.
 - Die Note von `tools/variants.py` weicht von reccmp ab (z.B. 99,38 gegen 98,88 %). Vor dem Übernehmen mit `check.py` und dem Diff gegenlesen.
+
+## Parameterslot, eigener Zeiger, unrotierte Schleife (14.12.2026)
+
+- Ein Parameter, der über `int& width = p_width; width = ...;` umgerechnet wird, landet sofort in seinem Parameterslot. Bei `p_width = ...` zieht VC6 die Division an die Verwendung (`BuildDialogTemplate`, 100 %).
+- Das Original prüft `cmp byte ptr [esi]` und lädt den Text in der Schleife neu, bei uns liegt das Zeichen in `al`: eigener Zeiger `const char* text = p_text;` (`GetWidth`, 100 %).
+- `test al, al; jbe` hinter einer `unsigned char`-Zählung: `count > 0` statt `count` erzeugt diesen Sprung.
+- Konstante 1 in `edi` oder `esi` (kein 8-Bit-Register): `test r8, 1` bleibt ein Immediate. Aus `eax`, `ebx`, `ecx` oder `edx` wird `test bl, al`.
+- Äußere Schleife ohne Rotation um eine innere: `while (1) { if (n--) { ...; continue; } break; }`, `while (n--)` wird rotiert (`FindChunk`).
+- Vertauschte `lea ecx` / `mov edx` vor einem `__fastcall`: die Argumentreihenfolge prüfen (`CompareStringN` in `FindChunk`).

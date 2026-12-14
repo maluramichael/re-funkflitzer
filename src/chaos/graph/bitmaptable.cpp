@@ -22,20 +22,22 @@ public:
 int TBBitmapTextControl::GetWidth(const char* p_text, int p_length)
 {
     if (p_text && *p_text && m_font && p_length) {
+        // own cursor: the original reads the text anew after the check above
+        const char* text = p_text;
         int width = 0;
         while (1) {
             if (p_length) {
             // a '&' underlines the next character and takes no room
-            if (!(m_flags & 0x40) || *p_text != '&' || p_text[1] == '&') {
+            if (!(m_flags & 0x40) || *text != '&' || text[1] == '&') {
                 TableImage* image;
-                if ((unsigned char) *p_text < ((TBBitmapTable*) m_font)->m_count &&
-                    (image = ((LoadedTable*) m_font)->GetImage((unsigned char) *p_text)) != 0) {
+                if ((unsigned char) *text < ((TBBitmapTable*) m_font)->m_count &&
+                    (image = ((LoadedTable*) m_font)->GetImage((unsigned char) *text)) != 0) {
                     width += image->m_width;
                 }
             }
-                p_text++;
+                text++;
                 p_length--;
-                if (*p_text) {
+                if (*text) {
                     continue;
                 }
             }

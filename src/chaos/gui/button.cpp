@@ -128,23 +128,23 @@ unsigned int TBIPushButton::OnInput(unsigned int p_input)
             m_redraw = 1;
             m_frame++;
 
-            if (m_frame < m_frameCount + m_firstFrame) {
-                g_activeButton = this;
+            if (m_frame >= m_frameCount + m_firstFrame) {
+                if (g_unk0x010dbf50 & 8) {
+                    m_frame = m_firstFrame + 1;
+                    return p_input | 0x300;
+                }
+
+                if (!g_unk0x010dbf50) {
+                    g_activeButton = 0;
+                    m_frame = m_firstFrame;
+                    return p_input;
+                }
+
+                m_frame--;
                 return p_input;
             }
 
-            if (g_unk0x010dbf50 & 8) {
-                m_frame = m_firstFrame + 1;
-                return p_input | 0x300;
-            }
-
-            if (!g_unk0x010dbf50) {
-                g_activeButton = 0;
-                m_frame = m_firstFrame;
-                return p_input;
-            }
-
-            m_frame--;
+            g_activeButton = this;
             return p_input;
         }
 

@@ -939,15 +939,19 @@ DLGTEMPLATE* __fastcall BuildDialogTemplate(const char* p_title, unsigned int p_
     p_style |= WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN | DS_ABSALIGN;
     DWORD units = GetDialogBaseUnits();
     WORD* out = result;
+    // the horizontal values are turned into dialog units in place, before the template is written
+    int& width = p_width;
+    width = (width * 4 + LOWORD(units) - 1) / LOWORD(units);
+    int& left = p_x;
+    left = left * 4 / LOWORD(units);
     *out++ = LOWORD(p_style);
     *out++ = HIWORD(p_style);
-    p_width = (p_width * 4 + LOWORD(units) - 1) / LOWORD(units);
     *out++ = 0; // extended style
     *out++ = 0;
     *out++ = 0; // controls
-    *out++ = p_x * 4 / LOWORD(units);
+    *out++ = left;
     *out++ = p_y * 8 / HIWORD(units);
-    *out++ = p_width;
+    *out++ = width;
     *out++ = (p_height * 8 + HIWORD(units) - 1) / HIWORD(units);
     *out++ = 0; // menu
     *out++ = 0; // class

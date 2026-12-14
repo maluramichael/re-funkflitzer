@@ -143,14 +143,13 @@ bool TBBFile::FindChunk(const char* p_tag, int p_index)
             goto search;
         }
     }
-    else {
-        if (p_index <= 0) {
-            p_index = 1;
-            target = 0;
-            goto search;
-        }
-
+    else if (p_index > 0) {
         target = p_index;
+    }
+    else {
+        p_index = 1;
+        target = 0;
+        goto search;
     }
 
 rewind : {
@@ -167,50 +166,55 @@ search:
 
     Seek(m_state.m_position, 0);
 
-    while (p_index--) {
-        for (;;) {
-            int level = m_state.m_level;
+    // one round per chunk to skip; written this way the loop is not rotated
+    while (1) {
+        if (p_index--) {
+            for (;;) {
+                int level = m_state.m_level;
 
-            if ((m_state.m_ends[level] & 0x7fffffff) == m_state.m_position) {
-                if (!level) {
+                if ((m_state.m_ends[level] & 0x7fffffff) == m_state.m_position) {
+                    if (!level) {
+                        goto fail;
+                    }
+
+                    m_state.m_level = level - 1;
+                    continue;
+                }
+
+                if (!(m_state.m_ends[level] & 0x80000000)) {
+                    m_state.m_position += m_state.m_size;
+                    Seek(m_state.m_position, 0);
+                    continue;
+                }
+
+                if (Read(m_state.m_tags[level], 4) != 4) {
                     goto fail;
                 }
 
-                m_state.m_level = level - 1;
-                continue;
+                if (++m_state.m_level > 2) {
+                    goto fail;
+                }
+
+                m_state.m_tags[m_state.m_level][0] = 0;
+                m_state.m_position += 8;
+
+                unsigned int size;
+                Read(&size, 4);
+                m_state.m_size = size;
+                m_state.m_ends[m_state.m_level] = m_state.m_position + m_state.m_size;
+                m_state.m_size &= 0x7fffffff;
+
+                if (m_state.m_size >= (m_state.m_ends[0] & 0x7fffffff)) {
+                    goto fail;
+                }
+
+                if (m_state.m_level * 4 == length && !CompareStringN(m_state.m_tags[0], p_tag, length)) {
+                    break;
+                }
             }
-
-            if (!(m_state.m_ends[level] & 0x80000000)) {
-                m_state.m_position += m_state.m_size;
-                Seek(m_state.m_position, 0);
-                continue;
-            }
-
-            if (Read(m_state.m_tags[level], 4) != 4) {
-                goto fail;
-            }
-
-            if (++m_state.m_level > 2) {
-                goto fail;
-            }
-
-            m_state.m_tags[m_state.m_level][0] = 0;
-            m_state.m_position += 8;
-
-            unsigned int size;
-            Read(&size, 4);
-            m_state.m_size = size;
-            m_state.m_ends[m_state.m_level] = m_state.m_position + m_state.m_size;
-            m_state.m_size &= 0x7fffffff;
-
-            if (m_state.m_size >= (m_state.m_ends[0] & 0x7fffffff)) {
-                goto fail;
-            }
-
-            if (m_state.m_level * 4 == length && !CompareStringN(p_tag, m_state.m_tags[0], length)) {
-                break;
-            }
+            continue;
         }
+        break;
     }
 
     m_state.m_index = target;
