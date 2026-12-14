@@ -981,7 +981,9 @@ void Vehicle::Ground()
                 float speed = -Dot(normal, velocity);
 
                 if (speed > shock) {
-                    float force = (speed - shock) * (m_carType->m_shocksCor[m_levels[1]] * m_carType->m_landingCor);
+                    float force = speed - shock;
+
+                    force *= m_carType->m_shocksCor[m_levels[1]] * m_carType->m_landingCor;
 
                     if (impact < force) {
                         impact = force;

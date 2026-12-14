@@ -12,6 +12,7 @@ The mutations need not preserve behaviour: a body is taken over only if its code
 
 import copy
 import difflib
+import functools
 import hashlib
 import io
 import json
@@ -1402,12 +1403,18 @@ class Target:
         return [s for s in sections if any(key in n for n in s[1])] or sections
 
 
+@functools.cache
+def function_starts():
+    lines = (ROOT / "docs/funktionen.csv").read_text(encoding="utf-8").splitlines()[1:]
+    return sorted({int(line.split(",")[0], 16) for line in lines} | set(check.annotated()))
+
+
 def original_code(address):
     """The function's code in the original: up to the first ret or jmp behind the furthest branch target.
 
-    Switch jump tables follow that and are left out, as are neighbours missing from the function list."""
+    Switch jump tables follow that and are left out. A jump behind the next function is a call."""
     base, text = variants.pe_text(build.ORIG)
-    limit = address + 0x4000
+    limit = min((a for a in function_starts() if a > address), default=address + 0x4000)
     furthest, end = address, address
     for ins in Cs(CS_ARCH_X86, CS_MODE_32).disasm(text[address - base : limit - base], address):
         end = ins.address + ins.size

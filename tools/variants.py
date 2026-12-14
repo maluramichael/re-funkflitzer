@@ -32,15 +32,24 @@ ROOT = build.ROOT
 IMAGE = range(0x401000, 0x1200000)  # operands in here are addresses
 
 
+PADDING = {"lea ecx, [ecx]", "mov edi, edi", "mov eax, eax", "lea esp, [esp]", "lea ebx, [ebx]"}
+
+
 def instructions(code):
     """Disassembly with addresses and call targets blanked, so both sides compare."""
     out = []
     for ins in Cs(CS_ARCH_X86, CS_MODE_32).disasm(code, 0):
-        ops = "X" if ins.mnemonic == "call" and ins.op_str.startswith("0x") else ins.op_str
+        ops = "X" if ins.mnemonic == "call" and ins.op_str[0].isdigit() else ins.op_str
+        if ins.mnemonic == "jmp" and re.fullmatch(r"(0x)?[0-9a-f]+", ins.op_str) and int(ins.op_str, 16) > len(code):
+            ops = "X"  # a call at the very end
         ops = re.sub(r"0x[0-9a-f]+", lambda m: "X" if int(m[0], 16) in IMAGE else m[0], ops)
         ops = re.sub(r"fs:\[\w+\]", "fs:[0]", ops)  # __except_list is relocated in the object, 0 in the EXE
         out.append(f"{ins.mnemonic} {ops}")
-    while out and out[-1].startswith("nop"):
+    for i in range(1, len(out)):  # padding or a jump table behind the last jump or return
+        if out[i - 1].startswith(("ret", "jmp")) and (out[i].startswith(("nop", "add byte ptr [eax]")) or out[i] in PADDING):
+            del out[i:]
+            break
+    while out and (out[-1].startswith("nop") or out[-1] in PADDING):
         out.pop()
     return out
 
