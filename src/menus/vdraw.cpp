@@ -38,18 +38,20 @@ inline DisplayAngles* DisplayRotation()
     return &rotation;
 }
 
-inline void Swap(float& p_a, float& p_b)
-{
-    float value = p_a;
-    p_a = p_b;
-    p_b = value;
-}
-
+// one shared temporary for all three swaps, as the load order of the original shows
 inline void SwapAxes(Matrix3& p_matrix)
 {
-    Swap(p_matrix.m[1], p_matrix.m[2]);
-    Swap(p_matrix.m[4], p_matrix.m[6]);
-    Swap(p_matrix.m[5], p_matrix.m[7]);
+    float v;
+
+    v = p_matrix.m[1];
+    p_matrix.m[1] = p_matrix.m[2];
+    p_matrix.m[2] = v;
+    v = p_matrix.m[4];
+    p_matrix.m[4] = p_matrix.m[6];
+    p_matrix.m[6] = v;
+    v = p_matrix.m[5];
+    p_matrix.m[5] = p_matrix.m[7];
+    p_matrix.m[7] = v;
 }
 
 // GLOBAL: RCRACERS 0x010dad68

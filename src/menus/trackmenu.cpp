@@ -194,21 +194,17 @@ int __fastcall OnTrackKindButton(TBIButton* p_button, int p_event)
     unsigned int frame = p_button->m_frame;
 
     if (p_button->m_id == g_trackKind) {
-        if (p_event & 0x200) {
-            if (frame < p_button->m_firstFrame + 3) {
-                p_button->m_frame = frame + 1;
-            }
-        } else {
+        if (!(p_event & 0x200)) {
             p_button->m_frame = p_button->m_firstFrame + 3;
+        } else if (frame < p_button->m_firstFrame + 3) {
+            p_button->m_frame = frame + 1;
         }
     } else {
-        int next = p_button->m_firstFrame;
-
         if (p_event & 1) {
-            next++;
+            p_button->m_frame = p_button->m_firstFrame + 1;
+        } else {
+            p_button->m_frame = p_button->m_firstFrame;
         }
-
-        p_button->m_frame = next;
     }
 
     if (p_button->m_frame != frame) {

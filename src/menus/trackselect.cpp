@@ -112,6 +112,12 @@ int __fastcall OnTrackButton(TBIButton* p_button, int p_event)
     return p_event;
 }
 
+// left edge of a text centred inside the track info box, which starts at p_x
+inline int CenterX(TBIButton* p_control, const char* p_text, int p_x)
+{
+    return (p_control->m_width - g_trackSelectFont->GetWidth(p_text, -1, 1) - 0x38) / 2 + p_x;
+}
+
 // title, difficulty and description of the chosen track, the last one broken into lines
 // FUNCTION: RCRACERS 0x00430a50
 void __fastcall DrawTrackInfo(TBIButton* p_control)
@@ -134,13 +140,11 @@ void __fastcall DrawTrackInfo(TBIButton* p_control)
     }
 
     ToUpper(text);
-    int width = g_trackSelectFont->GetWidth(text, -1, 1);
-    DrawRgbText(g_trackSelectFont, text, (p_control->m_width - width - 0x38) / 2 + x, y, 0xff00);
+    DrawRgbText(g_trackSelectFont, text, CenterX(p_control, text, x), y, 0xff00);
     y += g_trackSelectFont->GetHeight(text, -1);
 
     sprintf(text, "%s: %s", "Schwierigkeitsgrad", g_difficultyNames[info->m_unk0xf4]);
-    width = g_trackSelectFont->GetWidth(text, -1, 1);
-    DrawRgbText(g_trackSelectFont, text, (p_control->m_width - width - 0x38) / 2 + x, y, 0xff00);
+    DrawRgbText(g_trackSelectFont, text, CenterX(p_control, text, x), y, 0xff00);
     y += g_trackSelectFont->GetHeight(text, -1);
 
     strcpy(text, info->m_description);
@@ -167,7 +171,7 @@ void __fastcall DrawTrackInfo(TBIButton* p_control)
             }
 
             *next = 0;
-            width = g_trackSelectFont->GetWidth(line, -1, 1);
+            int width = g_trackSelectFont->GetWidth(line, -1, 1);
             *next = c;
 
             if (width > p_control->m_width - 0x38) {
@@ -183,8 +187,7 @@ void __fastcall DrawTrackInfo(TBIButton* p_control)
 
         int rest = *end;
         *end = 0;
-        width = g_trackSelectFont->GetWidth(line, -1, 1);
-        DrawRgbText(g_trackSelectFont, line, (p_control->m_width - width - 0x38) / 2 + x, y, 0xff00);
+        DrawRgbText(g_trackSelectFont, line, CenterX(p_control, line, x), y, 0xff00);
         y += g_trackSelectFont->GetHeight(line, -1);
 
         if (!rest) {

@@ -425,3 +425,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `fcom max` vor `fcom min`: Clamp fragt das obere Ende zuerst (`value >= max ? max : ...`).
 - Feldweise kopierte Strukturen (abwechselnd ecx/edx ohne `lea`) stehen im Quelltext als Einzelzuweisungen.
 - Früh geladene Globals (in ebx/edi vor der FPU-Arbeit) waren im Quelltext lokale Variablen.
+
+## Zweige, Zentrieren, Achsentausch (14.12.2026)
+
+- if/else, das beide Male das Member setzt: in jedem Zweig direkt zuweisen (`m_frame = first + 1;` und `m_frame = first;`), nicht `int next = first;` mit `next++`. `OnTrackKindButton` damit 100 %.
+- Zentrierter Text: Inline-Helfer, der `GetWidth` im Ausdruck aufruft, statt `int width` davor. `DrawTrackInfo` 75,36 auf 81,99 %.
+- Achsentausch einer Matrix mit EINEM gemeinsamen `float v` statt `Swap(float&, float&)`: `VehicleDisplay::Draw` 56,85 auf 77,14 %, Rahmen 0x54 wie im Original. Nicht allgemein: `Vehicle::GetCorners` braucht den `Swap`-Helfer (sonst 95,74 %).
+- `jbe` bei Zählschleifen heißt `count > 0` auf unsigned, nicht `count`. In `DrawRunsMasked` nur zusammen mit "Höhe vor Breite" gemessen: Wert sinkt, deshalb zurückgenommen.
+- `DropButton::OnInput`: das Original hat nur einen `StopRepeat`-Block, alle Zweige springen dorthin, nur der Start der Wiederholung überspringt ihn. Einmal geschrieben geht das Nullregister verloren, deshalb noch offen.
