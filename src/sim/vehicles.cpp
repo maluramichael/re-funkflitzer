@@ -605,9 +605,10 @@ void Vehicles::DrawNames()
         return;
     }
 
-    for (unsigned int i = 0; i < g_views.m_count; i++) {
-        Vehicle* vehicle = &m_vehicles[i];
+    unsigned int i = 0;
+    Vehicle* vehicle = &m_vehicles[i];
 
+    for (; i < g_views.m_count; i++, vehicle = &m_vehicles[i]) {
         if (!(vehicle->m_unk0x134 & 3)) {
             unsigned char blink = (unsigned char) (g_raceClock.m_frames >> 4) & 1;
 
