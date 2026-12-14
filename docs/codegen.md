@@ -480,3 +480,12 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Konstante 1 in `edi` oder `esi` (kein 8-Bit-Register): `test r8, 1` bleibt ein Immediate. Aus `eax`, `ebx`, `ecx` oder `edx` wird `test bl, al`.
 - Äußere Schleife ohne Rotation um eine innere: `while (1) { if (n--) { ...; continue; } break; }`, `while (n--)` wird rotiert (`FindChunk`).
 - Vertauschte `lea ecx` / `mov edx` vor einem `__fastcall`: die Argumentreihenfolge prüfen (`CompareStringN` in `FindChunk`).
+
+## Früher Ausgang, getrennte Kette, Stackrahmen (14.12.2026)
+
+- Das Original sichert alle Register am Eingang, bei uns wandern `push ebx` / `push esi` hinter den ersten Test: den ersten Ausgang der Schleife als `return wert;` statt `break` schreiben (`LoadNames`, 100 %).
+- Zwei Felder bekommen dieselbe Konstante und das Original hält sie früh in einem eigenen Register: die Zuweisungskette auftrennen und die beiden Zuweisungen um den Nachbarblock legen (`MyListBox::MyListBox`, 100 %).
+- Stackrahmen um 4 bis 8 Byte daneben: `cl /FAsc` listet die Stackplätze mit Namen (`_x$ = -24`), so ist der falsche Platz schnell gefunden. Eine gemeinsame Ursache gab es nicht.
+- Inline-Kreuzprodukt mit Struktur als Ergebnis macht den Rahmen zu klein, drei lose `float` in Inline-Helfern geben Skalar-Slots (`Grid::GetNormal`).
+- Zusammengehörige Grenzen als Paar (`Span horizontal; Span vertical;`) statt vier `int`: die untere Grenze wird ausgelagert und ihr Slot später wiederverwendet. Endpunkte als `POINT start; POINT end;` vermeiden das Ausweichen in den Parameterslot (`DirtyList::AddLine`).
+- `variants.py` kann die Rangfolge umkehren: ein funktionsweiter Registertausch kostet in reccmp viel. Jeden Kandidaten mit `check.py` prüfen.

@@ -59,7 +59,7 @@ float Grid::GetHeight(const Vector3& p_position)
     return Mix(Mix(h[0], h[2], y, rest.y), Mix(h[1], GetHeight(index + 1 + m_width), y, rest.y), x, rest.x);
 }
 
-// Vector3 has no constructor of its own, the normal only comes close with one
+// Vector3 has no constructor of its own, the corners only come close with one
 struct Vec : public Vector3 {
     Vec() {}
     Vec(float p_x, float p_y, float p_z)
@@ -77,20 +77,22 @@ inline void Subtract(Vector3& p_result, const Vector3& p_a, const Vector3& p_b)
     p_result.z = p_a.z - p_b.z;
 }
 
-inline Vec Cross(const Vector3& p_u, const Vector3& p_v)
+inline void StoreScaled(Vector3& p_result, float x, float y, float z, float scale)
 {
-    return Vec(p_u.z * p_v.y - p_u.y * p_v.z, p_v.z * p_u.x - p_u.z * p_v.x, p_v.x * p_u.y - p_u.x * p_v.y);
+    x *= scale;
+    p_result.x = x;
+    p_result.y = y * scale;
+    p_result.z = z * scale;
 }
 
-inline void Normalize(Vector3& p_result, const Vector3& p_vector)
+// Unit normal of the plane spanned by the two edges. Loose floats give the frame of the original, a struct does not.
+inline void PlaneNormal(Vector3& p_result, const Vector3& p_u, const Vector3& p_v)
 {
-    float scale = 1.0f / (float) sqrt(p_vector.z * p_vector.z + p_vector.y * p_vector.y + p_vector.x * p_vector.x);
-
-    p_result.x = p_vector.x * scale;
-    p_result.y = p_vector.y * scale;
-    p_result.z = p_vector.z * scale;
+    float x = p_u.z * p_v.y - p_u.y * p_v.z;
+    float y = p_v.z * p_u.x - p_u.z * p_v.x;
+    float z = p_u.y * p_v.x - p_v.y * p_u.x;
+    StoreScaled(p_result, x, y, z, 1.0f / (float) sqrt(z * z + y * y + x * x));
 }
-
 
 // FUNCTION: RCRACERS 0x00414aa0
 void Grid::GetNormal(const Vector3& p_position, Vector3* p_normal)
@@ -107,10 +109,7 @@ void Grid::GetNormal(const Vector3& p_position, Vector3* p_normal)
     Subtract(v, c, a);
     Vector3 u;
     Subtract(u, b, a);
-
-    Vec normal = Cross(u, v);
-
-    Normalize(*p_normal, normal);
+    PlaneNormal(*p_normal, u, v);
 }
 
 // FUNCTION: RCRACERS 0x00414bf0

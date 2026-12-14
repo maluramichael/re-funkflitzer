@@ -226,6 +226,12 @@ invalid:
     g_freeDirtyRects = rect;
 }
 
+// The two edges of a line's bounds on one axis. As a pair the lower one gets its stack slot like in the original.
+struct Span {
+    int low;
+    int high;
+};
+
 // FUNCTION: RCRACERS 0x0043f2b0
 void DirtyList::AddLine(const TBRect* p_line, const TBRect* p_clip)
 {
@@ -233,77 +239,77 @@ void DirtyList::AddLine(const TBRect* p_line, const TBRect* p_clip)
         return;
     }
 
-    int left;
-    int right;
-    int top;
-    int bottom;
+    Span horizontal;
+    Span vertical;
 
     int x0 = p_line->m_x;
     int x1 = p_line->m_width;
 
     if (x0 < x1) {
-        left = x0;
-        right = x1;
+        horizontal.low = x0;
+        horizontal.high = x1;
     }
     else {
-        left = x1;
-        right = x0;
+        horizontal.low = x1;
+        horizontal.high = x0;
     }
 
     int y0 = p_line->m_y;
     int y1 = p_line->m_height;
 
     if (y0 < y1) {
-        top = y0;
-        bottom = y1;
+        vertical.low = y0;
+        vertical.high = y1;
     }
     else {
-        top = y1;
-        bottom = y0;
+        vertical.low = y1;
+        vertical.high = y0;
     }
 
-    int steep = right - left < bottom - top;
-    left -= steep;
-    right += steep;
-    top -= !steep;
-    bottom += !steep;
+    int steep = horizontal.high - horizontal.low < vertical.high - vertical.low;
+    vertical.low -= !steep;
+    horizontal.low -= steep;
+    horizontal.high += steep;
+    vertical.high += !steep;
 
-    int width = right - left + 1;
-    int height = bottom - top + 1;
+    int width = horizontal.high - horizontal.low + 1;
+    int height = vertical.high - vertical.low + 1;
 
     if (width > 16 && height > 16 && g_dirtyLineDepth < 2) {
         g_dirtyLineDepth++;
 
-        int endX = p_line->m_width;
-        int startX = p_line->m_x;
-        int startY = p_line->m_y;
-        int endY = p_line->m_height;
-        int middleX = (endX - startX) / 2 + startX;
-        int middleY = (endY - startY) / 2 + startY;
+        POINT start;
+        POINT end;
+        end.x = p_line->m_width;
+        start.x = p_line->m_x;
+        start.y = p_line->m_y;
+        end.y = p_line->m_height;
+        int middleX = (end.x - start.x) / 2 + start.x;
+        int middleY = (end.y - start.y) / 2 + start.y;
 
         TBRect part;
-        part.m_x = startX;
-        part.m_y = startY;
+        part.m_x = start.x;
+        part.m_y = start.y;
         part.m_width = middleX;
         part.m_height = middleY;
         AddLine(&part, p_clip);
 
         part.m_x = middleX;
         part.m_y = middleY;
-        part.m_width = endX;
-        part.m_height = endY;
+        part.m_width = end.x;
+        part.m_height = end.y;
         AddLine(&part, p_clip);
 
-        part.m_x = (startX - middleX) / 4 + middleX;
-        part.m_width = middleX + (endX - middleX) / 4;
-        part.m_y = (startY - middleY) / 4 + middleY;
-        part.m_height = middleY + (endY - middleY) / 4;
+        part.m_x = (start.x - middleX) / 4 + middleX;
+        part.m_y = (start.y - middleY) / 4 + middleY;
+        part.m_width = middleX + (end.x - middleX) / 4;
+        part.m_height = middleY + (end.y - middleY) / 4;
         AddLine(&part, p_clip);
 
         g_dirtyLineDepth--;
     }
     else {
-        Add(left, top, width, height, p_clip);
+        Add(horizontal.low, vertical.low, width, height, p_clip);
     }
 }
 
