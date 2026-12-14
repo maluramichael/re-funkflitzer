@@ -276,7 +276,7 @@ int TBSoundDeviceWave::Unload(unsigned int p_id)
 
     for (int i = 0; i < WAVE_CHANNEL_COUNT; i++, channel++) {
         int other = channel->m_sound;
-        if (other >= 0 && (g_waveSounds[other].m_id == p_id || p_id == m_first)) {
+        if ((short) other >= 0 && (g_waveSounds[(short) other].m_id == p_id || p_id == m_first)) {
             sndPlaySoundA(0, 0);
             channel->m_wave = 0;
             channel->m_sound = -1;
@@ -288,7 +288,10 @@ int TBSoundDeviceWave::Unload(unsigned int p_id)
         }
         return 1;
     }
-    FreeWaveSound(&g_waveSounds[sound]);
+    FreeMemory(g_waveSounds[sound].m_wave);
+    g_waveSounds[sound].m_wave = 0;
+    g_waveSounds[sound].m_users = 0;
+    g_waveSounds[sound].m_id = 0;
     return 1;
 }
 

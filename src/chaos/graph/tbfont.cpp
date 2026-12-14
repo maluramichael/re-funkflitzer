@@ -589,7 +589,7 @@ void __fastcall DrawGlyphAlpha8(unsigned char* p_dest, int p_destSkip, int p_wid
 
                 BlendEntry* table = g_blendTable;
                 if (table) {
-                    int index = ((((mix.peRed & 0xf8) << 5) | (mix.peGreen & 0xf8)) << 2) | (mix.peBlue >> 3);
+                    int index = (((mix.peRed >> 3) << 10) | ((mix.peGreen >> 3) << 5) | (mix.peBlue >> 3)) & 0x7fff;
                     BlendEntry* entry = table + index;
                     if (!entry->m_known) {
                         entry->m_index = (unsigned char) ((TBPaletteSearch*) p_palette)->FindNearest(&mix, 10, 0xec);

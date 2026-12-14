@@ -406,3 +406,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Mittelpunkt eines Controls als `POINT from;` statt zweier `int` x/y ergibt die Originalslots (`FindControlInDirection`, 84 auf 94 %).
 - Wird ein Global im Original schon vor einer Verzweigung in ein Register geladen (dafür wandern Parameter in andere Register): vor dem `if` in eine lokale Variable lesen, `int id = g_focusControl;` (`FindControlInDirection`, 94,5 auf 100 %).
 - Derselbe Block in zwei Zweigen, dessen `inc`/Store-Folge in keiner Anweisungsfolge passt: als `inline`-Helfer mit `int&`-Zähler schreiben (`TakeCorner` in `Vehicle::Ground`).
+
+## Farbindex, Inline-Helfer und Referenzen (14.12.2026)
+
+- 15-Bit-Farbindex: `(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)) & 0x7fff` erzeugt die Masken 0x1ff8 und 0x7fff. Die Form mit `& 0xf8` und `<< 2` tut das nicht.
+- Inline-Helfer, der eine Struktur liefert: eine lokale Variable, in beiden Zweigen gesetzt, ein `return` am Ende (statt frühem `return` im ersten Zweig) ändert die Registerwahl im Aufrufer stark. `const int&` als Parameter und das Feld in einer lokalen Variable (`TBPalette* palette = page->m_palette;`) bringen danach noch etwas, allein kaum.
+- Ein ausgeschriebenes Freigeben statt des Aufrufs eines Inline-Helfers kann die Registerwahl der ganzen Funktion treffen (`TBSoundDeviceWave::Unload`).
+- `variants.py` zeigt Verdopplungen von Zweigenden nicht an, das Ergebnis immer mit `check.py` prüfen.

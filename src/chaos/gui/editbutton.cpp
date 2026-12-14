@@ -52,14 +52,16 @@ static inline void SplitColor16(PALETTEENTRY& p_entry, unsigned short p_color)
 }
 
 // colour number p_color of a page as red, green and blue
-static inline PALETTEENTRY PageColor(TBBuffer* p_page, int p_color)
+static inline PALETTEENTRY PageColor(TBBuffer* p_page, const int& p_color)
 {
-    if (p_page->m_palette) {
-        return ((PALETTEENTRY*) p_page->m_palette->m_colors)[p_color];
-    }
-
     PALETTEENTRY entry;
-    SplitColor16(entry, p_color);
+    TBPalette* palette = p_page->m_palette;
+    if (palette) {
+        entry = ((PALETTEENTRY*) palette->m_colors)[p_color];
+    }
+    else {
+        SplitColor16(entry, p_color);
+    }
     return entry;
 }
 
