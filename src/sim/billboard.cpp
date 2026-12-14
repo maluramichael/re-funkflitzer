@@ -149,14 +149,6 @@ void Trail::Prepare()
     }
 }
 
-inline Size MakeSize(int p_width, int p_height)
-{
-    Size size;
-    size.width = p_width;
-    size.height = p_height;
-    return size;
-}
-
 // FUNCTION: RCRACERS 0x00410100
 void Trail::Draw()
 {
@@ -169,11 +161,19 @@ void Trail::Draw()
 
         if (m_visible & bit) {
             Bitmap* bitmap = m_bitmaps->GetFrame(i - 1);
-            TrailBox* box = &m_boxes[i];
-            Size size = MakeSize(box->m_right - box->m_left + 1, box->m_bottom - box->m_top + 1);
+            const Point& corner = (const Point&) m_boxes[i];
+
+            // right and bottom are still inside the box, hence the 1
+            Size size;
+            size.width = m_boxes[i].m_right;
+            size.height = m_boxes[i].m_bottom;
+            size.width -= corner.x;
+            size.height -= corner.y;
+            size.width++;
+            size.height++;
 
             g_screen.m_stipple = (m_stippled & bit) != 0;
-            bitmap->DrawTinted(*(const Point*) box, m_depths[i], &size);
+            bitmap->DrawTinted((const Point&) m_boxes[i], m_depths[i], &size);
             g_screen.m_stipple = 0;
         }
     }
