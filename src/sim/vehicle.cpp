@@ -595,6 +595,13 @@ inline void Copy(Vector2& p_to, const Vector3& p_from)
     p_to.y = p_from.y;
 }
 
+inline void Copy(Vector3& p_result, const Vector3& p_vector)
+{
+    p_result.x = p_vector.x;
+    p_result.y = p_vector.y;
+    p_result.z = p_vector.z;
+}
+
 inline void Subtract(Vector2& p_to, const Vector3& p_from)
 {
     p_to.x -= p_from.x;
@@ -738,14 +745,13 @@ bool Vehicle::OnStep(const Message& p_message)
             StartSound(g_lostSounds[g_random.Step() & 1], 0);
         }
 
-        const Vector3* next = &g_route.GetPoint(m_waypoint, 0.0f);
-        float ny = next->y;
-        float x = next->x - m_position.x;
-        float y = ny - m_position.y;
-        double angle = atan2(y, x);
+        Vector2 next;
+        Copy(next, g_route.GetPoint(m_waypoint, 0.0f));
+        Subtract(next, m_position);
+        double angle = atan2(next.y, next.x);
 
         Set(m_picture->m_rotation, 0.0f, 0.0f, (float) -angle);
-        m_picture->m_position = m_position;
+        Copy(m_picture->m_position, m_position);
         m_picture->m_position.x += (float) cos(angle) * 4.0f;
         m_picture->m_position.y += (float) sin(angle) * 4.0f;
         m_picture->m_position.z += 3.0f;
@@ -1300,13 +1306,6 @@ inline void Subtract(Vector3& p_result, const Vector3& p_vector)
     p_result.x -= p_vector.x;
     p_result.y -= p_vector.y;
     p_result.z -= p_vector.z;
-}
-
-inline void Copy(Vector3& p_result, const Vector3& p_vector)
-{
-    p_result.x = p_vector.x;
-    p_result.y = p_vector.y;
-    p_result.z = p_vector.z;
 }
 
 inline void TransformInPlace(Vector3& p_vector, const Matrix3& p_matrix)

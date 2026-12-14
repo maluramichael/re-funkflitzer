@@ -340,3 +340,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `if (*text) count++; while (...)` ungeschachtelt behält den doppelten Test.
 - Mehrfaches "Textbreite messen und zentrieren" ist ein Inline-Helfer `CenterText(text)` mit dem Messaufruf im Ausdruck (DrawTime 90 % auf 100 %).
 - Ein Klemm-Makro durch Inline-Funktion mit zwei `if` ersetzen: Parameter werden Register-Konstanten, Zuweisung nur einmal (Application::Init).
+
+
+- `g_array[strlen(s) - 1]` erzeugt die Adresse array-1, die reccmp nach dem Symbol davor benennt. Das Lückenglobal davor annotieren und die aufeinanderfolgenden Globals mit `= {0}` in einer Datei definieren, dann gilt die Deklarationsreihenfolge.
+- x bleibt auf der FPU, y läuft über ein Integerregister in einen Stackslot: `Vector2 to; Copy(to, vec3); Subtract(to, position); atan2(to.y, to.x)` mit Inline-Helfern auf Referenzen (elementweise, `-=`).
+- Struct-Zuweisung gegen elementweise `Copy(Vector3&, const Vector3&)` verschiebt die Registerrotation im nachfolgenden Code.
+- Operandenreihenfolge `velocity + position`: `float x = v.x; p.x = x + p.x;`.
+- Rect aus Position und optionaler Größe: erst `rect.right = pos.x; rect.bottom = pos.y;`, dann im `if`/`else` `+=`.

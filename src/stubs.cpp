@@ -141,9 +141,6 @@ TrackSoundList g_trackSounds;
 // GLOBAL: RCRACERS 0x00468dc4
 const char* g_dataPaths[9] = {"Data\\"};
 
-// GLOBAL: RCRACERS 0x0046fe0c
-char g_gamePath[260];
-
 // GLOBAL: RCRACERS 0x0046ff38
 HCURSOR g_waitCursor;
 

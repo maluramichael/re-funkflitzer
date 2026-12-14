@@ -119,9 +119,6 @@ Dialog* g_menu;
 // GLOBAL: RCRACERS 0x0046fc80
 void(__fastcall* g_dialogSetup)(Dialog* p_dialog, const char* p_file);
 
-// GLOBAL: RCRACERS 0x0046fd08
-char g_cdPath[260];
-
 // GLOBAL: RCRACERS 0x0046ff30
 HCURSOR g_videoCursor;
 
@@ -136,11 +133,20 @@ HCURSOR g_handCursor;
 // GLOBAL: RCRACERS 0x0046ff70
 Unk0x0046ff70 g_unk0x0046ff70;
 
+// defined together and zeroed, so that they keep this order in memory
+// GLOBAL: RCRACERS 0x0046fd00
+char g_unk0x0046fd00[8] = {0}; // nothing refers to it
+
+// GLOBAL: RCRACERS 0x0046fd08
+char g_cdPath[260] = {0};
+
+// GLOBAL: RCRACERS 0x0046fe0c
+char g_gamePath[260] = {0}; // directory of the game
+
 extern Font g_font;       // 0x46ff10
 extern Font g_statusFont; // 0x46ff18
 extern Font g_smallFont;  // 0x46ff20
 extern Font g_nameFont;   // 0x46ff28
-extern char g_gamePath[260];
 extern int g_unk0x004686e0; // 0x4686e0, menus/intro.cpp
 extern IniFile g_gameIni;
 extern Random g_effectRandom; // 0x10f4e94

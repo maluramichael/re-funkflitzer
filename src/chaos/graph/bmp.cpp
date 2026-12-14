@@ -59,9 +59,15 @@ void Bitmap::Draw(const Point& p_position, const Size* p_size) const
     rect.x = p_position.x;
     rect.y = p_position.y;
 
-    int drawWidth = p_size ? p_size->width : width;
-    int drawHeight = p_size ? p_size->height : height;
-    rect.SetEnd(p_position.x + drawWidth, p_position.y + drawHeight);
+    rect.right = p_position.x;
+    rect.bottom = p_position.y;
+    if (p_size) {
+        rect.right += p_size->width;
+        rect.bottom += p_size->height;
+    } else {
+        rect.right += width;
+        rect.bottom += height;
+    }
 
     if (!g_screen.ClipRect(&rect)) {
         return;
@@ -122,11 +128,17 @@ void Bitmap::DrawTinted(const Point& p_position, unsigned short p_color, const S
 {
     Rect rect;
 
+    rect.x = p_position.x;
+    rect.y = p_position.y;
+
+    rect.right = p_position.x;
+    rect.bottom = p_position.y;
     if (p_size) {
-        SetBox(rect, p_position, p_size->width, p_size->height);
-    }
-    else {
-        SetBox(rect, p_position, m_width, m_height);
+        rect.right += p_size->width;
+        rect.bottom += p_size->height;
+    } else {
+        rect.right += m_width;
+        rect.bottom += m_height;
     }
 
     if (!g_screen.ClipRect(&rect)) {

@@ -386,6 +386,18 @@ void Weapon::FireRocket()
     m_trail.Start(bitmap, 1.0f);
 }
 
+inline void CopyGround(Vector2& p_to, const Vector3& p_from)
+{
+    p_to.x = p_from.x;
+    p_to.y = p_from.y;
+}
+
+inline void SubtractGround(Vector2& p_to, const Vector3& p_from)
+{
+    p_to.x -= p_from.x;
+    p_to.y -= p_from.y;
+}
+
 // FUNCTION: RCRACERS 0x00419970
 void Weapon::UpdateRocket()
 {
@@ -436,15 +448,17 @@ void Weapon::UpdateRocket()
             }
         }
 
-        Vector2 goal = *(Vector2*) &g_track.m_model->GetPart(point)->m_pivot;
+        Vector2 goal;
+        CopyGround(goal, g_track.m_model->GetPart(point)->m_pivot);
 
         if (Distance2d(m_position, m_target->m_position) < Distance2d(m_position, goal)) {
-            goal = *(Vector2*) &m_target->m_position;
+            CopyGround(goal, m_target->m_position);
         }
 
         Vector3& turned = m_model->m_rotation;
         float& rotation = turned.z;
-        float angle = -(float) atan2(goal.y - m_position.y, goal.x - m_position.x) - rotation;
+        SubtractGround(goal, m_position);
+        float angle = -(float) atan2(goal.y, goal.x) - rotation;
 
         while (angle > PI) {
             angle -= TWO_PI;
@@ -460,8 +474,10 @@ void Weapon::UpdateRocket()
         m_velocity.x = (float) cos(-rotation) * speed;
         m_velocity.y = (float) sin(-rotation) * speed;
         m_velocity.z = 0.0f;
-        m_position.x = m_velocity.x + m_position.x;
-        m_position.y = m_velocity.y + m_position.y;
+        float x = m_velocity.x;
+        m_position.x = x + m_position.x;
+        float y = m_velocity.y;
+        m_position.y = y + m_position.y;
 
         float height = g_track.m_grid->GetHeight(m_position);
         height = height + 1.0f - m_position.z;
