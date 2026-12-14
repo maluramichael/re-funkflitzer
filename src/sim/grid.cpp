@@ -87,11 +87,21 @@ inline void StoreScaled(Vector3& p_result, float x, float y, float z, float scal
     p_result.z = z;
 }
 
+// a * b - c * d, with c kept in a local until the end as in the original
+inline float Minor(float p_a, float p_b, float p_c, float p_d)
+{
+    float value = p_a * p_b;
+    float c = p_c;
+
+    value -= c * p_d;
+    return value;
+}
+
 // Unit normal of the plane spanned by the two edges. Loose floats give the frame of the original, a struct does not.
 inline void PlaneNormal(Vector3& p_result, const Vector3& p_u, const Vector3& p_v)
 {
     float x = p_u.z * p_v.y - p_u.y * p_v.z;
-    float y = p_v.z * p_u.x - p_u.z * p_v.x;
+    float y = Minor(p_v.z, p_u.x, p_u.z, p_v.x);
     float z = p_u.y * p_v.x - p_v.y * p_u.x;
     StoreScaled(p_result, x, y, z, 1.0f / (float) sqrt(z * z + y * y + x * x));
 }
