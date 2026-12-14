@@ -246,6 +246,17 @@ void DropButton::Draw()
     }
 }
 
+// ends the repeating of a held part of the scroll bar; every branch of OnInput does it itself,
+// only the branch that starts the repeating skips it
+inline void StopRepeat(int& p_step, DWORD& p_time, int& p_redraw)
+{
+    if (p_step) {
+        p_step = 0;
+        p_time = 0;
+        p_redraw = 1;
+    }
+}
+
 // FUNCTION: RCRACERS 0x004043b0
 unsigned int DropButton::OnInput(unsigned int p_input)
 {
@@ -264,6 +275,7 @@ unsigned int DropButton::OnInput(unsigned int p_input)
         g_activeButton = this;
         m_redraw = 1;
         m_picking = 0;
+        StopRepeat(m_scrollStep, m_repeatTime, m_redraw);
     } else {
         int buttons = g_unk0x010dbf50 & 2;
         int mouseY = g_mouseY;
@@ -272,6 +284,7 @@ unsigned int DropButton::OnInput(unsigned int p_input)
                         mouseY > m_listRect.m_y + m_listRect.m_height)) {
             g_unk0x010dbf50 = 0;
             m_picking = 1;
+            StopRepeat(m_scrollStep, m_repeatTime, m_redraw);
         } else if (m_dragging) {
             if (g_unk0x010dbf50) {
                 int old = m_thumbOffset;
@@ -295,6 +308,7 @@ unsigned int DropButton::OnInput(unsigned int p_input)
             } else {
                 m_dragging = 0;
             }
+            StopRepeat(m_scrollStep, m_repeatTime, m_redraw);
         } else if (m_needsBar && mouseY > m_height + m_y && mouseX >= m_barRect.m_x &&
                    mouseX < m_barRect.m_x + m_barRect.m_width) {
             if (buttons || (g_unk0x010dbf50 && m_scrollStep)) {
@@ -303,11 +317,13 @@ unsigned int DropButton::OnInput(unsigned int p_input)
                     delta = -1;
                 repeat:
                     if (!m_scrollStep) {
+                        DWORD until = timeGetTime() + 250;
                         m_scrollStep = delta;
-                        m_repeatTime = timeGetTime() + 250;
+                        m_repeatTime = until;
                     } else if (timeGetTime() > m_repeatTime) {
+                        DWORD until = timeGetTime() + 100;
                         m_scrollStep = delta;
-                        m_repeatTime = timeGetTime() + 100;
+                        m_repeatTime = until;
                     } else {
                         delta = 0;
                     }
@@ -328,6 +344,7 @@ unsigned int DropButton::OnInput(unsigned int p_input)
                     delta = m_visibleLines;
                 }
             }
+            StopRepeat(m_scrollStep, m_repeatTime, m_redraw);
         } else if (g_unk0x010dbf50) {
             if (mouseX >= m_listRect.m_x && mouseX < m_listRect.m_x + m_listRect.m_width && mouseY >= m_listRect.m_y &&
                 mouseY < m_listRect.m_y + m_listRect.m_height) {
@@ -350,15 +367,11 @@ unsigned int DropButton::OnInput(unsigned int p_input)
                 delta = 1;
                 g_unk0x010dbf64 = 0;
             }
+            StopRepeat(m_scrollStep, m_repeatTime, m_redraw);
+        } else {
+            StopRepeat(m_scrollStep, m_repeatTime, m_redraw);
         }
     }
-
-    if (m_scrollStep) {
-        m_scrollStep = 0;
-        m_repeatTime = 0;
-        m_redraw = 1;
-    }
-    goto keys;
 
 keys:
     switch (g_unk0x010dbf64) {
@@ -448,7 +461,7 @@ keys:
         for (TBHotspot* control = FindControls(g_controlList, 0, 0); control; control = control->m_nextFound) {
             control->m_redraw = 1;
         }
-        return 0x300;
+        result = 0x300;
     }
     return result;
 }

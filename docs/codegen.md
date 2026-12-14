@@ -372,3 +372,6 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Ist der Stackrahmen 4 Byte zu groß, endet eine Dateistruktur vielleicht in `m_data[1]` statt `m_data[0]`.
 - Fehlt nur ein Store `mov [x], ecx` vor einem Ausgang: den Ausgang ausschreiben statt `goto` auf das gemeinsame Ende.
 - Skalierung eines Vektors, bei der das Original den Faktor einmal lädt (`fld faktor; fld x; fmul st(1)`): Inline-Helfer mit `double`-Faktor (`ScaleByDouble`, `PushOutOfWall` 81 auf 92 % zusammen mit komponentenweisen Kopien).
+- Skaliert und verschiebt das Original ein Rechteck, direkt in `rect.m_x`/`m_y` rechnen und am Ende `+=` statt eigener Locals `x`/`y`: traf die Registerwahl (`TBAnim::DrawFrame`).
+- `mov edx, eax` nach einem Aufruf vor einer Zentrierung: Aufruf direkt im Ausdruck `x = left + ((width - f()) >> 1)` und `int top` danach, ein Local für `f()` lässt den Wert in `eax` (`DrawCredits`).
+- `call timeGetTime` vor dem Store eines anderen Feldes: erst `DWORD until = timeGetTime() + n;`, dann beide Zuweisungen. Die Reihenfolge stimmt danach, die Prozentzahl von `DropButton::OnInput` blieb gleich.

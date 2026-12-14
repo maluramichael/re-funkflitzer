@@ -385,17 +385,17 @@ void TBAnim::DrawFrame(AnimFrame* p_frame, int p_x, int p_y, int p_flags)
                     color = buffer->SetColor(args[5]);
                 }
 
-                int x = (p_flags & 1) ? p_frame->m_width - args[1] - args[3] : args[1];
-                int y = (p_flags & 2) ? p_frame->m_height - args[2] - args[3] : args[2];
+                rect.m_x = (p_flags & 1) ? p_frame->m_width - args[1] - args[3] : args[1];
+                rect.m_y = (p_flags & 2) ? p_frame->m_height - args[2] - args[3] : args[2];
                 if (m_xFactor != m_xDivisor || m_yFactor != m_yDivisor) {
-                    x = m_xFactor * x / m_xDivisor;
-                    y = m_yFactor * y / m_yDivisor;
+                    rect.m_x = m_xFactor * rect.m_x / m_xDivisor;
+                    rect.m_y = m_yFactor * rect.m_y / m_yDivisor;
                     // from the scaled position, as the original does it
-                    rect.m_width = m_xFactor * x / m_xDivisor;
-                    rect.m_height = m_yFactor * y / m_yDivisor;
+                    rect.m_width = m_xFactor * rect.m_x / m_xDivisor;
+                    rect.m_height = m_yFactor * rect.m_y / m_yDivisor;
                 }
-                rect.m_x = x + p_x;
-                rect.m_y = y + p_y;
+                rect.m_x += p_x;
+                rect.m_y += p_y;
                 DrawRect(&rect);
 
                 if (filled && buffer->m_color != args[5]) {
