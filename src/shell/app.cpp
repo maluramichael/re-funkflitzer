@@ -587,7 +587,10 @@ public:
 void __fastcall OpenMenu(const char* p_file, MenuHandler p_handler, MenuSetup p_setup, Unk0x0046ff80* p_window)
 {
     if (g_menu) {
-        delete (ProgInterface*) g_menu;
+        // the original keeps the address for the second step
+        void* memory = g_menu;
+        ((ProgInterface*) g_menu)->~ProgInterface();
+        operator delete(memory);
         g_menu = 0;
     }
     if (p_file && (g_menu = (Dialog*) LoadInterface(p_file, 2, (ReleaseHandler) p_handler)) != 0) {

@@ -324,11 +324,8 @@ int TBFont::GetWidth(const char* p_text, int p_length, unsigned char p_kerning)
 {
     if (p_text && *p_text && p_length) {
         int width = 0;
-        int remaining = p_length - 1;
-        while (p_text[1] && remaining) {
-            width += m_glyphs[(unsigned char) *p_text].m_advance;
-            p_text++;
-            remaining--;
+        for (; p_text[1] && p_length - 1; p_length--) {
+            width += m_glyphs[(unsigned char) *p_text++].m_advance;
         }
 
         if (p_kerning && m_glyphs[(unsigned char) *p_text].m_width) {

@@ -287,12 +287,21 @@ def header_types(src):
             names = [n.strip() for f in fields for n in f.split(",")]
             if names and len(names) <= 4 and not re.search(r"^\s*(?!float)\w+[ *]+m_\w+;", m[2], re.M):
                 structs[m[1]] = names
-    return {k: v.pop() for k, v in members.items() if len(v) == 1}, structs
+    globals_, returns = {}, {}
+    for path in (*src.rglob("*.h"), *src.rglob("*.cpp")):
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r"^(?:extern )?((?:unsigned )?\w+ ?\*{0,2}) ?(g_\w+)(?: = [^;]+)?;", text, re.M):
+            globals_.setdefault(m[2], set()).add(m[1].strip())
+        for m in re.finditer(r"^\s*(?:virtual |inline |static )?((?:unsigned )?\w+ ?\*{0,2}) ?(?:__fastcall )?(?:\w+::)?(\w+)\([^;{}]*\)(?: const)?\s*[;{]", text, re.M):
+            if m[1].split()[0] not in ("return", "else", "new", "delete", "case", "goto"):
+                returns.setdefault(m[2], set()).add(m[1].strip())
+    one = lambda found: {k: next(iter(v)) for k, v in found.items() if len(v) == 1}
+    return one(members), structs, one(globals_), one(returns)
 
 
 class Context:
-    def __init__(self, signature, tree, members, structs):
-        self.structs = structs
+    def __init__(self, signature, tree, members, structs, globals_=None, returns=None):
+        self.structs, self.globals, self.returns = structs, globals_ or {}, returns or {}
         self.members = members
         self.locals, self.params = {}, {}
         params = signature[signature.find("(") + 1 : signature.rfind(")")]
@@ -887,11 +896,11 @@ def m_ref(tree, rng, ctx):
 
 
 def member_reference(tree, rng, ctx):
-    text = render(tree)
+    body = rng.choice([next(iter(blocks(tree)), None), *blocks(tree)])
+    text = render(body) if body else ""
     plain = {"int", "float", "short", "char", "bool", "long", "unsigned int", "unsigned", "unsigned short", "unsigned char"}
     found = sorted({(m[1], ctx.members[m[2]]) for m in re.finditer(r"(?<![\w.>])((?:\w+(?:->|\.))*(m_\w+))\b(?![\[(.]|->)", text)
                     if ctx.members.get(m[2]) and (ctx.members[m[2]] in plain or ctx.members[m[2]].endswith("*"))})
-    body = next(iter(blocks(tree)), None)
     if not found or body is None:
         return False
     expr, type_ = rng.choice(found)
@@ -975,8 +984,241 @@ def m_shape(tree, rng, ctx):
     return True
 
 
+def simple_statements(tree):
+    """(items, index) of every simple statement in a block."""
+    return [(b[1], i) for b in blocks(tree) for i, n in enumerate(b[1]) if n[0] == "s"]
+
+
+SCALARS = {"int", "unsigned int", "unsigned", "short", "unsigned short", "char", "unsigned char", "bool", "long", "unsigned long",
+           "float", "double", "BOOL", "DWORD", "UINT", "HDC", "HWND", "HANDLE"}
+
+
+def fresh(ctx, stem):
+    return next(f"{stem}{n}" for n in range(1, 99) if f"{stem}{n}" not in ctx.locals)
+
+
+def m_hoist(tree, rng, ctx):
+    """A global, parameter or call result into a local in front of the statement that uses it."""
+    found = []
+    for b in blocks(tree):
+        for i, node in enumerate(b[1]):
+            if node[0] not in ("s", "if", "switch") or re.search(r"&&|\|\||\?", node[1]):
+                continue
+            matches = list(TOKEN.finditer(node[1]))
+            tokens = [m[0] for m in matches]
+            assign = next((k for k, t in enumerate(tokens) if t == "="), -1) if node[0] == "s" else -1
+            for s, e in all_primaries(tokens):
+                if s <= assign or (s and tokens[s - 1] in ("&", "++", "--", "new", "delete")) or (e < len(tokens) and tokens[e] in ("++", "--", "=")):
+                    continue
+                expr = node[1][matches[s].start() : matches[e - 1].end()]
+                type_ = ctx.globals.get(expr) or ctx.params.get(expr)
+                call = re.fullmatch(r"(?:(?:[\w\]]|->|\.|::)*?)(\w+)\(.*\)", expr)
+                if not type_ and call and not (e == len(tokens) - 1 and s == 0):
+                    type_ = ctx.returns.get(call[1])
+                if type_ and (type_ in SCALARS or type_.endswith("*")):
+                    found.append((b[1], i, expr, type_))
+    if not found:
+        return False
+    items, i, expr, type_ = rng.choice(found)
+    name = fresh(ctx, "hold")
+    pattern = re.compile(r"(?<![\w.>])" + re.escape(expr) + r"(?![\w(]|\s*=(?!=))")
+    items[i][1], count = pattern.subn(name, items[i][1], count=1)
+    if not count:
+        return False
+    if re.fullmatch(r"\w+", expr):  # the same value further down, as far as it goes
+        for node in items[i : i + 1 + rng.choice([0, 0, 1, 2, 9])]:
+            for x in walk(node):
+                for k in range(1, len(x)):
+                    if isinstance(x[k], str) and rng.random() < 0.8:
+                        x[k] = pattern.sub(name, x[k])
+    items.insert(i, ["s", f"{type_} {name} = {expr};"])
+    return True
+
+
+def m_settle(tree, rng, ctx):
+    """Put the result of a call where its local is used next, the reverse of m_hoist."""
+    found = []
+    for items, i in simple_statements(tree):
+        d = declaration(items[i][1])
+        if d and d["init"] and has_call(d["init"]) and i + 1 < len(items):
+            rest = "\n".join(render(x) for x in items[i + 1 :])
+            if len(re.findall(rf"\b{d['name']}\b", rest)) == 1 and items[i + 1][0] in ("s", "if", "switch"):
+                if re.search(rf"\b{d['name']}\b", items[i + 1][1]):
+                    found.append((items, i, d))
+    if not found:
+        return False
+    items, i, d = rng.choice(found)
+    items[i + 1][1] = re.sub(rf"\b{d['name']}\b", lambda _: d["init"], items[i + 1][1])
+    del items[i]
+    return True
+
+
+def m_delete(tree, rng, ctx):
+    """delete as destructor call and release of the memory kept in a pointer of its own."""
+    found = [(items, i) for items, i in simple_statements(tree) if re.match(r"delete [^\[]", items[i][1])]
+    if not found:
+        return False
+    items, i = rng.choice(found)
+    expr = items[i][1][7:].rstrip(";").strip()
+    cast = re.match(r"\((\w+)\*\) ?", expr)
+    plain = expr[cast.end() :] if cast else expr
+    type_ = cast[1] if cast else (ctx.globals.get(expr) or ctx.locals.get(expr) or ctx.members.get(expr) or "").rstrip("* ")
+    if not type_:
+        return False
+    name = fresh(ctx, "memory")
+    items[i : i + 1] = [["s", f"void* {name} = {plain};"], ["s", f"({expr})->~{type_}();"], ["s", f"operator delete({name});"]]
+    return True
+
+
+def m_step(tree, rng, ctx):
+    """p++ as a statement of its own or inside the last use before it."""
+    found = []
+    for items, i in simple_statements(tree):
+        m = re.fullmatch(r"(\w+)(\+\+|--);|(\+\+|--)(\w+);", items[i][1])
+        if m and i and items[i - 1][0] == "s":
+            name = m[1] or m[4]
+            if len(re.findall(rf"\b{name}\b", items[i - 1][1])) == 1 and not declaration(items[i - 1][1]):
+                found.append(("in", items, i, name, m[2] or m[3]))
+        for m in re.finditer(r"(?<![\w.>])(\w+)(\+\+|--)(?=[\])) ;])", items[i][1]):
+            if items[i][1] != m[0] + ";":
+                found.append(("out", items, i, m, None))
+    for node in walk(tree):
+        if node[0] == "for" and node[3]:
+            found.append(("body", node, None, None, None))
+        if node[0] == "for" and node[4][0] == "b" and node[4][1] and re.fullmatch(r"\w+(\+\+|--);|\w+ [+-]= \w+;", node[4][1][-1][1] if node[4][1][-1][0] == "s" else ""):
+            found.append(("head", node, None, None, None))
+    if not found:
+        return False
+    how, items, i, at, op = rng.choice(found)
+    if how == "in":
+        items[i - 1][1] = re.sub(rf"\b{at}\b", at + op, items[i - 1][1])
+        del items[i]
+    elif how == "out":
+        text = items[i][1]
+        items[i][1] = text[: at.start()] + at[1] + text[at.end() :]
+        items.insert(i + 1, ["s", f"{at[1]}{at[2]};"])
+    elif how == "body":
+        parts = split_top(items[3], ",")
+        if "continue" in render(items[4]):
+            return False
+        if items[4][0] != "b":
+            items[4] = ["b", [items[4]]]
+        items[4][1].append(["s", parts.pop(rng.randrange(len(parts))).strip() + ";"])
+        items[3] = ",".join(parts).strip()
+    else:
+        step = items[4][1].pop()[1].rstrip(";")
+        items[3] = rng.choice([f"{items[3]}, {step}", f"{step}, {items[3]}"]) if items[3] else step
+    return True
+
+
+def m_alias(tree, rng, ctx):
+    """int left = count - 1; ... left--; as count - 1 and count--, without the local."""
+    found = []
+    for items, i in simple_statements(tree):
+        d = declaration(items[i][1])
+        m = d and d["init"] and re.fullmatch(r"(\w+)(?: ([+-]) (\w+))?", d["init"])
+        if m and m[1] in ctx.locals:
+            found.append((items, i, d["name"], m))
+    if not found:
+        return False
+    items, i, name, m = rng.choice(found)
+    value = f"({m[0]})" if m[2] else m[1]
+    step = re.compile(rf"(?<![\w.>]){name}(?=\+\+|--| [+-]= )|(?<=\+\+|--){name}\b")
+    for later in items[i + 1 :]:
+        for node, k in expression_slots(later):
+            node[k] = re.sub(rf"(?<![\w.>]){name}\b", lambda _: value, step.sub(m[1], node[k]))
+    del items[i]
+    return True
+
+
+def m_cast(tree, rng, ctx):
+    """Rounding and width of one operand, and comparisons written the other way round."""
+    found = []
+    for node, k in expression_slots(tree):
+        for m in re.finditer(r"\((?:float|double|int|short|unsigned int|unsigned short)\) ?(?=[\w(])", node[k]):
+            found.append((node, k, m.span(), ""))
+        matches = list(TOKEN.finditer(node[k]))
+        tokens = [m[0] for m in matches]
+        for s, e in all_primaries(tokens):
+            expr = node[k][matches[s].start() : matches[e - 1].end()]
+            if (s == 0 and node[0] == "s") or (s and tokens[s - 1] in ("&", "++", "--", "new", "delete")) or (e < len(tokens) and (tokens[e] in ("++", "--") or ASSIGN.fullmatch(tokens[e]))):
+                continue
+            type_ = ctx.type_of(expr)
+            if type_ in ("float", "double"):
+                found.append((node, k, (matches[s].start(), matches[e - 1].end()), f"({rng.choice(['double', 'float'])}) {expr}"))
+            elif type_ in ("int", "unsigned int", "short", "unsigned short", "unsigned char"):
+                found.append((node, k, (matches[s].start(), matches[e - 1].end()), f"({rng.choice(['int', 'unsigned int'])}) {expr}"))
+        if node[0] in ("if", "while") and k == 1 and not re.search(r"&&|\|\|", node[k]):
+            m = re.fullmatch(r"([^<>=!]+) (<=|>=|<|>) ([^<>=!]+)", node[k].replace("->", "\x00"))
+            if m:
+                other = {"<": ">=", ">=": "<", ">": "<=", "<=": ">"}[m[2]]
+                found += 3 * [(node, k, (0, len(node[k])), f"!({m[1]} {other} {m[3]})".replace("\x00", "->"))]
+    if not found:
+        return False
+    node, k, (a, b), text = rng.choice(found)
+    node[k] = node[k][:a] + text + node[k][b:]
+    return True
+
+
+def m_tail(tree, rng, ctx):
+    """Copy what follows an if into both branches, or take a common end out of them."""
+    found = []
+    for b in blocks(tree):
+        for i, node in enumerate(b[1]):
+            if node[0] != "if":
+                continue
+            if i + 1 < len(b[1]) and not any(x[0] == "c" or (x[0] == "s" and declaration(x[1])) for x in b[1][i + 1 :]):
+                found.append(("copy", b[1], i))
+            a, c = node[2], node[3]
+            if c is not None and a[0] == c[0] == "b" and a[1] and c[1] and a[1][-1] == c[1][-1]:
+                found.append(("merge", b[1], i))
+    if not found:
+        return False
+    how, items, i = rng.choice(found)
+    node = items[i]
+    if how == "merge":
+        items.insert(i + 1, node[2][1].pop())
+        node[3][1].pop()
+        return True
+    n = rng.choice([1, 1, 2, 3, len(items)])
+    tail = items[i + 1 : i + 1 + n]
+    for k in (2, 3):
+        child = node[k] if node[k] is not None else ["b", []]
+        if not ends_in_jump(child):
+            node[k] = ["b", (child[1] if child[0] == "b" else [child]) + copy.deepcopy(tail)]
+    del items[i + 1 : i + 1 + n]
+    return True
+
+
+def m_address(tree, rng, ctx):
+    """&a[i] and a + i, p[0] and *p, the order of && and ||, 1 - x and -(x - 1)."""
+    found = []
+    for node, k in expression_slots(tree):
+        for m in re.finditer(r"&((?:\w+(?:->|\.))*\w+)\[([^\[\]]+)\](?![.\[]|->)", node[k]):
+            found.append((node, k, m.span(), rng.choice([f"({m[1]} + {m[2]})", f"({m[2]} + {m[1]})"])))
+        for m in re.finditer(r"(?<![\w.>])(\w+)\[0\]", node[k]):
+            found.append((node, k, m.span(), f"(*{m[1]})"))
+        for m in re.finditer(r"(?<=[=(,] )\*(\w+)(?![\w.(\[]|->)", node[k]):
+            found.append((node, k, m.span(), f"{m[1]}[0]"))
+        for sign in ("&&", "||"):
+            parts = split_top(node[k].replace(sign, "\x02"), "\x02")
+            if node[0] in ("if", "while") and len(parts) > 1 and not re.search(r"\|\||&&", "".join(parts)):
+                x = rng.randrange(len(parts) - 1)
+                parts = [p.strip() for p in parts]
+                parts[x], parts[x + 1] = parts[x + 1], parts[x]
+                found.append((node, k, (0, len(node[k])), f" {sign} ".join(parts)))
+        for m in re.finditer(r"(?<=[=(,] )((?:[\w.\[\]]|->)+) - ((?:[\w.\[\]]|->)+)(?=[;),])", node[k]):
+            found.append((node, k, m.span(), f"-({m[2]} - {m[1]})"))
+    if not found:
+        return False
+    node, k, (a, b), text = rng.choice(found)
+    node[k] = node[k][:a] + text + node[k][b:]
+    return True
+
+
 MUTATIONS = [(m_reorder, 3), (m_operands, 4), (m_temp, 3), (m_inline, 3), (m_declaration, 2), (m_control, 3), (m_struct, 1),
-             (m_swap, 2), (m_stack, 6), (m_retype, 2), (m_terms, 3), (m_block, 1), (m_param, 1), (m_ref, 1), (m_shape, 2)]
+             (m_swap, 2), (m_stack, 6), (m_retype, 2), (m_terms, 3), (m_block, 1), (m_param, 1), (m_ref, 2), (m_shape, 2),
+             (m_hoist, 3), (m_settle, 1), (m_delete, 0.3), (m_step, 2), (m_alias, 1), (m_cast, 2), (m_tail, 1), (m_address, 1)]
 
 
 def mutate(tree, rng, signature, types, count, used=None):

@@ -36,7 +36,6 @@ public:
 
     void Start(TBIButton* p_button, int p_control);
     void Finish();
-    void Release() { delete this; }
     bool OnInput(const InputEvent* p_event);
 
     TBIButton* m_button;       // 0x08, the field of the control
@@ -594,7 +593,10 @@ int __fastcall OnSettingSwitch(TBIButton* p_button, int p_event)
 void __fastcall CloseControlPrefs()
 {
     if (g_capture) {
-        g_capture->Release();
+        // the original keeps the address for the second step
+        void* memory = g_capture;
+        g_capture->~BindingCapture();
+        operator delete(memory);
         g_capture = 0;
     }
 
