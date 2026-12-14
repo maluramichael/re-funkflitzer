@@ -762,6 +762,30 @@ inline void CrossStepped(Vector3& p_result, const Vector3& p_a, const Vector3& p
     p_result.z = p_a.x * p_b.y - p_a.y * p_b.x;
 }
 
+// the side axis has its own chain, as deep as UnitAxis: the original scales its y the other way round
+inline void SideScale(Vector3& p_vector, float p_factor)
+{
+    ScaleValue(p_vector.x, p_factor);
+    float factor = p_factor;
+    p_vector.y *= factor;
+    ScaleValue(p_vector.z, p_factor);
+}
+
+inline void SideShrink(Vector3& p_vector)
+{
+    SideScale(p_vector, Reciprocal(LengthOf(p_vector)));
+}
+
+inline void SideToUnit(Vector3& p_vector)
+{
+    SideShrink(p_vector);
+}
+
+inline void SideAxis(Vector3& p_vector)
+{
+    SideToUnit(p_vector);
+}
+
 // FUNCTION: RCRACERS 0x00424230
 void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
 {
@@ -784,7 +808,7 @@ void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
     float factor = Reciprocal(forward.Length());
 
     forward.Scale(factor);
-    UnitAxis(side);
+    SideAxis(side);
     UnitAxis(up);
     SetColumns(m_matrix, forward, side, up);
 }
@@ -919,8 +943,8 @@ void Vehicle::Ground()
 
                 sum.x += corners[i].x;
                 count++;
-                corners[i].z = height;
                 sum.y += corners[i].y;
+                corners[i].z = height;
                 sum.z += height;
 
                 float gravity = -g_unk0x010d7348;

@@ -302,6 +302,28 @@ TableImage* TBBuffer::GetImage()
     return &g_bufferImage;
 }
 
+// what BLIT_INDEX does, as a function: DrawImage only matches with the mode taken by reference
+inline int BlitIndex(const unsigned int& p_mode)
+{
+    int index = 0;
+    if (p_mode & 1) {
+        index = 1;
+    }
+    if (p_mode & 0x100) {
+        index |= 2;
+    }
+    if (p_mode & 0x80) {
+        index |= 4;
+    }
+    if (p_mode & 4) {
+        index |= 8;
+    }
+    if (p_mode & 0x200) {
+        index |= 0x10;
+    }
+    return index;
+}
+
 // FUNCTION: RCRACERS 0x00435060
 void TBBuffer::DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flags)
 {
@@ -344,8 +366,8 @@ void TBBuffer::DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flag
         }
         if (width > 0 && height > 0) {
             Lock(0);
+            unsigned char* dest = m_bits + m_bytesPerPixel * p_x + m_pitch * p_y;
             int destSkip = m_pitch - m_bytesPerPixel * width;
-            unsigned char* dest = m_bits + m_pitch * p_y + m_bytesPerPixel * p_x;
             int sourceSkip;
             switch (p_flags & 3) {
             case 0:
@@ -365,9 +387,9 @@ void TBBuffer::DrawImage(const TableImage* p_image, int p_x, int p_y, int p_flag
                 skipTop = skipBottom + height - 1;
                 break;
             }
-            short depth = p_image->m_bytesPerPixel;
+            const short& depth = p_image->m_bytesPerPixel;
             const unsigned char* source = p_image->m_bits + p_image->m_pitch * skipTop + depth * skipLeft;
-            BLIT_INDEX(index)
+            int index = BlitIndex(m_mode);
             if (depth == 1 && m_bytesPerPixel == 1) {
                 BlitFunc blit = g_blit8[index];
                 if (blit && dest) {

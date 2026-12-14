@@ -362,8 +362,8 @@ void __fastcall DrawRankingList(TBIButton* p_control)
     p_control->Draw();
 
     PALETTEENTRY fill = {0, 0x24, 0, 0};
-    int fillColor = p_control->m_surface->m_palette->FindNearest(&fill, 10, 0xec);
-    p_control->m_surface->SetColor(fillColor);
+    TBPaletteSearch* palette = p_control->m_surface->m_palette;
+    p_control->m_surface->SetColor(palette->FindNearest(&fill, 10, 0xec));
     p_control->m_surface->SetMode(8);
     p_control->m_surface->DrawRect(p_control);
     p_control->m_surface->AddClip(p_control, 0);

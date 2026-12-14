@@ -347,3 +347,13 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Struct-Zuweisung gegen elementweise `Copy(Vector3&, const Vector3&)` verschiebt die Registerrotation im nachfolgenden Code.
 - Operandenreihenfolge `velocity + position`: `float x = v.x; p.x = x + p.x;`.
 - Rect aus Position und optionaler Größe: erst `rect.right = pos.x; rect.bottom = pos.y;`, dann im `if`/`else` `+=`.
+
+
+- Liegt ein Store im Original vor Stores, die im Quelltext davor stehen: die Zuweisung im Quelltext nach vorn ziehen, auch wenn sie unabhängig ist (`ResizeView`, `showCmd`).
+- Zwei Globals aus demselben Element, das zweite Laden kommt im Original früh: Inline-Setter mit `const T&` (`SelectView`, `SetScroll`).
+- `push 0` vor dem Sprung einer Argumentwahl: `if/else` mit zwei Aufrufen statt `button` vorher zu wählen (`SetupPaintShop`).
+- `this` vor den übrigen `push` geladen und ein Aggregat erst hinter dem ersten `push` gefüllt: `T* p = obj->m_palette;` als Local und den inneren Aufruf direkt als Argument, `x->SetColor(p->FindNearest(&c, 10, 0xec))` (`DrawRankingList`).
+- Byteweiser Vergleich zweier Farbtabellen, Induktionszeiger in der Reihenfolge des Originals: Struktur mit `operator!=` und Cast im Ausdruck, keine Zeiger- oder Referenz-Locals (`PaletteData::IsEqual`).
+- `fld st(0); fmul mem` statt `fld mem; fmul st(1)` bei nur einer Komponente: eine Kopie des Faktors vor genau dieser Komponente (`float factor = p_factor; v.y *= factor;`) in einem eigenen Inline (`Vehicle::Tilt`).
+- `mov word ptr [stack], dx` und `cmp word ptr [stack], 1`, obwohl der Wert aus einem Feld kommt: `const short& depth = p_image->m_bytesPerPixel;` (`TBBuffer::DrawImage`).
+- Ein überzähliges Neuladen eines Flag-Worts nach `if (mode & 1) index = 1;` verschwindet, wenn das Feld per `const unsigned int&` gebunden wird (geprüft als `BlitIndex(const unsigned int&)`, `TBBuffer::DrawImage`; die Form mit lokaler Referenz ist nicht mit reccmp geprüft).

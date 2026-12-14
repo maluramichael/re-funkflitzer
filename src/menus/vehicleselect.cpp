@@ -322,13 +322,11 @@ void __fastcall SetupPaintShop(TBInterface* p_page)
     SetControlFlags(0x201, 0xa97, 0);
     SetHandlers(0xa97, 0, OnPaintAnimation, OnPaintShop);
 
-    int button = 0xa8f;
-
-    if (g_profileNumber >= g_unk0x010dac60.m_players) {
-        button = 0xa98;
+    if (g_profileNumber < g_unk0x010dac60.m_players) {
+        SetControlFlags(0xc, 0xa8f, 0);
+    } else {
+        SetControlFlags(0xc, 0xa98, 0);
     }
-
-    SetControlFlags(0xc, button, 0);
     SetControlFlags(0xc, 0xa8d, 0);
     SetControlFlags(0xc, 0xa8e, 0);
     SetHandlers(0xa9a, 0, OnPaintArea, OnPaintShop);

@@ -887,9 +887,9 @@ int __fastcall ResizeView(HWND p_window, UINT p_message, WPARAM p_wParam, LPARAM
         WINDOWPLACEMENT placement;
         if (GetWindowPlacement(p_window, &placement)) {
             GetWindowRect(p_window, &rect);
+            placement.showCmd = SW_SHOWNORMAL;
             placement.rcNormalPosition.right = placement.rcNormalPosition.left + rect.right - rect.left;
             placement.rcNormalPosition.bottom = placement.rcNormalPosition.top + rect.bottom - rect.top;
-            placement.showCmd = SW_SHOWNORMAL;
             SetWindowPlacement(p_window, &placement);
         }
     }

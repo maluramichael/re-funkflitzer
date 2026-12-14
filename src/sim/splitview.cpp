@@ -202,6 +202,12 @@ void CloseViews()
     g_viewsOpen = 0;
 }
 
+inline void SetScroll(const ViewScroll& p_scroll)
+{
+    g_scrollX = p_scroll.x;
+    g_scrollY = p_scroll.y;
+}
+
 // makes g_screen the part of one view, false if that view is not shown
 // FUNCTION: RCRACERS 0x00412f20
 bool SelectView(unsigned int p_view)
@@ -210,8 +216,7 @@ bool SelectView(unsigned int p_view)
     if (g_currentView == -1) {
         return false;
     }
-    g_scrollX = g_viewScroll[g_currentView].x;
-    g_scrollY = g_viewScroll[g_currentView].y;
+    SetScroll(g_viewScroll[g_currentView]);
 
     g_screenPixels = g_screen.m_first.m_pixels;
     g_screenWidth = g_screen.m_first.m_width;

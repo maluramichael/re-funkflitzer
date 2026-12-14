@@ -135,24 +135,26 @@ int TBPaletteSearch::FindNearest(const tagPALETTEENTRY* p_color, int p_first, in
     return nearest;
 }
 
+// a colour as it lies in m_colors, the fourth byte does not count
+struct PaletteColor {
+    unsigned char m_red;
+    unsigned char m_green;
+    unsigned char m_blue;
+    unsigned char m_flags;
+
+    int operator!=(const PaletteColor& p_other) const
+    {
+        return m_red != p_other.m_red || m_green != p_other.m_green || m_blue != p_other.m_blue;
+    }
+};
+
 // FUNCTION: RCRACERS 0x00439d30
 bool PaletteData::IsEqual(const TBPalette* p_other)
 {
-    int i = 0;
-
-    while (1) {
-        const PALETTEENTRY& a = ((const PALETTEENTRY*) m_colors)[i];
-        const PALETTEENTRY& b = ((const PALETTEENTRY*) p_other->m_colors)[i];
-
-        if (a.peRed != b.peRed || a.peGreen != b.peGreen || a.peBlue != b.peBlue) {
+    for (int i = 0; i < 256; i++) {
+        if (((const PaletteColor*) m_colors)[i] != ((const PaletteColor*) p_other->m_colors)[i]) {
             return false;
         }
-
-        if (++i < 256) {
-            continue;
-        }
-
-        break;
     }
 
     return true;
