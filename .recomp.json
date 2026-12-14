@@ -1,0 +1,14 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "3-D Ultra Radio Control Racers",
+  "system": "PC (Windows)",
+  "type": "decomp",
+  "original": { "region": "Germany", "revision": "Big Fun Funk-Flitzer, 24 Sep 1999", "sha1": "3a200c9ff3e3e1a1b9322192b2afe6c500b7d437" },
+  "project": "re-funkflitzer",
+  "status": "in-progress",
+  "targets": ["Windows"],
+  "approach": "Matching decompilation: readable C++ that Visual C++ 6.0 compiles to the same instructions as the original executable, checked with reccmp.",
+  "notes": "84 percent of the bytes of the game code match exactly. There is no playable build yet.",
+  "maintainers": [{ "name": "maluramichael", "link": "https://github.com/maluramichael" }],
+  "tags": ["racing", "reverse-engineering", "decompilation"]
+}
