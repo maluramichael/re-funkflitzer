@@ -219,6 +219,18 @@ bool VehicleCollision::IsWayBlocked(const Vector3* p_from, const Vector3* p_to)
     return blocked;
 }
 
+// for two vectors over the ground
+inline float Dot2(const Vector2& p_a, const Vector2& p_b)
+{
+    return p_a.x * p_b.x + p_a.y * p_b.y;
+}
+
+// same result as Within, the lower end is compared with <= as in the original
+inline float Bounded(float p_value, float p_min, float p_max)
+{
+    return p_value >= p_max ? p_max : (p_value <= p_min ? p_min : p_value);
+}
+
 // FUNCTION: RCRACERS 0x004108a0
 bool VehicleCollision::SweepWalls(const Vector3* p_before)
 {
@@ -249,25 +261,28 @@ bool VehicleCollision::SweepWalls(const Vector3* p_before)
         Scale(point, part);
         Add(point, *p_before);
 
+        Vector2& normal = m_wallNormal;
         Vector2 velocity;
         Set(velocity, m_velocity.x, m_velocity.y);
-        m_wallNormal = velocity;
+        normal.x = velocity.x;
+        normal.y = velocity.y;
 
-        if (CheckWalls(&point, &m_wallNormal)) {
-            m_wallFrames = 8;
-            m_unk0xc4 |= 2;
-            m_wallSpeed = -(m_velocity.x * m_wallNormal.x + m_velocity.y * m_wallNormal.y);
+        if (!CheckWalls(&point, &normal)) {
+            if (CheckSteps(&point, &normal)) {
+                return true;
+            }
 
-            float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
-            m_wallSpeed = Clamp(m_wallSpeed, topSpeed * 0.1f, topSpeed);
-            return true;
+            Copy(m_position, point);
+            continue;
         }
 
-        if (CheckSteps(&point, &m_wallNormal)) {
-            return true;
-        }
+        m_wallFrames = 8;
+        m_unk0xc4 |= 2;
+        m_wallSpeed = -Dot2(MakeVector2(m_velocity.x, m_velocity.y), normal);
 
-        Copy(m_position, point);
+        float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
+        m_wallSpeed = Bounded(m_wallSpeed, topSpeed * 0.1f, topSpeed);
+        return true;
     } while (part < 1.0f);
 
     return false;
@@ -688,10 +703,10 @@ void VehicleCollision::PushOutOfWall(const Vector3* p_before)
 
 inline float Norm(const Vector3& p_vector)
 {
-    double y = p_vector.y;
     double z = p_vector.z;
+    double y = p_vector.y;
 
-    return (float) sqrt(y * y + z * z + p_vector.x * p_vector.x);
+    return (float) sqrt((y * y + z * z) + p_vector.x * p_vector.x);
 }
 
 inline void Apart(Vector3& p_result, const Vector3& p_from, const Vector3& p_vector)
@@ -822,8 +837,8 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
 
         m_forwardAxis.x = roll.y;
         m_forwardAxis.y = -roll.x;
-        m_spin.x += (m_carType->m_vehicleCollideXRoll * roll.y) * g_frameTime * 3.141592653589793;
-        m_spin.y += (m_carType->m_vehicleCollideYRoll * roll.x) * g_frameTime * 3.141592653589793;
+        m_spin.x += (m_carType->m_vehicleCollideXRoll * (double) roll.y) * g_frameTime * 3.141592653589793;
+        m_spin.y += (m_carType->m_vehicleCollideYRoll * (double) roll.x) * g_frameTime * 3.141592653589793;
 
         matrix = p_other->m_matrix;
         SwapAxes(matrix);
@@ -837,8 +852,8 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
 
         p_other->m_forwardAxis.x = roll.y;
         p_other->m_forwardAxis.y = -roll.x;
-        p_other->m_spin.x += (p_other->m_carType->m_vehicleCollideXRoll * roll.y) * g_frameTime * 3.141592653589793;
-        p_other->m_spin.y += (p_other->m_carType->m_vehicleCollideYRoll * roll.x) * g_frameTime * 3.141592653589793;
+        p_other->m_spin.x += (p_other->m_carType->m_vehicleCollideXRoll * (double) roll.y) * g_frameTime * 3.141592653589793;
+        p_other->m_spin.y += (p_other->m_carType->m_vehicleCollideYRoll * (double) roll.x) * g_frameTime * 3.141592653589793;
     }
 }
 

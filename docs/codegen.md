@@ -433,3 +433,13 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Achsentausch einer Matrix mit EINEM gemeinsamen `float v` statt `Swap(float&, float&)`: `VehicleDisplay::Draw` 56,85 auf 77,14 %, Rahmen 0x54 wie im Original. Nicht allgemein: `Vehicle::GetCorners` braucht den `Swap`-Helfer (sonst 95,74 %).
 - `jbe` bei Zählschleifen heißt `count > 0` auf unsigned, nicht `count`. In `DrawRunsMasked` nur zusammen mit "Höhe vor Breite" gemessen: Wert sinkt, deshalb zurückgenommen.
 - `DropButton::OnInput`: das Original hat nur einen `StopRepeat`-Block, alle Zweige springen dorthin, nur der Start der Wiederholung überspringt ihn. Einmal geschrieben geht das Nullregister verloren, deshalb noch offen.
+
+## Fahrphysik: Flags, Indexschleifen, Schleifenende (14.12.2026)
+
+- Zweimal `test byte ptr [mem], 1` / `..., 8` auf dasselbe Flag-Wort ohne Neuladen dazwischen ist bei uns ein `mov eax; test al`: den ersten Test als `(char) (flags & 1)` schreiben, dann liest VC6 beide Male vom Speicher (`VModelList::RestoreBackground`, 69 auf 100 %).
+- Zähler auf dem Stack mit `dec`/`jne` und Zeigerbasis auf einem Feld-Offset (`lea ebx, [ecx+0x54]`): Indexschleife mit `m_models[i].feld`, keine Zeigerschleife.
+- `dir.z = 0; Normalize(dir);` mit dem gemeinsamen Helfer passte nicht: eigener Helfer mit `squared = x * x + y * y; squared += z * z;` brachte den Stackaufbau (`Vehicle::Unk0x00425920`, 84,5 auf 91 %).
+- Norm mit y und z auf der FPU: `double z` vor `double y`, Klammer `(y * y + z * z) + x * x` (`BounceOffVehicle`).
+- Referenz auf ein Member früh in der Schleife (`Vector2& normal = m_wallNormal;` vor der lokalen Geschwindigkeit) gibt dem Member ein eigenes Basisregister (ebx) bei allen späteren Zugriffen (`SweepWalls`).
+- `fld x; fld y; fstp [tmp]; mov ecx, [tmp]; fstp [ziel.x]`: lokales `Vector2` füllen und dann feldweise ins Ziel kopieren. Struct-Zuweisung oder `MakeVector2` ergeben Integer-Kopien (`SweepWalls`).
+- Ein Block, den das Original hinter das Schleifenende legt und der mit `return` endet: `if (!bedingung) { ...; continue; }` und der Block danach ohne `else` (`SweepWalls`, 72 auf 100 % mit den zwei Punkten oben, `Dot2(MakeVector2(...), normal)` und Klemme `value <= min ? min : value`).

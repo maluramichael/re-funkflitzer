@@ -274,11 +274,12 @@ void VModelList::RestoreBackground()
 {
     Projection projection;
 
-    for (VModel* model = m_models; model < m_models + 32; model++) {
-        if ((model->m_flags & 1) && model->m_model && !(model->m_flags & 8)) {
+    for (int i = 0; i < 32; i++) {
+        // the cast keeps the two flag tests as byte tests on memory, as in the original
+        if ((char) (m_models[i].m_flags & 1) && m_models[i].m_model && !(m_models[i].m_flags & 8)) {
             Bounds rect;
 
-            if (g_track.m_camera.Project(model->m_position, &projection, model->m_radius)) {
+            if (g_track.m_camera.Project(m_models[i].m_position, &projection, m_models[i].m_radius)) {
                 int left = (int) -projection.m_size;
                 projection.m_x += left;
                 projection.m_y += left;

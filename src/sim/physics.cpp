@@ -1425,6 +1425,22 @@ inline bool IsFlat(float p_x, float p_y, float p_z)
     return fabs(p_x) < 0.000001 && fabs(p_y) < 0.000001 && fabs(p_z) < 0.000001;
 }
 
+// Normalize for a vector with z = 0, the terms in the order of the original
+inline void Flatten(Vector3& p_vector)
+{
+    double x = p_vector.x;
+    double y = p_vector.y;
+    double squared = x * x + y * y;
+
+    squared += p_vector.z * p_vector.z;
+
+    float factor = 1.0f / (float) sqrt(squared);
+
+    p_vector.x *= factor;
+    p_vector.y *= factor;
+    p_vector.z *= factor;
+}
+
 // FUNCTION: RCRACERS 0x00425920
 void Vehicle::Unk0x00425920()
 {
@@ -1565,8 +1581,9 @@ void Vehicle::Unk0x00425920()
         ScaleAxes(side, keep);
     } else {
         dir.z = 0.0f;
-        Normalize(dir);
-        ScaleAxes(dir, Dot(side, dir));
+        Flatten(dir);
+        float part = Dot(side, dir);
+        ScaleAxes(dir, part);
         Subtract(side, dir);
         ScaleAxes(side, keep);
         Shift(side, dir);
