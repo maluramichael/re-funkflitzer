@@ -915,6 +915,16 @@ inline void CopyFlat(Vector3& p_to, const Vector3& p_from)
     *(Vector2*) &p_to = *(const Vector2*) &p_from;
 }
 
+// a wheel on the ground: the corner is lifted onto it and counts for the mean
+inline void TakeCorner(Vector3& p_sum, Vector3& p_corner, float p_height, int& p_count)
+{
+    p_sum.x += p_corner.x;
+    p_sum.y += p_corner.y;
+    p_count++;
+    p_corner.z = p_height;
+    p_sum.z += p_height;
+}
+
 // FUNCTION: RCRACERS 0x00424450
 void Vehicle::Ground()
 {
@@ -944,11 +954,7 @@ void Vehicle::Ground()
                     bump = depth;
                 }
 
-                sum.x += corners[i].x;
-                count++;
-                sum.y += corners[i].y;
-                corners[i].z = height;
-                sum.z += height;
+                TakeCorner(sum, corners[i], height, count);
 
                 float gravity = -g_unk0x010d7348;
 
@@ -995,11 +1001,7 @@ void Vehicle::Ground()
                 bump = depth;
             }
 
-            sum.x += corners[i].x;
-            count++;
-            corners[i].z = height;
-            sum.y += corners[i].y;
-            sum.z += height;
+            TakeCorner(sum, corners[i], height, count);
         } else {
             m_wheelContact &= ~(1 << i);
         }

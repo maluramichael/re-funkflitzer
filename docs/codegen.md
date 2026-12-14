@@ -404,3 +404,5 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Rahmen 8 Byte zu klein bei einem `Size`: Inline `MakeSize(w, h)`, das per Wert zurückgibt (`Trail::Draw`).
 - `m_glyphs[(unsigned char) *p_text]` statt eines Alias-Zeigers `text` spart ein Register; `int remaining = p_length - 1;` ergibt das frühe `lea esi, [ecx-1]` (`GetWidth`).
 - Mittelpunkt eines Controls als `POINT from;` statt zweier `int` x/y ergibt die Originalslots (`FindControlInDirection`, 84 auf 94 %).
+- Wird ein Global im Original schon vor einer Verzweigung in ein Register geladen (dafür wandern Parameter in andere Register): vor dem `if` in eine lokale Variable lesen, `int id = g_focusControl;` (`FindControlInDirection`, 94,5 auf 100 %).
+- Derselbe Block in zwei Zweigen, dessen `inc`/Store-Folge in keiner Anweisungsfolge passt: als `inline`-Helfer mit `int&`-Zähler schreiben (`TakeCorner` in `Vehicle::Ground`).
