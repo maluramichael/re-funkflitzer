@@ -393,3 +393,6 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `mov [point.x]; mov [spill]; mov [point.y]`: erst `POINT point;`, dann `int x = ...; point.x = x; int y = ...; point.y = y;`.
 - Zwei Tabellen parallel als `esi` und `esi+ebp`: zwei eigene Zeiger mit `i++, english++, german++`, Deklarationsreihenfolge zählt (`TranslateText`).
 - `setl; dec; and` ist `x = x < 0 ? 0 : x;`, ein Inline-`Clamp` mit `if` springt (`DrawToolTip`).
+- `x * (a * b)` mit zwei Feldern: die Klammer lässt VC6 `fld a; fmul b; fmulp` erzeugen, ohne sie wird nacheinander multipliziert (`Vehicle::Ground`, 96,6 auf 97,2 %).
+- Eine Summe von Produkten (Skalarprodukt ausgeschrieben): die Summandenfolge im Quelltext ändert die Ladefolge, alle Permutationen probieren (`Vehicle::Unk0x00425920`, 84,2 auf 84,5 %).
+- `tools/variants.py` hat eine andere Skala als reccmp: den unveränderten Stand als Variante mitlaufen lassen und nur dagegen vergleichen, Treffer mit `check.py` bestätigen.

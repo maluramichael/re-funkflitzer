@@ -975,7 +975,7 @@ void Vehicle::Ground()
                 float speed = -Dot(normal, velocity);
 
                 if (speed > shock) {
-                    float force = (speed - shock) * m_carType->m_shocksCor[m_levels[1]] * m_carType->m_landingCor;
+                    float force = (speed - shock) * (m_carType->m_shocksCor[m_levels[1]] * m_carType->m_landingCor);
 
                     if (impact < force) {
                         impact = force;
@@ -1432,7 +1432,7 @@ void Vehicle::Unk0x00425920()
 
     GetColumn(m_matrix, 0, dir);
 
-    float forward = dir.z * m_velocity.z + dir.y * m_velocity.y + dir.x * m_velocity.x;
+    float forward = dir.y * m_velocity.y + dir.z * m_velocity.z + dir.x * m_velocity.x;
     float speed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
 
     if ((g_cheats.m_flags & 0x20) == 0x20) {
