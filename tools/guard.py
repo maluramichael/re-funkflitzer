@@ -35,6 +35,8 @@ def limit(process_gb=1.5, total_gb=16):
     kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
     kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x40)  # idle: whoever uses the machine comes first; children inherit it
     info = Limits(flags=PROCESS_MEMORY | JOB_MEMORY | KILL_ON_CLOSE,
                   process_memory=int(process_gb * GB), job_memory=int(total_gb * GB))
     _job = kernel.CreateJobObjectW(None, None)
