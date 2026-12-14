@@ -217,10 +217,10 @@ static inline void FreeSoundAt(int p_sound)
     if (g_loadedSounds[p_sound].m_buffer) {
         g_loadedSounds[p_sound].m_buffer->Release();
     }
+    g_soundMemory -= g_loadedSounds[p_sound].m_size;
     g_loadedSounds[p_sound].m_buffer = 0;
     g_loadedSounds[p_sound].m_users = 0;
     g_loadedSounds[p_sound].m_id = 0;
-    g_soundMemory -= g_loadedSounds[p_sound].m_size;
     g_loadedSounds[p_sound].m_size = 0;
 }
 
@@ -492,17 +492,15 @@ int TBSoundDeviceDirect::Play(unsigned int p_id, unsigned int p_priority, unsign
     int weakestIndex;
     int lowest = p_priority;
 
-    SoundChannel* current = g_channels;
-
-    for (int i = 0; i < CHANNEL_COUNT; i++, current++) {
-        if (current->m_sound < 0) {
-            channel = current;
+    for (int i = 0; i < CHANNEL_COUNT; i++) {
+        if (g_channels[i].m_sound < 0) {
+            channel = &g_channels[i];
             index = i;
             break;
         }
-        if (current->m_priority <= lowest) {
-            lowest = current->m_priority;
-            weakest = current;
+        if (g_channels[i].m_priority <= lowest) {
+            weakest = &g_channels[i];
+            lowest = weakest->m_priority;
             weakestIndex = i;
         }
     }
@@ -1062,7 +1060,7 @@ int TBSoundDeviceDirect::Stream(int p_channel, int p_mode)
         int position = 0;
         DWORD size;
         DWORD play;
-        DWORD write;
+        DWORD length; // also takes the write cursor of GetCurrentPosition
 
         if (!file && p_mode != 2) {
             char* name = GetSoundFileName(g_loadedSounds[channel->m_sound].m_id);
@@ -1084,25 +1082,25 @@ int TBSoundDeviceDirect::Stream(int p_channel, int p_mode)
                 channel->m_isPacked = 1;
             }
         } else if (channel->m_buffer) {
+            int elapsed;
+
             if (channel->m_playPosition < 0) {
-                size = channel->m_bytesPerSecond / 2;
+                elapsed = channel->m_bytesPerSecond / 2;
             } else {
-                channel->m_buffer->GetCurrentPosition(&play, &write);
-
-                int elapsed = play - channel->m_playPosition;
-
+                channel->m_buffer->GetCurrentPosition(&play, &length);
+                elapsed = play - channel->m_playPosition;
                 if (elapsed < 0) {
                     elapsed += STREAM_SIZE;
                 }
-                size = (DWORD) elapsed * 125 / 100;
-                if (size >= STREAM_SIZE) {
-                    size = STREAM_SIZE;
-                }
+            }
+            size = (DWORD) elapsed * 125 / 100;
+            if (size >= STREAM_SIZE) {
+                size = STREAM_SIZE;
             }
         }
 
         if (channel->m_buffer) {
-            channel->m_buffer->GetCurrentPosition(&play, &write);
+            channel->m_buffer->GetCurrentPosition(&play, &length);
             if (file == channel->m_file) {
                 position = channel->m_writePosition;
 
@@ -1115,13 +1113,14 @@ int TBSoundDeviceDirect::Stream(int p_channel, int p_mode)
                     size = space;
                 }
                 if (size < 0x1000) {
-                    goto unlock;
+                    channel->m_lock = 0;
+                    LeaveCriticalSection(&g_soundLock);
+                    return 0;
                 }
             }
             size &= ~3;
 
             void* data;
-            DWORD length;
             void* wrapped;
             DWORD wrappedLength;
 
@@ -1304,8 +1303,8 @@ int TBSoundDeviceDirectStream::Play(unsigned int p_id, unsigned int p_priority, 
             break;
         }
         if (g_channels[i].m_priority <= lowest) {
-            lowest = g_channels[i].m_priority;
             weakest = &g_channels[i];
+            lowest = weakest->m_priority;
             weakestIndex = i;
         }
     }

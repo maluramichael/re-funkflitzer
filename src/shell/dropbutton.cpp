@@ -191,17 +191,18 @@ void DropButton::Draw()
     if (!(m_flags & 4)) {
         TBRect area = *static_cast<TBRect*>(this);
 
-        m_needsBar = NeedsScrollBar(m_count, m_visibleLines);
+        int range = m_count;
+        m_needsBar = NeedsScrollBar(range, m_visibleLines);
         if (!m_needsBar) {
             if (m_top > 0) {
                 m_top = 0;
             }
         } else {
-            int max = m_count - m_visibleLines;
-            if (m_top > max) {
-                m_top = max;
+            range -= m_visibleLines;
+            if (m_top > range) {
+                m_top = range;
             }
-            m_thumbOffset = m_barRect.m_height * m_top / max;
+            m_thumbOffset = m_barRect.m_height * m_top / range;
         }
 
         if (g_activeButton != this) {

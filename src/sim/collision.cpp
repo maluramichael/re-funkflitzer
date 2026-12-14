@@ -607,6 +607,12 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
     }
 }
 
+inline void ScaleByDouble(Vector2& p_vector, double p_factor)
+{
+    p_vector.x *= p_factor;
+    p_vector.y *= p_factor;
+}
+
 // FUNCTION: RCRACERS 0x00411990
 void VehicleCollision::PushOutOfWall(const Vector3* p_before)
 {
@@ -614,29 +620,39 @@ void VehicleCollision::PushOutOfWall(const Vector3* p_before)
         m_unk0xc4 &= ~2;
     }
 
-    Vector2 push = m_wallNormal;
+    Vector2 push;
+    push.x = m_wallNormal.x;
+    push.y = m_wallNormal.y;
     Scale(push, m_wallSpeed);
 
     if (Magnitude(push) < g_track.m_grid->m_scale) {
-        push = m_wallNormal;
+        push.x = m_wallNormal.x;
+        push.y = m_wallNormal.y;
         SetLength(push, g_track.m_grid->m_scale);
     }
 
     // from here on the place the vehicle wants to get to
     push.x += m_position.x;
     push.y += m_position.y;
-    Vector2 best = MakeVector2(m_position.x, m_position.y);
     float nearest = 9999.0f;
+    Vector2 best;
+    best.x = m_position.x;
+    best.y = m_position.y;
 
     for (int i = 0; i < 8; i++) {
         double angle = i * 0.7853981633974483;
-        float cosine = (float) cos(angle);
-        float sine = (float) sin(angle);
-        Vector2 point = MakeVector2(cosine * m_wallSpeed + m_position.x, sine * m_wallSpeed + m_position.y);
+        Vector2 point;
+        point.x = (float) cos(angle);
+        point.y = (float) sin(angle);
+        ScaleByDouble(point, m_wallSpeed);
+
+        point.x += m_position.x;
+        point.y += m_position.y;
 
         if (!CheckWalls((const Vector3*) &point, 0)) {
-            Vector2 way = MakeVector2(push.x - point.x, push.y - point.y);
-            float distance = Magnitude(way);
+            float y = push.y - point.y;
+            float x = push.x - point.x;
+            float distance = (float) sqrt(x * x + y * y);
 
             if (distance < nearest) {
                 best = point;

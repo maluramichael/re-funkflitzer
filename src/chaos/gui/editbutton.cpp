@@ -491,6 +491,7 @@ int __fastcall ParseNumber(const char* p_text)
 BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
     bool changed;
+    char style[0x40];
 
     switch (p_message) {
     case WM_NOTIFY:
@@ -563,7 +564,6 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
         TBRect backRect(0, 0, backPreview->m_width, backPreview->m_height);
         backPreview->DrawRect(&backRect);
 
-        char style[0x40];
         sprintf(style, "0x%08x", g_editedButton->m_style);
         SetDlgItemTextA(p_dialog, 0x2778, style);
 

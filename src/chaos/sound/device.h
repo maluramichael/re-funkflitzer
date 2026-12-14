@@ -51,7 +51,7 @@ struct WaveData {
     unsigned short m_bits;         // 0x22
     int m_unk0x24;                 // 0x24
     unsigned int m_size;           // 0x28
-    unsigned char m_data[1];       // 0x2c
+    unsigned char m_data[0];       // 0x2c
 };
 
 WaveData* ReadWave(const char* p_name, int p_headOnly); // 0x440bf0

@@ -86,11 +86,13 @@ const char* __fastcall MakeRelativePath(const char* p_base, const char* p_path)
             } while (*from++);
 
             AppendString(g_relativePath, to + 1);
-            return g_relativePath;
+        } else {
+            CopyString(g_relativePath, path);
         }
+    } else {
+        CopyString(g_relativePath, path);
     }
 
-    CopyString(g_relativePath, path);
     return g_relativePath;
 }
 

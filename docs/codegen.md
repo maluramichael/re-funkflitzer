@@ -364,3 +364,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Scratch-Register eax/ecx/edx nach einem Aufruf um eins verschoben: weiter vorn ein Member als Argument in eine lokale Variable lesen (`AllocateImage`).
 - Loop-invariant gezogene Globals in falscher Folge: Punkt als `const MousePoint&` an einen Inline-Helfer geben (`FindControlUnderMouse`).
 - Zwei Null-Zuweisungen nacheinander drehen (`left = 0; top = 0;` wurde `top = 0; left = 0;`), auch wenn der Diff ganz woanders liegt, danach die Kettenzuweisung erneut probieren (`TBInterface::Load`).
+
+
+- Auswahlschleife mit Minimum: `weakest = &g_channels[i]; lowest = weakest->m_priority;` statt zuerst `lowest = g_channels[i].m_priority;`. Danach stimmt die Registerwahl der ganzen Schleife.
+- Ein Wert, der über einen Byte-Store hinweg im Register bleibt: in eine lokale Variable legen und dieselbe Variable weiterrechnen (`range -= m_visibleLines;`).
+- `jmp` mitten in eine Rechnung hinein (`lea eax, [eax+eax*4]`): beide Zweige setzen nur den Zwischenwert, die Rechnung steht einmal dahinter.
+- Ist der Stackrahmen 4 Byte zu groß, endet eine Dateistruktur vielleicht in `m_data[1]` statt `m_data[0]`.
+- Fehlt nur ein Store `mov [x], ecx` vor einem Ausgang: den Ausgang ausschreiben statt `goto` auf das gemeinsame Ende.
+- Skalierung eines Vektors, bei der das Original den Faktor einmal lädt (`fld faktor; fld x; fmul st(1)`): Inline-Helfer mit `double`-Faktor (`ScaleByDouble`, `PushOutOfWall` 81 auf 92 % zusammen mit komponentenweisen Kopien).
