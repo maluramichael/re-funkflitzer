@@ -300,8 +300,8 @@ def header_types(src):
 
 
 class Context:
-    def __init__(self, signature, tree, members, structs, globals_=None, returns=None):
-        self.structs, self.globals, self.returns = structs, globals_ or {}, returns or {}
+    def __init__(self, signature, tree, members, structs, globals_=None, returns=None, inlines=None):
+        self.structs, self.globals, self.returns, self.inlines = structs, globals_ or {}, returns or {}, inlines or {}
         self.members = members
         self.locals, self.params = {}, {}
         params = signature[signature.find("(") + 1 : signature.rfind(")")]
@@ -824,7 +824,7 @@ def m_block(tree, rng, ctx):
     """Add or remove braces around statements: stack slots of locals are reused between blocks."""
     add = [(b[1], i) for b in blocks(tree) for i in range(len(b[1])) if b[1][i][0] != "c"]
     drop = [(b[1], i) for b in blocks(tree) for i, n in enumerate(b[1]) if n[0] == "b"]
-    if drop and rng.random() < 0.4:
+    if drop and rng.random() < 0.7:
         items, i = rng.choice(drop)
         items[i : i + 1] = items[i][1]
         return True
@@ -1131,6 +1131,115 @@ def m_alias(tree, rng, ctx):
     return True
 
 
+def inline_functions(text):
+    """name -> [(parameters as (type, name), body without braces)] of the free inline functions in a text."""
+    found = {}
+    for m in re.finditer(r"^inline [\w &*]+?\b(\w+)\(([^()]*)\)\s*(?=\{)", text, re.M):
+        params = [re.fullmatch(r"\s*(.+?)\s*(\w+)\s*", p) for p in split_top(m[2], ",")]
+        if all(params):
+            body = text[m.end() : closing(text, m.end()) + 1]
+            found.setdefault(m[1], []).append(([(q[1], q[2]) for q in params], body))
+    return found
+
+
+def m_expand(tree, rng, ctx):
+    """Write out the call of an inline function, so that the other mutations reach what is inside."""
+    found = []
+    for items, i in [(b[1], i) for b in blocks(tree) for i, n in enumerate(b[1]) if n[0] in ("s", "if")]:
+        for m in re.finditer(r"(?<![\w.>:])(\w+)\(", items[i][1]):
+            args = m[1] in ctx.inlines and split_top(items[i][1][m.end() : closing(items[i][1], m.end() - 1)], ",")
+            for params, body in ctx.inlines[m[1]] if args else ():
+                if len(params) == len(args):
+                    found.append((items, i, m, [a.strip() for a in args], params, body))
+    if not found:
+        return False
+    items, i, m, args, params, body = rng.choice(found)
+    text = items[i][1]
+    end = closing(text, m.end() - 1) + 1
+    inner = parse(body)
+    names = {d["name"]: fresh(ctx, d["name"]) for x in walk(inner) if x[0] == "s" and (d := declaration(x[1]))}
+    before = []
+    for (type_, name), arg in zip(params, args):
+        simple = re.fullmatch(r"-?(?:[\w.\[\]]|->)+", arg)
+        if type_.endswith("&") or (simple and rng.random() < 0.6):
+            names[name] = arg if re.fullmatch(r"(?:[\w.\[\]]|->)+", arg) else f"({arg})"
+        else:
+            names[name] = fresh(ctx, name.removeprefix("p_"))
+            before.append(["s", f"{type_.removeprefix('const ')} {names[name]} = {arg};"])
+    pattern = re.compile(r"(?<![\w.>])(" + "|".join(map(re.escape, names)) + r")\b") if names else None
+    for x in walk(inner):
+        for k in range(1, len(x)):
+            if isinstance(x[k], str) and pattern:
+                x[k] = pattern.sub(lambda q: names[q[1]], x[k])
+    statements = before + inner[1]
+    last = statements[-1] if statements else None
+    if last and last[0] == "s" and last[1].startswith("return "):
+        items[i][1] = text[: m.start()] + f"({last[1][7:-1]})" + text[end:]
+        items[i:i] = statements[:-1]
+    elif m.start() == 0 and text[end:] == ";" and not any(x[0] == "s" and x[1].startswith("return") for x in walk(inner)):
+        wrap = any(x[0] == "s" and declaration(x[1]) for x in statements) and rng.random() < 0.5
+        items[i : i + 1] = [["b", statements]] if wrap else statements
+    else:
+        return False
+    return True
+
+
+# Inline functions the original may have had at a place: arguments by value or by reference decide what is
+# copied, spilled or kept on the FPU. run() puts them in front of the function; a hit is only a lead, it has
+# to be rewritten with a method that means something, so apply() leaves such bodies alone.
+HELPERS = """template <class T> inline T ByValue(T p_v) { return p_v; }
+template <class T> inline const T& ByRef(const T& p_v) { return p_v; }
+template <class T, class U> inline void Put(T& p_d, U p_v) { p_d = p_v; }
+template <class T, class U> inline void PutRef(T& p_d, const U& p_v) { p_d = p_v; }
+template <class T, class U> inline void Put2(T& p_a, T& p_b, U p_x, U p_y) { p_a = p_x; p_b = p_y; }
+template <class T, class U> inline void Put2Ref(T& p_a, T& p_b, const U& p_x, const U& p_y) { p_a = p_x; p_b = p_y; }
+"""
+HELPER = re.compile(r"\b(ByValue|ByRef|Put2Ref|Put2|PutRef|Put)\(")
+
+
+def m_helper(tree, rng, ctx):
+    found = []
+    assign = lambda node: node[0] == "s" and not declaration(node[1]) and re.fullmatch(r"((?:[\w.\[\]]|->)+) = ([^=]+);", node[1])
+    for items, i in simple_statements(tree):
+        m = assign(items[i])
+        if m:
+            found.append(("one", items, i, m, None))
+            n = i + 1 < len(items) and assign(items[i + 1])
+            if n:
+                found += 2 * [("two", items, i, m, n)]
+    for node, k in expression_slots(tree):
+        if m := HELPER.search(node[k]):
+            found.append(("drop", node, k, m, None))
+        matches = list(TOKEN.finditer(node[k]))
+        tokens = [m[0] for m in matches]
+        for s, e in all_primaries(tokens):
+            expr = node[k][matches[s].start() : matches[e - 1].end()]
+            if (s == 0 and node[0] == "s") or (s and tokens[s - 1] in ("&", "++", "--", "new", "delete", "=")) or (e < len(tokens) and (tokens[e] in ("++", "--") or ASSIGN.fullmatch(tokens[e]))):
+                continue
+            if ctx.type_of(expr) in ("float", "double", "int", "unsigned int"):
+                found.append(("value", node, k, (matches[s].start(), matches[e - 1].end()), expr))
+    if not found:
+        return False
+    how, at, i, m, n = rng.choice(found)
+    ref = rng.choice(["", "Ref"])
+    if how == "one":
+        at[i][1] = f"Put{ref}({m[1]}, {m[2]});"
+    elif how == "two":
+        at[i : i + 2] = [["s", f"Put2{ref}({m[1]}, {n[1]}, {m[2]}, {n[2]});"]]
+    elif how == "value":
+        at[i] = at[i][: m[0]] + f"{'ByRef' if ref else 'ByValue'}({n})" + at[i][m[1] :]
+    else:
+        end = closing(at[i], m.end() - 1)
+        parts = [p.strip() for p in split_top(at[i][m.end() : end], ",")]
+        if m[1].startswith("By"):
+            at[i] = at[i][: m.start()] + parts[0] + at[i][end + 1 :]
+        elif len(parts) == 2:
+            at[i] = f"{parts[0]} = {parts[1]};"
+        else:
+            at[:] = ["b", [["s", f"{parts[0]} = {parts[2]};"], ["s", f"{parts[1]} = {parts[3]};"]]]
+    return True
+
+
 def m_cast(tree, rng, ctx):
     """Rounding and width of one operand, and comparisons written the other way round."""
     found = []
@@ -1218,7 +1327,7 @@ def m_address(tree, rng, ctx):
 
 MUTATIONS = [(m_reorder, 3), (m_operands, 4), (m_temp, 3), (m_inline, 3), (m_declaration, 2), (m_control, 3), (m_struct, 1),
              (m_swap, 2), (m_stack, 6), (m_retype, 2), (m_terms, 3), (m_block, 1), (m_param, 1), (m_ref, 2), (m_shape, 2),
-             (m_hoist, 3), (m_settle, 1), (m_delete, 0.3), (m_step, 2), (m_alias, 1), (m_cast, 2), (m_tail, 1), (m_address, 1)]
+             (m_hoist, 3), (m_settle, 1), (m_delete, 0.3), (m_step, 2), (m_alias, 1), (m_cast, 2), (m_tail, 1), (m_address, 1), (m_helper, 2), (m_expand, 3)]
 
 
 def mutate(tree, rng, signature, types, count, used=None):
@@ -1379,6 +1488,43 @@ def with_hdrstop(head):
     return "\n".join(lines)
 
 
+def slim(head, keep=0):
+    """head without the bodies of the other functions: compiling those took most of the time.
+
+    Bodies up to keep characters stay, the compiler inlines short functions without being asked."""
+    out, at = [], 0
+    for m in re.finditer(r"^// (?:FUNCTION|STUB): RCRACERS 0x[0-9a-fA-F]+[^\n]*\n", head, re.M):
+        if m.start() < at:
+            continue
+        i = m.end()
+        while i < len(head) and head[i] not in "{;":
+            i = closing(head, i) + 1 if head[i] == "(" else skip_token(head, i)
+        if i >= len(head) or head[i] == ";":
+            continue  # the last one is the function itself
+        signature = head[m.end() : i]
+        if re.match(r"\s*(inline|template|static|class|struct)\b", signature) or head[m.start() - 1 : m.start()] not in ("\n", ""):
+            continue
+        if closing(head, i) - i < keep:
+            continue
+        out.append(head[at : m.start()])
+        if "::" not in signature[: signature.find("(")]:
+            out.append(signature.strip() + ";\n")
+        at = closing(head, i) + 1
+    return "".join(out) + head[at:]
+
+
+def slimmed(t):
+    """t with the shortest surroundings that leave its code alone, and its score."""
+    first = score(t, t.body, t.include)
+    for keep in (0, 500, 2000) if first else ():
+        short = copy.copy(t)
+        short.head, short.tail = slim(t.head, keep), "\n"
+        if (score(short, t.body, t.include) or [0, 0])[1] == first[1]:
+            t.head, t.tail = short.head, short.tail
+            break
+    return first
+
+
 class Batch:
     """Many variants per compiler call: starting CL costs more than compiling one of these files."""
 
@@ -1484,10 +1630,25 @@ def save(t):
         "start": t.start, "population": t.population}), encoding="utf-8")
 
 
+def tidy(body):
+    """Collapse nested helpers and casts and drop locals nobody reads, all of it only fills the length limit."""
+    while True:
+        short = re.sub(r"\b(ByValue|ByRef)\((ByValue|ByRef)\(((?:[^()]|\([^()]*\))*)\)\)", r"\2(\3)", body)
+        short = re.sub(r"\((float|double|int|unsigned int)\) \((?:float|double|int|unsigned int)\) ", r"(\1) ", short)
+        short = re.sub(r"\(\(([\w.]+)\)\)", r"(\1)", short)
+        for line in re.findall(r"^ *[\w &*]+?[ &*]\w+(?: = [^();]+)?;$", short, re.M):
+            d = declaration(line.strip())
+            if d and len(re.findall(rf"\b{d['name']}\b", short)) == 1:
+                short = short.replace(line + "\n", "", 1)
+        if short == body:
+            return body
+        body = short
+
+
 def insert(t, value, asm, body):
     for entry in t.population:
-        if entry[1] == asm:  # same code: neutral drift
-            if random.random() < 0.3:
+        if entry[1] == asm:  # same code: the shorter text wins, with some neutral drift
+            if len(body) < len(entry[2]) or (random.random() < 0.1 and len(body) < 1.1 * len(entry[2])):
                 entry[2] = body
             return
     t.population.append([value, asm, body])
@@ -1507,7 +1668,7 @@ def child(t, rng, types, used):
             tree = parse(body)
             used.clear()
             mutate(tree, rng, t.signature, types, rng.choice([1, 1, 1, 2, 2, 3, 5]), used)
-            body = render(tree)
+            body = tidy(render(tree))
         except (ValueError, AssertionError, IndexError):
             continue
         except MemoryError:  # keep the text that did it
@@ -1521,6 +1682,7 @@ def child(t, rng, types, used):
 
 def work(t, types, seconds, end):
     """One worker process on one function until it is hit or stops improving."""
+    types = (*types, inline_functions("\n".join(p.read_text(encoding="utf-8") for p in t.include[0].rglob("*.h")) + "\n" + t.head))
     rng, used, gains, tried, known = random.Random(), [], Counter(), 0, {}
     batch = Batch(t)
     began = stop = time.time()
@@ -1585,10 +1747,13 @@ def run(seconds, addresses, src):
             print(f"{address:#010x} skipped: {error}")
             continue
         t.include = [snapshot, copy_path.parent]
+        marker = t.head.rindex(f"// FUNCTION: RCRACERS {address:#010x}")
+        t.head = t.head[:marker] + HELPERS + t.head[marker:]
         t.size = sizes.get(address, 16)
         targets.append(t)
 
     def start(t):
+        first = slimmed(t)
         saved = state_file(t.address)
         if saved.exists():
             old = json.loads(saved.read_text(encoding="utf-8"))
@@ -1597,7 +1762,6 @@ def run(seconds, addresses, src):
                 t.stale = old.get("stale", 0)
                 t.population = [e for e in t.population if len(e[2]) <= MAX_GROWTH * len(t.body)] or t.population[:1]
                 return
-        first = score(t, t.body, t.include)
         if first is None:
             t.start = None
             return
@@ -1621,11 +1785,9 @@ def run(seconds, addresses, src):
     try:
         while True:
             while live and len(running) < workers and time.time() - began < seconds - 20:
-                busy = {t.address for t in running.values()}
-                free = [t for t in live if t.address not in busy]
-                if not free:
-                    break
-                t = max(free, key=prospect)
+                busy = Counter(t.address for t in running.values())
+                least = min(busy[t.address] for t in live)
+                t = max((t for t in live if busy[t.address] == least), key=prospect)
                 t.seen = set()
                 running[pool.submit(work, t, types, SLICE, began + seconds)] = t
             if not running:
@@ -1636,7 +1798,7 @@ def run(seconds, addresses, src):
                 t = running.pop(future)
                 before = t.population[0][0]
                 try:
-                    t.population, tried, gained = future.result()
+                    found, tried, gained = future.result()
                 except Exception as error:  # one broken function must not end the night
                     strikes[t.address] += 1
                     print(f"{t.address:#010x} failed ({strikes[t.address]}): {error!r}", flush=True)
@@ -1646,6 +1808,11 @@ def run(seconds, addresses, src):
                     continue
                 t.tried += tried
                 compiles += tried
+                if before == 1:
+                    continue  # another worker was faster
+                codes = {e[1] for e in found}
+                merged = sorted(found + [e for e in t.population if e[1] not in codes], key=lambda e: -e[0])
+                t.population = merged[:POPULATION]
                 gains.update(gained)
                 best = t.population[0][0]
                 t.stale = 0 if best > before else t.stale + 1
@@ -1790,7 +1957,7 @@ def checked():
 def apply():
     """Splice improved bodies into src/ and keep only what reccmp confirms without losses elsewhere."""
     # only identical bodies: partial gains are full of filler and stay in the state folder for the next run
-    better = {a: s for a, s in states() if s["population"][0][0] == 1 and s["start"] < 1}
+    better = {a: s for a, s in states() if s["population"][0][0] == 1 and s["start"] < 1 and not HELPER.search(s["population"][0][2])}
     before = checked()
     where = check.annotated()
     types = header_types(ROOT / "src")
