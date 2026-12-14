@@ -122,6 +122,7 @@ inline int CenterX(TBIButton* p_control, const char* p_text, int p_x)
 // FUNCTION: RCRACERS 0x00430a50
 void __fastcall DrawTrackInfo(TBIButton* p_control)
 {
+    int x;
     p_control->Draw();
 
     if (g_chosenTrack == -1) {
@@ -129,7 +130,7 @@ void __fastcall DrawTrackInfo(TBIButton* p_control)
     }
 
     ScriptInfo* info = g_allTracks.Get(g_chosenTrack);
-    int x = p_control->m_x + 0x1c;
+    x = p_control->m_x + 0x1c;
     int y = p_control->m_y + 0x12;
     char text[256];
 
@@ -161,8 +162,7 @@ void __fastcall DrawTrackInfo(TBIButton* p_control)
 
         char* next = line + 1;
         char* end = line + strlen(line);
-
-        for (;;) {
+        while (1) {
             int c = *next;
 
             if (!c) {
