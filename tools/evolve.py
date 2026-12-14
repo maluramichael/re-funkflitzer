@@ -1458,7 +1458,10 @@ def apply():
     before = checked()
     where = check.annotated()
     types = header_types(ROOT / "src")
-    with ThreadPoolExecutor(COMPILERS) as pool:
+    import guard
+
+    guard.limit()  # parallel compiles, like run()
+    with ThreadPoolExecutor(int(os.environ.get("EVOLVE_WORKERS", 6))) as pool:
         for a in [a for a in better if a in where and before.get(a, 0) < 1]:
             t = Target(a, ROOT / where[a])
             t.include = [ROOT / "src", t.source.parent]
