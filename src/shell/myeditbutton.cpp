@@ -112,13 +112,12 @@ MyEditButton::~MyEditButton()
 void MyEditButton::Draw()
 {
     TBIButton::Draw();
-    // declared this early, the additions with the margin take their operands in the order of the original
-    int& marginY = m_marginY;
     if (!(m_flags & 4)) {
-        unsigned int mode = m_surface->SetMode(8);
-        int color = m_surface->SetColor(m_backColor);
+        TBBuffer*& surface = m_surface;
+        unsigned int mode = surface->SetMode(8);
+        int color = surface->SetColor(m_backColor);
         if (m_backColor >= 0) {
-            m_surface->DrawRect(this);
+            surface->DrawRect(this);
         }
 
         if (m_text && m_font) {
@@ -150,6 +149,7 @@ void MyEditButton::Draw()
             }
 
             if (m_editFlags & 1) {
+                int& selTextColor = m_selTextColor;
                 if (!(m_editFlags & 0x100)) {
                     m_firstChar = 0;
                 }
@@ -160,41 +160,41 @@ void MyEditButton::Draw()
                     from = from > m_firstChar ? from : m_firstChar;
                     to = to < last ? to : last;
                     if (m_selBackColor >= 0) {
-                        m_surface->SetColor(m_selBackColor);
+                        surface->SetColor(m_selBackColor);
                         TBRect rect;
                         rect.m_x = GetCharX(from) + m_x;
                         rect.m_y = m_marginY + m_y;
                         rect.m_width = GetCharX(to) + (m_x - rect.m_x);
                         rect.m_height = m_font->GetHeight(m_text, -1);
-                        m_surface->DrawRect(&rect);
+                        surface->DrawRect(&rect);
                     }
-                    DrawRange(m_text + m_firstChar, m_text + from, m_x + m_marginX, m_y + marginY, m_textColor);
-                    DrawRange(m_text + from, m_text + to, GetCharX(from) + m_x, marginY + m_y,
-                              m_selTextColor >= 0 ? m_selTextColor : m_textColor);
-                    DrawRange(m_text + to, m_text + last, GetCharX(to) + m_x, m_y + marginY, m_textColor);
+                    DrawRange(m_text + m_firstChar, m_text + from, m_x + m_marginX, m_y + m_marginY, m_textColor);
+                    DrawRange(m_text + from, m_text + to, GetCharX(from) + m_x, m_marginY + m_y,
+                              selTextColor >= 0 ? selTextColor : m_textColor);
+                    DrawRange(m_text + to, m_text + last, GetCharX(to) + m_x, m_y + m_marginY, m_textColor);
                 } else {
-                    DrawRange(m_text + m_firstChar, m_text + last, m_x + m_marginX, m_y + marginY, m_textColor);
+                    DrawRange(m_text + m_firstChar, m_text + last, m_x + m_marginX, m_y + m_marginY, m_textColor);
                 }
 
                 if (m_state & 0x20000000) {
-                    m_surface->SetColor(m_cursorColor >= 0 ? m_cursorColor : m_textColor);
+                    surface->SetColor(m_cursorColor >= 0 ? m_cursorColor : m_textColor);
                     ((MyTextControl*) m_font)
                         ->DrawString("|", m_x - ((MyTextControl*) m_font)->GetCharWidth('|') / 2 + GetCharX(m_cursor),
-                                     m_y + marginY, -1);
+                                     m_y + m_marginY, -1);
                 }
             } else {
-                m_surface->SetColor(m_textColor);
+                surface->SetColor(m_textColor);
                 m_font->Draw();
-                DirtyBuffer* buffer = (DirtyBuffer*) m_surface;
+                DirtyBuffer* buffer = (DirtyBuffer*) surface;
                 if (buffer->m_dirty && (buffer->m_unk0x48 & 0x10)) {
                     TBRect* rect = this;
                     buffer->m_dirty->Add(rect->m_x, rect->m_y, rect->m_width, rect->m_height, 0);
                 }
             }
 
-            m_surface->ClearMode(8);
-            m_surface->SetMode(mode);
-            m_surface->SetColor(color);
+            surface->ClearMode(8);
+            surface->SetMode(mode);
+            surface->SetColor(color);
         }
     }
 }

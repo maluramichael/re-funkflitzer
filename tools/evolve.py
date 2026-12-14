@@ -1475,13 +1475,43 @@ def shortcuts(body):
         yield body[: m.start()] + f"= {m[1]};" + body[m.end() :]
 
 
+def flatter(body):
+    """Without one or all superfluous blocks, with nested conditions joined."""
+    tree = parse(body)
+    total = sum(x[0] == "b" for b in blocks(tree) for x in b[1])
+    for wanted in (None, *range(total)):
+        tree, n = parse(body), -1
+
+        def unwrap(items):
+            nonlocal n
+            out = []
+            for x in items:
+                if x[0] == "b":
+                    n += 1
+                    out += unwrap(x[1]) if wanted is None or n == wanted else [x]
+                else:
+                    out.append(x)
+            return out
+
+        for b in blocks(tree):
+            b[1][:] = unwrap(b[1])
+        yield render(tree)
+    for k in range(sum(x[0] == "if" for x in walk(parse(body)))):
+        tree = parse(body)
+        node = [x for x in walk(tree) if x[0] == "if"][k]
+        inner = node[2][1][0] if node[2][0] == "b" and len(node[2][1]) == 1 else None
+        if node[3] is None and inner and inner[0] == "if" and inner[3] is None and "||" not in node[1] + inner[1]:
+            node[1:] = [f"{node[1]} && {inner[1]}", inner[2], None]
+            yield render(tree)
+
+
 def minimise(t, body, types, pool):
     """Smallest variant found that still compiles to exactly the code of body."""
     want = score(t, body, t.include)[1]
     base = render(parse(t.body))
 
     def cost(text):
-        hunks = reverts(base, text)[0]
+        hunks = reverts(*(re.sub(r"^ +", "", x, flags=re.M) for x in (base, text)))[0]  # nesting alone costs nothing
         return sum(max(i2 - i1, j2 - j1) for i1, i2, j1, j2 in hunks), text.count("\n"), len(text)
 
     def same(candidates):
@@ -1500,7 +1530,7 @@ def minimise(t, body, types, pool):
             except (ValueError, IndexError, TypeError, AttributeError):
                 continue
             others.add(render(tree))
-        kept = same(singles + sorted((others | set(shortcuts(body))) - {body}))
+        kept = same(singles + sorted((others | set(shortcuts(body)) | set(flatter(body))) - {body}))
         if not kept:
             return body
         together = [h for h, c in zip(hunks, singles) if c in kept]

@@ -38,6 +38,7 @@ def instructions(code):
     for ins in Cs(CS_ARCH_X86, CS_MODE_32).disasm(code, 0):
         ops = "X" if ins.mnemonic == "call" and ins.op_str.startswith("0x") else ins.op_str
         ops = re.sub(r"0x[0-9a-f]+", lambda m: "X" if int(m[0], 16) in IMAGE else m[0], ops)
+        ops = re.sub(r"fs:\[\w+\]", "fs:[0]", ops)  # __except_list is relocated in the object, 0 in the EXE
         out.append(f"{ins.mnemonic} {ops}")
     while out and out[-1].startswith("nop"):
         out.pop()
