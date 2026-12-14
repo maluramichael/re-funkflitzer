@@ -489,3 +489,12 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Inline-Kreuzprodukt mit Struktur als Ergebnis macht den Rahmen zu klein, drei lose `float` in Inline-Helfern geben Skalar-Slots (`Grid::GetNormal`).
 - Zusammengehörige Grenzen als Paar (`Span horizontal; Span vertical;`) statt vier `int`: die untere Grenze wird ausgelagert und ihr Slot später wiederverwendet. Endpunkte als `POINT start; POINT end;` vermeiden das Ausweichen in den Parameterslot (`DirtyList::AddLine`).
 - `variants.py` kann die Rangfolge umkehren: ein funktionsweiter Registertausch kostet in reccmp viel. Jeden Kandidaten mit `check.py` prüfen.
+
+## Schreibweise von Hilfsfunktionen, Schleifenzeiger, Ebenen (15.12.2026)
+
+- Bei x87-Code kann die Verzahnung von FPU- und Ganzzahlbefehlen abweichen, obwohl beide Ströme für sich gleich sind. Die Ursache liegt dann oft weiter vorn: wie eine kleine Inline-Funktion ihre Werte zusammensetzt. Ein Kreuzprodukt mit lokalen Zwischenwerten (`float x = a.y * b.z; x -= a.z * b.y; r.x = x;`) statt direkter Zuweisung legt die Spaltenkopie der Matrix an die Stelle des Originals (`Vehicle::Unk0x004231a0`). `tools/helpers.py` sucht solche Schreibweisen je Aufrufstelle.
+- `a * b - c * d`, bei dem das Original `c` bis zum Ende auf dem Stapel hält (`fld st(1)` statt `fxch`): eine Inline-Funktion mit `float value = a * b; float c2 = c; value -= c2 * d;` (`Grid::GetNormal`).
+- Ein Zeiger auf das aktuelle Element, den das Original vor der Schleife lädt und im Schritt weiterzählt: `Vehicle* v = &m_vehicles[i];` vor die Schleife und `v = &m_vehicles[i]` in den Schritt, nicht in den Rumpf (`Vehicles::DrawNames`).
+- Welche Adresse eines Strukturelements VC6 als Basisregister einer Schleife nimmt, hängt davon ab, über welchen Weg (`m_boxes[i].m_right` oder `box->m_right`) die Felder zuerst gelesen werden. Breite vor Höhe ausrechnen, wenn das Original rechts vor unten lädt; Funktionsargumente werden von rechts nach links ausgewertet (`Trail::Draw`).
+- Ein `lea` in das Register der Breite (`lea edx, [ecx + edx - 1]`): das Ende in die Größe zurückschreiben (`size.width += left - 1;`) statt `left + size.width - 1` neu zu bilden (`Trail::Prepare`).
+- Die Reihenfolge der Operanden in `fld a; fmul b` eines Skalarprodukts folgt nicht dem Quelltext allein: ein Wert, der im selben Block schon gelesen wurde (etwa `normal.z` für die Prüfung auf 0), wird als zweiter geladen. Die Reihenfolge der Summanden und die Seite jedes Produkts lassen sich nur im Verbund mit der Prüfung davor treffen (`Vehicle::Ground`, offen).
