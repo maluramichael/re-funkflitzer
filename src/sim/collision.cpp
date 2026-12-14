@@ -151,6 +151,21 @@ inline float Clamp(float p_value, float p_min, float p_max)
     return p_value < p_max ? (p_value > p_min ? p_value : p_min) : p_max;
 }
 
+// the same, asking for the upper end first as the original does at one place
+inline float Within(float p_value, float p_min, float p_max)
+{
+    return p_value >= p_max ? p_max : (p_value > p_min ? p_value : p_min);
+}
+
+// for a vector that is known to have a length
+inline void Normalize(Vector2& p_vector)
+{
+    float factor = 1.0f / Magnitude(p_vector);
+
+    p_vector.x *= factor;
+    p_vector.y *= factor;
+}
+
 inline void Swap(float& p_a, float& p_b)
 {
     float value = p_a;
@@ -336,16 +351,17 @@ bool Vehicle::CheckSteps(const Vector3* p_position, Vector2* p_normal)
 
     g_track.m_grid->GetCell(*p_position, &cell);
 
-    const unsigned char* mask = m_carType->m_mask;
     cell.x -= m_carType->m_maskSize / 2;
     cell.y -= m_carType->m_maskSize / 2;
+    const unsigned char* mask = m_carType->m_mask;
     float ground = g_track.m_grid->GetHeight(*p_position);
     float highest = g_track.m_grid->GetHeight(*p_position);
 
     for (int y = 0; y < m_carType->m_maskSize; y++) {
         for (int x = 0; x < m_carType->m_maskSize; x++) {
             if (*mask++) {
-                float height = g_track.m_grid->GetHeight(((y + cell.y) << g_track.m_grid->m_shift) + x + cell.x);
+                int row = y + cell.y;
+                float height = g_track.m_grid->GetHeight((row << g_track.m_grid->m_shift) + x + cell.x);
 
                 if (height > highest) {
                     highest = height;
@@ -379,7 +395,6 @@ void Vehicle::GetWallNormal(const Vector3* p_position, Vector2* p_normal)
     center.y = 0.0f;
     int count = 0;
     Point cell;
-    Point position;
 
     g_track.m_grid->GetCell(*p_position, &cell);
 
@@ -388,16 +403,16 @@ void Vehicle::GetWallNormal(const Vector3* p_position, Vector2* p_normal)
     cell.y -= type->m_maskSize / 2;
     const unsigned char* mask = type->m_mask;
 
-    Point step;
-    for (step.y = 0; step.y < type->m_maskSize; step.y++) {
-        for (step.x = 0; step.x < type->m_maskSize; step.x++) {
+    for (int y = 0; y < type->m_maskSize; y++) {
+        for (int x = 0; x < type->m_maskSize; x++) {
             if (*mask++) {
-                int column = step.x + cell.x;
-                int row = step.y + cell.y;
+                Point tile;
+                tile.x = x + cell.x;
+                tile.y = y + cell.y;
 
-                if (IsWall(g_track.m_grid->m_types[(row << g_track.m_grid->m_shift) + column])) {
-                    center.x += column;
-                    center.y += row;
+                if (IsWall(g_track.m_grid->m_types[(tile.y << g_track.m_grid->m_shift) + tile.x])) {
+                    center.x += tile.x;
+                    center.y += tile.y;
                     count++;
                 }
             }
@@ -412,8 +427,9 @@ void Vehicle::GetWallNormal(const Vector3* p_position, Vector2* p_normal)
         Point start;
         start.x = (int) center.x;
         start.y = (int) center.y;
-        start.x -= type->m_maskSize / 2;
-        start.y -= type->m_maskSize / 2;
+        start.x -= m_carType->m_maskSize / 2;
+        start.y -= m_carType->m_maskSize / 2;
+        Point position;
         g_track.m_grid->GetCell(*p_position, &position);
 
         float awayX = 0.0f;
@@ -453,7 +469,6 @@ void Vehicle::GetWallNormal(const Vector3* p_position, Vector2* p_normal)
 // FUNCTION: RCRACERS 0x00411270
 void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
 {
-    Point delta;
     Vector2 center;
     center.x = 0.0f;
     center.y = 0.0f;
@@ -471,12 +486,13 @@ void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
     for (int y = 0; y < m_carType->m_maskSize; y++) {
         for (int x = 0; x < m_carType->m_maskSize; x++) {
             if (*mask++) {
-                int column = x + cell.x;
-                int row = y + cell.y;
+                Point tile;
+                tile.x = x + cell.x;
+                tile.y = y + cell.y;
 
-                if (g_track.m_grid->GetHeight((row << g_track.m_grid->m_shift) + column) - ground > g_maxStepHeight) {
-                    center.x += column;
-                    center.y += row;
+                if (g_track.m_grid->GetHeight((tile.y << g_track.m_grid->m_shift) + tile.x) - ground > g_maxStepHeight) {
+                    center.x += tile.x;
+                    center.y += tile.y;
                     count++;
                 }
             }
@@ -496,9 +512,9 @@ void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
         float awayX = 0.0f;
         float awayY = 0.0f;
 
-        mask = m_carType->m_mask;
         start.x -= m_carType->m_maskSize / 2;
         start.y -= m_carType->m_maskSize / 2;
+        mask = m_carType->m_mask;
 
         for (int row = 0; row < m_carType->m_maskSize; row++) {
             for (int column = 0; column < m_carType->m_maskSize; column++) {
@@ -508,13 +524,13 @@ void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
                         && g_track.m_grid->GetHeight(((row + start.y) << g_track.m_grid->m_shift) + column + start.x)
                                    - ground
                                > g_maxStepHeight) {
-                        delta.x = position.x - column - start.x;
-                        delta.y = position.y - row - start.y;
-                        int square = delta.x * delta.x + delta.y * delta.y;
+                        int dx = position.x - column - start.x;
+                        int dy = position.y - row - start.y;
+                        int square = dx * dx + dy * dy;
 
                         if (square) {
-                            awayX += (float) delta.x / square;
-                            awayY += (float) delta.y / square;
+                            awayX += (float) dx / square;
+                            awayY += (float) dy / square;
                         }
                     }
                 }
@@ -537,8 +553,10 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
 
     if (impact > 0.0f) {
         Vector3 change;
-        float x = -p_normal.x;
-        float y = -p_normal.y;
+        Vector3 away;
+        away.x = -p_normal.x;
+        away.y = -p_normal.y;
+        away.z = 0.0f;
         float factor;
 
         if ((g_cheats.m_flags & 4) == 4) {
@@ -547,9 +565,9 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
             factor = (m_carType->m_wallCollideCor + 1.0f) * impact;
         }
 
-        change.x = x * factor;
-        change.y = y * factor;
-        change.z = 0.0f;
+        change.x = away.x * factor;
+        change.y = away.y * factor;
+        change.z = away.z * factor;
         Subtract(m_velocity, change);
         PlayBumpSound((float) fabs(impact));
 
@@ -573,16 +591,17 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
         m_forwardAxis.y = -roll.x;
 
         if (Magnitude(m_forwardAxis) > 1.0f) {
-            SetLength(m_forwardAxis, 1.0f);
+            Normalize(m_forwardAxis);
         }
 
         m_spin.x += m_carType->m_wallCollideXRoll * g_frameTime * roll.y * 3.141592653589793;
         m_spin.y += m_carType->m_wallCollideYRoll * g_frameTime * roll.x * 3.141592653589793;
 
-        float shift = m_load.y - (m_load.y >= 0.5f ? 0.5f : (m_load.y > -0.5f ? m_load.y : -0.5f));
+        float shift = m_load.y - Within(m_load.y, -0.5f, 0.5f);
 
         if (shift != 0.0f) {
-            float turn = shift * (m_load.x * g_frameTime) * 6.283185307179586;
+            float turn = m_load.x * g_frameTime;
+            turn *= shift * 6.283185307179586;
             Rotate(-(turn + turn));
         } else if (GetData()->IsComputer() || m_unk0x0c) {
             Vector2 direction = p_normal;

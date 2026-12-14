@@ -84,7 +84,7 @@ inline Vec Cross(const Vector3& p_u, const Vector3& p_v)
 
 inline void Normalize(Vector3& p_result, const Vector3& p_vector)
 {
-    float scale = 1.0f / (float) sqrt(p_vector.z * p_vector.z + p_vector.x * p_vector.x + p_vector.y * p_vector.y);
+    float scale = 1.0f / (float) sqrt(p_vector.z * p_vector.z + p_vector.y * p_vector.y + p_vector.x * p_vector.x);
 
     p_result.x = p_vector.x * scale;
     p_result.y = p_vector.y * scale;
@@ -99,8 +99,8 @@ void Grid::GetNormal(const Vector3& p_position, Vector3* p_normal)
     Vec b(p_position.x - 1.0f, p_position.y + 1.0f, 0.0f);
     Vec c(p_position.x + 1.0f, p_position.y + 1.0f, 0.0f);
 
-    b.z = GetHeight(b);
     a.z = GetHeight(a);
+    b.z = GetHeight(b);
     c.z = GetHeight(c);
 
     Vector3 v;

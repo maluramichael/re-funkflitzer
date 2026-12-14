@@ -413,3 +413,15 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Inline-Helfer, der eine Struktur liefert: eine lokale Variable, in beiden Zweigen gesetzt, ein `return` am Ende (statt frühem `return` im ersten Zweig) ändert die Registerwahl im Aufrufer stark. `const int&` als Parameter und das Feld in einer lokalen Variable (`TBPalette* palette = page->m_palette;`) bringen danach noch etwas, allein kaum.
 - Ein ausgeschriebenes Freigeben statt des Aufrufs eines Inline-Helfers kann die Registerwahl der ganzen Funktion treffen (`TBSoundDeviceWave::Unload`).
 - `variants.py` zeigt Verdopplungen von Zweigenden nicht an, das Ergebnis immer mit `check.py` prüfen.
+
+## Zellschleifen und Klemmen (14.12.2026)
+
+- Zellschleifen über eine Maske: `Point tile; tile.x = x + cell.x; tile.y = y + cell.y;` verhindert die Stärkereduktion und ergibt den Rahmen des Originals (GetStepNormal, GetWallNormal).
+- Ein nur teilweise genutztes `Point delta` als Zähler durch `int dx, dy` ersetzen.
+- Ein `Point` erst direkt vor dem Aufruf deklarieren, der ihn füllt: dann teilt er sich den Stackplatz mit dem Schleifen-Point.
+- `add reg,0x1b4` gegen `lea`: die Zeile `mask = m_carType->m_mask;` gehört hinter beide `-= m_maskSize / 2`.
+- `int row = y + cell.y;` als eigene Variable dreht die Operanden des `lea`.
+- Normieren ohne `fcomp 0.0` im Original: eigener Helfer ohne Längenprüfung.
+- `fcom max` vor `fcom min`: Clamp fragt das obere Ende zuerst (`value >= max ? max : ...`).
+- Feldweise kopierte Strukturen (abwechselnd ecx/edx ohne `lea`) stehen im Quelltext als Einzelzuweisungen.
+- Früh geladene Globals (in ebx/edi vor der FPU-Arbeit) waren im Quelltext lokale Variablen.

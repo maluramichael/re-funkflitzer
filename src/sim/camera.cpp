@@ -130,23 +130,42 @@ static inline void Normalize(Vector3& p_vector)
     }
 }
 
+// a direction that can be built in place
+struct Heading : public Vector3 {
+    Heading()
+    {
+    }
+
+    Heading(float p_x, float p_y, float p_z)
+    {
+        x = p_x;
+        y = p_y;
+        z = p_z;
+    }
+};
+
 // p_data = a CameraSetup
 // FUNCTION: RCRACERS 0x00410450
 void Camera::SetModel(const void* p_data)
 {
     const CameraSetup* setup = (const CameraSetup*) p_data;
     Vector3 forward;
-    Vector3 right;
     Vector3 up;
 
-    right.z = 0.0f;
-    m_position = setup->m_position;
-    m_target = setup->m_target;
+    m_position.x = setup->m_position.x;
+    m_position.y = setup->m_position.y;
+    m_position.z = setup->m_position.z;
+    m_target.x = setup->m_target.x;
+    m_target.y = setup->m_target.y;
+    m_target.z = setup->m_target.z;
     m_fov = setup->m_fov;
 
+    int width = g_backdropPitch;
+    int height = g_backdropHeight;
+
     Difference(forward, m_target, m_position);
-    right.x = forward.y - right.z;
-    right.y = right.z - forward.x;
+    // forward x (0, 0, 1): the products are folded, the original still subtracts the zero
+    Heading right(forward.y - 0.0f, 0.0f - forward.x, 0.0f);
     up.x = right.y * forward.z - right.z * forward.y;
     up.y = right.z * forward.x - right.x * forward.z;
     up.z = right.x * forward.y - right.y * forward.x;
@@ -166,8 +185,8 @@ void Camera::SetModel(const void* p_data)
     if (tangent == 0.0f) {
         m_zoom = 1e20f;
     } else {
-        m_zoom = (float) (g_backdropPitch / 2) / tangent;
+        m_zoom = (float) (width / 2) / tangent;
     }
-    m_center[0] = g_backdropPitch / 2;
-    m_center[1] = g_backdropHeight / 2;
+    m_center[0] = width / 2;
+    m_center[1] = height / 2;
 }
