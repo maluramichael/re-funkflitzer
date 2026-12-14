@@ -80,9 +80,11 @@ inline void Subtract(Vector3& p_result, const Vector3& p_a, const Vector3& p_b)
 inline void StoreScaled(Vector3& p_result, float x, float y, float z, float scale)
 {
     x *= scale;
+    y *= scale;
+    z *= scale;
     p_result.x = x;
-    p_result.y = y * scale;
-    p_result.z = z * scale;
+    p_result.y = y;
+    p_result.z = z;
 }
 
 // Unit normal of the plane spanned by the two edges. Loose floats give the frame of the original, a struct does not.
