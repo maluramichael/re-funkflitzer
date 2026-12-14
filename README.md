@@ -12,7 +12,7 @@ This is source code for reading and research. There is no playable build and no 
 
 ## Status
 
-**275,959 of 326,488 bytes of game code match exactly (84.5 %), 1,667 of 1,741 functions.** As of 14 December 2026.
+**277,931 of 326,488 bytes of game code match exactly (85.1 %), 1,670 of 1,741 functions.** As of 14 December 2026.
 
 - Only functions whose instructions are identical count. Almost everything else exists as C++ too, but still compiles to something slightly different.
 - 28,140 of these bytes (8.6 % of the game code) are drawing and sound routines that were written in assembly by hand in the original. They are kept as `__asm`, with a readable C++ version next to them (`RCR_NO_ASM`).
