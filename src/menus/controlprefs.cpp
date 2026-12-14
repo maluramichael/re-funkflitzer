@@ -526,6 +526,13 @@ int __fastcall OnDeviceButton(TBIButton* p_button, int p_event)
     return result;
 }
 
+// stores the device as current one and in the control map of the player
+static inline void SetDevice(ControlMap& p_map, int p_device)
+{
+    g_bindingDevice = p_device;
+    p_map.m_device = p_device;
+}
+
 // FUNCTION: RCRACERS 0x0042abb0
 void __fastcall SelectBindingPlayer(int p_player)
 {
@@ -534,8 +541,7 @@ void __fastcall SelectBindingPlayer(int p_player)
     g_bindingDevice = g_controls[p_player].m_device;
 
     if (g_bindingDevice < 0 || g_bindingDevice >= g_deviceCount) {
-        g_controls[g_bindingPlayer].m_device = 0;
-        g_bindingDevice = 0;
+        SetDevice(g_controls[g_bindingPlayer], 0);
     }
 
     if (previous != g_bindingDevice) {

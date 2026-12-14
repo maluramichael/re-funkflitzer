@@ -465,3 +465,9 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Negiertes `Vector2` in ein `Vector3`: `Set((Vector2&) away, -n.x, -n.y)` statt zweier Zuweisungen ändert die FPU-Reihenfolge (`BounceOffWall`).
 - `Vector3 h = ...->m_pivot;` gegen `Vector3 h; Copy(h, ...);`: nur die zweite Form liest das erste Feld vor dem `lea` (`BounceOffWall`).
 - Schleifenkoordinate, die nur an einen Aufruf geht: den Ausdruck zweimal im Argument statt einer Variable (`DropButton::DrawList`).
+
+## Inline-Setter, abgeschnittenes Original (14.12.2026)
+
+- Inline-Setter, der einen Parameter in ein Global und in ein Feld schreibt (`SetDevice(map, 0)`), ergibt zwei Speicherungen mit Immediate 0 und danach ein Neulesen des Globals. Zwei direkte Zuweisungen von 0 tun das nicht (`SelectBindingPlayer`, 100 %).
+- Zeigt der Diff am Funktionsende nur zusätzliche Zeilen (`call`, `delete`, `ret`), ist unsere Funktion meist zu kurz: ohne bekannte Originalgröße liest reccmp vom Original nur so viele Bytes wie bei uns. Das ist kein zusätzlicher Aufruf.
+- Die Note von `tools/variants.py` weicht von reccmp ab (z.B. 99,38 gegen 98,88 %). Vor dem Übernehmen mit `check.py` und dem Diff gegenlesen.
