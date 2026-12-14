@@ -578,23 +578,19 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
         Vector3 change;
         Vector3 away;
         Set((Vector2&) away, -p_normal.x, -p_normal.y);
+        float y = away.y;
+        double factor = (g_cheats.m_flags & 4) == 4 ? impact + impact : (m_carType->m_wallCollideCor + 1.0f) * impact;
+        float x = away.x * factor;
+        change.x = x;
+        change.y = factor * y;
         away.z = 0.0f;
-        float factor;
-
-        if ((g_cheats.m_flags & 4) == 4) {
-            factor = impact + impact;
-        } else {
-            factor = (m_carType->m_wallCollideCor + 1.0f) * impact;
-        }
-
-        change.x = away.x * factor;
-        change.y = away.y * factor;
         change.z = away.z * factor;
         Subtract(m_velocity, change);
         PlayBumpSound((float) fabs(impact));
 
         Vector3 back;
-        Set((Vector2&) back, -change.x, -change.y);
+        back.x = -change.x;
+        back.y = -change.y;
         back.z = -change.z;
 
         Matrix3 matrix = m_matrix;
