@@ -295,30 +295,30 @@ int RemoveNames(unsigned int p_table)
 int LoadNames(unsigned int p_table, TBBFile* p_file, const char* p_tag)
 {
     if (p_table && p_file && (!p_tag || p_file->FindChunk(p_tag, 0))) {
-    unsigned short value;
-    char name[0x200];
-    p_file->Read(&value, 2);
-    int added = 0;
-    unsigned int count = (unsigned short) value;
-
-    while (count--) {
+        unsigned short value;
+        char name[0x200];
         p_file->Read(&value, 2);
+        int added = 0;
+        unsigned int count = (unsigned short) value;
 
-        if (p_file->ReadString(name, sizeof(name)) == sizeof(name)) {
-            break;
-        }
+        while (count--) {
+            p_file->Read(&value, 2);
 
-        if (!AddName(p_table, (unsigned short) value, name)) {
-            if (g_lastError != 6) {
-                break;
+            if (p_file->ReadString(name, sizeof(name)) == sizeof(name)) {
+                return added;
+            }
+
+            if (!AddName(p_table, (unsigned short) value, name)) {
+                if (g_lastError != 6) {
+                    break;
+                }
+            }
+            else {
+                added++;
             }
         }
-        else {
-            added++;
-        }
-    }
 
-    return added;
+        return added;
     }
 
     return 0;

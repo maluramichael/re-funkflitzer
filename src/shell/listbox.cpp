@@ -193,8 +193,9 @@ int MyStringListBox::GetItemRect(int p_index, TBRect* p_rect)
 MyListBox::MyListBox(TBIPage* p_page, int p_type, TBFile* p_file) : TBIButton(p_page, p_type, p_file)
 {
     memset(&m_count, 0, 10 * sizeof(int));
+    m_drawnSelected = -10;
     m_hover = m_drawnHover = m_drawnTop = -1;
-    m_selected = m_drawnSelected = -10;
+    m_selected = -10;
     m_flags |= 1;
 }
 
