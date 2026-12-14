@@ -828,7 +828,10 @@ def m_param(tree, rng, ctx):
 
 
 def m_ref(tree, rng, ctx):
-    """A reference or pointer to an element that is named several times."""
+    """A reference or pointer to an element that is named several times, or a reference to a plain member
+    declared early: that turns the operand order and base register of every access to it."""
+    if rng.random() < 0.5:
+        return member_reference(tree, rng, ctx)
     found = []
     for b in blocks(tree):
         for i, node in enumerate(b[1]):
@@ -863,6 +866,35 @@ def m_ref(tree, rng, ctx):
     return True
 
 
+def member_reference(tree, rng, ctx):
+    text = render(tree)
+    plain = {"int", "float", "short", "char", "bool", "long", "unsigned int", "unsigned", "unsigned short", "unsigned char"}
+    found = sorted({(m[1], ctx.members[m[2]]) for m in re.finditer(r"(?<![\w.>])((?:\w+(?:->|\.))*(m_\w+))\b(?![\[(.]|->)", text)
+                    if ctx.members.get(m[2]) and (ctx.members[m[2]] in plain or ctx.members[m[2]].endswith("*"))})
+    body = next(iter(blocks(tree)), None)
+    if not found or body is None:
+        return False
+    expr, type_ = rng.choice(found)
+    name = next(f"field{n}" for n in range(1, 99) if f"field{n}" not in ctx.locals)
+
+    def replace(node):
+        for k in range(1, len(node)):
+            if isinstance(node[k], str):
+                node[k] = re.sub(rf"(?<![\w.>]){re.escape(expr)}\b", name, node[k])
+            elif isinstance(node[k], list):
+                if node[0] == "b":
+                    for x in node[k]:
+                        replace(x)
+                else:
+                    replace(node[k])
+
+    items = body[1]
+    for node in items:
+        replace(node)
+    items.insert(rng.randrange(min(len(items), 4)) if items else 0, ["s", f"{type_}& {name} = {expr};"])
+    return True
+
+
 def m_shape(tree, rng, ctx):
     """More equivalent spellings: nested ifs, pretested loops, ternaries, off by one bounds."""
     found = []
@@ -884,6 +916,8 @@ def m_shape(tree, rng, ctx):
                     found.append(("select", (node, ma[1], ma[2], mb[2])))
         if node[0] == "while":
             found.append(("guard", node))
+        if (node[0] == "for" and not "".join(node[1:4]).strip(" ;")) or (node[0] == "while" and node[1] in ("1", "true")):
+            found.append(("forever", node))
     for slot in expression_slots(tree):
         for m in re.finditer(r"(<=|>=|(?<![-<>])<|(?<![-<>])>) (\d+)\b(?!\.)", slot[0][slot[1]]):
             found.append(("bound", (slot, m.span(), m[1], int(m[2]))))
@@ -902,6 +936,8 @@ def m_shape(tree, rng, ctx):
     elif how == "select":
         node, target, a, b = at
         node[:] = ["s", f"{target} = {node[1]} ? {a} : {b};"]
+    elif how == "forever":
+        at[:] = ["while", "1", at[4]] if at[0] == "for" else ["for", "", "", "", at[2]]
     elif how == "guard":
         at[:] = ["if", at[1], ["b", [["do", at[2], at[1]]]], None]
     else:
