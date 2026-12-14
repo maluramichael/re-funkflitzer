@@ -572,6 +572,16 @@ def negate(cond):
     return f"!{cond}" if re.fullmatch(r"[\w.\[\]]+|(?:\w+(?:->|\.))+\w+", cond) else f"!({cond})"
 
 
+def own_exits(node):
+    """Statements inside a loop body whose break would leave this loop."""
+    if node[0] == "s":
+        yield node
+    elif node[0] in ("b", "if"):
+        kids = node[1] if node[0] == "b" else [c for c in node[2:] if c is not None]
+        for kid in kids:
+            yield from own_exits(kid)
+
+
 def m_control(tree, rng, ctx):
     """if/else and loop shapes."""
     found = []
@@ -596,10 +606,18 @@ def m_control(tree, rng, ctx):
                     found.append(("step", node))
                 if re.match(r"[\w.>\[\]-]+ = [^?;=]+ \? [^?:]+ : [^?:]+;$", node[1]):
                     found.append(("ternary", (b[1], i)))
+    for b in blocks(tree):
+        for loop, after in zip(b[1], b[1][1:]):
+            if loop[0] in ("for", "while", "do") and after[0] == "s" and after[1].startswith("return"):
+                body = loop[1] if loop[0] == "do" else loop[-1]
+                found += [("exit", (node, after[1])) for node in own_exits(body) if node[1] in ("break;", after[1])]
     if not found:
         return False
     how, at = rng.choice(found)
-    if how == "flip":
+    if how == "exit":
+        node, result = at
+        node[1] = result if node[1] == "break;" else "break;"
+    elif how == "flip":
         at[1:] = [negate(at[1]), at[3], at[2]]
     elif how == "zero":
         c = at[1]
@@ -823,7 +841,9 @@ def m_param(tree, rng, ctx):
         for i in range(1, len(node)):
             if isinstance(node[i], str):
                 node[i] = pattern.sub(copy_, node[i])
-    tree[1].insert(0, ["s", f"{type_} {copy_} = {name};"])
+    # a reference keeps the parameter's own slot: the result of a conversion is stored there at once
+    by_reference = "&" if rng.random() < 0.4 else ""
+    tree[1].insert(0, ["s", f"{type_}{by_reference} {copy_} = {name};"])
     return True
 
 
@@ -916,6 +936,11 @@ def m_shape(tree, rng, ctx):
                     found.append(("select", (node, ma[1], ma[2], mb[2])))
         if node[0] == "while":
             found.append(("guard", node))
+        if node[0] == "b":
+            for i, child in enumerate(node[1]):
+                m = child[0] == "s" and re.fullmatch(r"((?:[\w.\[\]]|->)+) = ((?:[\w.\[\]]|->)+) = (-?\w+);", child[1])
+                if m:
+                    found.append(("unchain", (node[1], i, m)))
         if (node[0] == "for" and not "".join(node[1:4]).strip(" ;")) or (node[0] == "while" and node[1] in ("1", "true")):
             found.append(("forever", node))
     for slot in expression_slots(tree):
@@ -938,6 +963,9 @@ def m_shape(tree, rng, ctx):
         node[:] = ["s", f"{target} = {node[1]} ? {a} : {b};"]
     elif how == "forever":
         at[:] = ["while", "1", at[4]] if at[0] == "for" else ["for", "", "", "", at[2]]
+    elif how == "unchain":
+        items, i, m = at
+        items[i : i + 1] = [["s", f"{m[2]} = {m[3]};"], ["s", f"{m[1]} = {m[3]};"]]
     elif how == "guard":
         at[:] = ["if", at[1], ["b", [["do", at[2], at[1]]]], None]
     else:
