@@ -321,7 +321,14 @@ DWORD GetHoverTime()
     if (time < 0) {
         time = g_hoverTime - now;
     }
-    return time;
+    {
+        if (0 > time) {
+            time = g_hoverTime - now;
+        }
+        {
+            return time;
+        }
+    }
 }
 
 // FUNCTION: RCRACERS 0x00403540
