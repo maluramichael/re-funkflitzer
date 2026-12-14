@@ -652,6 +652,20 @@ inline void ScaleByDouble(Vector2& p_vector, double p_factor)
     p_vector.y *= p_factor;
 }
 
+// Length and Stretch differ from Magnitude and Scale only in what stays on the FPU
+inline float Length(const Vector2& p_vector)
+{
+    double y = p_vector.y;
+    return (float) sqrt(y * y + p_vector.x * p_vector.x);
+}
+
+inline void Stretch(Vector2& p_vector, float p_factor)
+{
+    float y = p_vector.y;
+    p_vector.x *= p_factor;
+    p_vector.y = y * p_factor;
+}
+
 // FUNCTION: RCRACERS 0x00411990
 void VehicleCollision::PushOutOfWall(const Vector3* p_before)
 {
@@ -662,12 +676,16 @@ void VehicleCollision::PushOutOfWall(const Vector3* p_before)
     Vector2 push;
     push.x = m_wallNormal.x;
     push.y = m_wallNormal.y;
-    Scale(push, m_wallSpeed);
+    Stretch(push, m_wallSpeed);
 
-    if (Magnitude(push) < g_track.m_grid->m_scale) {
+    if (Length(push) < g_track.m_grid->m_scale) {
         push.x = m_wallNormal.x;
         push.y = m_wallNormal.y;
-        SetLength(push, g_track.m_grid->m_scale);
+        float length = Length(push);
+
+        if (length > 0.0f) {
+            Stretch(push, g_track.m_grid->m_scale / length);
+        }
     }
 
     // from here on the place the vehicle wants to get to
