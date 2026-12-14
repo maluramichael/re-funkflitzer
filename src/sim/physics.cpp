@@ -799,12 +799,13 @@ void Vehicle::Tilt(const Vector2& p_direction, float p_amount)
     Vector2 offset;
 
     Assign(offset, p_direction);
-    float x = offset.x;
+    float start = offset.x;
+    double x = start;
     float scaled = x;
-    offset.x = p_amount * scaled;
+    offset.x = (p_amount * scaled);
     offset.y = p_amount * offset.y;
     forward.x += offset.x;
-    forward.y = offset.y + forward.y;
+    forward.y = ((offset.y + forward.y));  // the double parentheses change the x87 order in VC6
     Cross(side, up, forward);
     CrossStepped(up, forward, side);
     float factor = Reciprocal(forward.Length());
