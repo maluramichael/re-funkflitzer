@@ -1417,7 +1417,24 @@ inline void Times(Vector3& p_result, const Vector3& p_vector, float p_factor)
 {
     p_result.x = p_vector.x * p_factor;
     p_result.y = p_vector.y * p_factor;
-    p_result.z = p_vector.z * p_factor;
+    p_result.z = p_vector.z;
+    p_result.z *= p_factor;
+}
+
+// copy first, then scale: the factor is loaded after the part, like in the original
+inline void CopyScaled(Vector3& p_result, const Vector3& p_vector, float p_factor)
+{
+    p_result.x = p_vector.x;
+    p_result.x *= p_factor;
+    p_result.y = p_vector.y;
+    p_result.y *= p_factor;
+    p_result.z = p_vector.z;
+    p_result.z *= p_factor;
+}
+
+inline void Increase(float& p_value, float p_change)
+{
+    p_value = p_change + p_value;
 }
 
 inline bool IsFlat(float p_x, float p_y, float p_z)
@@ -1530,7 +1547,7 @@ void Vehicle::Unk0x00425920()
 
     change -= m_spin.z;
     change = Limit(change, -most, most);
-    m_spin.z = change + m_spin.z;
+    Increase(m_spin.z, change);
     m_spin.x = 0.0f;
     m_spin.y = 0.0f;
 
@@ -1557,13 +1574,13 @@ void Vehicle::Unk0x00425920()
 
         if (speed > forward) {
             if (forward + accel > speed) {
-                Times(along, dir, speed);
+                CopyScaled(along, dir, speed);
             } else {
                 Times(along, dir, forward + accel);
             }
         } else {
             if (forward - accel < speed) {
-                Times(along, dir, speed);
+                CopyScaled(along, dir, speed);
             } else {
                 Times(along, dir, forward - accel);
             }

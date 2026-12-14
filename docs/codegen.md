@@ -451,3 +451,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Rechtes und unteres Ende eines Rechtecks: `rect.right = m_width; rect.right += rect.x;` kippte die Registerwahl (`Bitmap::DrawMasked` 75,54 auf 88,12 %).
 - Zweite Variable mit demselben Feld (`int columns = glyph->m_width;` statt `= width`) traf die Registerwahl der ganzen Funktion (`TBFont::DrawString` 53 auf 70 %).
 - `Size` aus zwei Umrechnungen: erst `int height`, dann `int width`, danach beide in die Struktur schreiben, und den skalierten Versatz in den vorhandenen `Point offset` zurückschreiben (`Billboard::Draw` 84 auf 94 %, `Trail::Prepare` 84 auf 94 % allein durch den Versatz).
+
+## Kopieren und malnehmen (14.12.2026)
+
+- `fld [Teil]; fmul [Faktor]` statt `fld [Faktor]; fmul [Teil]` bei Faktor aus dem Speicher: im Helfer erst kopieren, dann malnehmen (`r.x = v.x; r.x *= f;`). Bei Faktor auf der FPU reicht `r.x = v.x * f`, nur z brauchte die Kopierform (`Vehicle::Unk0x00425920`, 92 auf 94 %).
+- Konstante int-Stores hinter dem `fstp` eines float-Members: die Summe in einem Inline-Helfer mit `float&` schreiben (`value = change + value;`), dann zieht der Scheduler die folgenden `= 0.0f` nicht davor.
+- Totes `lea reg, [basis+index*4+offset]` neben dem Laden desselben Elements: Ternary mit zwei Lvalues als Ergebnis eines Inline-Helfers, der eine Referenz liefert, aufgerufen unter derselben Bedingung (`return p->m_palette ? farben[i] : fallback;`). Achtung: in `HandleEditMessage` sank der reccmp-Wert damit von 87,58 auf 81,89 %, nicht übernommen.
+- Ein zusätzlicher großer Inline-Helfer verschiebt das Inline-Budget: `SetRotation` hat dann `SetIdentity` eingebettet statt aufgerufen.
