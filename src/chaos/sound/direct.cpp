@@ -663,7 +663,7 @@ int TBSoundDeviceDirect::Unload(unsigned int p_id)
                 return 0;
             }
         }
-        // Second test as in the original: with one user left the first channel is cleared as well
+        // Redundant test, never true here, but present in the original binary
         if (users > 0) {
             if (--users > 0) {
                 return 0;
