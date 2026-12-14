@@ -1031,7 +1031,7 @@ def compile_text(source, text, include):
         done = subprocess.run(
             [str(build.TC / "BIN/CL.EXE"), *build.cflags(src), *[f"/I{p}" for p in include], "/Fov.obj", "/Fdv.pdb", src.name],
             cwd=local.dir, env=env, capture_output=True, timeout=120, stdin=subprocess.DEVNULL,
-            creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS,
+            creationflags=subprocess.IDLE_PRIORITY_CLASS,
         )
     except (subprocess.TimeoutExpired, OSError) as error:
         return None, f"{type(error).__name__}: {error}"
@@ -1045,7 +1045,10 @@ def compile_text(source, text, include):
 
 def read_object(path):
     sections = []
-    for code, masked, symbols in variants.code_sections(path.read_bytes()):
+    obj = path.read_bytes()
+    if len(obj) < 20:  # CL can leave an empty object behind: a lost object, like a missing one
+        raise OSError(f"empty object {path.name}")
+    for code, masked, symbols in variants.code_sections(obj):
         patched = bytearray(code)
         for offset in sorted(masked)[::4]:
             patched[offset : offset + 4] = struct.pack("<I", variants.IMAGE.start)
