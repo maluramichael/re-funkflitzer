@@ -140,10 +140,14 @@ void Trail::Prepare()
             offset.y = (int) (offset.y * scale);
             int left = projection.m_x + offset.x;
             int top = projection.m_y + offset.y;
+
+            // from here on size is the lower right corner, still inside the box
+            size.width += left - 1;
+            size.height += top - 1;
             m_boxes[i].m_left = left;
             m_boxes[i].m_top = top;
-            m_boxes[i].m_right = left + size.width - 1;
-            m_boxes[i].m_bottom = top + size.height - 1;
+            m_boxes[i].m_right = size.width;
+            m_boxes[i].m_bottom = size.height;
             m_depths[i] = projection.m_depth;
         }
     }

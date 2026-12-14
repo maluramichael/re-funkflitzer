@@ -1326,9 +1326,118 @@ def m_address(tree, rng, ctx):
     return True
 
 
+def m_carry(tree, rng, ctx):
+    """for (int i = 0; ..; i++) { T* x = &a[i]; as T* x = &a[i] in front and x = &a[i] in the step."""
+    found = []
+    for b in blocks(tree):
+        for i, node in enumerate(b[1]):
+            if node[0] != "for" or node[4][0] != "b" or not node[4][1] or not node[3]:
+                continue
+            counter = re.match(r"(?:\w+ )*(\w+) = ", node[1])
+            for k, inner in enumerate(node[4][1][:3]):
+                d = declaration(inner[1]) if inner[0] == "s" else None
+                if d and d["init"] and "&" not in d["type"] and counter and re.search(rf"\b{counter[1]}\b", d["init"]):
+                    found.append((b[1], i, node, k, d))
+    if not found:
+        return False
+    items, i, node, k, d = rng.choice(found)
+    del node[4][1][k]
+    front = [["s", node[1] + ";"], ["s", f"{d['const'] or ''}{d['type']} {d['name']} = {d['init']};"]]
+    node[1], node[3] = "", f"{node[3]}, {d['name']} = {d['init']}"
+    items[i:i] = front
+    return True
+
+
+def m_path(tree, rng, ctx):
+    """One use of a pointer or reference to an element through the element itself, or the other way round."""
+    found = []
+    for items, i in simple_statements(tree):
+        d = declaration(items[i][1])
+        if not d or not d["init"] or not re.search(r"[*&]$", d["type"].strip()):
+            continue
+        name, init, pointer = d["name"], d["init"], d["type"].strip().endswith("*")
+        whole = init[1:] if pointer and init.startswith("&") else init if not pointer else None
+        if not whole or has_call(whole):
+            continue
+        access = name + ("->" if pointer else ".")
+        for later in items[i + 1 :]:
+            for node, k in expression_slots(later):
+                for m in re.finditer(rf"(?<![\w.>]){re.escape(access)}", node[k]):
+                    found.append((node, k, m, whole + "."))
+                for m in re.finditer(rf"(?<![\w.>]){re.escape(whole)}\.", node[k]):
+                    found.append((node, k, m, access))
+    if not found:
+        return False
+    node, k, m, text = rng.choice(found)
+    node[k] = node[k][: m.start()] + text + node[k][m.end() :]
+    return True
+
+
+def signed_terms(expr):
+    """a - b + 1 -> [("+", "a"), ("-", "b"), ("+", "1")], None if there is anything weaker than a sum."""
+    tokens = list(TOKEN.finditer(expr))
+    depth, sign, start, out = 0, "+", 0, []
+    for n, m in enumerate(tokens):
+        depth += m[0] in ("(", "[")
+        depth -= m[0] in (")", "]")
+        if depth:
+            continue
+        if m[0] in ("?", ":", "&", "|", "^", "<<", ">>", "<", ">", "&&", "||", "==", "!=", ",", "++", "--", "<=", ">="):
+            return None
+        if m[0] in ("+", "-") and n and tokens[n - 1][0] not in ("*", "/", "%", "+", "-"):
+            out.append((sign, expr[start : m.start()].strip()))
+            sign, start = m[0], m.end()
+    out.append((sign, expr[start:].strip()))
+    return out if all(t for _, t in out) else None
+
+
+def m_split(tree, rng, ctx):
+    """x = a - b + 1; as x = a; x -= b; x += 1;"""
+    found = []
+    for items, i in simple_statements(tree):
+        m = re.fullmatch(r"((?:[\w &*]+[ *])?)([\w.\[\]>-]+?) = ([^=].*);", items[i][1])
+        terms = m and not m[2].endswith("-") and not has_call(m[3]) and signed_terms(m[3])
+        if terms and 1 < len(terms) < 5 and not (idents(m[2]) - ctx.locals.keys() - ctx.fields) & idents(m[3]):
+            found.append((items, i, m, terms))
+    if not found:
+        return False
+    items, i, m, terms = rng.choice(found)
+    cut = rng.randrange(1, len(terms))
+    first = " ".join(f"{s} {t}" if n else t for n, (s, t) in enumerate(terms[:cut]))
+    items[i : i + 1] = [["s", f"{m[1]}{m[2]} = {first};"], *(["s", f"{m[2]} {s}= {t};"] for s, t in terms[cut:])]
+    return True
+
+
+def m_back(tree, rng, ctx):
+    """x = a + w - 1; with w unused afterwards as w += a - 1; x = w;"""
+    found = []
+    for items, i in simple_statements(tree):
+        m = re.fullmatch(r"(.+?) = ([^=].*);", items[i][1])
+        terms = m and not has_call(m[2]) and signed_terms(m[2])
+        if not terms or len(terms) < 2:
+            continue
+        rest = "\n".join(render(x) for x in items[i + 1 :])
+        for n, (sign, t) in enumerate(terms):
+            if sign == "+" and re.fullmatch(r"[A-Za-z_][\w.]*", t) and t.split(".")[0] in ctx.locals:
+                if not re.search(rf"(?<![\w.>]){re.escape(t)}\b", rest) and not ctx.locals[t.split(".")[0]].endswith(("*", "&")):
+                    found.append((items, i, m, terms, n))
+    if not found:
+        return False
+    items, i, m, terms, n = rng.choice(found)
+    w = terms.pop(n)[1]
+    if rng.random() < 0.5 and terms[0][0] == "+":
+        value = " ".join(f"{s} {t}" if k else t for k, (s, t) in enumerate(terms))
+        extra = [["s", f"{w} += {value};"]]
+    else:
+        extra = [["s", f"{w} {s}= {t};"] for s, t in terms]
+    items[i : i + 1] = [*extra, ["s", f"{m[1]} = {w};"]]
+    return True
+
+
 MUTATIONS = [(m_reorder, 3), (m_operands, 4), (m_temp, 3), (m_inline, 3), (m_declaration, 2), (m_control, 3), (m_struct, 1),
              (m_swap, 2), (m_stack, 6), (m_retype, 2), (m_terms, 3), (m_block, 1), (m_param, 1), (m_ref, 2), (m_shape, 2),
-             (m_hoist, 3), (m_settle, 1), (m_delete, 0.3), (m_step, 2), (m_alias, 1), (m_cast, 2), (m_tail, 1), (m_address, 1), (m_helper, 2), (m_expand, 3)]
+             (m_hoist, 3), (m_settle, 1), (m_delete, 0.3), (m_step, 2), (m_alias, 1), (m_cast, 2), (m_tail, 1), (m_address, 1), (m_helper, 2), (m_expand, 3),
+             (m_carry, 1.5), (m_path, 3), (m_split, 2), (m_back, 1.5)]
 
 
 def mutate(tree, rng, signature, types, count, used=None):
@@ -2040,6 +2149,7 @@ def test():
     assert list(swaps("x = a * b;")) == ["x = b * a;"]
     assert list(swaps("x = c / a * b;")) == [] and list(swaps("x = c - a + b;")) == []
     assert list(swaps("if (a < m_b->c)")) == ["if (m_b->c > a)"]
+    assert signed_terms("a - b + f(c + 1)") == [("+", "a"), ("-", "b"), ("+", "f(c + 1)")] and signed_terms("a & b") is None
     rng = random.Random(1)
     for _ in range(3000):
         t = copy.deepcopy(tree)
