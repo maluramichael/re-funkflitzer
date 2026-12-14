@@ -25,7 +25,7 @@ Names of classes, functions and variables are invented, except where the executa
 
 You need Windows, [uv](https://docs.astral.sh/uv/), Visual C++ 6.0 with Service Pack 3 and your own `RCRacers.exe` (SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`).
 
-1. Put the compiler (`BIN`, `INCLUDE`, `LIB`) into `.local/tc/sp3`, or set `RCR_TC` to its folder.
+1. Put the compiler (`BIN`, `INCLUDE`, `LIB`) into `.local/tc/sp3`, or set `RCR_TC` to its folder. The build adds a manifest next to each program in `BIN`: without one, Windows leaks kernel memory on every compiler start.
 2. Put `RCRacers.exe` into `.local/orig`.
 3. Run the comparison:
 

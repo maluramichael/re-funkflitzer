@@ -29,6 +29,25 @@ CFLAGS = "/nologo /c /MT /W3 /GX /O2 /Gr /GR /Z7 /DWIN32 /DNDEBUG /D_WINDOWS".sp
 LDFLAGS = "/nologo /debug /fixed:no /incremental:no /opt:noref /opt:noicf /subsystem:windows /machine:IX86".split()
 LIBS = "kernel32.lib user32.lib gdi32.lib winmm.lib advapi32.lib dinput.lib dxguid.lib ddraw.lib comdlg32.lib shell32.lib".split()
 
+MANIFEST = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">'
+    '<trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>'
+    '<requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo></assembly>'
+)
+
+
+def add_manifests(folder):
+    """The VC6 programs have no manifest, so Windows runs them under UAC file virtualisation, which leaks
+    kernel memory (paged pool) with every start until the next reboot. A manifest next to each one ends that."""
+    for exe in folder.glob("*.EXE"):
+        manifest = exe.with_name(exe.name + ".manifest")
+        if not manifest.exists():
+            manifest.write_text(MANIFEST, encoding="utf-8")
+            os.utime(exe)  # Windows keeps its old decision until the program's time stamp changes
+
+
+add_manifests(TC / "BIN")
+
 
 def run(cmd):
     env = dict(os.environ)
