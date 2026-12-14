@@ -117,8 +117,11 @@ int GetLoudness(const Vector3& p_position)
             if (point.x >= left && point.x < left + width) {
                 int top = g_viewScroll[slot].y;
                 if (point.y >= top && point.y < top + height) {
-                    int dx = point.x - ((width >> 1) + left);
-                    int dy = point.y - ((height >> 1) + top);
+                    Point center;
+                    center.x = (width >> 1) + left;
+                    center.y = (height >> 1) + top;
+                    int dy = point.y - center.y;
+                    int dx = point.x - center.x;
                     int distance = (int) sqrt((double) (dx * dx + dy * dy));
 
                     if (distance < nearest) {

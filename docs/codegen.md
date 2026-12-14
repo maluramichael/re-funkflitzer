@@ -443,3 +443,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Referenz auf ein Member früh in der Schleife (`Vector2& normal = m_wallNormal;` vor der lokalen Geschwindigkeit) gibt dem Member ein eigenes Basisregister (ebx) bei allen späteren Zugriffen (`SweepWalls`).
 - `fld x; fld y; fstp [tmp]; mov ecx, [tmp]; fstp [ziel.x]`: lokales `Vector2` füllen und dann feldweise ins Ziel kopieren. Struct-Zuweisung oder `MakeVector2` ergeben Integer-Kopien (`SweepWalls`).
 - Ein Block, den das Original hinter das Schleifenende legt und der mit `return` endet: `if (!bedingung) { ...; continue; }` und der Block danach ohne `else` (`SweepWalls`, 72 auf 100 % mit den zwei Punkten oben, `Dot2(MakeVector2(...), normal)` und Klemme `value <= min ? min : value`).
+
+## Member-Referenz, Mittelpunkt, Rechteck-Enden (14.12.2026)
+
+- Eine früh deklarierte Member-Referenz (`int& marginY = m_marginY;`) dreht die Operandenfolge aller Additionen mit diesem Member in der ganzen Funktion, auch dort, wo direkt auf das Member zugegriffen wird. Eine Referenz nur in einem inneren Block wirkt nicht gleich (`MyEditButton::Draw` 88,26 auf 99,37 %).
+- Mittelpunkt, der im Original vor den Differenzen fertig gerechnet ist (sonst zieht VC6 `x - w/2 - left` zusammen): `Point center; center.x = ...; center.y = ...; int dy = p.y - center.y; int dx = p.x - center.x;` (`GetLoudness` 100 %).
+- Rechtes und unteres Ende eines Rechtecks: `rect.right = m_width; rect.right += rect.x;` kippte die Registerwahl (`Bitmap::DrawMasked` 75,54 auf 88,12 %).
+- Zweite Variable mit demselben Feld (`int columns = glyph->m_width;` statt `= width`) traf die Registerwahl der ganzen Funktion (`TBFont::DrawString` 53 auf 70 %).
+- `Size` aus zwei Umrechnungen: erst `int height`, dann `int width`, danach beide in die Struktur schreiben, und den skalierten Versatz in den vorhandenen `Point offset` zurückschreiben (`Billboard::Draw` 84 auf 94 %, `Trail::Prepare` 84 auf 94 % allein durch den Versatz).

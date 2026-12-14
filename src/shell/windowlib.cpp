@@ -155,16 +155,15 @@ HWND CreateFrameWindow(const char* p_title, WNDPROC p_proc, DWORD p_style, int p
         HMENU menu = LoadMenuA(g_instance, g_acceleratorResource);
         if (menu) {
             DestroyMenu(menu);
-            int height = GetSystemMetrics(SM_CYMENU);
-            height += GetSystemMetrics(SM_CYBORDER);
+            int height = GetSystemMetrics(SM_CYMENU) + GetSystemMetrics(SM_CYBORDER);
             frameHeight += height;
             if (p_y != CENTERED) {
                 p_y -= height;
             }
         }
     }
-    int width = p_width + frameWidth;
     frameHeight += p_height;
+    int width = p_width + frameWidth;
     if (p_x == CENTERED) {
         p_x = (GetSystemMetrics(SM_CXSCREEN) - width) / 2;
     }

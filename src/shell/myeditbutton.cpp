@@ -112,6 +112,8 @@ MyEditButton::~MyEditButton()
 void MyEditButton::Draw()
 {
     TBIButton::Draw();
+    // declared this early, the additions with the margin take their operands in the order of the original
+    int& marginY = m_marginY;
     if (!(m_flags & 4)) {
         unsigned int mode = m_surface->SetMode(8);
         int color = m_surface->SetColor(m_backColor);
@@ -166,19 +168,19 @@ void MyEditButton::Draw()
                         rect.m_height = m_font->GetHeight(m_text, -1);
                         m_surface->DrawRect(&rect);
                     }
-                    DrawRange(m_text + m_firstChar, m_text + from, m_x + m_marginX, m_y + m_marginY, m_textColor);
-                    DrawRange(m_text + from, m_text + to, GetCharX(from) + m_x, m_marginY + m_y,
+                    DrawRange(m_text + m_firstChar, m_text + from, m_x + m_marginX, m_y + marginY, m_textColor);
+                    DrawRange(m_text + from, m_text + to, GetCharX(from) + m_x, marginY + m_y,
                               m_selTextColor >= 0 ? m_selTextColor : m_textColor);
-                    DrawRange(m_text + to, m_text + last, GetCharX(to) + m_x, m_y + m_marginY, m_textColor);
+                    DrawRange(m_text + to, m_text + last, GetCharX(to) + m_x, m_y + marginY, m_textColor);
                 } else {
-                    DrawRange(m_text + m_firstChar, m_text + last, m_x + m_marginX, m_y + m_marginY, m_textColor);
+                    DrawRange(m_text + m_firstChar, m_text + last, m_x + m_marginX, m_y + marginY, m_textColor);
                 }
 
                 if (m_state & 0x20000000) {
                     m_surface->SetColor(m_cursorColor >= 0 ? m_cursorColor : m_textColor);
                     ((MyTextControl*) m_font)
                         ->DrawString("|", m_x - ((MyTextControl*) m_font)->GetCharWidth('|') / 2 + GetCharX(m_cursor),
-                                     m_y + m_marginY, -1);
+                                     m_y + marginY, -1);
                 }
             } else {
                 m_surface->SetColor(m_textColor);

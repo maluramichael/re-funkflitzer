@@ -383,8 +383,8 @@ void TBFont::DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y
     }
     p_buffer->GetClip(&clip);
 
-    if (p_y < clip.m_height + clip.m_y && m_glyphs[0].m_lineHeight + p_y >= clip.m_y &&
-        p_x < clip.m_width + clip.m_x) {
+    if (p_y < clip.m_y + clip.m_height && m_glyphs[0].m_lineHeight + p_y >= clip.m_y &&
+        p_x < clip.m_x + clip.m_width) {
         const unsigned char* text = (const unsigned char*) p_text;
         while (p_length && *text) {
             if (m_glyphs[*text].m_width + p_x + m_glyphs[*text].m_left >= clip.m_x) {
@@ -409,12 +409,12 @@ void TBFont::DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y
                 int width = glyph->m_width;
                 int y = glyph->m_top + p_y;
                 int rows = glyph->m_height;
-                int columns = width;
+                int columns = glyph->m_width;
 
-                if (x >= clip.m_width + clip.m_x) {
+                if (x >= clip.m_x + clip.m_width) {
                     break;
                 }
-                if (x + columns > clip.m_width + clip.m_x) {
+                if (x + columns > clip.m_x + clip.m_width) {
                     columns = clip.m_width - x + clip.m_x;
                 }
                 if (x < clip.m_x) {
@@ -422,7 +422,7 @@ void TBFont::DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y
                     columns += x - clip.m_x;
                     x = clip.m_x;
                 }
-                if (y + rows > clip.m_height + clip.m_y) {
+                if (y + rows > clip.m_y + clip.m_height) {
                     rows = clip.m_height - y + clip.m_y;
                 }
                 if (y < clip.m_y) {
@@ -432,8 +432,8 @@ void TBFont::DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y
                 }
 
                 if (columns > 0 && rows > 0) {
-                    int bytes = p_buffer->m_bytesPerPixel;
                     int pitch = p_buffer->m_pitch;
+                    int bytes = p_buffer->m_bytesPerPixel;
                     unsigned char* dest = p_buffer->m_bits + pitch * y + bytes * x;
                     int destSkip = pitch / bytes - columns;
 

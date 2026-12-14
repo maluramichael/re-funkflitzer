@@ -43,13 +43,17 @@ void Billboard::Draw(const Vector3& p_position, unsigned char p_stipple)
         g_track.m_camera.Project(p_position, &projection, m_size);
 
         float scale = projection.m_size / frame.width;
+        int height = (int) (bitmap->m_height * scale);
+        int width = (int) (bitmap->m_width * scale);
         Size size;
-        size.height = (int) (bitmap->m_height * scale);
-        size.width = (int) (bitmap->m_width * scale);
+        size.width = width;
+        size.height = height;
 
+        offset.x = (int) (offset.x * scale);
+        offset.y = (int) (offset.y * scale);
         Rect box;
-        box.x = projection.m_x + (int) (offset.x * scale);
-        box.y = (int) (offset.y * scale) + projection.m_y;
+        box.x = projection.m_x + offset.x;
+        box.y = projection.m_y + offset.y;
         box.right = box.x + size.width - 1;
         box.bottom = box.y + size.height - 1;
 
@@ -132,8 +136,10 @@ void Trail::Prepare()
             size.width = (int) (bitmap->m_width * scale);
             size.height = (int) (bitmap->m_height * scale);
 
-            int left = projection.m_x + (int) (offset.x * scale);
-            int top = projection.m_y + (int) (offset.y * scale);
+            offset.x = (int) (offset.x * scale);
+            offset.y = (int) (offset.y * scale);
+            int left = projection.m_x + offset.x;
+            int top = projection.m_y + offset.y;
             m_boxes[i].m_left = left;
             m_boxes[i].m_top = top;
             m_boxes[i].m_right = left + size.width - 1;

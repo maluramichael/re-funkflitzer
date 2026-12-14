@@ -177,7 +177,11 @@ void Bitmap::DrawTinted(const Point& p_position, unsigned short p_color, const S
 void Bitmap::DrawMasked(const Point& p_position, const Bitmap* p_mask) const
 {
     Rect rect;
-    SetBox(rect, p_position, m_width, m_height);
+    (Point&) rect = p_position;
+    rect.right = m_width;
+    rect.right += rect.x;
+    rect.bottom = m_height;
+    rect.bottom += rect.y;
 
     if (!g_screen.ClipRect(&rect)) {
         return;
