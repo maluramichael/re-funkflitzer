@@ -32,6 +32,8 @@ TBIButton::TBIButton(TBIPage* p_page, int p_type, TBFile* p_file)
     m_unk0x2c = 0;
     m_unk0x5c = -1;
 
+    // named before m_firstFrame: the original adds the offset to the first frame, not the other way round
+    unsigned int& frameCount = m_frameCount;
     if (p_file) {
         unsigned int value;
         p_file->Read(&value, 2);
@@ -82,7 +84,7 @@ TBIButton::TBIButton(TBIPage* p_page, int p_type, TBFile* p_file)
             m_state = (short) value;
         }
 
-        m_frame = m_firstFrame + (m_state ? m_frameCount - 1 : 0);
+        m_frame = m_firstFrame + (m_state ? frameCount - 1 : 0);
     }
 }
 

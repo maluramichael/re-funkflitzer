@@ -357,3 +357,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `fld st(0); fmul mem` statt `fld mem; fmul st(1)` bei nur einer Komponente: eine Kopie des Faktors vor genau dieser Komponente (`float factor = p_factor; v.y *= factor;`) in einem eigenen Inline (`Vehicle::Tilt`).
 - `mov word ptr [stack], dx` und `cmp word ptr [stack], 1`, obwohl der Wert aus einem Feld kommt: `const short& depth = p_image->m_bytesPerPixel;` (`TBBuffer::DrawImage`).
 - Ein überzähliges Neuladen eines Flag-Worts nach `if (mode & 1) index = 1;` verschwindet, wenn das Feld per `const unsigned int&` gebunden wird (geprüft als `BlitIndex(const unsigned int&)`, `TBBuffer::DrawImage`; die Form mit lokaler Referenz ist nicht mit reccmp geprüft).
+
+
+- Vertauschte Reloads oder Operanden ohne sichtbare Ursache: die Zahl der Deklarationen der Datei proben (N mal `extern int` vor die Funktion). Kippt der Diff ab einem N, hilft ein passendes `#include` (`HandleKeyMessage`, ab 6).
+- `add eax, ecx` statt `add ecx, eax`: eine früh deklarierte Referenz auf ein Member (`unsigned int& frameCount = m_frameCount;`) dreht die Operanden, ohne Code zu erzeugen (`TBIButton`).
+- Scratch-Register eax/ecx/edx nach einem Aufruf um eins verschoben: weiter vorn ein Member als Argument in eine lokale Variable lesen (`AllocateImage`).
+- Loop-invariant gezogene Globals in falscher Folge: Punkt als `const MousePoint&` an einen Inline-Helfer geben (`FindControlUnderMouse`).
+- Zwei Null-Zuweisungen nacheinander drehen (`left = 0; top = 0;` wurde `top = 0; left = 0;`), auch wenn der Diff ganz woanders liegt, danach die Kettenzuweisung erneut probieren (`TBInterface::Load`).

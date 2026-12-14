@@ -201,7 +201,7 @@ int TBInterface::Load(const char* p_path, int p_flags)
     int left;
     int right;
     int bottom;
-    top = left = 0x1e61;
+    left = top = 0x1e61;
     right = bottom = 0;
     TBHotspot* control;
 
@@ -231,8 +231,8 @@ int TBInterface::Load(const char* p_path, int p_flags)
 
         right -= left;
         bottom -= top;
-        left = 0;
         top = 0;
+        left = 0;
     }
 
     m_bounds.m_x = left;

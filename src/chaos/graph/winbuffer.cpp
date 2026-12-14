@@ -226,7 +226,8 @@ void TBWinBuffer::AllocateImage()
         break;
     }
 
-    m_bitmap = WinG::m_createBitmap(m_memoryDC, (BITMAPINFO*) &info, (void**) &m_bits);
+    HDC memoryDC = m_memoryDC;
+    m_bitmap = WinG::m_createBitmap(memoryDC, (BITMAPINFO*) &info, (void**) &m_bits);
     if (!m_bitmap) {
         Trace("TBWinBuffer::AllocateImage - Unable to allocate WinG bitmap");
         DeleteDC(m_memoryDC);
@@ -513,9 +514,9 @@ LOGPALETTE* __fastcall CreateLogPalette(TBPalette* p_palette)
 
     HDC dc = GetDC(0);
     memcpy(logPalette->palPalEntry, GetColors(&palette), 256 * sizeof(PALETTEENTRY));
-    ReleaseDC(0, dc);
     logPalette->palVersion = 0x300;
     logPalette->palNumEntries = 256;
+    ReleaseDC(0, dc);
 
     for (int i = 10; i < 246; i++) {
         logPalette->palPalEntry[i].peFlags = PC_NOCOLLAPSE;

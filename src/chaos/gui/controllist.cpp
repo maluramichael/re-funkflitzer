@@ -457,13 +457,16 @@ TBHotspot* __fastcall FindControls(TBHotspot* p_list, int p_page, unsigned int p
     return first;
 }
 
+inline int ContainsPoint(const TBHotspot* p_control, const MousePoint& p_point)
+{
+    return p_control->Contains(p_point.x, p_point.y);
+}
+
 // FUNCTION: RCRACERS 0x004334a0
 TBHotspot* __fastcall FindControlUnderMouse(TBHotspot* p_list)
 {
     while (p_list) {
-        int y = g_mouseY;
-        int x = g_mouseX;
-        if (p_list->m_surface == g_mouseBuffer && p_list->Contains(x, y)) {
+        if (g_mouseBuffer == p_list->m_surface && ContainsPoint(p_list, Mouse::m_position)) {
             break;
         }
         p_list = p_list->m_next;

@@ -4,6 +4,7 @@
 
 #include "chaos/graph/tbbuffer.h"
 #include "chaos/gui/editbutton.h"
+#include "chaos/input/gameinput.h" // the number of declarations orders two reloads in HandleKeyMessage
 #include "chaos/input/mouse.h"
 #include "chaos/sound/device.h"
 
