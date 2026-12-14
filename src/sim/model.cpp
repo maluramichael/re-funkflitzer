@@ -217,22 +217,20 @@ void ModelData::DrawPart(int p_part, const ModelTransform* p_transform, const Pa
                 }
             }
         } else if (g_screen.HasTexture() && part->m_textures) {
-            const Face* face = faces;
-            const FaceTexture* texture = textures;
-
-            for (i = 0; i < faceCount; i++, face++, texture++) {
+            for (i = 0; i < faceCount; i++) {
+                const FaceTexture& texture = textures[i];
                 Vector3 normal;
 
                 if (p_partTransform) {
                     Vector3 turned;
-                    Transform(face->m_normal, p_partTransform->m_rotation, turned);
+                    Transform(faces[i].m_normal, p_partTransform->m_rotation, turned);
                     Transform(turned, p_transform->m_rotation, normal);
                 } else {
-                    Transform(face->m_normal, p_transform->m_rotation, normal);
+                    Transform(faces[i].m_normal, p_transform->m_rotation, normal);
                 }
 
                 Vector3 view;
-                const Vector3& first = world[face->m_vertex[0]];
+                const Vector3& first = world[faces[i].m_vertex[0]];
                 view.x = first.x;
                 view.y = first.y;
                 view.z = first.z;
@@ -245,9 +243,9 @@ void ModelData::DrawPart(int p_part, const ModelTransform* p_transform, const Pa
 
                     for (unsigned int j = 0; j < 3; j++) {
                         corners[j] = &uv[j];
-                        points[j] = &screen[face->m_vertex[j]];
-                        uv[j].u = texture->m_uv[j][0];
-                        uv[j].v = texture->m_uv[j][1];
+                        points[j] = &screen[faces[i].m_vertex[j]];
+                        uv[j].u = texture.m_uv[j][0];
+                        uv[j].v = texture.m_uv[j][1];
                     }
 
                     g_screen.DrawTexturedTriangle(points, corners);

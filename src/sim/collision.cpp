@@ -561,6 +561,14 @@ void Vehicle::GetStepNormal(const Vector3* p_position, Vector2* p_normal)
     }
 }
 
+inline float Norm(const Vector3& p_vector)
+{
+    double z = p_vector.z;
+    double y = p_vector.y;
+
+    return (float) sqrt((y * y + z * z) + p_vector.x * p_vector.x);
+}
+
 // FUNCTION: RCRACERS 0x004115a0
 void VehicleCollision::BounceOffWall(const Vector2& p_normal)
 {
@@ -569,8 +577,7 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
     if (impact > 0.0f) {
         Vector3 change;
         Vector3 away;
-        away.x = -p_normal.x;
-        away.y = -p_normal.y;
+        Set((Vector2&) away, -p_normal.x, -p_normal.y);
         away.z = 0.0f;
         float factor;
 
@@ -587,8 +594,7 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
         PlayBumpSound((float) fabs(impact));
 
         Vector3 back;
-        back.x = -change.x;
-        back.y = -change.y;
+        Set((Vector2&) back, -change.x, -change.y);
         back.z = -change.z;
 
         Matrix3 matrix = m_matrix;
@@ -609,20 +615,22 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
             Normalize(m_forwardAxis);
         }
 
-        m_spin.x += m_carType->m_wallCollideXRoll * g_frameTime * roll.y * 3.141592653589793;
-        m_spin.y += m_carType->m_wallCollideYRoll * g_frameTime * roll.x * 3.141592653589793;
+        m_spin.x += m_carType->m_wallCollideXRoll * (double) g_frameTime * roll.y * 3.141592653589793;
+        m_spin.y += m_carType->m_wallCollideYRoll * (double) g_frameTime * roll.x * 3.141592653589793;
 
         float shift = m_load.y - Within(m_load.y, -0.5f, 0.5f);
 
         if (shift != 0.0f) {
-            float turn = m_load.x * g_frameTime;
+            double turn = m_load.x;
+            turn *= g_frameTime;
             turn *= shift * 6.283185307179586;
             Rotate(-(turn + turn));
         } else if (GetData()->IsComputer() || m_unk0x0c) {
             Vector2 direction = p_normal;
-            Tilt(direction, fabs(m_load.x) * g_frameTime * 10.0);
+            Tilt(direction, fabs(m_load.x) * (double) g_frameTime * 10.0);
         } else {
-            Vector3 heading = g_track.m_model->GetPart(g_route.m_points[m_waypoint])->m_pivot;
+            Vector3 heading;
+            Copy(heading, g_track.m_model->GetPart(g_route.m_points[m_waypoint])->m_pivot);
 
             if (IsWayBlocked(&m_position, &heading)) {
                 heading.x = p_normal.x;
@@ -632,11 +640,11 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
                 Subtract(heading, m_position);
             }
 
-            float length = Magnitude(heading);
+            float length = Norm(heading);
 
             if (length > 0.0f) {
                 Scale(heading, 1.0f / length);
-                Tilt((const Vector2&) heading, fabs(m_load.x) * g_frameTime * 16.0);
+                Tilt((const Vector2&) heading, fabs(m_load.x) * (double) g_frameTime * 16.0);
             }
         }
     }
@@ -699,14 +707,6 @@ void VehicleCollision::PushOutOfWall(const Vector3* p_before)
     m_position.x = best.x;
     m_position.y = best.y;
     m_wallSpeed *= 0.75f;
-}
-
-inline float Norm(const Vector3& p_vector)
-{
-    double z = p_vector.z;
-    double y = p_vector.y;
-
-    return (float) sqrt((y * y + z * z) + p_vector.x * p_vector.x);
 }
 
 inline void Apart(Vector3& p_result, const Vector3& p_from, const Vector3& p_vector)

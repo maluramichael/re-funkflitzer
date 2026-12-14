@@ -106,9 +106,8 @@ void DropButton::DrawList(unsigned char p_open, unsigned char p_bar)
     int quarter = m_arrowRect.m_width / 4;
     int i;
     for (i = 0; i < half + 1; i++) {
-        int y = m_arrowRect.m_y + top + i;
         int x = m_arrowRect.m_x + quarter + i;
-        DrawLineInBuffer(x, y, x - 2 * i + third, y);
+        DrawLineInBuffer(x, m_arrowRect.m_y + top + i, x - 2 * i + third, m_arrowRect.m_y + top + i);
     }
 
     if (!p_open) {
@@ -151,8 +150,7 @@ void DropButton::DrawList(unsigned char p_open, unsigned char p_bar)
             }
             for (i = half; i >= 0; i--) {
                 int x = m_upRect.m_x + quarter + i;
-                int y = m_upRect.m_y - i + top + half;
-                DrawLineInBuffer(x, y, x - 2 * i + third, y);
+                DrawLineInBuffer(x, m_upRect.m_y - i + top + half, x - 2 * i + third, m_upRect.m_y - i + top + half);
             }
 
             m_surface->SetColor(0xc);

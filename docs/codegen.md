@@ -458,3 +458,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Konstante int-Stores hinter dem `fstp` eines float-Members: die Summe in einem Inline-Helfer mit `float&` schreiben (`value = change + value;`), dann zieht der Scheduler die folgenden `= 0.0f` nicht davor.
 - Totes `lea reg, [basis+index*4+offset]` neben dem Laden desselben Elements: Ternary mit zwei Lvalues als Ergebnis eines Inline-Helfers, der eine Referenz liefert, aufgerufen unter derselben Bedingung (`return p->m_palette ? farben[i] : fallback;`). Achtung: in `HandleEditMessage` sank der reccmp-Wert damit von 87,58 auf 81,89 %, nicht übernommen.
 - Ein zusätzlicher großer Inline-Helfer verschiebt das Inline-Budget: `SetRotation` hat dann `SetIdentity` eingebettet statt aufgerufen.
+
+## Globals, negierte Vektoren, Schleifenkoordinaten (14.12.2026)
+
+- `member * g_global` lädt bei uns das Global zuerst, das Original das Member: `(double) g_global` an der Stelle (bzw. `double turn = member; turn *= g_global;`) dreht die Reihenfolge (`BounceOffWall`).
+- Negiertes `Vector2` in ein `Vector3`: `Set((Vector2&) away, -n.x, -n.y)` statt zweier Zuweisungen ändert die FPU-Reihenfolge (`BounceOffWall`).
+- `Vector3 h = ...->m_pivot;` gegen `Vector3 h; Copy(h, ...);`: nur die zweite Form liest das erste Feld vor dem `lea` (`BounceOffWall`).
+- Schleifenkoordinate, die nur an einen Aufruf geht: den Ausdruck zweimal im Argument statt einer Variable (`DropButton::DrawList`).
