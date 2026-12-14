@@ -386,3 +386,10 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `float grip = a * b * c; grip *= cond ? x : y;` wertet das Produkt vor dem Test aus, der Ternär im selben Ausdruck kommt zuerst.
 - `Copy(forces[i], slip)` statt Strukturzuweisung entfernte eine zusätzliche Induktionsvariable (`sub eax, ecx`) aus der Schleife.
 - Hier änderte das Vertauschen zweier `Matrix3`-Deklarationen gleicher Lebensdauer die Stack-Anordnung nicht; Blockgrenzen und Temporäre (`MakeVector`) verschieben die Slots, Variablen in getrennten Blöcken teilen sich Slots. Zum Prüfen: Datei mit `/FAs` übersetzen, die `_name$ = -N`-Zeilen vor `PROC` zeigen die eigene Anordnung.
+- Rechtecke, die im Original je einen eigenen Stackplatz haben (Rahmen größer als bei uns), sind namenlose Temporaries: `DrawRect(&TBRect(0, 0, w, h))`. Benannte Block-Locals teilen sich den Platz (`EditPropertiesProc`).
+- Welcher Puffer näher an `esp` liegt, folgt nicht Namen oder Deklaration: Statement-Reihenfolge um `memset`/`CHOOSECOLORA` hat die Gruppen getauscht.
+- `and ecx,0xff; ... and ecx,0xfffffff8` ist `x & ~7`, nicht `x & 0xf8`.
+- `for (i = 0;; i++) { if (i >= 8) return 0; if (treffer) break; }` hält das `return 0` direkt hinter der Schleife.
+- `mov [point.x]; mov [spill]; mov [point.y]`: erst `POINT point;`, dann `int x = ...; point.x = x; int y = ...; point.y = y;`.
+- Zwei Tabellen parallel als `esi` und `esi+ebp`: zwei eigene Zeiger mit `i++, english++, german++`, Deklarationsreihenfolge zählt (`TranslateText`).
+- `setl; dec; and` ist `x = x < 0 ? 0 : x;`, ein Inline-`Clamp` mit `if` springt (`DrawToolTip`).

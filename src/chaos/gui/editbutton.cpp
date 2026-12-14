@@ -491,7 +491,6 @@ int __fastcall ParseNumber(const char* p_text)
 BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
     bool changed;
-    char style[0x40];
 
     switch (p_message) {
     case WM_NOTIFY:
@@ -550,8 +549,7 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
 
         textPreview->SetMode(8);
         textPreview->SetColor(g_editedButton->m_textColor);
-        TBRect textRect(0, 0, textPreview->m_width, textPreview->m_height);
-        textPreview->DrawRect(&textRect);
+        textPreview->DrawRect(&TBRect(0, 0, textPreview->m_width, textPreview->m_height));
 
         TBWinBuffer* backPreview = new TBWinBuffer(GetDlgItem(p_dialog, 0x2777), bits, 1);
 
@@ -561,9 +559,9 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
 
         backPreview->SetMode(8);
         backPreview->SetColor(g_editedButton->m_backColor);
-        TBRect backRect(0, 0, backPreview->m_width, backPreview->m_height);
-        backPreview->DrawRect(&backRect);
+        backPreview->DrawRect(&TBRect(0, 0, backPreview->m_width, backPreview->m_height));
 
+        char style[0x40];
         sprintf(style, "0x%08x", g_editedButton->m_style);
         SetDlgItemTextA(p_dialog, 0x2778, style);
 
@@ -577,10 +575,10 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
     }
 
     case WM_LBUTTONDBLCLK: {
-        int x = LOWORD(p_lParam);
-        int y = HIWORD(p_lParam);
         POINT point;
+        int x = LOWORD(p_lParam);
         point.x = x;
+        int y = HIWORD(p_lParam);
         point.y = y;
         ClientToScreen(p_dialog, &point);
         RECT rect;
@@ -630,8 +628,7 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
 
             if (preview) {
                 preview->SetColor(color);
-                TBRect rect(0, 0, preview->m_width, preview->m_height);
-                preview->DrawRect(&rect);
+                preview->DrawRect(&TBRect(0, 0, preview->m_width, preview->m_height));
                 TBRect shown(0, 0, preview->m_width, preview->m_height);
                 preview->Show(&shown);
             }
@@ -652,8 +649,7 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
                 }
 
                 preview->SetColor(color);
-                TBRect rect(0, 0, preview->m_width, preview->m_height);
-                preview->DrawRect(&rect);
+                preview->DrawRect(&TBRect(0, 0, preview->m_width, preview->m_height));
                 TBRect shown(0, 0, preview->m_width, preview->m_height);
                 preview->Show(&shown);
             }
@@ -695,9 +691,9 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
             }
 
             CHOOSECOLORA choose;
+            customColors[0] = RGB(entry.peRed, entry.peGreen, entry.peBlue);
             memset(&choose, 0, sizeof(choose));
             choose.rgbResult = 0;
-            customColors[0] = RGB(entry.peRed, entry.peGreen, entry.peBlue);
             choose.lStructSize = sizeof(choose);
             choose.hwndOwner = g_window;
             choose.lpCustColors = customColors;
@@ -709,7 +705,7 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
             entry = *(PALETTEENTRY*) &choose.rgbResult;
 
             if (window->m_bytesPerPixel == 2) {
-                color = ((((entry.peRed & 0xf8) | 0x200) << 5 | (entry.peGreen & 0xf8)) << 2) | (entry.peBlue >> 3);
+                color = ((((entry.peRed & ~7) | 0x200) << 5 | (entry.peGreen & ~7)) << 2) | (entry.peBlue >> 3);
             }
             else {
                 color = window->m_palette->FindNearest(&entry, 0, 0x100);
@@ -731,21 +727,23 @@ BOOL CALLBACK EditPropertiesProc(HWND p_dialog, UINT p_message, WPARAM p_wParam,
         default: {
             int i;
 
-            for (i = 0; i < 8; i++) {
+            for (i = 0;; i++) {
+                if (i >= 8) {
+                    return 0;
+                }
+
                 if (LOWORD(p_wParam) == g_editStyles[i].m_control) {
                     break;
                 }
             }
 
-            if (i == 8) {
-                return 0;
-            }
-
             char text[0x41];
             GetDlgItemTextA(p_dialog, 0x2778, text, sizeof(text));
-            sprintf(text, "0x%08x", ParseNumber(text) ^ g_editStyles[i].m_style);
+            int style = ParseNumber(text);
+            sprintf(text, "0x%08x", g_editStyles[i].m_style ^ style);
             SetDlgItemTextA(p_dialog, 0x2778, text);
             changed = 1;
+
             break;
         }
         }

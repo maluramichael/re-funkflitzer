@@ -53,9 +53,11 @@ void __fastcall TranslateText(char* p_text)
 
                 if (found) {
                     found += 4;
-                    for (int i = 0; i < 5; i++) {
-                        if (!_stricmp(found, g_englishWords[HAT_NAMES + i])) {
-                            sprintf(p_text, "%s-%s", g_germanWords[i], g_germanWords[HAT_NAMES + i]);
+                    const char** english = &g_englishWords[HAT_NAMES];
+                    const char** german = &g_germanWords[HAT_NAMES];
+                    for (int i = 0; i < 5; i++, english++, german++) {
+                        if (!_stricmp(found, *english)) {
+                            sprintf(p_text, "%s-%s", g_germanWords[i], *german);
                             return;
                         }
                     }

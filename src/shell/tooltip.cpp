@@ -186,11 +186,16 @@ void HideToolTip()
     g_toolTip.m_surface = 0;
 }
 
-inline void Clamp(long& p_value)
+// the colour of the tool tip's palette that comes closest
+static inline int ToolTipColor(unsigned char p_red, unsigned char p_green, unsigned char p_blue)
 {
-    if (p_value < 0) {
-        p_value = 0;
-    }
+    TBWinBuffer* buffer = g_toolTipBuffer;
+    PALETTEENTRY color;
+    color.peRed = p_red;
+    color.peGreen = p_green;
+    color.peBlue = p_blue;
+    color.peFlags = 0;
+    return buffer->m_palette->FindNearest(&color, 10, 0xeb);
 }
 
 // FUNCTION: RCRACERS 0x00403050
@@ -237,8 +242,8 @@ void __fastcall DrawToolTip(TBHotspot* p_control)
         point.y += -40 - height;
     }
     ClientToScreen(parent, &point);
-    Clamp(point.x);
-    Clamp(point.y);
+    point.x = point.x < 0 ? 0 : point.x;
+    point.y = point.y < 0 ? 0 : point.y;
     GetActiveWindow();
 
     WNDCLASSA windowClass;
@@ -266,20 +271,8 @@ void __fastcall DrawToolTip(TBHotspot* p_control)
         g_toolTipBuffer->SetPalette(((TBBuffer*) g_winBuffer)->m_palette);
         TBBuffer* old = g_toolTipBuffer->Select();
         g_toolTipBuffer->SetMode(0x10);
-        {
-            PALETTEENTRY color;
-            color.peRed = 0xf0;
-            color.peGreen = 0xf0;
-            color.peBlue = 0xf0;
-            color.peFlags = 0;
-            g_toolTipBuffer->SetBackColor(
-                g_toolTipBuffer->m_palette->FindNearest(&color, 10, 0xeb));
-            color.peRed = 0;
-            color.peGreen = 0;
-            color.peBlue = 0;
-            color.peFlags = 0;
-            g_toolTipBuffer->SetColor(g_toolTipBuffer->m_palette->FindNearest(&color, 10, 0xeb));
-        }
+        g_toolTipBuffer->SetBackColor(ToolTipColor(0xf0, 0xf0, 0xf0));
+        g_toolTipBuffer->SetColor(ToolTipColor(0, 0, 0));
         text.Draw();
         old->Select();
         ShowWindow(g_toolTipWindow, SW_SHOWNOACTIVATE);
