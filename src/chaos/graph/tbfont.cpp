@@ -322,18 +322,21 @@ bool TBFont::Save(const char* p_name)
 // FUNCTION: RCRACERS 0x00433e50
 int TBFont::GetWidth(const char* p_text, int p_length, unsigned char p_kerning)
 {
-    const unsigned char* text = (const unsigned char*) p_text;
-
-    if (text && *text && p_length) {
+    if (p_text && *p_text && p_length) {
         int width = 0;
-        while (text[1] && --p_length) {
-            width += m_glyphs[*text++].m_advance;
+        int remaining = p_length - 1;
+        while (p_text[1] && remaining) {
+            width += m_glyphs[(unsigned char) *p_text].m_advance;
+            p_text++;
+            remaining--;
         }
 
-        if (p_kerning && m_glyphs[*text].m_width) {
-            return width + m_glyphs[*text].m_width + m_glyphs[*text].m_left;
+        if (p_kerning && m_glyphs[(unsigned char) *p_text].m_width) {
+            width += m_glyphs[(unsigned char) *p_text].m_width + m_glyphs[(unsigned char) *p_text].m_left;
+        } else {
+            width += m_glyphs[(unsigned char) *p_text].m_advance;
         }
-        return width + m_glyphs[*text].m_advance;
+        return width;
     }
 
     return 0;
@@ -400,18 +403,17 @@ void TBFont::DrawString(TBBuffer* p_buffer, const char* p_text, int p_x, int p_y
 
             while (p_length-- && *text) {
                 FontGlyph* glyph = &m_glyphs[*text];
-                int x = glyph->m_left + p_x;
-                int y = glyph->m_top + p_y;
-                int width = glyph->m_width;
-                int rows = glyph->m_height;
                 int skipX = 0;
                 int skipY = 0;
+                int x = glyph->m_left + p_x;
+                int width = glyph->m_width;
+                int y = glyph->m_top + p_y;
+                int rows = glyph->m_height;
+                int columns = width;
 
                 if (x >= clip.m_width + clip.m_x) {
                     break;
                 }
-
-                int columns = width;
                 if (x + columns > clip.m_width + clip.m_x) {
                     columns = clip.m_width - x + clip.m_x;
                 }
@@ -551,6 +553,20 @@ void __fastcall DrawGlyphBits16(unsigned short* p_dest, int p_destSkip, int p_wi
     }
 }
 
+inline void ScaleColor(PALETTEENTRY& p_mix, const unsigned char* p_color, unsigned char p_factor)
+{
+    p_mix.peBlue = (unsigned char) (p_color[2] * p_factor >> 8);
+    p_mix.peGreen = (unsigned char) (p_color[1] * p_factor >> 8);
+    p_mix.peRed = (unsigned char) (p_color[0] * p_factor >> 8);
+}
+
+inline void AddScaledColor(PALETTEENTRY& p_mix, const unsigned char* p_color, unsigned char p_factor)
+{
+    p_mix.peBlue += (unsigned char) (p_color[2] * p_factor >> 8);
+    p_mix.peGreen += (unsigned char) (p_color[1] * p_factor >> 8);
+    p_mix.peRed += (unsigned char) (p_color[0] * p_factor >> 8);
+}
+
 // FUNCTION: RCRACERS 0x00434450
 void __fastcall DrawGlyphAlpha8(unsigned char* p_dest, int p_destSkip, int p_width, int p_rows,
                                 const unsigned char* p_alpha, int p_srcSkip, int p_srcLead, unsigned char p_color,
@@ -566,12 +582,10 @@ void __fastcall DrawGlyphAlpha8(unsigned char* p_dest, int p_destSkip, int p_wid
                 *p_dest = p_color;
             }
             else if (alpha) {
-                int inverse = 0xff - alpha;
-                const unsigned char* back = p_palette->m_colors + *p_dest * 4;
                 PALETTEENTRY mix;
-                mix.peRed = (unsigned char) ((back[0] * inverse >> 8) + (color[0] * alpha >> 8));
-                mix.peGreen = (unsigned char) ((back[1] * inverse >> 8) + (color[1] * alpha >> 8));
-                mix.peBlue = (unsigned char) ((back[2] * inverse >> 8) + (color[2] * alpha >> 8));
+                int inverse = 0xff - alpha;
+                ScaleColor(mix, p_palette->m_colors + *p_dest * 4, inverse);
+                AddScaledColor(mix, color, alpha);
 
                 BlendEntry* table = g_blendTable;
                 if (table) {

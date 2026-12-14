@@ -396,3 +396,11 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - `x * (a * b)` mit zwei Feldern: die Klammer lässt VC6 `fld a; fmul b; fmulp` erzeugen, ohne sie wird nacheinander multipliziert (`Vehicle::Ground`, 96,6 auf 97,2 %).
 - Eine Summe von Produkten (Skalarprodukt ausgeschrieben): die Summandenfolge im Quelltext ändert die Ladefolge, alle Permutationen probieren (`Vehicle::Unk0x00425920`, 84,2 auf 84,5 %).
 - `tools/variants.py` hat eine andere Skala als reccmp: den unveränderten Stand als Variante mitlaufen lassen und nur dagegen vergleichen, Treffer mit `check.py` bestätigen.
+- WindowProc: bei `case` mit Aufruf `break` statt eigenem `return DefWindowProcA(...)`, das Ende hinter dem switch erzeugt die Kopien selbst (`MenuBarProc`).
+- `mov edi, eax; ...; mov eax, edi` um einen Aufruf und ein totes `mov edi, eax` im anderen Zweig: eine Rückgabevariable `result`, if/else, ein `return` (`TBFile::Seek`).
+- Ein Flag-Bit, das im Original auf dem Stack liegt: `p_event & 1` zweimal ausschreiben statt `int down` (`OnChoice`).
+- `xor al, al` vor der Schleife und `mov al, 1` vor dem Ausgang: `bool hit`, `break`, ein `return hit`. `Add(Vector3&, const Vector3&)` verhindert das Weiterreichen der FPU-Werte, das `m.x = other.x + m.x` erzeugt (`FindOverlap`).
+- Zwei Mischdurchgänge mit Zwischen-Stores in dieselben Bytes: zwei Inline-Helfer (`ScaleColor`, `AddScaledColor`), Kanäle rückwärts (`DrawGlyphAlpha8`).
+- Rahmen 8 Byte zu klein bei einem `Size`: Inline `MakeSize(w, h)`, das per Wert zurückgibt (`Trail::Draw`).
+- `m_glyphs[(unsigned char) *p_text]` statt eines Alias-Zeigers `text` spart ein Register; `int remaining = p_length - 1;` ergibt das frühe `lea esi, [ecx-1]` (`GetWidth`).
+- Mittelpunkt eines Controls als `POINT from;` statt zweier `int` x/y ergibt die Originalslots (`FindControlInDirection`, 84 auf 94 %).

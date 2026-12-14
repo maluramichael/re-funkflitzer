@@ -92,9 +92,8 @@ void __fastcall RedrawGraphicsPrefs()
 int __fastcall OnChoice(TBIButton* p_button, int p_event, const int* p_choices, int* p_value)
 {
     bool clicked = false;
-    int down = p_event & 1;
 
-    if (down && (g_unk0x010dbf50 & 6)) {
+    if ((p_event & 1) && (g_unk0x010dbf50 & 6)) {
         for (int i = 0; p_choices[i]; i++) {
             if (p_button->m_id == p_choices[i]) {
                 clicked = true;
@@ -112,7 +111,7 @@ int __fastcall OnChoice(TBIButton* p_button, int p_event, const int* p_choices, 
         } else if (frame < p_button->m_firstFrame + 3) {
             p_button->m_frame = frame + 1;
         }
-    } else if (down) {
+    } else if (p_event & 1) {
         p_button->m_frame = p_button->m_firstFrame + 1;
     } else {
         p_button->m_frame = p_button->m_firstFrame;

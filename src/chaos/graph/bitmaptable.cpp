@@ -89,7 +89,7 @@ void TBBitmapTextLine::DrawString(const char* p_text, int p_x, int p_y, int p_le
                     if (rect.right >= rect.left) {
                         ((TBBuffer*) g_winBuffer)->SetClipEdges(&rect);
                         ((TBBuffer*) g_winBuffer)
-                            ->DrawImage(underline, p_x - (letter->m_width <= underline->m_width - 2), p_y, 0);
+                            ->DrawImage(underline, (letter->m_width <= underline->m_width - 2) ? p_x - 1 : p_x, p_y, 0);
                         ((TBBuffer*) g_winBuffer)->SetClipEdges(&clip);
                     }
                 }

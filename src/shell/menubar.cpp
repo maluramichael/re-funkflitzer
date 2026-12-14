@@ -362,10 +362,10 @@ LRESULT CALLBACK MenuBarProc(HWND p_window, UINT p_message, WPARAM p_wParam, LPA
         break;
     case WM_COMMAND:
         OnMenuCommand(p_wParam);
-        return DefWindowProcA(p_window, p_message, p_wParam, p_lParam);
+        break;
     case WM_INITMENU:
         UpdateMenuChecks(p_window);
-        return DefWindowProcA(p_window, p_message, p_wParam, p_lParam);
+        break;
     case WM_SYSCOMMAND:
         if (p_wParam == SC_MINIMIZE) {
             HideMenu();

@@ -261,16 +261,18 @@ bool VehicleCollision::SweepWalls(const Vector3* p_before)
 // FUNCTION: RCRACERS 0x00410b00
 bool VehicleCollision::FindOverlap(const Vector3* p_position, Vehicle** p_other)
 {
+    bool hit = false;
+
     for (unsigned int i = m_index + 1; i < g_views.m_count; i++) {
-        Vehicle* other = &g_vehicles.m_vehicles[i];
         int flags = GetData()->GetVehicle()->m_unk0x134;
+        Vehicle* other = &g_vehicles.m_vehicles[i];
 
         if ((flags & 0x20) != 0x20 && !other->IsImmune() && (flags & 2) != 2 && (other->m_unk0x134 & 2) != 2) {
             float radius = g_carTypes[m_type].m_unk0x1ac;
             float otherRadius = g_carTypes[other->m_type].m_unk0x1ac;
 
             if (Distance(*p_position, other->m_position) < radius + otherRadius) {
-                m_overlapPosition = *p_position;
+                Copy(m_overlapPosition, *p_position);
                 m_overlapPosition.x -= other->m_position.x;
                 m_overlapPosition.y -= other->m_position.y;
                 m_overlapPosition.z -= other->m_position.z;
@@ -280,19 +282,18 @@ bool VehicleCollision::FindOverlap(const Vector3* p_position, Vehicle** p_other)
                 m_overlapPosition.y *= share;
                 m_overlapPosition.z *= share;
 
-                m_overlapPosition.x += other->m_position.x;
-                m_overlapPosition.y += other->m_position.y;
-                m_overlapPosition.z += other->m_position.z;
+                Add(m_overlapPosition, other->m_position);
 
+                hit = true;
                 if (p_other) {
                     *p_other = other;
                 }
-                return true;
+                break;
             }
         }
     }
 
-    return false;
+    return hit;
 }
 
 // FUNCTION: RCRACERS 0x00410cc0

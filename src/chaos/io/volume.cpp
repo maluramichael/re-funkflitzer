@@ -583,6 +583,7 @@ int TBFile::Seek(int p_offset, int p_origin)
         return -1;
     }
 
+    int result;
     if (m_size) {
         int position = p_offset;
         if (p_origin == SEEK_CUR) {
@@ -600,12 +601,14 @@ int TBFile::Seek(int p_offset, int p_origin)
         }
 
         m_position = position;
+        result = position;
         fseek(m_file, m_start + position, SEEK_SET);
-        return position;
     }
-
-    fseek(m_file, p_offset, p_origin);
-    return ftell(m_file);
+    else {
+        fseek(m_file, p_offset, p_origin);
+        result = ftell(m_file);
+    }
+    return result;
 }
 
 // FUNCTION: RCRACERS 0x0043bb70

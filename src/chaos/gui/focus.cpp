@@ -358,10 +358,11 @@ int __fastcall FindControlInDirection(int p_page, int p_dx, int p_dy, unsigned i
         return 0;
     }
 
-    int x = focus->m_x + focus->m_width / 2;
     TBHotspot* best = 0;
     unsigned int bestDistance = 0xffffffff;
-    int y = focus->m_y + focus->m_height / 2;
+    POINT from;
+    from.x = focus->m_x + focus->m_width / 2;
+    from.y = focus->m_y + focus->m_height / 2;
 
     for (TBHotspot* control = g_controlList; control; control = control->m_next) {
         if (control != focus && (control->m_flags & 0x80) &&
@@ -371,17 +372,17 @@ int __fastcall FindControlInDirection(int p_page, int p_dx, int p_dy, unsigned i
             int centerX = control->m_x + control->m_width / 2;
             int centerY = control->m_y + control->m_height / 2;
 
-            int distance = p_dx ? (centerX - x) * p_dx : (centerY - y) * p_dy;
+            int distance = p_dx ? (centerX - from.x) * p_dx : (centerY - from.y) * p_dy;
             if (!distance) {
-                distance = p_dx ? (centerY - y) * p_dx : (centerX - x) * p_dy;
+                distance = p_dx ? (centerY - from.y) * p_dx : (centerX - from.x) * p_dy;
             }
 
             if (distance >= 0) {
-                if (p_dy && (control->m_x > x || control->m_x + control->m_width < x)) {
-                    distance += (centerX - x) * (centerX - x);
+                if (p_dy && (control->m_x > from.x || control->m_x + control->m_width < from.x)) {
+                    distance += (centerX - from.x) * (centerX - from.x);
                 }
-                else if (p_dx && (control->m_y > y || control->m_y + control->m_height < y)) {
-                    distance += (centerY - y) * (centerY - y);
+                else if (p_dx && (control->m_y > from.y || control->m_y + control->m_height < from.y)) {
+                    distance += (centerY - from.y) * (centerY - from.y);
                 }
 
                 if ((unsigned int) distance < bestDistance) {
