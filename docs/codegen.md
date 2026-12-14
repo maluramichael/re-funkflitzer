@@ -375,3 +375,14 @@ Gesammelt beim Matching. Neue Funde hier ergänzen.
 - Skaliert und verschiebt das Original ein Rechteck, direkt in `rect.m_x`/`m_y` rechnen und am Ende `+=` statt eigener Locals `x`/`y`: traf die Registerwahl (`TBAnim::DrawFrame`).
 - `mov edx, eax` nach einem Aufruf vor einer Zentrierung: Aufruf direkt im Ausdruck `x = left + ((width - f()) >> 1)` und `int top` danach, ein Local für `f()` lässt den Wert in `eax` (`DrawCredits`).
 - `call timeGetTime` vor dem Store eines anderen Feldes: erst `DWORD until = timeGetTime() + n;`, dann beide Zuweisungen. Die Reihenfolge stimmt danach, die Prozentzahl von `DropButton::OnInput` blieb gleich.
+- Vektorlänge mit `fld [ecx+8]; fld [ecx+4]; fld [ecx]` und `fstp st(3)` nach `fsqrt`: `inline float Size(const Vector3&)` mit `float result = (float) sqrt(x*x + y*y + z*z); return result;`. Brachte alle sechs Längen näher (45 auf 50 %), die zwei Längen von `pull` am Ende weichen noch ab (Original speichert und lädt vor `fld st(2); fmul st(3)`).
+- Dieselbe Länge mit y und z auf der FPU und x aus dem Speicher (`fld z; fld y; fld st(0); fmul st(1)`): `double z = v.z; double y = v.y;` und `sqrt((y * y + z * z) + v.x * v.x)` (`SlipSize`).
+- Kopie vor `Transform` ohne `mov ecx, esi`: in der Inline-Hilfe `Vector3 in; Copy(in, p_vector);` statt `Vector3 in = p_vector;`.
+- Zufallswinkel über `Set(v, x, y, z)` statt `v = MakeVector(...)`: spart die 12-Byte-Temporäre, tauscht `matrix`/`orientation` im Rahmen in die Originalreihenfolge (50 auf 55 %).
+- `SetRotation` mit dem Identitätsfall als echtem `call`, der mit dem `else`-Zweig zusammengelegt wird: eigene `__forceinline`-Kopie mit `#pragma inline_depth(0)` um `SetIdentity`; im Fall 1 `sin`/`cos` vor den Null-Stores, im Fall 2/3 `m[5] = sx` hinter `m[3]`.
+- `p_amount < 0 ? a : b` gegen `p_amount >= 0 ? b : a` dreht die Blockfolge (`jne` statt `je`) bei gleichem Ergebnis (`Toward`).
+- `cmp dl, cl` nach `sete cl`: Vergleichsergebnisse in eigene `bool`-Locals legen, ein Ausdruck vergleicht als `int`.
+- Mittelpunkt zweier Ecken mit Zwischen-Store: `Middle(Vector2&, a, b)` mit `x = a.x + b.x; y = ...; x *= 0.5f; y *= 0.5f;`. Die Null-Initialisierung von Summen, die auf der FPU bleiben, steht vor diesem Block.
+- `float grip = a * b * c; grip *= cond ? x : y;` wertet das Produkt vor dem Test aus, der Ternär im selben Ausdruck kommt zuerst.
+- `Copy(forces[i], slip)` statt Strukturzuweisung entfernte eine zusätzliche Induktionsvariable (`sub eax, ecx`) aus der Schleife.
+- Hier änderte das Vertauschen zweier `Matrix3`-Deklarationen gleicher Lebensdauer die Stack-Anordnung nicht; Blockgrenzen und Temporäre (`MakeVector`) verschieben die Slots, Variablen in getrennten Blöcken teilen sich Slots. Zum Prüfen: Datei mit `/FAs` übersetzen, die `_name$ = -N`-Zeilen vor `PROC` zeigen die eigene Anordnung.

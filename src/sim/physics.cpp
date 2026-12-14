@@ -1578,15 +1578,22 @@ void Vehicle::Unk0x00425920()
 // a vector turned where it is
 inline void Turn(Vector3& p_vector, const Matrix3& p_matrix)
 {
-    Vector3 in = p_vector;
+    Vector3 in;
 
+    Copy(in, p_vector);
     Transform(in, p_matrix, p_vector);
 }
 
 // how far p_value moves to the end of -1 to 1 that p_amount points to
 inline float Toward(const float& p_value, const float& p_amount)
 {
-    return (p_amount < 0.0f ? -((-1.0f - p_value) * p_amount) : (1.0f - p_value) * p_amount) + p_value;
+    return (p_amount >= 0.0f ? (1.0f - p_value) * p_amount : -((-1.0f - p_value) * p_amount)) + p_value;
+}
+
+// between -p_limit and p_limit
+inline float Within(float p_value, const float& p_limit)
+{
+    return p_value >= p_limit ? p_limit : (p_value <= -p_limit ? -p_limit : p_value);
 }
 
 inline float AtLeast(float p_value, float p_min)
@@ -1597,6 +1604,89 @@ inline float AtLeast(float p_value, float p_min)
 inline Vector3 Scaled(const Vector3& p_vector, float p_factor)
 {
     return MakeVector(p_vector.x * p_factor, p_vector.y * p_factor, p_vector.z * p_factor);
+}
+
+// the length of a vector, the result named like in Distance3d
+inline float Size(const Vector3& p_vector)
+{
+    float result = (float) sqrt(p_vector.x * p_vector.x + p_vector.y * p_vector.y + p_vector.z * p_vector.z);
+
+    return result;
+}
+
+// Matrix3::SetRotation for a wheel: the original had used up its inline budget, SetIdentity stays a call
+__forceinline void SetSteer(Matrix3& p_matrix, const Vector3& p_angles)
+{
+    int axes = p_angles.x != 0.0f ? 3 : p_angles.y != 0.0f ? 2 : p_angles.z != 0.0f ? 1 : 0;
+
+    switch (axes) {
+    case 0:
+#pragma inline_depth(0)
+        p_matrix.SetIdentity();
+#pragma inline_depth()
+        break;
+    case 1:
+        {
+            float angle = p_angles.z;
+
+            p_matrix.m[1] = (float) sin(angle);
+            p_matrix.m[0] = (float) cos(angle);
+            p_matrix.m[2] = -p_matrix.m[1];
+            p_matrix.m[3] = p_matrix.m[0];
+            p_matrix.m[4] = p_matrix.m[5] = p_matrix.m[6] = p_matrix.m[7] = 0.0f;
+            p_matrix.m[8] = 1.0f;
+        }
+        break;
+    case 2:
+    case 3:
+        {
+            float sx;
+            float cx;
+            float sy;
+            float cy;
+            float sz;
+            float cz;
+
+            SinCos(p_angles.x, sx, cx);
+            SinCos(p_angles.y, sy, cy);
+            SinCos(p_angles.z, sz, cz);
+
+            float czcy = cz * cy;
+            float szcy = sz * cy;
+            float czsy = cz * sy;
+            float szsy = sz * sy;
+
+            p_matrix.m[0] = czcy - szsy * sx;
+            p_matrix.m[1] = czsy * sx + szcy;
+            p_matrix.m[4] = -(sy * cx);
+            p_matrix.m[2] = -(sz * cx);
+            p_matrix.m[3] = cz * cx;
+            p_matrix.m[5] = sx;
+            p_matrix.m[6] = szcy * sx + czsy;
+            p_matrix.m[7] = szsy - czcy * sx;
+            p_matrix.m[8] = cy * cx;
+        }
+        break;
+    }
+}
+
+// the middle of two corners over the ground
+inline void Middle(Vector2& p_result, const Vector3& p_a, const Vector3& p_b)
+{
+    p_result.x = p_a.x + p_b.x;
+    p_result.y = p_a.y + p_b.y;
+    p_result.x *= 0.5f;
+    p_result.y *= 0.5f;
+}
+
+// the length of the slip: y and z stay on the FPU
+inline float SlipSize(const Vector3& p_vector)
+{
+    double z = p_vector.z;
+    double y = p_vector.y;
+    float result = (float) sqrt((y * y + z * z) + p_vector.x * p_vector.x);
+
+    return result;
 }
 
 // the other way of driving: every wheel has its own speed and grip
@@ -1685,7 +1775,7 @@ void Vehicle::Unk0x004260f0()
     }
 
     float limit = m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * frameTime * frameTime;
-    m_speed = Limit(force - m_speed, -limit, limit) + m_speed;
+    m_speed = Within(force - m_speed, limit) + m_speed;
 
     float steering = (float) (m_carType->m_turningRating * (3.14159265358979323846 * 0.005));
 
@@ -1735,9 +1825,9 @@ void Vehicle::Unk0x004260f0()
     for (i = 0; i < 4; i++) {
         if (m_carType->m_drives[i] == true) {
             if (i == 0 || i == 1) {
-                steer[i].SetRotation(MakeVector(0.0f, 0.0f, -steering));
+                SetSteer(steer[i], MakeVector(0.0f, 0.0f, -steering));
             } else {
-                steer[i].SetRotation(MakeVector(0.0f, 0.0f, steering));
+                SetSteer(steer[i], MakeVector(0.0f, 0.0f, steering));
             }
         } else {
 #pragma inline_depth(0)
@@ -1764,7 +1854,7 @@ void Vehicle::Unk0x004260f0()
     }
 
     for (i = 0; i < 4; i++) {
-        speeds[i].y -= Magnitude(m_carType->m_wheels[i].x, m_carType->m_wheels[i].y, m_carType->m_wheels[i].z)
+        speeds[i].y -= Size(m_carType->m_wheels[i])
                        * m_carType->m_rotationalInertiaMultiplier * m_spin.z;
         speeds[i].y = Limit(speeds[i].y, top * -2.0f, top + top);
     }
@@ -1791,10 +1881,10 @@ void Vehicle::Unk0x004260f0()
             slip.x = 0.0f;
         }
 
-        float grip = gravity * shares[i] * frameTime
-                     * (i == 0 || i == 1
-                            ? m_carType->m_tiresFront[m_levels[0]] * m_carType->m_frontWheelTraction
-                            : m_carType->m_tiresRear[m_levels[0]] * m_carType->m_rearWheelTraction);
+        float grip = gravity * shares[i] * frameTime;
+
+        grip *= i == 0 || i == 1 ? m_carType->m_tiresFront[m_levels[0]] * m_carType->m_frontWheelTraction
+                                 : m_carType->m_tiresRear[m_levels[0]] * m_carType->m_rearWheelTraction;
 
         if (m_spinTime > 0) {
             grip = 0.0f;
@@ -1806,7 +1896,7 @@ void Vehicle::Unk0x004260f0()
             grip *= 0.2f;
         }
 
-        if (Magnitude(slip.x, slip.y, slip.z) > grip) {
+        if (SlipSize(slip) > grip) {
             Vector3 point;
 
             Transform(m_carType->m_corners[i], inverse, point);
@@ -1824,7 +1914,7 @@ void Vehicle::Unk0x004260f0()
             unsigned int first = g_effectRandom.Step() % 200;
             unsigned int second = g_effectRandom.Step() % 200;
             unsigned int third = g_effectRandom.Step() % 200;
-            angles = MakeVector((150.0f - second) * 0.005f, (100.0f - first) * 0.005f, (100.0f - third) * 0.005f);
+            Set(angles, (150.0f - second) * 0.005f, (100.0f - first) * 0.005f, (100.0f - third) * 0.005f);
 
 // the original calls these, its inline budget was used up by here
 #pragma inline_depth(0)
@@ -1833,13 +1923,13 @@ void Vehicle::Unk0x004260f0()
             Turn(spray, rotation);
             Turn(spray, inverse);
             g_particles.Add(point, spray, g_dirtColor);
-            slip.Scale(grip * m_carType->m_kineticFrictionAdjust / Magnitude(slip.x, slip.y, slip.z));
+            slip.Scale(grip * m_carType->m_kineticFrictionAdjust / SlipSize(slip));
             skids[i] = true;
         } else {
             skids[i] = false;
         }
 
-        forces[i] = slip;
+        Copy(forces[i], slip);
         Shift(speeds[i], slip);
     }
 
@@ -1857,7 +1947,7 @@ void Vehicle::Unk0x004260f0()
     float inertia = m_carType->m_momentOfInertia * m_carType->m_weight;
 
     for (i = 0; i < 4; i++) {
-        spin.z -= Magnitude(m_carType->m_wheels[i].x, m_carType->m_wheels[i].y, m_carType->m_wheels[i].z)
+        spin.z -= Size(m_carType->m_wheels[i])
                   * forces[i].y * frameTime / AtLeast(inertia, 0.1f);
     }
 
@@ -1878,19 +1968,24 @@ void Vehicle::Unk0x004260f0()
         Turn(forces[i], inverse);
     }
 
-    Vector3 ahead;
-    Vector3 behind;
-
-    Average(ahead, corners[0], corners[1]);
-    Average(behind, corners[2], corners[3]);
-
-    float before = (float) atan2(ahead.y - behind.y, ahead.x - behind.x);
     Vector3 oldCenter;
     Vector3 newCenter;
 
     Set(oldCenter, 0.0f, 0.0f, 0.0f);
     Set(newCenter, 0.0f, 0.0f, 0.0f);
 
+    Vector2 ahead;
+    Vector2 behind;
+
+    Middle(ahead, corners[0], corners[1]);
+    Middle(behind, corners[2], corners[3]);
+
+    Vector2 heading;
+
+    heading.x = ahead.x - behind.x;
+    heading.y = ahead.y - behind.y;
+
+    float before = (float) atan2(heading.y, heading.x);
     for (i = 0; i < 4; i++) {
         Shift(oldCenter, corners[i]);
         Shift(corners[i], speeds[i]);
@@ -1899,10 +1994,8 @@ void Vehicle::Unk0x004260f0()
 
     ScaleAxes(oldCenter, 0.25f);
     ScaleAxes(newCenter, 0.25f);
-    Average(ahead, corners[0], corners[1]);
-    Average(behind, corners[2], corners[3]);
-
-    Vector2 heading;
+    Middle(ahead, corners[0], corners[1]);
+    Middle(behind, corners[2], corners[3]);
 
     heading.x = ahead.x - behind.x;
     heading.y = ahead.y - behind.y;
@@ -1918,11 +2011,12 @@ void Vehicle::Unk0x004260f0()
         turned -= 6.2831855f;
     }
 
-    float share = Limit(Magnitude(m_velocity.x, m_velocity.y, m_velocity.z) / (top * 0.3f), 0.0f, 1.0f);
+    float share = Limit(Size(m_velocity) / (top * 0.3f), 0.0f, 1.0f);
+
+    velocity = Scaled(total, share);
 
     float rest = 1.0f - share;
 
-    velocity = Scaled(total, share);
     Shift(velocity, Scaled(moved, rest));
     other.z = turned;
     m_spin = Scaled(spin, share);
@@ -1931,7 +2025,10 @@ void Vehicle::Unk0x004260f0()
     if (m_spinTime <= 0) {
         m_spin.z = m_carType->m_rotationalInertiaDecay * m_spin.z;
 
-        if ((velocity.x >= 0.0f) == ((m_spin.z > 0.0f) == (m_load.y > 0.0f))) {
+        bool forward = velocity.x >= 0.0f;
+        bool same = (m_spin.z > 0.0f) == (m_load.y > 0.0f);
+
+        if (forward == same) {
             m_spin.z *= 1.0f - Limit(m_carType->m_straightWheelForce, 0.0f, 1.0f);
         } else if (fabs(m_load.y) < m_carType->m_straightWheelThresh) {
             float straight = (m_carType->m_straightWheelThresh - (float) fabs(m_load.y)) * m_carType->m_straightWheelForce
@@ -1965,7 +2062,7 @@ void Vehicle::Unk0x004260f0()
     Difference(pull, old, velocity);
     Divide(pull, accel);
 
-    float length = Magnitude(pull.x, pull.y, pull.z);
+    float length = Size(pull);
 
     if (length > 1.0f) {
         ScaleAxes(pull, 1.0f / length);
@@ -1974,7 +2071,7 @@ void Vehicle::Unk0x004260f0()
     m_sideAxis.x = -pull.y;
     m_sideAxis.y = -pull.x;
     Subtract(pull, m_unk0x64);
-    length = Magnitude(pull.x, pull.y, pull.z);
+    length = Size(pull);
 
     if (length > m_carType->m_maxWeightShift) {
         ScaleAxes(pull, m_carType->m_maxWeightShift / length);
