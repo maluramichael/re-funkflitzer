@@ -168,6 +168,22 @@ inline Vector3 MakeVector(float p_x, float p_y, float p_z)
     return vector;
 }
 
+// the same as Cross, every value put together in a local: the order of the instructions far behind it depends on that
+inline void CrossLocal(Vector3& p_result, const Vector3& p_a, const Vector3& p_b)
+{
+    float x = p_a.y * p_b.z;
+    x -= p_a.z * p_b.y;
+    p_result.x = x;
+
+    float y = p_a.z * p_b.x;
+    y -= p_a.x * p_b.z;
+    p_result.y = y;
+
+    float z = p_a.x * p_b.y;
+    z -= p_a.y * p_b.x;
+    p_result.z = z;
+}
+
 // FUNCTION: RCRACERS 0x004231a0
 void Vehicle::Unk0x004231a0(const Vector3& p_offset)
 {
@@ -177,7 +193,7 @@ void Vehicle::Unk0x004231a0(const Vector3& p_offset)
 
     Copy(forward, p_offset);
     Cross(side, MakeVector(0.0f, 0.0f, 1.0f), forward);
-    Cross(up, forward, side);
+    CrossLocal(up, forward, side);
     NormalizeForward(forward);
     Normalize(side);
     Normalize(up);
