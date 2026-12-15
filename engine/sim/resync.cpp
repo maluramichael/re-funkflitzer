@@ -1,5 +1,6 @@
 #include "sim/resync.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -201,9 +202,12 @@ void compare_world(const RaceSim& sim, const Record& next, Stats& stats, unsigne
         }
     };
     char text[200];
-    // a trace from before the frame counters cannot tell the draws of a frame (the sounds of a human driver, the
-    // flicker of the bubble) from the others: the random state is compared only if the counters are there
-    if (next.has_frames && sim.random.state != next.random) {
+    // a trace from before the frame counters of a race with a human driver is compared without the random state: the
+    // sounds of a human driver have draws that are not found yet (h1 is a number off in a few steps)
+    const bool human =
+        std::any_of(sim.vehicles.begin(), sim.vehicles.end(), [](const Vehicle& v) { return v.is_human(); });
+    const bool compare_random = next.has_frames || !human;
+    if (compare_random && sim.random.state != next.random) {
         std::snprintf(text, sizeof text, "recorded %08x engine %08x", next.random, sim.random.state);
         note("random", text);
     }
