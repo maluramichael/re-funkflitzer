@@ -31,7 +31,7 @@ enum ControlFlags : std::uint32_t {
 struct MouseState {
     int x = 0;
     int y = 0;
-    int buttons = 0;  // g_unk0x010dbf50: bit 1 (2) pressed in this step, bit 2 (4) held, bit 3 (8) auto repeat
+    int buttons = 0;  // g_unk0x010dbf50: bit 1 (2) pressed in this step, bit 2 (4) double click, bit 3 (8) auto repeat
     bool valid = true;  // g_unk0x010dbf4c: the pointer position counts
 };
 

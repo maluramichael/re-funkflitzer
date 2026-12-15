@@ -7,13 +7,15 @@
 #include "data/playerfile.h"
 #include "flow/players.h"
 #include "flow/race_setup.h"
+#include "flow/tracks.h"
 
 namespace funk {
 
 struct Session {
-    Session(std::string game_dir, std::string save_dir) : players(std::move(game_dir), std::move(save_dir)) {}
+    Session(const std::string& game_dir, std::string save_dir) : players(game_dir, std::move(save_dir)), tracks(game_dir) {}
 
     PlayerBook players;
+    TrackList tracks;
     int mode = 0;          // 0 against the computer, 1 circuit, 2 against a friend, 4 the attract mode
     int human_count = 1;   // m_players: the humans of the race
     int player = 1;        // m_player: the seat that is choosing, from 1

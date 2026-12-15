@@ -133,3 +133,16 @@ RE_TEST_DATA(enter_name_types_and_takes_the_name) {
     for (const char c : std::string("abcdefghijklmnop")) menu.key(0, c, false, false);
     check(menu.edit().text.size() == 10, "ten characters at most");
 }
+
+// The track page with the first track chosen, as the original showed it (title, difficulty and description in the
+// green box come from the track script).
+RE_TEST_DATA(track_select_matches_the_original) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::ui::Canvas canvas(1, 1);
+    funk::Palette palette{};
+    error = funk::ui::render_menu(resources, "track_select.tbi:steps=10", canvas, palette);
+    check(error.empty(), error);
+    check(hash(canvas.pixels) == 0x4310d530d1eaa68aull, "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
+}
