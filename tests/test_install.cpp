@@ -9,6 +9,7 @@
 
 #include "data/bitmap.h"
 #include "data/depth.h"
+#include "data/font.h"
 #include "data/grid.h"
 #include "data/model.h"
 #include "data/resblock.h"
@@ -85,6 +86,12 @@ void read_entry(Report& report, const std::string& archive, const std::string& n
     } else if (type == ".grd") {
         funk::TrackGrid grid;
         if (funk::read_grid(blob, grid, error))
+            report.ok(type);
+        else
+            report.fail(type, what, error);
+    } else if (type == ".fnx") {
+        funk::BitmapFont font;
+        if (funk::read_font(blob, font, error))
             report.ok(type);
         else
             report.fail(type, what, error);

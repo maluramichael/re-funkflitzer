@@ -7,6 +7,7 @@
 
 #include "data/bitmap.h"
 #include "data/depth.h"
+#include "data/font.h"
 #include "data/resblock.h"
 #include "gfx/image.h"
 #include "re/test.h"
@@ -159,4 +160,33 @@ RE_TEST_DATA(contact_sheets_depth) {
         }
     }
     check(funk::save_bmp(sprites, out + "/welle2_zbx_sprites.bmp"), "write welle2_zbx_sprites.bmp");
+}
+
+// The four fonts of main.rbx, one line of text each, white on blue.
+RE_TEST_DATA(contact_sheets_fonts) {
+    const char* folder = std::getenv("FUNKFLITZER_SHEETS");
+    if (folder == nullptr) return;
+    funk::ResBlock block;
+    check(block.load(game_dir + "/Data/main.rbx"), "main.rbx: " + block.error());
+    funk::Image sheet(1000, 4 * 70, 0xFF203060u);
+    int top = 0;
+    for (const char* name : {"font1.fnx", "font2.fnx", "font3.fnx", "font4.fnx"}) {
+        funk::BitmapFont font;
+        std::string error;
+        check(funk::read_font(block.find(name), font, error), std::string(name) + ": " + error);
+        int x = 10;
+        for (const char* c = "FUNKFLITZER Rennen 0123456789 \xe4\xf6\xfc\xdf"; *c != 0; ++c) {
+            int width = 0;
+            const auto pixels = font.glyph(static_cast<unsigned char>(*c), width);
+            for (int py = 0; py < font.height && !pixels.empty(); ++py) {
+                for (int px = 0; px < width && x + px < sheet.width; ++px) {
+                    if (pixels[static_cast<std::size_t>(py) * width + px] != 0)
+                        sheet.pixels[static_cast<std::size_t>(top + 10 + py) * sheet.width + x + px] = 0xFFFFFFFFu;
+                }
+            }
+            x += width;
+        }
+        top += 70;
+    }
+    check(funk::save_bmp(sheet, std::string(folder) + "/welle2_fnx.bmp"), "write welle2_fnx.bmp");
 }

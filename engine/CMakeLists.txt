@@ -7,6 +7,7 @@ add_library(funk_engine STATIC
   data/resblock.cpp data/resblock.h
   data/bitmap.cpp data/bitmap.h
   data/depth.cpp data/depth.h
+  data/font.cpp data/font.h
   data/grid.cpp data/grid.h
   data/model.cpp data/model.h
   gfx/image.cpp gfx/image.h
