@@ -4,7 +4,7 @@
 #   cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
 #   cmake --build .local/build --config Release
 cmake_minimum_required(VERSION 3.20)
-project(funkflitzer LANGUAGES CXX)
+project(funkflitzer LANGUAGES CXX C)
 
 # The check builds of tools/check.ps1 (RE_CHECK = asan or leak) run with v143 and Ninja.
 if(NOT MSVC OR (NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)))
@@ -18,7 +18,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # /Zc:threadSafeInit-: thread-safe static locals need TLS calls that XP does not have.
-add_compile_options(/utf-8 /EHsc /Zc:threadSafeInit- /Zc:__cplusplus)
+add_compile_options(/utf-8 "$<$<COMPILE_LANGUAGE:CXX>:/EHsc;/Zc:threadSafeInit-;/Zc:__cplusplus>")
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0501 WINVER=0x0501 UNICODE _UNICODE
                         _CRT_SECURE_NO_WARNINGS)
 # /permissive- breaks with SDK 7.1A (objbase.h) and is for the v143 check builds only.
@@ -38,6 +38,9 @@ include(FetchContent)
 FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.3.0)
 set(ANVIL_BUILD_TESTS OFF)
 FetchContent_MakeAvailable(anvil)
+
+# Code of others (stb_vorbis, public domain), compiled before our warnings as errors apply.
+add_subdirectory(third_party/stb_vorbis)
 
 # Warnings as errors for our own code only (after anvil, which sets its own).
 add_compile_options(/W4 /WX)

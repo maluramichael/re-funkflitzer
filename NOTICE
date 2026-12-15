@@ -11,3 +11,8 @@ this license.
 
 This project is not affiliated with or endorsed by Sierra, Dynamix or their
 successors. This repository ships no game files and no original executable.
+
+third_party/stb_vorbis/stb_vorbis.c is stb_vorbis 1.25 by Sean Barrett and
+contributors (https://github.com/nothings/stb), unchanged, public domain or MIT
+at your choice (the license text is at the end of the file). The engine uses it
+to read the music files (Ogg Vorbis).
