@@ -2,7 +2,7 @@
 
 This repository has two ways to the same game. `src/` is the matching decompilation: C++ that Visual C++ 6.0 compiles to the same machine code as the original `RCRacers.exe`, checked function by function with `tools/check.py`. `engine/`, `app/` and `tests/` are an own engine in modern C++17 that reads the data files of an installed copy of the game and takes the game's rules from `src/`, rewritten for readability. The engine never compiles files from `src/`, loads no code from the original executable and uses no original DLLs.
 
-The engine is at an early stage: it reads every file format of the game and draws the race picture (backdrop, models, sprites, depth) at any window size. What moves in a race still comes from a draw list, because the simulation is not ported yet.
+The engine is at an early stage: it reads every file format of the game and draws the race picture (backdrop, models, sprites, depth) at any window size. The first part of the simulation is ported: computer-driven buggies drive a track on their own (`engine/sim`). Weapons, pickups, track scripts, sounds and human input are not.
 
 ## Layers
 
@@ -11,6 +11,7 @@ Dependencies point downwards only. No cycles.
 ```
 app            command line, settings, main loop
   platform     window, presenters (Direct3D 9, GDI)
+  sim          the race simulation (uses world, gfx, data, core; nothing below includes it)
   world        a track as the game sees it
     gfx        images, camera, software rasterizer, the race view
       data     readers for the original file formats
@@ -27,6 +28,7 @@ app            command line, settings, main loop
 | `engine/gfx` | 32-bit images, BMP output, the track camera, the software rasterizer of the original (triangles, textures, lines, sprites with depth), model drawing, the race picture from a draw list, the view with zoom | data |
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
 | `engine/platform` | window (windowed, borderless, Alt+Enter), presenters | gfx, core |
+| `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, core |
 | `app` | `funkflitzer.exe` | everything |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
 
@@ -35,6 +37,8 @@ app            command line, settings, main loop
 `<track>.rbx` in the game's `Data` folder is a resource block. `track.bmx` in it is one 8-bit frame of 2400 x 1800 pixels, LZO-packed, and `track.plx` its palette. `world/track` loads both, `gfx/view` cuts the part around the view centre at the window size (zoom 1 is one backdrop pixel per screen pixel) and converts it to 32 bit. The presenter shows the finished image 1:1: Direct3D 9 when available, GDI otherwise. Both give the same pixels.
 
 The race picture is drawn in 8 bit like the original: `gfx/race_scene` copies the backdrop and its depth image (`track.zbx`, 16 bit per pixel) into a `Surface`, then draws the calls of a draw list in order. `gfx/camera` takes the camera the backdrop was rendered from out of `track.mod` and projects world points onto backdrop pixels with a depth in the same units as `track.zbx`; `gfx/model_draw` turns, places and projects the vertices of a model part and hands the triangles to `gfx/surface`, the rasterizer ported from the original with the same integer stepping. A model behind a bridge or a pipe fails the depth test against the backdrop's depth and stays hidden. The finished 8-bit picture then goes through `gfx/view` like the plain backdrop.
+
+The simulation (`engine/sim`) reads `RCRacers.ini`, `<track>.rbx` (`track.mod`, `track.grd`), `<track>.cs` and `main.rbx` once in `RaceSim::load` and then only runs `RaceSim::step`. Names, formulas and the order of every update follow `src/` with the address of the original function in a comment, floats are rounded to 32 bit wherever the original stores to a float. A step moves the clock, updates the vehicles in index order (vehicle i sees the already updated vehicles below it), runs the start sign and ranks the vehicles. Random numbers are stepped at the same places as in the original where the physics or the wheel animation uses them; the sounds and track scripts that also use them are not built, so the random state differs from the original after the start. `sim/race_picture` follows vehicle 0 like the original (`SetView`) and builds the draw calls of the vehicles from their state for the same race scene as above. The simulation runs only the computer driver (`m_control == 2`) and `physicsMode` 1; a human driver, vehicle collisions, weapons and pickups are left out. `funkflitzer -race FROGPOND -aionly` shows it in a window, `-simdump <file> -steps <n>` writes the state of every step as text, `-frames <dir> -every <n>` saves the race picture, `-resync <trace>` replays a recorded run step by step from the recorded state and lists steps where the engine differs (`-tol`, default 0.001), `-seed <hex>` sets the random state at the start.
 
 A draw list is plain text (format in `gfx/race_scene.h`). `funkflitzer -scene <list>` shows one, `-oracle <dir>` compares the engine's picture with a dump of the original game's screen and depth taken at the same moment, pixel by pixel.
 
@@ -55,4 +59,6 @@ A draw list is plain text (format in `gfx/race_scene.h`). `funkflitzer -scene <l
 | read another file format | `engine/data/` |
 | change window modes | `engine/platform/window.cpp` |
 | change how models are drawn | `engine/gfx/model_draw.cpp`, rasterizer in `engine/gfx/surface.cpp` |
+| change how a vehicle drives | `engine/sim/vehicle_physics.cpp`, driving decisions in `vehicle.cpp`, walls in `vehicle_collision.cpp` |
+| change the race rules or start | `engine/sim/race_sim.cpp` |
 | add a test | `tests/test_<module>.cpp`, `RE_TEST(name)` or `RE_TEST_DATA(name)` |

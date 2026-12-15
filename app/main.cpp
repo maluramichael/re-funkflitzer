@@ -16,6 +16,7 @@
 #include <cwchar>
 #include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 
 #include "core/background.h"
@@ -27,6 +28,10 @@
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "re/log.h"
+#include "sim/race_picture.h"
+#include "sim/race_sim.h"
+#include "sim/resync.h"
+#include "sim/sim_dump.h"
 #include "world/track.h"
 
 namespace {
@@ -37,7 +42,15 @@ struct Options {
     std::string shot;
     std::string scene;
     std::string oracle;
-    int view_x = -1;  // -1: middle of the backdrop
+    // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
+    bool race = false;
+    bool aionly = false;
+    std::string simdump, frames, resync, out;
+    int steps = 1500;
+    int every = 10;
+    double tolerance = 1e-3;          // -resync: floats differ when they are further apart than this
+    std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5 in the traces
+    int view_x = -1;                  // -1: middle of the backdrop
     int view_y = -1;
     bool quit = false;
     // values given on the command line, they win over the ini
@@ -62,8 +75,38 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
             _wputenv_s(L"FUNKFLITZER_BACKGROUND", L"1");  // children inherit it
             continue;
         }
+        if (a == L"-aionly") {
+            o.aionly = true;
+            continue;
+        }
+        if (a == L"-race" && i + 1 < argc) {
+            o.race = true;
+            o.track = narrow(argv[++i]);
+            continue;
+        }
+        if ((a == L"-steps" || a == L"-every") && i + 1 < argc) {
+            const int value = std::wcstol(argv[++i], nullptr, 10);
+            if (value <= 0) {
+                error = narrow(a.c_str()) + " wants a number above 0";
+                return false;
+            }
+            (a == L"-steps" ? o.steps : o.every) = value;
+            continue;
+        }
+        if (a == L"-tol" && i + 1 < argc) {
+            o.tolerance = std::wcstod(argv[++i], nullptr);
+            continue;
+        }
+        if (a == L"-seed" && i + 1 < argc) {
+            o.seed = static_cast<std::uint32_t>(std::wcstoul(argv[++i], nullptr, 16));
+            continue;
+        }
         std::string* target = a == L"-game"       ? &o.game
                               : a == L"-track"    ? &o.track
+                              : a == L"-simdump"  ? &o.simdump
+                              : a == L"-frames"   ? &o.frames
+                              : a == L"-resync"   ? &o.resync
+                              : a == L"-out"      ? &o.out
                               : a == L"-shot"     ? &o.shot
                               : a == L"-renderer" ? &o.renderer
                               : a == L"-mode"     ? &o.mode
@@ -180,6 +223,62 @@ int compare_with_oracle(const funk::RaceScene& scene, funk::Assets& assets, cons
     if (!assets.error().empty()) re::log_line("assets: %s", assets.error().c_str());
     return 0;
 }
+
+// -race with -simdump, -frames or -resync: the simulation without a window, as fast as it goes.
+int run_race_headless(const Options& o) {
+    funk::sim::SimOptions options;
+    options.game_dir = o.game;
+    options.track = o.track;
+    options.seed = o.seed;
+    funk::sim::RaceSim sim;
+    std::string error;
+    if (!sim.load(options, error)) return fail(error);
+
+    if (!o.resync.empty()) {
+        std::ifstream in(o.resync);
+        if (!in) return fail("cannot open " + o.resync);
+        std::ostringstream report;
+        const funk::sim::ResyncResult result = funk::sim::run_resync(sim, in, report, o.tolerance);
+        const std::string path = o.out.empty() ? exe_dir() + "resync.txt" : o.out;
+        std::ofstream(path) << report.str();
+        re::log_line("resync %s: %zu steps compared, %zu differ, report in %s", o.resync.c_str(), result.steps,
+                     result.differing, path.c_str());
+        return result.differing == 0 ? 0 : 1;
+    }
+
+    std::ofstream dump;
+    if (!o.simdump.empty()) {
+        dump.open(o.simdump, std::ios::binary);
+        if (!dump) return fail("cannot write " + o.simdump);
+    }
+    funk::Track track;
+    std::unique_ptr<funk::sim::RacePicture> picture;
+    if (!o.frames.empty()) {
+        if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
+        CreateDirectoryA(o.frames.c_str(), nullptr);
+        picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
+        picture->settle();
+    }
+    for (int step = 0; step < o.steps; ++step) {
+        if (dump.is_open()) funk::sim::write_record(dump, sim, false);
+        if (picture) {
+            picture->follow();
+            if (step % o.every == 0) {
+                const funk::Surface s = picture->render();
+                char name[32];
+                std::snprintf(name, sizeof name, "/step_%05d.bmp", step);
+                if (!funk::save_bmp(to_image(s.pixels, s.width, s.height, track.palette), o.frames + name)) {
+                    return fail("cannot write " + o.frames + name);
+                }
+            }
+        }
+        sim.step();
+    }
+    if (dump.is_open()) funk::sim::write_record(dump, sim, false);
+    re::log_line("race %s: %d steps, vehicle 0 lap %u waypoint %d", o.track.c_str(), o.steps,
+                 sim.vehicles.empty() ? 0u : sim.vehicles[0].lap, sim.vehicles.empty() ? 0 : sim.vehicles[0].waypoint);
+    return 0;
+}
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -188,6 +287,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (!parse(__argc, __wargv, o, error)) return fail(error);
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
+    if (o.race && (!o.simdump.empty() || !o.frames.empty() || !o.resync.empty())) return run_race_headless(o);
 
     const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
     const std::string ini = exe_dir() + "funkflitzer.ini";
@@ -219,6 +319,22 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         cx = list.scroll_x + list.width / 2;
         cy = list.scroll_y + list.height / 2;
     }
+    funk::sim::RaceSim sim;
+    std::unique_ptr<funk::sim::RacePicture> race_picture;
+    if (o.race) {
+        funk::sim::SimOptions options;
+        options.game_dir = o.game;
+        options.track = o.track;
+        options.seed = o.seed;
+        if (!sim.load(options, error)) return fail(error);
+        race_picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
+        race_picture->settle();
+        picture.width = race_picture->view_width;
+        picture.height = race_picture->view_height;
+        picture.pixels.assign(static_cast<std::size_t>(picture.width) * picture.height, 0);
+        cx = picture.width / 2;
+        cy = picture.height / 2;
+    }
     if (o.view_x >= 0) cx = o.view_x;
     if (o.view_y >= 0) cy = o.view_y;
     re::log_line("track %s: backdrop %dx%d, centre %d,%d", o.track.c_str(), track.backdrop.width, track.backdrop.height,
@@ -229,7 +345,22 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
         re::log_line("renderer: %s, %s", presenter->name().c_str(), funk::to_string(window.mode()));
         bool shot_done = o.shot.empty();
+        // the original runs a logic step every 16 ms
+        DWORD last_tick = GetTickCount();
+        DWORD owed = 0;
         while (window.pump()) {
+            if (race_picture) {
+                const DWORD now = GetTickCount();
+                owed += now - last_tick;
+                last_tick = now;
+                if (owed > 160) owed = 160;
+                while (owed >= 16) {
+                    sim.step();
+                    race_picture->follow();
+                    owed -= 16;
+                }
+                picture.pixels = race_picture->render().pixels;
+            }
             if (window.take_mode_changed() && !unattended) {
                 settings.display.mode = window.mode();
                 funk::save_settings(ini, settings);
@@ -237,7 +368,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             const int w = window.client_width(), h = window.client_height();
             bool drawn = false;
             if (w > 0 && h > 0) {
-                const float zoom = funk::fill_zoom(w, h, track.backdrop.width, track.backdrop.height, d.zoom);
+                const float zoom = funk::fill_zoom(w, h, picture.width, picture.height, d.zoom);
                 drawn = presenter->draw(funk::render_view(picture, track.palette, w, h, cx, cy, zoom));
             }
             if (drawn && !shot_done) {
