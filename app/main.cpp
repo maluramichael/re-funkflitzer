@@ -22,11 +22,13 @@
 #include <sstream>
 #include <string>
 
+#include "caption.h"
 #include "core/background.h"
 #include "core/settings.h"
 #include "data/controls.h"
 #include "data/font.h"
 #include "data/resblock.h"
+#include "flow_record.h"
 #include "gfx/camera.h"
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
@@ -371,35 +373,6 @@ int run_race_headless(const Options& o) {
     return 0;
 }
 
-// White text with a black shadow, right-aligned at `right`, in a font of the game scaled by `scale`.
-void draw_text(funk::Image& image, const funk::BitmapFont& font, const std::string& text, int right, int top,
-               int scale) {
-    int width = 0;
-    for (const char c : text) {
-        int w = 0;
-        font.glyph(static_cast<unsigned char>(c), w);
-        width += (w + 1) * scale;
-    }
-    for (const auto& [offset, colour] : {std::pair{scale, 0xFF000000u}, std::pair{0, 0xFFFFFFFFu}}) {
-        int x = right - width + offset;
-        for (const char c : text) {
-            int w = 0;
-            const std::vector<std::uint8_t> bits = font.glyph(static_cast<unsigned char>(c), w);
-            for (int gy = 0; gy < font.height * scale; gy++) {
-                for (int gx = 0; gx < w * scale; gx++) {
-                    const int px = x + gx;
-                    const int py = top + offset + gy;
-                    if (!bits.empty() && bits[static_cast<std::size_t>(gy / scale * w + gx / scale)] && px >= 0 &&
-                        px < image.width && py >= 0 && py < image.height) {
-                        image.pixels[static_cast<std::size_t>(py) * image.width + px] = colour;
-                    }
-                }
-            }
-            x += (w + 1) * scale;
-        }
-    }
-}
-
 // -race with -record: the race drawn offscreen in 1920x1080 (the backdrop is 2400x1800, so the wider view shows more
 // of it) into an MP4 with the anvil recorder. The logic runs 62.5 steps a second; the pacer takes a picture for 60 of
 // them, so the video plays in real time. Silent: the engine has no mixer yet. Ends 5 seconds after the race is over.
@@ -454,7 +427,7 @@ int run_race_record(const Options& o) {
         char line[64];
         std::snprintf(line, sizeof line, "Runde %u/%u  Platz %u", lap, laps,
                       car.is_finished() ? static_cast<unsigned>(car.view_rank) : car.rank);
-        draw_text(image, font, line, kWidth - 24, 16, kHeight / 480);
+        funk::draw_caption(image, font, line, kWidth - 24, 16, kHeight / 480);
         if (!recorder.frame(image.pixels.data(), image.pixels.size() * 4, nullptr)) return fail(recorder.error());
     }
     if (!recorder.finish()) return fail(recorder.error());
@@ -519,6 +492,15 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         const std::string why = funk::ui::menu_shot(o.game, o.menushot, o.out);
         if (!why.empty()) return fail(why);
         return 0;
+    }
+    if (o.menu && !o.record.empty()) {
+        funk::FlowRecordOptions record;
+        record.game_dir = o.game;
+        record.save_dir = o.save;
+        record.out = o.record;
+        record.seed = o.seed;
+        record.laps = o.laps;
+        return funk::run_flow_record(record);
     }
     if (o.menu) return run_menu(o);
     if (o.race && !o.record.empty()) return run_race_record(o);
