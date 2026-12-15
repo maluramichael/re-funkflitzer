@@ -85,8 +85,11 @@ bool compare_vehicle(const VehicleWords& want, const Vehicle& vehicle, std::size
         double worst = 0;
         for (int k = 0; k < f.count; k++) {
             const std::size_t at = f.offset / 4 + static_cast<std::size_t>(k);
-            const std::uint32_t a = want[at];
-            const std::uint32_t b = mine[at];
+            // bit 0x1 of the flags at 0x134 is set by Vehicles::Prepare (0x00421ac0) when the vehicle is off the
+            // screen: drawing state the simulation never reads
+            const std::uint32_t ignore = f.offset == 0x134 ? 1u : 0u;
+            const std::uint32_t a = want[at] & ~ignore;
+            const std::uint32_t b = mine[at] & ~ignore;
             double err;
             if (f.kind == 'f') {
                 err = (a == b) ? 0.0 : std::fabs(static_cast<double>(real(a)) - real(b));
