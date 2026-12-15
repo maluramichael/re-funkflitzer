@@ -33,14 +33,6 @@ void ReleaseResource(void* p_data); // 0x414eb0
 void Multiply(const Matrix3& p_a, const Matrix3& p_b, Matrix3& p_out); // 0x44e3c0
 
 // parts of g_route, defined in stubs.cpp
-extern Vector3 g_startPositions[4];
-extern Vector3 g_startDirections[4];
-extern int g_turnoverTime;
-extern int g_recoverTime;
-extern float g_computerSlowDown;
-extern float g_easyComputerSlowDown;
-extern float g_humanSpeedUp;
-extern float g_easyHumanSpeedUp;
 
 // which of the two ways of driving is used
 // GLOBAL: RCRACERS 0x010da96c
@@ -238,7 +230,7 @@ void Vehicle::Spin(int p_frames)
     }
 
     if (m_spinTime <= 0) {
-        m_spin.z += g_frameTime * RandomSign(6.2831855f);
+        m_spin.z += g_route.m_frameTime * RandomSign(6.2831855f);
     }
 
     if (p_frames > m_spinTime) {
@@ -307,7 +299,7 @@ bool Vehicle::Unk0x004234b0(int p_unused)
     Ground();
     Unk0x00427a70();
 
-    m_speedShare = m_speed / (m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime);
+    m_speedShare = m_speed / (m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime);
     m_speedShare = Limit(m_speedShare, 0.0f, 1.0f);
 
     return false;
@@ -369,8 +361,8 @@ void Vehicle::Setup()
     m_shockTime = 0;
     m_radius = extents.Length() + 0.1f;
 
-    Unk0x00423120(&g_startPositions[view->m_number]);
-    Unk0x004231a0(g_startDirections[view->m_number]);
+    Unk0x00423120(&g_route.m_starts[view->m_number]);
+    Unk0x004231a0(g_route.m_startDirections[view->m_number]);
 
     m_unk0x64.x = 0.0f;
     m_unk0x64.y = 0.0f;
@@ -597,7 +589,7 @@ void Vehicle::GetCorners(Vector3* p_corners)
 int Vehicle::IsMoving()
 {
     if (Magnitude(m_velocity.x, m_velocity.y, m_velocity.z)
-            > m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime * 0.1f
+            > m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime * 0.1f
         && !(m_unk0xc4 & 0xc)) {
         return 1;
     }
@@ -654,7 +646,7 @@ inline float ScaleGravity(float p_gravity)
 // FUNCTION: RCRACERS 0x00423fc0
 void Vehicle::Reset()
 {
-    float gravity = ScaleGravity(-g_gravity) * 2.0f;
+    float gravity = ScaleGravity(-g_route.m_gravity) * 2.0f;
 
     m_unk0xc4 |= 4;
     m_velocity.z += gravity;
@@ -972,11 +964,11 @@ void Vehicle::Ground()
 
                 TakeCorner(sum, corners[i], height, count);
 
-                float gravity = -g_unk0x010d7348;
+                float gravity = -g_route.m_unk0x10f0;
 
                 ApplyGravityCheats(gravity);
 
-                float shock = g_frameTime * gravity;
+                float shock = g_route.m_frameTime * gravity;
 
                 shock *= m_carType->m_shocksShock[m_levels[1]];
                 shock *= m_carType->m_shocks;
@@ -1207,7 +1199,7 @@ void Vehicle::Fly()
     m_unk0xc4 &= ~8;
 
     if (!(m_unk0xc4 & 0x20)) {
-        float frameTime = g_frameTime;
+        float frameTime = g_route.m_frameTime;
         float thrust = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * frameTime;
 
         if ((g_cheats.m_flags & 0x20) == 0x20) {
@@ -1229,9 +1221,9 @@ void Vehicle::Fly()
 
             if (behind == true) {
                 if (!m_unk0x0c) {
-                    thrust *= g_easyComputerSlowDown;
+                    thrust *= g_route.m_easyComputerSlowDown;
                 } else {
-                    thrust *= g_computerSlowDown;
+                    thrust *= g_route.m_computerSlowDown;
                 }
             }
         } else {
@@ -1249,9 +1241,9 @@ void Vehicle::Fly()
 
             if (ahead == true) {
                 if (!m_unk0x0c) {
-                    thrust *= g_easyHumanSpeedUp;
+                    thrust *= g_route.m_easyHumanSpeedUp;
                 } else {
-                    thrust *= g_humanSpeedUp;
+                    thrust *= g_route.m_humanSpeedUp;
                 }
             }
         }
@@ -1296,7 +1288,7 @@ void Vehicle::Fly()
     rotation.SetRotation(m_spin);
 
     Multiply(matrix, rotation, m_matrix);
-    float gravity = ScaleGravity(g_gravity);
+    float gravity = ScaleGravity(g_route.m_gravity);
 
     if (m_velocity.z > 0.0f) {
         m_velocity.z += gravity * 0.69f;
@@ -1333,9 +1325,9 @@ void Vehicle::Tumble()
 
     Negated(friction, m_velocity);
 
-    float gravity = ScaleGravity(-g_unk0x010d7348);
+    float gravity = ScaleGravity(-g_route.m_unk0x10f0);
     float length = Length(friction);
-    float limit = g_frameTime;
+    float limit = g_route.m_frameTime;
 
     limit *= m_carType->m_slidingFriction;
     limit *= gravity;
@@ -1375,7 +1367,7 @@ void Vehicle::Tumble()
     Multiply(matrix, rotation, m_matrix);
 
     // no local for the elapsed time: with one VC6 gives it the register that holds zero in the original
-    if ((int) (g_raceClock.m_frames - m_flipFrame) >= g_recoverTime) {
+    if ((int) (g_raceClock.m_frames - m_flipFrame) >= g_route.m_recoverTime) {
         Set(m_velocity, 0.0f, 0.0f, 0.0f);
         Set(m_spin, 0.0f, 0.0f, 0.0f);
 
@@ -1388,11 +1380,11 @@ void Vehicle::Tumble()
         Unk0x004231a0(direction);
         m_wheelAngle.Clear();
         m_unk0xc4 = (m_unk0xc4 & ~0x18) | 0x20;
-    } else if ((int) (g_raceClock.m_frames - m_flipFrame) >= g_turnoverTime) {
+    } else if ((int) (g_raceClock.m_frames - m_flipFrame) >= g_route.m_turnoverTime) {
         m_unk0xc4 |= 0x10;
         Set(m_velocity, 0.0f, 0.0f, 0.0f);
         Set(m_spin, 0.0f, 0.0f, 0.0f);
-        m_position.z += 12.0f / (g_recoverTime - g_turnoverTime);
+        m_position.z += 12.0f / (g_route.m_recoverTime - g_route.m_turnoverTime);
 
         Quaternion from;
 
@@ -1409,11 +1401,11 @@ void Vehicle::Tumble()
         Quaternion to;
 
         to.FromMatrix(m_matrix);
-        from.Slerp(from, to, 1.0f / (g_recoverTime - (int) (g_raceClock.m_frames - m_flipFrame)));
+        from.Slerp(from, to, 1.0f / (g_route.m_recoverTime - (int) (g_raceClock.m_frames - m_flipFrame)));
         from.ToMatrix(m_matrix);
     }
 
-    m_velocity.z += Lighter(ScaleGravity(g_gravity), m_velocity.z);
+    m_velocity.z += Lighter(ScaleGravity(g_route.m_gravity), m_velocity.z);
     Shift(m_position, m_velocity);
 }
 
@@ -1486,7 +1478,7 @@ void Vehicle::Unk0x00425920()
     GetColumn(m_matrix, 0, dir);
 
     float forward = dir.y * m_velocity.y + dir.z * m_velocity.z + dir.x * m_velocity.x;
-    float speed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
+    float speed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime;
 
     if ((g_cheats.m_flags & 0x20) == 0x20) {
         speed = speed + speed;
@@ -1507,9 +1499,9 @@ void Vehicle::Unk0x00425920()
 
         if (behind == true) {
             if (!m_unk0x0c) {
-                speed *= g_easyComputerSlowDown;
+                speed *= g_route.m_easyComputerSlowDown;
             } else {
-                speed *= g_computerSlowDown;
+                speed *= g_route.m_computerSlowDown;
             }
         }
     } else {
@@ -1527,9 +1519,9 @@ void Vehicle::Unk0x00425920()
 
         if (ahead == true) {
             if (!m_unk0x0c) {
-                speed *= g_easyHumanSpeedUp;
+                speed *= g_route.m_easyHumanSpeedUp;
             } else {
-                speed *= g_humanSpeedUp;
+                speed *= g_route.m_humanSpeedUp;
             }
         }
     }
@@ -1542,14 +1534,14 @@ void Vehicle::Unk0x00425920()
         }
 
         speed += m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * LimitSteps(m_unk0x108, -90, 90) *
-                 g_frameTime * 0.01f;
+                 g_route.m_frameTime * 0.01f;
     }
 
     float grip = m_carType->m_turning * 0.5f;
     float change = -(grip * m_load.y);
 
     if (!(m_unk0xc4 & 2)) {
-        float limit = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime * 0.02f;
+        float limit = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime * 0.02f;
         float squared = forward * forward;
 
         if (squared < limit) {
@@ -1588,7 +1580,7 @@ void Vehicle::Unk0x00425920()
         ScaleValue(along.y, 0.99f);
     } else {
         float accel = (1.0f - Limit((float) fabs(m_load.y), 0.0f, 1.0f) * 0.75f) *
-                      m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * g_frameTime * g_frameTime;
+                      m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * g_route.m_frameTime * g_route.m_frameTime;
 
         if (speed > forward) {
             if (forward + accel > speed) {
@@ -1749,7 +1741,7 @@ void Vehicle::Unk0x004260f0()
 {
     m_unk0xc4 &= ~8;
 
-    float frameTime = g_frameTime;
+    float frameTime = g_route.m_frameTime;
     Vector3 corners[4];
 
     GetCorners(corners);
@@ -1775,9 +1767,9 @@ void Vehicle::Unk0x004260f0()
 
         if (behind == true) {
             if (!m_unk0x0c) {
-                top *= g_easyComputerSlowDown;
+                top *= g_route.m_easyComputerSlowDown;
             } else {
-                top *= g_computerSlowDown;
+                top *= g_route.m_computerSlowDown;
             }
         }
     } else {
@@ -1795,9 +1787,9 @@ void Vehicle::Unk0x004260f0()
 
         if (ahead == true) {
             if (!m_unk0x0c) {
-                top *= g_easyHumanSpeedUp;
+                top *= g_route.m_easyHumanSpeedUp;
             } else {
-                top *= g_humanSpeedUp;
+                top *= g_route.m_humanSpeedUp;
             }
         }
     }
@@ -1917,7 +1909,7 @@ void Vehicle::Unk0x004260f0()
         Turn(speeds[i], toCar[i]);
     }
 
-    float gravity = ScaleGravity(-g_unk0x010d7348);
+    float gravity = ScaleGravity(-g_route.m_unk0x10f0);
     Vector3 forces[4];
     bool skids[4];
 
@@ -2107,7 +2099,7 @@ void Vehicle::Unk0x004260f0()
 #pragma inline_depth()
 
     Transform(velocity, inverse, m_velocity);
-    m_velocity.z += Lighter(ScaleGravity(g_gravity), m_velocity.z);
+    m_velocity.z += Lighter(ScaleGravity(g_route.m_gravity), m_velocity.z);
     Shift(m_position, m_velocity);
 
     float accel = m_carType->m_motorAccel[m_levels[2]] * m_carType->m_accel * frameTime * frameTime;
@@ -2153,7 +2145,7 @@ void Vehicle::Unk0x00427a70()
         (m_unk0xc4 & 4) != 4 ? Along(m_matrix, m_velocity) : m_speed;
 
     float share = Magnitude(m_velocity.x, m_velocity.y, m_velocity.z) /
-                  (m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime);
+                  (m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime);
 
     // each break leaves before the wheels get their new random bits
     do {

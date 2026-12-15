@@ -53,7 +53,7 @@ void Particle::Update()
     if (m_age > 0) {
         m_age++;
 
-        float gravity = g_gravity;
+        float gravity = g_route.m_gravity;
 
         if ((g_cheats.m_flags & 0x200) == 0x200) {
             gravity *= 0.5f;

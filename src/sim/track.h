@@ -123,15 +123,9 @@ void RemoveSwapFile();    // 0x41c830
 
 extern Track g_track; // 0x10d48a0
 
-// globals of the loaded track that follow g_track in memory
+// globals of the loaded track that follow g_track in memory; the physics values live in g_route
 extern CarType g_carTypes[4];   // 0x10d5088
 extern Route g_route;           // 0x10d6258
-extern int g_surfaces[0x100];   // 0x10d6ee4, 0 = no way through
-extern float g_unk0x010d7348;   // 0x10d7348
-extern float g_frameTime;       // 0x10d734c
-extern float g_gravity;         // 0x10d7350, added to the speed of falling things
-extern float g_unk0x010d7364;   // 0x10d7364
-extern float g_unk0x010d7368;   // 0x10d7368
 
 // called by the loading of a track
 // not rebuilt yet, names invented

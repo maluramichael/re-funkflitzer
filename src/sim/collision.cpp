@@ -183,7 +183,7 @@ inline void SwapAxes(Matrix3& p_matrix)
 // a surface of the grid that no vehicle gets through
 inline bool IsWall(int p_type)
 {
-    return p_type < 0x100 && !g_surfaces[p_type];
+    return p_type < 0x100 && !g_route.m_surfaces[p_type];
 }
 
 // FUNCTION: RCRACERS 0x004106d0
@@ -280,7 +280,7 @@ bool VehicleCollision::SweepWalls(const Vector3* p_before)
         m_unk0xc4 |= 2;
         m_wallSpeed = -Dot2(MakeVector2(m_velocity.x, m_velocity.y), normal);
 
-        float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
+        float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime;
         m_wallSpeed = Bounded(m_wallSpeed, topSpeed * 0.1f, topSpeed);
         return true;
     } while (part < 1.0f);
@@ -599,7 +599,7 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
         Vector3 roll;
         Transform(back, matrix, roll);
 
-        float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
+        float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime;
         roll.x /= topSpeed;
         roll.y /= topSpeed;
         roll.z /= topSpeed;
@@ -611,19 +611,19 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
             Normalize(m_forwardAxis);
         }
 
-        m_spin.x += m_carType->m_wallCollideXRoll * (double) g_frameTime * roll.y * 3.141592653589793;
-        m_spin.y += m_carType->m_wallCollideYRoll * (double) g_frameTime * roll.x * 3.141592653589793;
+        m_spin.x += m_carType->m_wallCollideXRoll * (double) g_route.m_frameTime * roll.y * 3.141592653589793;
+        m_spin.y += m_carType->m_wallCollideYRoll * (double) g_route.m_frameTime * roll.x * 3.141592653589793;
 
         float shift = m_load.y - Within(m_load.y, -0.5f, 0.5f);
 
         if (shift != 0.0f) {
             double turn = m_load.x;
-            turn *= g_frameTime;
+            turn *= g_route.m_frameTime;
             turn *= shift * 6.283185307179586;
             Rotate(-(turn + turn));
         } else if (GetData()->IsComputer() || m_unk0x0c) {
             Vector2 direction = p_normal;
-            Tilt(direction, fabs(m_load.x) * (double) g_frameTime * 10.0);
+            Tilt(direction, fabs(m_load.x) * (double) g_route.m_frameTime * 10.0);
         } else {
             Vector3 heading;
             Copy(heading, g_track.m_model->GetPart(g_route.m_points[m_waypoint])->m_pivot);
@@ -640,7 +640,7 @@ void VehicleCollision::BounceOffWall(const Vector2& p_normal)
 
             if (length > 0.0f) {
                 Scale(heading, 1.0f / length);
-                Tilt((const Vector2&) heading, fabs(m_load.x) * (double) g_frameTime * 16.0);
+                Tilt((const Vector2&) heading, fabs(m_load.x) * (double) g_route.m_frameTime * 16.0);
             }
         }
     }
@@ -844,30 +844,30 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
         Vector3 roll;
         Transform(change, matrix, roll);
 
-        float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime;
+        float topSpeed = m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime;
         roll.x /= topSpeed;
         roll.y /= topSpeed;
         roll.z /= topSpeed;
 
         m_forwardAxis.x = roll.y;
         m_forwardAxis.y = -roll.x;
-        m_spin.x += (m_carType->m_vehicleCollideXRoll * (double) roll.y) * g_frameTime * 3.141592653589793;
-        m_spin.y += (m_carType->m_vehicleCollideYRoll * (double) roll.x) * g_frameTime * 3.141592653589793;
+        m_spin.x += (m_carType->m_vehicleCollideXRoll * (double) roll.y) * g_route.m_frameTime * 3.141592653589793;
+        m_spin.y += (m_carType->m_vehicleCollideYRoll * (double) roll.x) * g_route.m_frameTime * 3.141592653589793;
 
         matrix = p_other->m_matrix;
         SwapAxes(matrix);
         Transform(otherChange, matrix, roll);
 
         topSpeed = p_other->m_carType->m_motorTopSpeed[p_other->m_levels[2]] * p_other->m_carType->m_speed
-                   * g_frameTime;
+                   * g_route.m_frameTime;
         roll.x /= topSpeed;
         roll.y /= topSpeed;
         roll.z /= topSpeed;
 
         p_other->m_forwardAxis.x = roll.y;
         p_other->m_forwardAxis.y = -roll.x;
-        p_other->m_spin.x += (p_other->m_carType->m_vehicleCollideXRoll * (double) roll.y) * g_frameTime * 3.141592653589793;
-        p_other->m_spin.y += (p_other->m_carType->m_vehicleCollideYRoll * (double) roll.x) * g_frameTime * 3.141592653589793;
+        p_other->m_spin.x += (p_other->m_carType->m_vehicleCollideXRoll * (double) roll.y) * g_route.m_frameTime * 3.141592653589793;
+        p_other->m_spin.y += (p_other->m_carType->m_vehicleCollideYRoll * (double) roll.x) * g_route.m_frameTime * 3.141592653589793;
     }
 }
 
@@ -875,7 +875,7 @@ void VehicleCollision::BounceOffVehicle(const Vector3* p_before, Vehicle* p_othe
 void VehicleCollision::PlayBumpSound(float p_impact)
 {
     if (GetData()->IsHuman()
-        && p_impact > m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_frameTime * 0.2) {
+        && p_impact > m_carType->m_motorTopSpeed[m_levels[2]] * m_carType->m_speed * g_route.m_frameTime * 0.2) {
         StartSoundAt(g_bumpSounds[g_random.Step() % 3], m_position, 0);
     }
 }

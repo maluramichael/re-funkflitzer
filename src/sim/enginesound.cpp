@@ -163,7 +163,7 @@ void UpdateEngineSound(int p_vehicle)
     Vector3 forward;
     GetColumn(vehicle->m_matrix, 0, forward);
     float rpm = Dot(forward, vehicle->m_velocity)
-        / (carType->m_motorTopSpeed[vehicle->m_levels[2]] * carType->m_speed * g_frameTime);
+        / (carType->m_motorTopSpeed[vehicle->m_levels[2]] * carType->m_speed * g_route.m_frameTime);
     rpm = LIMIT(rpm, -1.0f, 1.0f);
     float load = vehicle->m_load.x;
     float sideLoad = LIMIT(load, -1.0f, 1.0f);

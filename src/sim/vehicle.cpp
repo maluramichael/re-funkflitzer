@@ -1141,7 +1141,7 @@ inline void Scale(Vector3& p_vector, double p_factor)
 // FUNCTION: RCRACERS 0x0041fea0
 void Vehicle::UpdateEffects()
 {
-    int surface = g_surfaces[g_track.m_grid->GetType(m_position)];
+    int surface = g_route.m_surfaces[g_track.m_grid->GetType(m_position)];
 
     if (surface == 2) {
         m_unk0x134 |= 0x100;
