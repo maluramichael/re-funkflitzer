@@ -1,0 +1,33 @@
+#pragma once
+// The race of the menu flow in the window: the field of the RaceSetup on the simulation, the keys of control1.ini for
+// the human car, the race picture scaled into the window. Returns when the race is over or the player leaves it.
+#include <cstdint>
+#include <string>
+
+#include "data/controls.h"
+#include "flow/race_setup.h"
+#include "platform/presenter.h"
+#include "platform/window.h"
+
+namespace funk {
+
+class WindowRaceRunner : public RaceRunner {
+public:
+    // `autopilot`: the computer driver steers the human car (for unattended runs and videos).
+    WindowRaceRunner(Window& window, Presenter& presenter, std::string game_dir, float zoom, bool autopilot);
+
+    RaceResult run(const RaceSetup& setup) override;
+
+    // the random state at the start of the next race; the original takes it from the clock
+    std::uint32_t seed;
+
+private:
+    Window& window_;
+    Presenter& presenter_;
+    std::string game_dir_;
+    float zoom_;
+    bool autopilot_;
+    KeyBindings keys_;
+};
+
+}  // namespace funk

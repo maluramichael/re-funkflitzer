@@ -1,6 +1,7 @@
 // The way through the menus with clicks: main menu, name, track, car, paint, race, results, main menu.
 #include "flow/race_setup.h"
 #include "re/test.h"
+#include "sim/race_runner.h"
 #include "ui/menu_flow.h"
 #include "ui/menu_screen.h"
 
@@ -93,4 +94,31 @@ RE_TEST_DATA(menu_screen_takes_window_input) {
     typed.keys.push_back({0, 'A', false, false});
     screen.update(typed, 16);
     check(!screen.quit(), "no quit");
+}
+
+// The same way with the simulation instead of the stand-in: the race is driven to its end and the results are its
+// places and times.
+RE_TEST_DATA(menu_flow_runs_a_simulated_race) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    session.random.seed(1);
+    session.prefs.race_length = 1;
+    funk::sim::SimRaceRunner runner(game_dir);
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    click(flow, 0x837);
+    click(flow, 0x70c);
+    click(flow, 0x9ce);
+    click(flow, 0xa2f);
+    check(click(flow, 0xa98) == "race_results.tbi", "the race ran: " + runner.error);
+    check(session.result.finished && session.result.order.size() == session.race.entries.size(), "every car placed");
+    bool places_differ = true;
+    for (std::size_t i = 1; i < session.result.order.size(); i++) {
+        const funk::RacerResult& a = session.result.order[i - 1];
+        const funk::RacerResult& b = session.result.order[i];
+        places_differ = places_differ && a.entry != b.entry && a.time <= b.time && a.laps_done == 1;
+    }
+    check(places_differ, "one lap each, the faster first");
 }

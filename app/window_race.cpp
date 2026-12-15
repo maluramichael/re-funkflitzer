@@ -1,0 +1,96 @@
+#include "window_race.h"
+
+#include <windows.h>
+
+#include <algorithm>
+#include <utility>
+
+#include "gfx/view.h"
+#include "re/log.h"
+#include "sim/race_picture.h"
+#include "sim/race_runner.h"
+#include "sim/race_sim.h"
+#include "world/track.h"
+
+namespace funk {
+
+WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::string game_dir, float zoom,
+                                   bool autopilot)
+    : seed(GetTickCount()),
+      window_(window),
+      presenter_(presenter),
+      game_dir_(std::move(game_dir)),
+      zoom_(zoom),
+      autopilot_(autopilot),
+      keys_(load_key_bindings_file(game_dir_ + "/control1.ini")) {}
+
+RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
+    RaceResult result;
+    std::string error;
+    Track track;
+    const sim::SimOptions options = sim::options_for(setup, game_dir_, seed, autopilot_);
+    sim::RaceSim race;
+    if (!load_track(game_dir_ + "/Data", setup.track, track, error) || !race.load(options, error)) {
+        re::log_line("race %s: %s", setup.track.c_str(), error.c_str());
+        return result;
+    }
+    sim::RacePicture picture(race, track, game_dir_ + "/Data");
+    picture.settle();
+    IndexedImage frame;
+    frame.width = picture.view_width;
+    frame.height = picture.view_height;
+    re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);
+
+    // the original runs a logic step every 16 ms and reads the keys once per frame before the steps
+    DWORD last_tick = GetTickCount();
+    DWORD owed = 0;
+    DWORD over_at = 0;
+    bool left = false;
+    while (true) {
+        if (!window_.pump() || window_.key_down(VK_ESCAPE)) {
+            left = true;
+            break;
+        }
+        const DWORD now = GetTickCount();
+        owed = std::min<DWORD>(owed + (now - last_tick), 160);
+        last_tick = now;
+        sim::Vehicle& car = race.vehicles[0];
+        if (car.is_human() && car.control != 2) {
+            const auto down = [this](int key) { return window_.key_down(key); };
+            sim::DriverKeys driver;
+            driver.accelerate = KeyBindings::down(keys_.accelerate, down);
+            driver.brake = KeyBindings::down(keys_.brake, down);
+            driver.left = KeyBindings::down(keys_.turn_left, down);
+            driver.right = KeyBindings::down(keys_.turn_right, down);
+            driver.fire = KeyBindings::down(keys_.fire, down);
+            car.on_input(driver);
+        }
+        while (owed >= 16 && !race.is_over()) {
+            race.step();
+            picture.follow();
+            owed -= 16;
+        }
+        if (race.is_over() && !over_at) over_at = now;
+        if (over_at && now - over_at > 2000) break;  // the finish stays on screen for a moment
+
+        frame.pixels = picture.render().pixels;
+        const int w = window_.client_width(), h = window_.client_height();
+        bool drawn = false;
+        if (w > 0 && h > 0) {
+            const float zoom = fill_zoom(w, h, frame.width, frame.height, zoom_);
+            drawn = presenter_.draw(render_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, zoom));
+        }
+        Sleep(drawn ? 1 : 15);
+    }
+    window_.take_input();  // the keys of the race are not for the menus
+
+    result = sim::result_of(race, !left);
+    for (const RacerResult& r : result.order) {
+        const sim::Vehicle& v = race.vehicles[static_cast<std::size_t>(r.entry)];
+        re::log_line("race over: %s place %d time %u laps %d", v.view_name.c_str(), v.view_rank, r.time, r.laps_done);
+    }
+    seed = GetTickCount();
+    return result;
+}
+
+}  // namespace funk

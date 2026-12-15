@@ -31,6 +31,7 @@ add_library(funk_engine STATIC
   sim/car_type.cpp sim/car_type.h
   sim/grid.cpp sim/grid.h
   sim/race_picture.cpp sim/race_picture.h
+  sim/race_runner.cpp sim/race_runner.h
   sim/race_sim.cpp sim/race_sim.h
   sim/resync.cpp sim/resync.h
   sim/sim_dump.cpp sim/sim_dump.h

@@ -41,6 +41,7 @@
 #include "sim/sim_dump.h"
 #include "ui/menu_screen.h"
 #include "ui/shot.h"
+#include "window_race.h"
 #include "world/track.h"
 
 namespace {
@@ -477,12 +478,15 @@ int run_menu(const Options& o) {
     if (o.skipintro) settings.skip_intro = true;
     // the publisher logo and the films of the original are not part of the engine yet: the menus start at once
     if (!settings.skip_intro) re::log_line("intro films are not available, skipped");
-    funk::ui::MenuScreen screen(o.game, o.save);
-    if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
     try {
         const funk::DisplaySettings& d = settings.display;
         funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
+        // the races of the menus run on the simulation in this window
+        funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
+        if (o.seed_given) runner.seed = o.seed;
+        funk::ui::MenuScreen screen(o.game, o.save, &runner);
+        if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
         bool shot_done = o.shot.empty();
         DWORD last_tick = GetTickCount();
         while (window.pump() && !screen.quit()) {
