@@ -17,7 +17,7 @@ This is source code for reading and research. There is no playable build and no 
 - Only functions whose instructions are identical count. Almost everything else exists as C++ too, but still compiles to something slightly different.
 - 28,140 of these bytes (8.6 % of the game code) are drawing and sound routines that were written in assembly by hand in the original. They are kept as `__asm`, with a readable C++ version next to them (`RCR_NO_ASM`).
 - The C runtime and the LZO library inside the executable are not part of these numbers.
-- The result links to an executable that starts with the original game data, shows the main menu and drives a race on Frog Pond. A race does not end yet, and sound is untested. LZO decompression is an own implementation of the format, not the original library.
+- The result links to an executable that runs with the original game data: main menu, a race against the computer from the menu to the results screen, and saving and loading a cup. Sound effects work; music does not, because the game plays CD audio tracks. LZO decompression is an own implementation of the format, not the original library.
 
 Names of classes, functions and variables are invented, except where the executable gives them away.
 
