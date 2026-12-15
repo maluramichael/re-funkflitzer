@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "chaos/graph/bmtable.h"
+#include "chaos/graph/drawfuncs.h"
 #include "chaos/graph/fill.h"
 #include "chaos/graph/tbbuffer.h"
 #include "chaos/misc/memory.h"
@@ -53,44 +54,250 @@ typedef void(__cdecl* StretchPaletteFunc)(const unsigned char* p_source, int p_s
 typedef void(__cdecl* FillFunc)(unsigned char* p_dest, int p_skip, int p_width, int p_height, int p_color,
                                 int p_parity);
 
+extern TBBuffer g_defaultBuffer; // 0x10db640
+
 // GLOBAL: RCRACERS 0x0046bb80
-TBBuffer* g_noBuffer;
+TBBuffer* g_noBuffer = &g_defaultBuffer;
 
 // GLOBAL: RCRACERS 0x0046d04c
-BlitFunc g_blit16[32];
+BlitFunc g_blit16[32] = {
+    (BlitFunc) CopyRect16, (BlitFunc) CopyRectKeyed16,
+    (BlitFunc) BlitRect16, (BlitFunc) BlitRectKeyed16,
+    (BlitFunc) BlitRectBehind16, (BlitFunc) BlitRectBehind16,
+    (BlitFunc) BlitRectBehind16Copy, (BlitFunc) BlitRectBehind16Copy,
+    (BlitFunc) StippleRect16, (BlitFunc) StippleRectKeyed16,
+    (BlitFunc) StippleRect16Copy, (BlitFunc) StippleRectKeyed16Copy,
+    (BlitFunc) StippleRectBehind16, (BlitFunc) StippleRectBehind16,
+    (BlitFunc) StippleRectBehind16Copy, (BlitFunc) StippleRectBehind16Copy,
+    (BlitFunc) XorBlitKeyed16, (BlitFunc) XorBlitKeyed16,
+    (BlitFunc) XorBlitKeyed16Copy, (BlitFunc) XorBlitKeyed16Copy,
+    (BlitFunc) BlitRectBehind16, (BlitFunc) BlitRectBehind16,
+    (BlitFunc) BlitRectBehind16Copy, (BlitFunc) BlitRectBehind16Copy,
+    (BlitFunc) XorStippleRectKeyed16, (BlitFunc) XorStippleRectKeyed16,
+    (BlitFunc) XorStippleRectKeyed16Copy, (BlitFunc) XorStippleRectKeyed16Copy,
+    (BlitFunc) StippleRectBehind16, (BlitFunc) StippleRectBehind16,
+    (BlitFunc) StippleRectBehind16Copy, (BlitFunc) StippleRectBehind16Copy,
+};
 
 // GLOBAL: RCRACERS 0x0046d0cc
-StretchFunc g_stretch16[32];
+StretchFunc g_stretch16[32] = {
+    (StretchFunc) StretchRect16, (StretchFunc) StretchRectKeyed16,
+    0, 0,
+    (StretchFunc) StretchRectBehind16, (StretchFunc) StretchRectBehind16,
+    0, 0,
+    (StretchFunc) StretchStippleRect16, (StretchFunc) StretchStippleRectKeyed16,
+    0, 0,
+    (StretchFunc) StretchStippleRectBehind16, (StretchFunc) StretchStippleRectBehind16,
+    0, 0,
+    (StretchFunc) StretchXorRectKeyed16, (StretchFunc) StretchXorRectKeyed16,
+    0, 0,
+    (StretchFunc) StretchRectBehind16, (StretchFunc) StretchRectBehind16,
+    0, 0,
+    (StretchFunc) StretchXorStippleRectKeyed16, (StretchFunc) StretchXorStippleRectKeyed16,
+    0, 0,
+    (StretchFunc) StretchStippleRectBehind16, (StretchFunc) StretchStippleRectBehind16,
+    0, 0,
+};
 
 // GLOBAL: RCRACERS 0x0046d164
-BlitPaletteFunc g_blit8To16[32];
+BlitPaletteFunc g_blit8To16[32] = {
+    (BlitPaletteFunc) CopyPaletteRect16, (BlitPaletteFunc) CopyPaletteRectKeyed16,
+    (BlitPaletteFunc) CopyPaletteRectTranslated16, (BlitPaletteFunc) CopyPaletteRectTranslatedKeyed16,
+    (BlitPaletteFunc) CopyPaletteRectBehind16, (BlitPaletteFunc) CopyPaletteRectBehind16,
+    (BlitPaletteFunc) Blit8To16EmptyTranslated, (BlitPaletteFunc) Blit8To16EmptyTranslated,
+    (BlitPaletteFunc) Blit8To16Stipple, (BlitPaletteFunc) Blit8To16StippleKeyed,
+    (BlitPaletteFunc) Blit8To16StippleTranslated, (BlitPaletteFunc) Blit8To16StippleKeyedTranslated,
+    (BlitPaletteFunc) Blit8To16StippleEmpty, (BlitPaletteFunc) Blit8To16StippleEmpty,
+    (BlitPaletteFunc) Blit8To16StippleEmptyTranslated, (BlitPaletteFunc) Blit8To16StippleEmptyTranslated,
+    (BlitPaletteFunc) Blit8To16Xor, (BlitPaletteFunc) Blit8To16Xor,
+    (BlitPaletteFunc) Blit8To16XorTranslated, (BlitPaletteFunc) Blit8To16XorTranslated,
+    (BlitPaletteFunc) CopyPaletteRectBehind16, (BlitPaletteFunc) CopyPaletteRectBehind16,
+    (BlitPaletteFunc) Blit8To16EmptyTranslated, (BlitPaletteFunc) Blit8To16EmptyTranslated,
+    (BlitPaletteFunc) Blit8To16XorStipple, (BlitPaletteFunc) Blit8To16XorStipple,
+    (BlitPaletteFunc) Blit8To16XorStippleTranslated, (BlitPaletteFunc) Blit8To16XorStippleTranslated,
+    (BlitPaletteFunc) Blit8To16StippleEmpty, (BlitPaletteFunc) Blit8To16StippleEmpty,
+    (BlitPaletteFunc) Blit8To16StippleEmptyTranslated, (BlitPaletteFunc) Blit8To16StippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d1e4
-BlitPaletteFunc g_blit8To16Mirrored[32];
+BlitPaletteFunc g_blit8To16Mirrored[32] = {
+    (BlitPaletteFunc) MirrorPaletteRect16, (BlitPaletteFunc) MirrorPaletteRectKeyed16,
+    (BlitPaletteFunc) Blit8To16MirroredTranslated, (BlitPaletteFunc) Blit8To16MirroredKeyedTranslated,
+    (BlitPaletteFunc) Blit8To16MirroredEmpty, (BlitPaletteFunc) Blit8To16MirroredEmpty,
+    (BlitPaletteFunc) Blit8To16MirroredEmptyTranslated, (BlitPaletteFunc) Blit8To16MirroredEmptyTranslated,
+    (BlitPaletteFunc) Blit8To16MirroredStipple, (BlitPaletteFunc) Blit8To16MirroredStippleKeyed,
+    (BlitPaletteFunc) Blit8To16MirroredStippleTranslated, (BlitPaletteFunc) Blit8To16MirroredStippleKeyedTranslated,
+    (BlitPaletteFunc) Blit8To16MirroredStippleEmpty, (BlitPaletteFunc) Blit8To16MirroredStippleEmpty,
+    (BlitPaletteFunc) Blit8To16MirroredStippleEmptyTranslated, (BlitPaletteFunc) Blit8To16MirroredStippleEmptyTranslated,
+    (BlitPaletteFunc) Blit8To16MirroredXor, (BlitPaletteFunc) Blit8To16MirroredXor,
+    (BlitPaletteFunc) Blit8To16MirroredXorTranslated, (BlitPaletteFunc) Blit8To16MirroredXorTranslated,
+    (BlitPaletteFunc) Blit8To16MirroredEmpty, (BlitPaletteFunc) Blit8To16MirroredEmpty,
+    (BlitPaletteFunc) Blit8To16MirroredEmptyTranslated, (BlitPaletteFunc) Blit8To16MirroredEmptyTranslated,
+    (BlitPaletteFunc) Blit8To16MirroredXorStipple, (BlitPaletteFunc) Blit8To16MirroredXorStipple,
+    (BlitPaletteFunc) Blit8To16MirroredXorStippleTranslated, (BlitPaletteFunc) Blit8To16MirroredXorStippleTranslated,
+    (BlitPaletteFunc) Blit8To16MirroredStippleEmpty, (BlitPaletteFunc) Blit8To16MirroredStippleEmpty,
+    (BlitPaletteFunc) Blit8To16MirroredStippleEmptyTranslated, (BlitPaletteFunc) Blit8To16MirroredStippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d264
-StretchPaletteFunc g_stretch8To16[32];
+StretchPaletteFunc g_stretch8To16[32] = {
+    (StretchPaletteFunc) Stretch8To16, (StretchPaletteFunc) Stretch8To16Keyed,
+    (StretchPaletteFunc) Stretch8To16Translated, (StretchPaletteFunc) Stretch8To16KeyedTranslated,
+    (StretchPaletteFunc) Stretch8To16Empty, (StretchPaletteFunc) Stretch8To16Empty,
+    (StretchPaletteFunc) Stretch8To16EmptyTranslated, (StretchPaletteFunc) Stretch8To16EmptyTranslated,
+    (StretchPaletteFunc) Stretch8To16Stipple, (StretchPaletteFunc) Stretch8To16StippleKeyed,
+    (StretchPaletteFunc) Stretch8To16StippleTranslated, (StretchPaletteFunc) Stretch8To16StippleKeyedTranslated,
+    (StretchPaletteFunc) Stretch8To16StippleEmpty, (StretchPaletteFunc) Stretch8To16StippleEmpty,
+    (StretchPaletteFunc) Stretch8To16StippleEmptyTranslated, (StretchPaletteFunc) Stretch8To16StippleEmptyTranslated,
+    (StretchPaletteFunc) Stretch8To16Xor, (StretchPaletteFunc) Stretch8To16Xor,
+    (StretchPaletteFunc) Stretch8To16XorTranslated, (StretchPaletteFunc) Stretch8To16XorTranslated,
+    (StretchPaletteFunc) Stretch8To16Empty, (StretchPaletteFunc) Stretch8To16Empty,
+    (StretchPaletteFunc) Stretch8To16EmptyTranslated, (StretchPaletteFunc) Stretch8To16EmptyTranslated,
+    (StretchPaletteFunc) Stretch8To16XorStipple, (StretchPaletteFunc) Stretch8To16XorStipple,
+    (StretchPaletteFunc) Stretch8To16XorStippleTranslated, (StretchPaletteFunc) Stretch8To16XorStippleTranslated,
+    (StretchPaletteFunc) Stretch8To16StippleEmpty, (StretchPaletteFunc) Stretch8To16StippleEmpty,
+    (StretchPaletteFunc) Stretch8To16StippleEmptyTranslated, (StretchPaletteFunc) Stretch8To16StippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d2e4
-StretchPaletteFunc g_stretch8To16Mirrored[32];
+StretchPaletteFunc g_stretch8To16Mirrored[32] = {
+    (StretchPaletteFunc) Stretch8To16Mirrored, (StretchPaletteFunc) Stretch8To16MirroredKeyed,
+    (StretchPaletteFunc) Stretch8To16MirroredTranslated, (StretchPaletteFunc) Stretch8To16MirroredKeyedTranslated,
+    (StretchPaletteFunc) Stretch8To16MirroredEmpty, (StretchPaletteFunc) Stretch8To16MirroredEmpty,
+    (StretchPaletteFunc) Stretch8To16MirroredEmptyTranslated, (StretchPaletteFunc) Stretch8To16MirroredEmptyTranslated,
+    (StretchPaletteFunc) Stretch8To16MirroredStipple, (StretchPaletteFunc) Stretch8To16MirroredStippleKeyed,
+    (StretchPaletteFunc) Stretch8To16MirroredStippleTranslated, (StretchPaletteFunc) Stretch8To16MirroredStippleKeyedTranslated,
+    (StretchPaletteFunc) Stretch8To16MirroredStippleEmpty, (StretchPaletteFunc) Stretch8To16MirroredStippleEmpty,
+    (StretchPaletteFunc) Stretch8To16MirroredStippleEmptyTranslated, (StretchPaletteFunc) Stretch8To16MirroredStippleEmptyTranslated,
+    (StretchPaletteFunc) Stretch8To16MirroredXor, (StretchPaletteFunc) Stretch8To16MirroredXor,
+    (StretchPaletteFunc) Stretch8To16MirroredXorTranslated, (StretchPaletteFunc) Stretch8To16MirroredXorTranslated,
+    (StretchPaletteFunc) Stretch8To16MirroredEmpty, (StretchPaletteFunc) Stretch8To16MirroredEmpty,
+    (StretchPaletteFunc) Stretch8To16MirroredEmptyTranslated, (StretchPaletteFunc) Stretch8To16MirroredEmptyTranslated,
+    (StretchPaletteFunc) Stretch8To16MirroredXorStipple, (StretchPaletteFunc) Stretch8To16MirroredXorStipple,
+    (StretchPaletteFunc) Stretch8To16MirroredXorStippleTranslated, (StretchPaletteFunc) Stretch8To16MirroredXorStippleTranslated,
+    (StretchPaletteFunc) Stretch8To16MirroredStippleEmpty, (StretchPaletteFunc) Stretch8To16MirroredStippleEmpty,
+    (StretchPaletteFunc) Stretch8To16MirroredStippleEmptyTranslated, (StretchPaletteFunc) Stretch8To16MirroredStippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d47c
-BlitFunc g_blit8[32];
+BlitFunc g_blit8[32] = {
+    (BlitFunc) Blit8, (BlitFunc) Blit8Keyed,
+    (BlitFunc) Blit8Translated, (BlitFunc) Blit8KeyedTranslated,
+    (BlitFunc) Blit8Empty, (BlitFunc) Blit8Empty,
+    (BlitFunc) Blit8EmptyTranslated, (BlitFunc) Blit8EmptyTranslated,
+    (BlitFunc) Blit8Stipple, (BlitFunc) Blit8StippleKeyed,
+    (BlitFunc) Blit8StippleTranslated, (BlitFunc) Blit8StippleKeyedTranslated,
+    (BlitFunc) Blit8StippleEmpty, (BlitFunc) Blit8StippleEmpty,
+    (BlitFunc) Blit8StippleEmptyTranslated, (BlitFunc) Blit8StippleEmptyTranslated,
+    (BlitFunc) Blit8Xor, (BlitFunc) Blit8Xor,
+    (BlitFunc) Blit8XorTranslated, (BlitFunc) Blit8XorTranslated,
+    (BlitFunc) Blit8Empty, (BlitFunc) Blit8Empty,
+    (BlitFunc) Blit8EmptyTranslated, (BlitFunc) Blit8EmptyTranslated,
+    (BlitFunc) Blit8XorStipple, (BlitFunc) Blit8XorStipple,
+    (BlitFunc) Blit8XorStippleTranslated, (BlitFunc) Blit8XorStippleTranslated,
+    (BlitFunc) Blit8StippleEmpty, (BlitFunc) Blit8StippleEmpty,
+    (BlitFunc) Blit8StippleEmptyTranslated, (BlitFunc) Blit8StippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d4fc
-StretchFunc g_stretch8[32];
+StretchFunc g_stretch8[32] = {
+    (StretchFunc) Stretch8, (StretchFunc) Stretch8Keyed,
+    (StretchFunc) Stretch8Translated, (StretchFunc) Stretch8KeyedTranslated,
+    (StretchFunc) Stretch8Empty, (StretchFunc) Stretch8Empty,
+    (StretchFunc) Stretch8EmptyTranslated, (StretchFunc) Stretch8EmptyTranslated,
+    (StretchFunc) Stretch8Stipple, (StretchFunc) Stretch8StippleKeyed,
+    (StretchFunc) Stretch8StippleTranslated, (StretchFunc) Stretch8StippleKeyedTranslated,
+    (StretchFunc) Stretch8StippleEmpty, (StretchFunc) Stretch8StippleEmpty,
+    (StretchFunc) Stretch8StippleEmptyTranslated, (StretchFunc) Stretch8StippleEmptyTranslated,
+    (StretchFunc) Stretch8Xor, (StretchFunc) Stretch8Xor,
+    (StretchFunc) Stretch8XorTranslated, (StretchFunc) Stretch8XorTranslated,
+    (StretchFunc) Stretch8Empty, (StretchFunc) Stretch8Empty,
+    (StretchFunc) Stretch8EmptyTranslated, (StretchFunc) Stretch8EmptyTranslated,
+    (StretchFunc) Stretch8XorStipple, (StretchFunc) Stretch8XorStipple,
+    (StretchFunc) Stretch8XorStippleTranslated, (StretchFunc) Stretch8XorStippleTranslated,
+    (StretchFunc) Stretch8StippleEmpty, (StretchFunc) Stretch8StippleEmpty,
+    (StretchFunc) Stretch8StippleEmptyTranslated, (StretchFunc) Stretch8StippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d59c
-RotateFunc g_rotate8[32];
+RotateFunc g_rotate8[32] = {
+    (RotateFunc) Rotate8, (RotateFunc) Rotate8Keyed,
+    (RotateFunc) Rotate8Translated, (RotateFunc) Rotate8KeyedTranslated,
+    (RotateFunc) Rotate8Empty, (RotateFunc) Rotate8Empty,
+    (RotateFunc) Rotate8EmptyTranslated, (RotateFunc) Rotate8EmptyTranslated,
+    (RotateFunc) Rotate8Stipple, (RotateFunc) Rotate8StippleKeyed,
+    (RotateFunc) Rotate8StippleTranslated, (RotateFunc) Rotate8StippleKeyedTranslated,
+    (RotateFunc) Rotate8StippleEmpty, (RotateFunc) Rotate8StippleEmpty,
+    (RotateFunc) Rotate8StippleEmptyTranslated, (RotateFunc) Rotate8StippleEmptyTranslated,
+    (RotateFunc) Rotate8Xor, (RotateFunc) Rotate8Xor,
+    (RotateFunc) Rotate8XorTranslated, (RotateFunc) Rotate8XorTranslated,
+    (RotateFunc) Rotate8Empty, (RotateFunc) Rotate8Empty,
+    (RotateFunc) Rotate8EmptyTranslated, (RotateFunc) Rotate8EmptyTranslated,
+    (RotateFunc) Rotate8XorStipple, (RotateFunc) Rotate8XorStipple,
+    (RotateFunc) Rotate8XorStippleTranslated, (RotateFunc) Rotate8XorStippleTranslated,
+    (RotateFunc) Rotate8StippleEmpty, (RotateFunc) Rotate8StippleEmpty,
+    (RotateFunc) Rotate8StippleEmptyTranslated, (RotateFunc) Rotate8StippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d61c
-StretchFunc g_rotateStretch8[32];
+StretchFunc g_rotateStretch8[32] = {
+    (StretchFunc) RotateStretch8, (StretchFunc) RotateStretch8Keyed,
+    (StretchFunc) RotateStretch8Translated, (StretchFunc) RotateStretch8KeyedTranslated,
+    (StretchFunc) RotateStretch8Empty, (StretchFunc) RotateStretch8Empty,
+    (StretchFunc) RotateStretch8EmptyTranslated, (StretchFunc) RotateStretch8EmptyTranslated,
+    (StretchFunc) RotateStretch8Stipple, (StretchFunc) RotateStretch8StippleKeyed,
+    (StretchFunc) RotateStretch8StippleTranslated, (StretchFunc) RotateStretch8StippleKeyedTranslated,
+    (StretchFunc) RotateStretch8StippleEmpty, (StretchFunc) RotateStretch8StippleEmpty,
+    (StretchFunc) RotateStretch8StippleEmptyTranslated, (StretchFunc) RotateStretch8StippleEmptyTranslated,
+    (StretchFunc) RotateStretch8Xor, (StretchFunc) RotateStretch8Xor,
+    (StretchFunc) RotateStretch8XorTranslated, (StretchFunc) RotateStretch8XorTranslated,
+    (StretchFunc) RotateStretch8Empty, (StretchFunc) RotateStretch8Empty,
+    (StretchFunc) RotateStretch8EmptyTranslated, (StretchFunc) RotateStretch8EmptyTranslated,
+    (StretchFunc) RotateStretch8XorStipple, (StretchFunc) RotateStretch8XorStipple,
+    (StretchFunc) RotateStretch8XorStippleTranslated, (StretchFunc) RotateStretch8XorStippleTranslated,
+    (StretchFunc) RotateStretch8StippleEmpty, (StretchFunc) RotateStretch8StippleEmpty,
+    (StretchFunc) RotateStretch8StippleEmptyTranslated, (StretchFunc) RotateStretch8StippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x0046d69c
-FillFunc g_fill16[32];
+FillFunc g_fill16[32] = {
+    (FillFunc) FillRect16, (FillFunc) FillRect16,
+    (FillFunc) FillRect16, (FillFunc) FillRect16,
+    (FillFunc) FillRectEmpty16, (FillFunc) FillRectEmpty16,
+    (FillFunc) FillRectEmpty16, (FillFunc) FillRectEmpty16,
+    (FillFunc) FillStipple16, (FillFunc) FillStipple16,
+    (FillFunc) FillStipple16, (FillFunc) FillStipple16,
+    (FillFunc) FillStippleEmpty16, (FillFunc) FillStippleEmpty16,
+    (FillFunc) FillStippleEmpty16, (FillFunc) FillStippleEmpty16,
+    (FillFunc) XorRect16, (FillFunc) XorRect16,
+    (FillFunc) XorRect16, (FillFunc) XorRect16,
+    (FillFunc) XorRectEmpty16, (FillFunc) XorRectEmpty16,
+    (FillFunc) XorRectEmpty16, (FillFunc) XorRectEmpty16,
+    (FillFunc) XorStipple16, (FillFunc) XorStipple16,
+    (FillFunc) XorStipple16, (FillFunc) XorStipple16,
+    (FillFunc) XorStippleEmpty16, (FillFunc) XorStippleEmpty16,
+    (FillFunc) XorStippleEmpty16, (FillFunc) XorStippleEmpty16,
+};
 
 // GLOBAL: RCRACERS 0x0046d71c
-FillFunc g_fill8[32];
+FillFunc g_fill8[32] = {
+    (FillFunc) FillRect8, (FillFunc) FillRect8,
+    (FillFunc) FillRect8Translated, (FillFunc) FillRect8Translated,
+    (FillFunc) FillRect8Empty, (FillFunc) FillRect8Empty,
+    (FillFunc) FillRect8EmptyTranslated, (FillFunc) FillRect8EmptyTranslated,
+    (FillFunc) FillStipple8, (FillFunc) FillStipple8,
+    (FillFunc) FillStipple8Translated, (FillFunc) FillStipple8Translated,
+    (FillFunc) FillStipple8Empty, (FillFunc) FillStipple8Empty,
+    (FillFunc) FillStipple8EmptyTranslated, (FillFunc) FillStipple8EmptyTranslated,
+    (FillFunc) XorRect, (FillFunc) XorRect,
+    (FillFunc) XorRectTranslated, (FillFunc) XorRectTranslated,
+    (FillFunc) XorRectEmpty, (FillFunc) XorRectEmpty,
+    (FillFunc) XorRectEmptyTranslated, (FillFunc) XorRectEmptyTranslated,
+    (FillFunc) XorStipple, (FillFunc) XorStipple,
+    (FillFunc) XorStippleTranslated, (FillFunc) XorStippleTranslated,
+    (FillFunc) XorStippleEmpty, (FillFunc) XorStippleEmpty,
+    (FillFunc) XorStippleEmptyTranslated, (FillFunc) XorStippleEmptyTranslated,
+};
 
 // GLOBAL: RCRACERS 0x010dba90
 PALETTEENTRY g_unk0x010dba90[256];

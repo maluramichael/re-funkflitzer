@@ -42,7 +42,7 @@ char* g_heatNames[4] = {"A-HAUPT", "B-HAUPT", "C-HAUPT", "D-HAUPT"};
 // GLOBAL: RCRACERS 0x0046a724
 char* g_trackListNames[4] = {"Amateurstrecken", "Profistrecken", "Super-Strecke", "Zufallsstrecke"};
 
-// defined in stubs.cpp, the texts are not copied
+// defined in stubs.cpp
 extern char* g_trackListTexts[4]; // 0x46a734
 
 // GLOBAL: RCRACERS 0x010d9218

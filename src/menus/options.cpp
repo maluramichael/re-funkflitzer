@@ -26,7 +26,7 @@ int g_announcerVolume;
 extern const int g_raceTypeChoices[3] = {0x584, 0x58f, 0};
 
 // GLOBAL: RCRACERS 0x0046350c
-extern const int g_lapChoices[5] = {0x585, 0x586, 0x587, 0x588, 0};
+extern const int g_lapChoices[11] = {0x585, 0x586, 0x587, 0x588, 0x589, 0x58a, 0x58b, 0x58c, 0x58d, 0x58e, 0};
 
 // GLOBAL: RCRACERS 0x00463538
 extern const int g_nameChoices[3] = {0x521, 0x520, 0};

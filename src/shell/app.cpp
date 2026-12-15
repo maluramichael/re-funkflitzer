@@ -54,16 +54,16 @@ const char* g_resourceNames[9] = {"", "Data\\", "MAIN.RBX"};
 extern const char* g_dataPaths[9]; // 0x468dc4
 
 // GLOBAL: RCRACERS 0x0046beb4
-const char* g_acceleratorResource;
+const char* g_acceleratorResource = "ProgramMenu";
 
 // GLOBAL: RCRACERS 0x0046beb8
-const char* g_menuResource;
+const char* g_menuResource = "ProgramMenu";
 
 // GLOBAL: RCRACERS 0x0046bebc
-const char* g_iconResource;
+const char* g_iconResource = "ApplicationIcon";
 
 // GLOBAL: RCRACERS 0x0046bec0
-const char* g_childIconResource;
+const char* g_childIconResource = "ChildIcon";
 
 // GLOBAL: RCRACERS 0x0046fa00
 char g_cdDataPath[260];

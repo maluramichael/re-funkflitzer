@@ -157,7 +157,12 @@ int g_unk0x010dbf64;
 Race g_race;
 
 // GLOBAL: RCRACERS 0x0046a734
-char* g_trackListTexts[4];
+char* g_trackListTexts[4] = {
+    "Einfache Strecken mit kleinen Spr\xfcngen und wenigen Fallen.  Eine optimale Spielwiese f\xfcr Anf\xe4nger.",
+    "Komplexe Kurse mit weiten Spr\xfcngen und spektakul\xe4ren Kurven.  Fortgeschrittene Fahrer haben hier ihren Spa\xdf!",
+    "Eine Kombination aus Amateur- und Profistrecken mit insgesamt acht Rennen.  Schnelle Qualifizierungsrunden sind hier der Schl\xfcssel zum Erfolg.",
+    "Rasen Sie \xfc" "ber vier zuf\xe4llig ausgew\xe4hlte Strecken und werden Sie zum Champion.",
+};
 
 // the edit fields and what they call
 
