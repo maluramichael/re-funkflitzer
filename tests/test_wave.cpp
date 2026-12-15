@@ -88,11 +88,15 @@ RE_TEST_DATA(game_sounds) {
     funk::Wave wave;
     std::string error;
     check(funk::read_wave(block.find("sx_3611.wav"), wave, error), "sx_3611.wav: " + error);
-    check(wave.rate == 22050 && wave.channels == 1 && wave.bits == 8 && wave.data.size() == 63608,
-          "22050 Hz mono 8 bit");
+    check(wave.rate == 22050 && wave.channels == 1 && wave.bits == 8 && wave.data.size() == 63600,
+          "22050 Hz mono 8 bit, 63600 samples");
     funk::ResBlock main;
     check(main.load(game_dir + "/Data/main.rbx"), "main.rbx: " + main.error());
     check(funk::read_wave(main.find("sx_3058.wav"), wave, error), "sx_3058.wav: " + error);
-    check(wave.channels == 2 && wave.bits == 16 && wave.block_align == 4 && wave.frames() == 816224 / 4,
-          "stereo 16 bit with stray bytes cut off");
+    check(wave.channels == 1 && wave.bits == 16 && wave.block_align == 2 && wave.frames() == 816224 / 2, "mono 16 bit");
+    check(funk::read_wave(main.find("sx_3012.wav"), wave, error), "sx_3012.wav: " + error);
+    check(wave.channels == 2 && wave.bits == 8 && wave.block_align == 2 && wave.frames() == 251834 / 2, "stereo 8 bit");
+    // the one sound with stray bytes behind its data chunk
+    check(funk::read_wave(main.find("sx_3055.wav"), wave, error), "sx_3055.wav: " + error);
+    check(wave.data.size() == 564992, "samples end where the data chunk ends");
 }
