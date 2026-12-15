@@ -8,12 +8,6 @@
 
 char* __fastcall FindChar(const char* p_text, char p_char); // 0x43c770
 
-// the fifth virtual of the text controls; kept apart, one more virtual in widgets.h changes other code
-class TBFontTextLine : public TBFontTextControl {
-public:
-    virtual void DrawString(const char* p_text, int p_x, int p_y, int p_length); // vtable+0x10
-};
-
 // FUNCTION: RCRACERS 0x0043cd30
 int TBFontTextControl::GetWidth(const char* p_text, int p_length)
 {
@@ -60,7 +54,7 @@ int TBFontTextControl::GetHeight(const char* p_text, int p_length)
 }
 
 // FUNCTION: RCRACERS 0x0043ce40
-void TBFontTextLine::DrawString(const char* p_text, int p_x, int p_y, int p_length)
+void TBFontTextControl::DrawString(const char* p_text, int p_x, int p_y, int p_length)
 {
     TBFont* font = m_font;
     if (p_text && *p_text && p_length) {

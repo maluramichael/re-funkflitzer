@@ -6,12 +6,9 @@
 
 #include "shell/controls.h"
 
-// the subclasses of TBTextControl can also draw a single line; kept apart from textlayout.h, more
-// virtuals there change the code of other files
 class MyTextControl : public TBTextControl {
 public:
-    virtual void DrawString(const char* p_text, int p_x, int p_y, int p_length); // vtable+0x10
-    int GetCharWidth(char p_char);                                                // 0x43d290
+    int GetCharWidth(char p_char); // 0x43d290
 };
 
 class TBBitmapFont {
@@ -32,6 +29,7 @@ public:
     ~TBBitmapTextControl() {}
     virtual int GetWidth(const char* p_text, int p_length);  // 0x43e910
     virtual int GetHeight(const char* p_text, int p_length); // 0x43e980
+    virtual void DrawString(const char* p_text, int p_x, int p_y, int p_length);
 
     TBBitmapFont* m_font; // 0x20
 };

@@ -15,6 +15,8 @@ public:
     virtual int GetWidth(const char* p_text, int p_length);                // vtable+0x04
     virtual int GetHeight(const char* p_text, int p_length);               // vtable+0x08
     virtual void Draw();                                                   // vtable+0x0c
+    // one line at a position, the base class has no font and draws nothing
+    virtual void DrawString(const char* p_text, int p_x, int p_y, int p_length); // vtable+0x10
 
     const char* m_text;   // 0x14
     unsigned int m_flags; // 0x18, 1 = several lines, 0x80 = one line may hang over the bottom

@@ -12,12 +12,6 @@
 
 #include <string.h>
 
-// the fifth virtual of the text controls; kept apart, one more virtual changes other code
-class TBBitmapTextLine : public TBBitmapTextControl {
-public:
-    virtual void DrawString(const char* p_text, int p_x, int p_y, int p_length); // vtable+0x10
-};
-
 // FUNCTION: RCRACERS 0x0043e910
 int TBBitmapTextControl::GetWidth(const char* p_text, int p_length)
 {
@@ -70,7 +64,7 @@ int TBBitmapTextControl::GetHeight(const char* p_text, int p_length)
 }
 
 // FUNCTION: RCRACERS 0x0043e9f0
-void TBBitmapTextLine::DrawString(const char* p_text, int p_x, int p_y, int p_length)
+void TBBitmapTextControl::DrawString(const char* p_text, int p_x, int p_y, int p_length)
 {
     if (p_text && *p_text && m_font && p_length) {
         for (;;) {

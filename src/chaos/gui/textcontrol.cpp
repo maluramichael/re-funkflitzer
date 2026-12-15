@@ -95,7 +95,7 @@ void TBTextControl::Draw()
 
             char first = **line;
             if (first && first != '\n') {
-                ((MyTextControl*) this)->DrawString(*line, offset + x, y, length);
+                DrawString(*line, offset + x, y, length);
             }
 
             y += GetHeight(*line, length);
@@ -106,7 +106,7 @@ void TBTextControl::Draw()
 
 // a box without a font shows nothing
 // FUNCTION: RCRACERS 0x0043d280
-void MyTextControl::DrawString(const char* p_text, int p_x, int p_y, int p_length)
+void TBTextControl::DrawString(const char* p_text, int p_x, int p_y, int p_length)
 {
 }
 
