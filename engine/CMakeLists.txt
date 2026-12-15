@@ -3,6 +3,9 @@
 add_library(funk_engine STATIC
   core/background.h core/settings.cpp core/settings.h
   flow/race_setup.cpp flow/race_setup.h
+  data/tbanim.cpp data/tbanim.h data/tbpage.cpp data/tbpage.h
+  ui/canvas.cpp ui/canvas.h ui/main_menu.cpp ui/main_menu.h ui/menu.cpp ui/menu.h ui/page.cpp ui/page.h
+  ui/resources.cpp ui/resources.h ui/screens.cpp ui/screens.h ui/shot.cpp ui/shot.h
   data/blob.h
   data/lzo.cpp data/lzo.h
   data/resblock.cpp data/resblock.h

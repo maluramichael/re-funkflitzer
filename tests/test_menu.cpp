@@ -1,0 +1,90 @@
+// The interface pages (.tba, .tbi), the controls and the main menu.
+#include "data/tbanim.h"
+#include "data/tbpage.h"
+#include "data/volume.h"
+#include "re/test.h"
+#include "ui/main_menu.h"
+#include "ui/shot.h"
+
+using re::test::check;
+
+namespace {
+
+// FNV-1a over the pixels, to hold a picture without keeping the picture
+std::uint64_t hash(const std::vector<std::uint8_t>& pixels) {
+    std::uint64_t h = 1469598103934665603ull;
+    for (const std::uint8_t p : pixels) h = (h ^ p) * 1099511628211ull;
+    return h;
+}
+
+bool ends_with(const std::string& s, const char* tail) {
+    const std::string t = tail;
+    return s.size() >= t.size() && s.compare(s.size() - t.size(), t.size(), t) == 0;
+}
+
+}  // namespace
+
+RE_TEST_DATA(all_pages_and_animations_read) {
+    funk::Volume volume;
+    check(volume.load(game_dir + "/RCRacers.tbv"), "RCRacers.tbv: " + volume.error());
+    std::size_t pages = 0;
+    std::size_t anims = 0;
+    for (std::size_t i = 0; i < volume.count(); ++i) {
+        const std::string& name = volume.name(i);
+        std::string error;
+        if (ends_with(name, ".tbi")) {
+            funk::PageData page;
+            check(funk::read_page(volume.data(i), page, error), name + ": " + error);
+            ++pages;
+        } else if (ends_with(name, ".tba")) {
+            funk::AnimData anim;
+            check(funk::read_anim(volume.data(i), anim, error), name + ": " + error);
+            ++anims;
+        }
+    }
+    check(pages > 20 && anims > 20, "pages " + std::to_string(pages) + ", animations " + std::to_string(anims));
+}
+
+// The picture of the original's menu buffer, taken from the running game (tools/menucmp.py): the animated controls
+// stand at the frames the original showed at that moment.
+RE_TEST_DATA(main_menu_matches_the_original) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::ui::Canvas canvas(1, 1);
+    funk::Palette palette{};
+    error = funk::ui::render_menu(resources, "MainMenu.tbi:2110=0,2111=34,2112=28", canvas, palette);
+    check(error.empty(), error);
+    check(canvas.width == 800 && canvas.height == 600, "800x600");
+    check(hash(canvas.pixels) == 0x790fb82668a99481ull, "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
+}
+
+RE_TEST_DATA(main_menu_choice_opens_the_gate_then_goes_on) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::ui::MainMenu menu(resources);
+    check(menu.ok(), menu.error());
+    funk::ui::MouseState nowhere;
+    nowhere.valid = false;
+    menu.step(nowhere);
+    check(menu.page().find(funk::ui::MainMenu::kVsComputer)->flags & funk::ui::kFlagHidden, "choices hide without the mouse");
+    // over "Gegen den Computer": it shows
+    funk::ui::Control* choice = menu.page().find(funk::ui::MainMenu::kVsComputer);
+    funk::ui::MouseState over;
+    over.x = choice->x + 5;
+    over.y = choice->y + 5;
+    menu.step(over);
+    check(!(choice->flags & funk::ui::kFlagHidden), "shows with the mouse over it");
+    check(menu.take_request().go == funk::ui::Go::kNone, "no request yet");
+    // press and release
+    over.buttons = 2;
+    menu.step(over);
+    over.buttons = 0;
+    funk::ui::Request request;
+    for (int i = 0; i < 40 && request.go == funk::ui::Go::kNone; ++i) {
+        menu.step(over);
+        request = menu.take_request();
+    }
+    check(request.go == funk::ui::Go::kTrackSelection && request.a == 0 && request.b == 1, "the gate opened and the choice follows");
+}

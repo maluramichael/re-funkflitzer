@@ -1,0 +1,31 @@
+#pragma once
+// The main menu (SetupMainMenu 0x405210, OnMainMenu 0x405470, the handlers at 0x405350 and 0x4053b0).
+#include "ui/menu.h"
+
+namespace funk::ui {
+
+class MainMenu : public Menu {
+public:
+    explicit MainMenu(Resources& resources);
+
+    // Ids of its controls: the five choices, quit, and the gate that opens when one is chosen.
+    enum : int {
+        kVsComputer = 0x837,
+        kTimeTrial = 0x838,
+        kVsFriend = 0x839,
+        kSettings = 0x83a,
+        kWebsite = 0x83b,
+        kQuit = 0x83c,
+        kGate = 0x83e,
+    };
+
+protected:
+    int on_command(int id, int input) override;
+
+private:
+    int choice_input(Control& control, int input);  // 0x405350
+    int gate_input(Control& control, int input);    // 0x4053b0
+    int chosen_ = 0;                                // DAT_0046ff54, the choice the gate opens for
+};
+
+}  // namespace funk::ui

@@ -37,6 +37,7 @@
 #include "sim/race_sim.h"
 #include "sim/resync.h"
 #include "sim/sim_dump.h"
+#include "ui/shot.h"
 #include "world/track.h"
 
 namespace {
@@ -47,6 +48,7 @@ struct Options {
     std::string shot;
     std::string scene;
     std::string oracle;
+    std::string menushot;  // -menushot <screen> -out <bmp>: a menu screen offscreen
     // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
     bool race = false;
     bool aionly = false;
@@ -159,6 +161,7 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
                               : a == L"-zoom"     ? &o.zoom
                               : a == L"-scene"    ? &o.scene
                               : a == L"-oracle"   ? &o.oracle
+                              : a == L"-menushot" ? &o.menushot
                                                   : nullptr;
         if (a == L"-view" && i + 1 < argc) {
             if (std::swscanf(argv[++i], L"%d,%d", &o.view_x, &o.view_y) != 2) {
@@ -454,6 +457,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (!parse(__argc, __wargv, o, error)) return fail(error);
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
+    if (!o.menushot.empty()) {
+        const std::string why = funk::ui::menu_shot(o.game, o.menushot, o.out);
+        if (!why.empty()) return fail(why);
+        return 0;
+    }
     if (o.race && !o.record.empty()) return run_race_record(o);
     if (o.race && (!o.simdump.empty() || !o.frames.empty() || !o.resync.empty() || !o.fncheck.empty()))
         return run_race_headless(o);
