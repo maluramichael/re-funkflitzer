@@ -1,7 +1,9 @@
 // funkflitzer.exe: the own engine. Today it shows the race picture of a track at the window size.
 //   funkflitzer [-game <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>]
 //               [-view <x>,<y>] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-quit] [-background]
+//               [-menu [-skipintro] [-save <dir>]]
 //               [-scene <draw list>] [-oracle <dir>]
+// -menu runs the menus and the flow to a race and its results (see ui/menu_flow.h) instead of the track.
 // -game is the installed game (with the Data folder), default the current directory.
 // -scene draws the calls of a draw list (gfx/race_scene.h) over the backdrop, the view centred where the list was
 // taken. -oracle <dir> compares instead: it renders the list at the size and scroll it was taken at and compares
@@ -29,6 +31,7 @@
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
 #include "gfx/view.h"
+#include "ui/menu_screen.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "re/log.h"
@@ -48,6 +51,9 @@ struct Options {
     std::string shot;
     std::string scene;
     std::string oracle;
+    bool menu = false;     // -menu: the menus of the original in the window, up to a race and its results
+    bool skipintro = false;  // -skipintro: no intro films (the setting is on by default)
+    std::string save;      // -save <dir>: where new players are written
     std::string menushot;  // -menushot <screen> -out <bmp>: a menu screen offscreen
     // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
     bool race = false;
@@ -84,6 +90,14 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         const std::wstring a = argv[i];
         if (a == L"-quit") {
             o.quit = true;
+            continue;
+        }
+        if (a == L"-menu") {
+            o.menu = true;
+            continue;
+        }
+        if (a == L"-skipintro") {
+            o.skipintro = true;
             continue;
         }
         if (a == L"-background") {
@@ -162,6 +176,7 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
                               : a == L"-scene"    ? &o.scene
                               : a == L"-oracle"   ? &o.oracle
                               : a == L"-menushot" ? &o.menushot
+                              : a == L"-save"     ? &o.save
                                                   : nullptr;
         if (a == L"-view" && i + 1 < argc) {
             if (std::swscanf(argv[++i], L"%d,%d", &o.view_x, &o.view_y) != 2) {
@@ -451,6 +466,45 @@ int run_race_record(const Options& o) {
 }
 }  // namespace
 
+// The menus of the original in the window (-menu): from the main menu over name, track and car to a race (the stand-in
+// race until the simulation is connected) and its results. Mouse and keyboard as in the original.
+int run_menu(const Options& o) {
+    std::string error;
+    const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
+    const std::string ini = exe_dir() + "funkflitzer.ini";
+    funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
+    if (!apply(o, settings.display, error)) return fail(error);
+    if (o.skipintro) settings.skip_intro = true;
+    // the publisher logo and the films of the original are not part of the engine yet: the menus start at once
+    if (!settings.skip_intro) re::log_line("intro films are not available, skipped");
+    funk::ui::MenuScreen screen(o.game, o.save);
+    if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
+    try {
+        const funk::DisplaySettings& d = settings.display;
+        funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
+        std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
+        bool shot_done = o.shot.empty();
+        DWORD last_tick = GetTickCount();
+        while (window.pump() && !screen.quit()) {
+            const DWORD now = GetTickCount();
+            screen.update(window.take_input(), now - last_tick);
+            last_tick = now;
+            const int w = window.client_width(), h = window.client_height();
+            const bool drawn = w > 0 && h > 0 && presenter->draw(screen.frame(w, h));
+            if (drawn && !shot_done) {
+                funk::Image back;
+                if (!presenter->read_back(back) || !funk::save_bmp(back, o.shot)) return fail("shot failed: " + o.shot);
+                shot_done = true;
+            }
+            if (o.quit && shot_done) break;
+            Sleep(drawn ? 1 : 15);
+        }
+    } catch (const std::exception& e) {
+        return fail(e.what());
+    }
+    return 0;
+}
+
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     Options o;
     std::string error;
@@ -462,6 +516,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         if (!why.empty()) return fail(why);
         return 0;
     }
+    if (o.menu) return run_menu(o);
     if (o.race && !o.record.empty()) return run_race_record(o);
     if (o.race && (!o.simdump.empty() || !o.frames.empty() || !o.resync.empty() || !o.fncheck.empty()))
         return run_race_headless(o);

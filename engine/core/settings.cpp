@@ -38,12 +38,16 @@ std::vector<std::pair<std::string, std::string>> known_values(const Settings& s)
     std::snprintf(zoom, sizeof(zoom), "%g", s.display.zoom);
     return {{"window", to_string(s.display.mode)},        {"width", std::to_string(s.display.width)},
             {"height", std::to_string(s.display.height)}, {"renderer", s.display.renderer},
-            {"vsync", s.display.vsync ? "1" : "0"},       {"zoom", zoom}};
+            {"vsync", s.display.vsync ? "1" : "0"},       {"zoom", zoom},
+            {"skip_intro", s.skip_intro ? "1" : "0"}};
 }
 
-void apply(DisplaySettings& d, const std::string& key, const std::string& value) {
+void apply(Settings& s, const std::string& key, const std::string& value) {
+    DisplaySettings& d = s.display;
     char* end = nullptr;
-    if (key == "window") {
+    if (key == "skip_intro") {
+        s.skip_intro = value != "0";
+    } else if (key == "window") {
         parse_window_mode(value, d.mode);
     } else if (key == "width" || key == "height") {
         const long v = std::strtol(value.c_str(), &end, 10);
@@ -86,7 +90,7 @@ Settings load_settings(const std::string& path) {
         }
         const auto eq = line.find('=');
         if (section != kSection || eq == std::string::npos) continue;
-        apply(s.display, trim(line.substr(0, eq)), trim(line.substr(eq + 1)));
+        apply(s, trim(line.substr(0, eq)), trim(line.substr(eq + 1)));
     }
     return s;
 }

@@ -18,6 +18,9 @@ struct DisplaySettings {
 
 struct Settings {
     DisplaySettings display;
+    // "skip the intro films": the menus start without the publisher logo and the films. On by default; the films
+    // are not part of the engine yet, so it makes no difference today.
+    bool skip_intro = true;
 };
 
 // Missing file or keys keep the defaults; unreadable values too.

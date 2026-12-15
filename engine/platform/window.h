@@ -6,10 +6,27 @@
 #include <windows.h>
 
 #include <array>
+#include <vector>
 
 #include "core/settings.h"
 
 namespace funk {
+
+// What the user did since the last call of Window::take_input: the pointer in client pixels (-1 while it is outside),
+// the presses of the left button (a double click is a second press close in time and place) and the keys.
+struct WindowInput {
+    struct Key {
+        int vk = 0;  // a virtual key (WM_KEYDOWN), 0 for a typed character
+        int ch = 0;  // a typed character from 0x20 on (WM_CHAR)
+        bool shift = false;
+        bool ctrl = false;
+    };
+    int mouse_x = -1;
+    int mouse_y = -1;
+    bool pressed = false;
+    bool double_click = false;
+    std::vector<Key> keys;
+};
 
 class Window {
 public:
@@ -28,6 +45,8 @@ public:
     int client_height() const;
     // Handles the waiting messages; false once the window was closed.
     bool pump();
+    // The input since the last call; the pointer position stays, the presses and keys are taken.
+    WindowInput take_input();
     // true once after Alt+Enter changed the mode (to save it).
     bool take_mode_changed();
     // Whether the key with this virtual key code is down, from the key messages of the window (they also come when a
@@ -44,6 +63,9 @@ private:
     WINDOWPLACEMENT placement_ = {};  // of the windowed mode, kept while borderless
     bool mode_changed_ = false;
     std::array<bool, 256> keys_{};
+    WindowInput input_;
+    DWORD last_press_ = 0;
+    POINT last_press_at_ = {};
 };
 
 }  // namespace funk

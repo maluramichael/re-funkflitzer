@@ -1,5 +1,7 @@
 #include "platform/window.h"
 
+#include <cstdlib>
+
 #include <stdexcept>
 
 #include "core/background.h"
@@ -88,6 +90,14 @@ bool Window::take_mode_changed() {
     return changed;
 }
 
+WindowInput Window::take_input() {
+    WindowInput out = input_;
+    input_.pressed = false;
+    input_.double_click = false;
+    input_.keys.clear();
+    return out;
+}
+
 bool Window::pump() {
     MSG msg;
     while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
@@ -114,8 +124,12 @@ LRESULT CALLBACK Window::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_KEYDOWN:
+            if (wp < 256) keys_[wp] = true;
+            input_.keys.push_back({static_cast<int>(wp), 0, (GetKeyState(VK_SHIFT) & 0x8000) != 0,
+                                   (GetKeyState(VK_CONTROL) & 0x8000) != 0});
+            break;
         case WM_KEYUP:
-            if (wp < 256) keys_[wp] = msg == WM_KEYDOWN;
+            if (wp < 256) keys_[wp] = false;
             break;
         case WM_KILLFOCUS:
             keys_.fill(false);
@@ -131,6 +145,28 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
             break;
         case WM_SYSCHAR:
             if (wp == VK_RETURN) return 0;  // no beep
+            break;
+        case WM_MOUSEMOVE:
+            input_.mouse_x = static_cast<short>(LOWORD(lp));
+            input_.mouse_y = static_cast<short>(HIWORD(lp));
+            break;
+        case WM_MOUSELEAVE:
+            input_.mouse_x = input_.mouse_y = -1;
+            break;
+        case WM_LBUTTONDOWN: {
+            input_.mouse_x = static_cast<short>(LOWORD(lp));
+            input_.mouse_y = static_cast<short>(HIWORD(lp));
+            const DWORD now = GetTickCount();
+            const bool close_by = std::abs(input_.mouse_x - last_press_at_.x) <= GetSystemMetrics(SM_CXDOUBLECLK) / 2 &&
+                              std::abs(input_.mouse_y - last_press_at_.y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
+            input_.pressed = true;
+            input_.double_click = close_by && now - last_press_ <= GetDoubleClickTime();
+            last_press_ = input_.double_click ? 0 : now;
+            last_press_at_ = {input_.mouse_x, input_.mouse_y};
+            break;
+        }
+        case WM_CHAR:
+            if (wp >= 0x20) input_.keys.push_back({0, static_cast<int>(wp), false, false});
             break;
         case WM_CLOSE:
             DestroyWindow(hwnd_);

@@ -2,6 +2,7 @@
 #include "flow/race_setup.h"
 #include "re/test.h"
 #include "ui/menu_flow.h"
+#include "ui/menu_screen.h"
 
 using re::test::check;
 using funk::ui::MouseState;
@@ -66,4 +67,30 @@ RE_TEST_DATA(menu_flow_name_taken_and_back) {
     check(click(flow, 0x839) == "enter_name.tbi", "against a friend: two humans");
     check(session.human_count == 2 && session.mode == 2, "mode 2");
     check(click(flow, 0x70b) == "MainMenu.tbi", "Zurück leaves to the main menu");
+}
+
+// The window path: pointer positions in window pixels (the page scaled by 2 and centred), a press, steps of 16 ms.
+RE_TEST_DATA(menu_screen_takes_window_input) {
+    funk::ui::MenuScreen screen(game_dir, "");
+    std::string error;
+    check(screen.ok(error), "open: " + error);
+    const funk::Image first = screen.frame(1700, 1300);
+    check(first.width == 1700 && first.height == 1300, "the frame has the window's size");
+    funk::ui::Control* c = screen.flow().current().page().find(0x837);
+    check(c != nullptr, "the first choice");
+    const int scale = 2, ox = (1700 - 800 * scale) / 2, oy = (1300 - 600 * scale) / 2;
+    funk::WindowInput in;
+    in.mouse_x = ox + (c->x + c->width / 2) * scale;
+    in.mouse_y = oy + (c->y + c->height / 2) * scale;
+    screen.update(in, 16);
+    in.pressed = true;
+    screen.update(in, 1);  // less than a step: the press is not lost
+    in.pressed = false;
+    for (int i = 0; i < 60 && screen.flow().page() == "MainMenu.tbi"; ++i) screen.update(in, 16);
+    check(screen.flow().page() == "enter_name.tbi", "the click opens the name page: " + screen.flow().page());
+    // a key goes to the page without trouble
+    funk::WindowInput typed;
+    typed.keys.push_back({0, 'A', false, false});
+    screen.update(typed, 16);
+    check(!screen.quit(), "no quit");
 }
