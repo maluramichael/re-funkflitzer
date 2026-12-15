@@ -584,7 +584,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
         re::log_line("renderer: %s, %s", presenter->name().c_str(), funk::to_string(window.mode()));
         bool shot_done = o.shot.empty();
-        std::string shown_page;
         // the original runs a logic step every 16 ms
         DWORD last_tick = GetTickCount();
         DWORD owed = 0;
