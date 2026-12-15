@@ -9,6 +9,7 @@ add_library(funk_engine STATIC
   data/depth.cpp data/depth.h
   data/font.cpp data/font.h
   data/grid.cpp data/grid.h
+  data/inifile.cpp data/inifile.h
   data/model.cpp data/model.h
   data/script.cpp data/script.h
   data/wave.cpp data/wave.h
