@@ -501,31 +501,49 @@ RE_TEST(audio_announcer_queue) {
     check(full.player.announcements_waiting() == 0 && full.player.announcer_done(), "StopAllSounds clears the queue");
 }
 
-// StartSoundAt (0x0040cca0): the volume by the place in the view
-RE_TEST(audio_player_positional) {
-    Rig rig;
+// StartSoundAt (0x0040cca0) and ScaleVolume (0x0041b020): the volume by the place in the view, decided when the log is
+// written
+RE_TEST(audio_log_positional) {
+    SoundLog log;
     int asked = 0;
     float seen_x = 0;
     int answer = 100;
-    rig.player.set_loudness([&](float x, float, float) {
+    log.loudness = [&](float x, float, float) {
         asked++;
         seen_x = x;
         return answer;
-    });
-    SoundCommand at = command(SoundCommand::Kind::start, 3040);
-    at.positional = true;
-    at.x = 12.5f;
+    };
+    log.start_at(3040, 12.5f, 0, 0);
+    check(asked == 0 && log.commands.empty(), "a log that is off asks for nothing");
+    check(log.scale(1, 2, 3, 80) == 80 && asked == 0, "and scales nothing");
+    log.enabled = true;
     answer = 0;
-    rig.player.apply(at);
-    check(asked == 1 && seen_x == 12.5f && !rig.mixer.playing(3040), "outside of the view nothing plays");
+    log.start_at(3040, 12.5f, 0, 0);
+    check(asked == 1 && seen_x == 12.5f && log.commands.empty(), "outside of the view nothing is asked for");
     answer = 50;
-    rig.player.apply(at);
-    check(rig.mixer.playing(3040), "half as loud");
-    check(std::abs(rig.first_sample() - scaled(3040, 50)) <= 1, "50 percent");
-    rig.mixer.stop_all();
+    log.start_at(3040, 0, 0, 0);
+    check(
+        log.commands.size() == 1 && log.commands[0].has_params && log.commands[0].volume == 50 && !log.commands[0].loop,
+        "half as loud: parameters with half of the full volume");
+    log.start_at(3041, 0, 0, 0, true, 60);
+    check(log.commands[1].volume == 30 && log.commands[1].loop, "the volume of the call is scaled, the loop stays");
     answer = 100;
-    rig.player.apply(at);
-    check(std::abs(rig.first_sample() - 3040) <= 1, "full in the middle of the view");
+    log.start_at(3042, 0, 0, 0);
+    check(!log.commands[2].has_params, "in the middle of the view the call has no parameters");
+    log.start_at(3043, 0, 0, 0, false, 70);
+    check(log.commands[3].has_params && log.commands[3].volume == 70, "or the ones it was given");
+    answer = 40;
+    check(log.scale(0, 0, 0, 50) == 20, "ScaleVolume");
+    log.start(0);
+    log.start_at(0, 0, 0, 0);
+    check(log.commands.size() == 4, "sound 0 is nothing");
+    const SoundCommands taken = log.take();
+    check(taken.size() == 4 && log.commands.empty(), "the commands are handed over once");
+
+    Rig rig;
+    rig.player.apply(taken[0]);
+    check(rig.mixer.playing(3040), "and the player plays them");
+    check(std::abs(rig.first_sample() - scaled(3040, 50)) <= 1, "at half the volume");
 }
 
 RE_TEST(audio_sound_bank_order_and_cache) {

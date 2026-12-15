@@ -367,25 +367,53 @@ void ScriptVm::sound_set_playing(ScriptSound& sound, int playing) {
     }
 }
 
-// 0x0041b050 TrackSound::Play: the sound would start here, it only gets its flags
+// The volume of a track sound: its own, scaled by the view when it comes from a point (TrackSound::Play and Update,
+// 0x0041b050 and 0x0041af40, ScaleVolume 0x0041b020); the point is on the ground
+int ScriptVm::sound_volume(const ScriptSound& sound) {
+    if (!(sound.flags & 4) || !sound.point) return sound.volume;
+    // Script::GetPoint evaluates an expression that could draw a random number or set a variable. The sound must not
+    // change the race, so everything it could touch is put back.
+    const std::uint32_t random_state = sim_->random.state;
+    const int executed = executed_;
+    const std::vector<int> variables = variables_;
+    const std::string fault = fault_;
+    const Vec3* where = point(static_cast<unsigned>(sound.point));
+    const bool found = where != nullptr;
+    const Vec3 place = found ? *where : Vec3{};
+    sim_->random.state = random_state;
+    executed_ = executed;
+    variables_ = variables;
+    fault_ = fault;
+    if (!found) return sound.volume;
+    return sim_->sound.scale(place.x, place.y, sim_->grid.get_height(place), sound.volume);
+}
+
+// 0x0041b050 TrackSound::Play
 void ScriptVm::sound_play(ScriptSound& sound) {
     if ((sound.flags & 1) == 1) return;
-    note("sounds of the track are not played");
+    if (sim_->sound.enabled) sim_->sound.start(sound.sound, (sound.flags & 2) != 0, sound_volume(sound));
     sound.unk0x0c = 0;
     sound.flags |= 1;
 }
 
 // 0x0041b1a0 TrackSound::Stop and Remove (0x0041b140)
 void ScriptVm::sound_stop(ScriptSound& sound) {
+    if ((sound.flags & 1) == 1) sim_->sound.stop(sound.sound);
     sound.flags &= ~1u;
 }
 
-// 0x0041b210 TrackSoundList::Step: a started sound that is not wanted is over when it is idle, which without audio
-// it is at once
+// 0x0041b210 TrackSoundList::Step: a started sound that is wanted goes on (Update), one that is not wanted is over
+// when it is idle. Whether it is idle is for the player to know; the race does not wait for it, so a sound that is not
+// wanted is over at once (it plays to its end all the same).
 void ScriptVm::sounds_step() {
     for (std::size_t i = 1; i < sounds.size(); i++) {
         ScriptSound& sound = sounds[i];
-        if ((sound.flags & 1) == 1 && (sound.flags & 2) != 2) sound.flags &= ~1u;
+        if ((sound.flags & 1) != 1) continue;
+        if ((sound.flags & 2) != 2) {
+            sound.flags &= ~1u;
+        } else if (sim_->sound.enabled) {
+            sim_->sound.update(sound.sound, true, sound_volume(sound));
+        }
     }
 }
 

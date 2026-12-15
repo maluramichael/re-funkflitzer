@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "audio/sound_command.h"
 #include "data/inifile.h"
 #include "data/model.h"
 #include "sim/car_type.h"
@@ -144,12 +145,30 @@ public:
     Random random;                    // g_random
     Random effect_random;             // g_effectRandom
 
+    // The sounds the race asks for (StartSound, UpdateSound and the like of the original), in the order they are asked.
+    // Off unless the app plays or records sound; it never changes the state of the race.
+    audio::SoundLog sound;
+
+    // EngineSound (src/sim/enginesound.cpp): the state of the engine sound of one vehicle
+    struct EngineSound {
+        Vec3 position;
+        float rpm = 0.0f;  // -1 to 1
+        float side_load = 0.0f;
+        float push = 0.0f;
+    };
+    std::array<EngineSound, 4> engine_sounds{};
+
     std::vector<Vehicle> vehicles;
     Vehicle* current_vehicle = nullptr;  // g_vehicles.m_current, the vehicle whose step runs
     ScriptVm script;                     // the code of the track
 
     // FrameClock::m_flags: bit n is set when the frame counter is a multiple of n
     bool frame_flag(int n) const { return frames % static_cast<unsigned>(n) == 0; }
+
+    // 0x0040c540 UpdateEngineSound: the engine sound of a vehicle follows the vehicle
+    void update_engine_sound(const Vehicle& vehicle);
+    // 0x0040c670 UpdateEngineSounds: the two engine loops by the loudest vehicle in view
+    void update_engine_sounds();
 
 private:
     void update_ranking();  // 0x004228c0

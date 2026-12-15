@@ -17,6 +17,36 @@ inline float F(double v) {
     return static_cast<float>(v);
 }
 
+// what is said at the finish line and when a lap is over (src/sim/vehicle.cpp, from 0x00462f90)
+constexpr int kBadSounds[5] = {0xcdd, 0xcde, 0xcdf, 0xce0, 0xce1};
+constexpr int kWinSounds[8] = {0xccb, 0xccc, 0xccd, 0xcce, 0xccf, 0xcc8, 0xcc4, 0xcd0};  // g_firstSounds is the same
+constexpr int kLastSounds[3] = {0xce3, 0xce4, 0xce5};
+constexpr int kCloseSounds[2] = {0xcc9, 0xcca};
+constexpr int kLeadSounds[2] = {0xca6, 0xcc5};
+constexpr int kLostSounds[2] = {0xcf0, 0xcf1};
+struct LapSounds {
+    unsigned count;
+    int sounds[4];
+};
+constexpr LapSounds kLapSounds[7] = {{4, {0xc85, 0xc86, 0xc87, 0xc88}},
+                                     {2, {0xc89, 0xc8a}},
+                                     {1, {0xc8b}},
+                                     {1, {0xc8c}},
+                                     {1, {0xc8d}},
+                                     {1, {0xc8e}},
+                                     {1, {0xc8f}}};
+// a driver with one of these names is announced under it, `other` = 0: there is only one sound
+struct NameSounds {
+    const char* name;
+    int sound;
+    int other;
+};
+constexpr NameSounds kNameSounds[] = {{"Jaz", 0xcab, 0xcac},   {"Turlo", 0xcad, 0xcae}, {"Cameron", 0xcaf, 0},
+                                      {"Rayla", 0xcb0, 0},     {"Ski", 0xcb1, 0},       {"Servo", 0xcb2, 0xcb3},
+                                      {"Sarge", 0xcb4, 0xcb5}, {"Ace", 0xcb6, 0xcb7},   {"Cyberfish", 0xcb8, 0},
+                                      {"Racer XXL", 0xcb9, 0}, {"Endo", 0xcba, 0xcbb},  {"Herb", 0xcbc, 0},
+                                      {"Louie", 0xcbd, 0},     {"Flash", 0xcbe, 0},     {"Tony", 0xcbf, 0}};
+
 // _strcmpi of the original
 bool equal_ignoring_case(const std::string& a, const char* b) {
     std::size_t i = 0;
@@ -30,16 +60,16 @@ bool equal_ignoring_case(const std::string& a, const char* b) {
 
 }  // namespace
 
-// WinnerSound (inline in Finish): a close second place or a clear win, only the random choice is kept
+// WinnerSound (inline in Finish): a close second place or a clear win
 void Vehicle::winner_sound() {
     for (const Vehicle& other : sim->vehicles) {
         if (!other.is_finished() && other.lap == static_cast<unsigned>(sim->race.laps - 1) &&
             other.waypoint == sim->route.count - 1) {
-            sim->random.step();  // g_closeSounds
+            sim->sound.start(kCloseSounds[sim->random.step() & 1]);
             return;
         }
     }
-    sim->random.step();  // g_firstSounds
+    sim->sound.start(kWinSounds[sim->random.step() & 7]);
 }
 
 // 0x0041deb0: the vehicle is over the line
@@ -78,7 +108,7 @@ void Vehicle::finish() {
             view_time = static_cast<int>(sim->race_time);
             view_laps = static_cast<unsigned>(sim->race.laps);
             if (is_human()) {
-                // the sound of the place: only the random choices are kept
+                // the sound of the place
                 if (rank > 1) {
                     int gap = 0;
                     for (const Vehicle& other : sim->vehicles) {
@@ -88,9 +118,9 @@ void Vehicle::finish() {
                         }
                     }
                     if (rank == 3) {
-                        if (sim->random.step() % 100 < 50) sim->random.step();  // g_thirdSounds
+                        if (sim->random.step() % 100 < 50) sim->sound.start(kBadSounds[sim->random.step() % 5]);
                     } else if (rank == 4 && gap >= 180) {
-                        if (sim->random.step() % 100 < 50) sim->random.step();  // g_lastSounds
+                        if (sim->random.step() % 100 < 50) sim->sound.start(kLastSounds[sim->random.step() % 3]);
                     }
                 } else {
                     winner_sound();
@@ -105,9 +135,10 @@ void Vehicle::finish() {
             view_laps = lap;
             if (is_human()) {
                 if (rank > 1) {
-                    if (rank >= 3 && sim->random.step() % 100 < 50) sim->random.step();  // g_badSounds
+                    if (rank >= 3 && sim->random.step() % 100 < 50)
+                        sim->sound.start(kBadSounds[sim->random.step() % 5]);
                 } else {
-                    sim->random.step();  // g_winSounds
+                    sim->sound.start(kWinSounds[sim->random.step() & 7]);
                 }
                 sim->end_delay = 180;
             }
@@ -130,12 +161,22 @@ void Vehicle::count_lap() {
             // the picture and sound of the lap; a spoken number of laps left takes a random one of its sounds
             const unsigned laps = static_cast<unsigned>(sim->race.laps);
             const unsigned left = laps - lap;
+            sim->sound.start(left == 1 ? 0xbbb : 0xbb9);
             if ((left == 1 || lap == laps / 3 || lap == laps / 2) && left >= 1 && left <= 7) {
-                sim->random.step();  // one of the sounds of g_lapSounds[left - 1]
+                const LapSounds& said = kLapSounds[left - 1];
+                sim->sound.start(said.sounds[sim->random.step() % said.count]);
             }
+        } else {
+            sim->sound.start_at(0xbb9, position.x, position.y, position.z);
         }
     } else if (sim->race.type == 0) {
-        if (sim->open_end == 0) finish();
+        if (sim->open_end == 0) {
+            finish();
+        } else if (is_human()) {
+            sim->sound.start(0xbb9);
+        } else {
+            sim->sound.start_at(0xbb9, position.x, position.y, position.z);
+        }
     }
 
     if (is_human() && sim->race.mode != 2) {
@@ -150,15 +191,12 @@ void Vehicle::count_lap() {
         }
         if (leader && leader != sim->leader) {
             if (leader == this) {
-                sim->random.step();  // g_leadSounds
+                sim->sound.start(kLeadSounds[sim->random.step() & 1]);
             } else {
                 // g_nameSounds: the names with a second sound roll for it
-                static constexpr const char* kNames[] = {"Jaz",   "Turlo", "Cameron", "Rayla",     "Ski",
-                                                         "Servo", "Sarge", "Ace",     "Cyberfish", "Racer XXL",
-                                                         "Endo",  "Herb",  "Louie",   "Flash",     "Tony"};
-                for (const char* name : kNames) {
-                    if (equal_ignoring_case(leader->view_name, name)) {
-                        sim->random.step();
+                for (const NameSounds& named : kNameSounds) {
+                    if (equal_ignoring_case(leader->view_name, named.name)) {
+                        sim->sound.start(((sim->random.step() & 1) && named.other) ? named.other : named.sound);
                         break;
                     }
                 }
@@ -272,6 +310,7 @@ void Vehicle::on_step() {
 
     if (!(unk0x134 & 8) && sim->running) {
         unk0x004234b0();
+        sim->update_engine_sound(*this);  // UpdateEngineSound (0x0040c540)
     } else {
         drive_frame = static_cast<int>(sim->frames);
     }
@@ -297,7 +336,7 @@ void Vehicle::on_step() {
 
     if ((unk0x134 & 0x40) == 0x40) {
         if (sim->frames == static_cast<std::uint32_t>(progress_frame + 360) && load.x > 0.1f) {
-            sim->random.step();  // g_lostSounds
+            sim->sound.start(kLostSounds[sim->random.step() & 1]);
         }
     }
 
@@ -393,7 +432,10 @@ void Vehicle::update_effects() {
         if (position.z < level) {
             if (!(unk0x134 & 0x80)) {
                 // a human vehicle plays the splash and one time in ten a second sound
-                if (is_human()) sim->random.step();
+                if (is_human()) {
+                    sim->sound.start(0xbea);
+                    if (sim->random.step() % 100 < 10) sim->sound.start(0xcff);
+                }
                 unk0x134 |= 0x80;
                 splash_frame = 0;
             }

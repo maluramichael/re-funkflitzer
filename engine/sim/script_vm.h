@@ -108,6 +108,7 @@ private:
     int sound_get_value(const ScriptSound& sound, int id);        // 0x0041adf0
     void sound_set_value(ScriptSound& sound, int id, int value);  // 0x0041ae60
     void sound_set_playing(ScriptSound& sound, int playing);      // 0x0041ae90
+    int sound_volume(const ScriptSound& sound);                   // 0x0041b020 ScaleVolume for a sound at a point
     void sound_play(ScriptSound& sound);                          // 0x0041b050
     void sound_stop(ScriptSound& sound);                          // 0x0041b1a0
     void sounds_step();                                           // 0x0041b210

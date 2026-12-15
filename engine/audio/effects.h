@@ -1,7 +1,7 @@
 #pragma once
 // What the original does with a sound call (src/shell/soundfx.cpp): the volume of each kind of sound, the queue of the
-// announcer, UpdateSound that either starts or only sets the volume, StartSoundAt that scales the volume by the place
-// in the view. The SoundPlayer takes the commands the simulation and the menus have written and plays them on a Mixer.
+// announcer and UpdateSound that either starts or only sets the volume. The SoundPlayer takes the commands the
+// simulation and the menus have written and plays them on a Mixer.
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -36,7 +36,6 @@ int effect_volume(const Volumes& volumes, bool racing, int sound, int params_vol
 
 class SoundPlayer {
 public:
-    using Loudness = std::function<int(float x, float y, float z)>;  // GetLoudness: 0 = outside the view, 100 = full
     using Source = std::function<std::shared_ptr<const Pcm>(int sound)>;
 
     SoundPlayer(Mixer& mixer, Source source) : mixer_(mixer), source_(std::move(source)) {}
@@ -46,7 +45,6 @@ public:
     // Race::IsRunning: in a race the effects play at full device volume, outside of one at the volume of the settings
     void set_racing(bool racing) { racing_ = racing; }
     bool racing() const { return racing_; }
-    void set_loudness(Loudness loudness) { loudness_ = std::move(loudness); }
 
     void apply(const SoundCommand& command);
     // UpdateAnnouncements (0x0040ce80): the next voice line starts when the one before is over
@@ -59,7 +57,7 @@ public:
     int announcements_waiting() const { return waiting_; }
 
 private:
-    void start_sound(int sound, const SoundCommand& command);
+    void start_sound(const SoundCommand& command);
     void play_effect(int sound, bool has_params, bool loop, int volume);
     void queue_announcement(int sound);
     int device_volume() const { return racing_ ? 100 : volumes_.sound; }
@@ -68,7 +66,6 @@ private:
     Source source_;
     Volumes volumes_;
     bool racing_ = false;
-    Loudness loudness_;
 
     int queue_[4]{};      // g_announcements
     int waiting_ = 0;     // g_announcementCount

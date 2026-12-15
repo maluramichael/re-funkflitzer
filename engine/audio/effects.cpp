@@ -71,34 +71,24 @@ bool SoundPlayer::announcer_done() const {
     return idle(announcing_) && waiting_ == 0;
 }
 
-// StartSound (0x0040cc80) and StartSoundAt (0x0040cca0)
-void SoundPlayer::start_sound(int sound, const SoundCommand& command) {
-    bool has_params = command.has_params;
-    int volume = command.volume;
-    if (command.positional) {
-        const int loudness = loudness_ ? loudness_(command.x, command.y, command.z) : 100;
-        if (loudness <= 0) return;
-        if (loudness < 100) {
-            volume = (has_params ? command.volume : 100) * loudness / 100;
-            has_params = true;
-        }
-    }
-    if (is_announcer(sound)) {
-        queue_announcement(sound);
+// StartSound (0x0040cc80)
+void SoundPlayer::start_sound(const SoundCommand& command) {
+    if (is_announcer(command.sound)) {
+        queue_announcement(command.sound);
         return;
     }
-    play_effect(sound, has_params, command.loop, volume);
+    play_effect(command.sound, command.has_params, command.loop, command.volume);
 }
 
 void SoundPlayer::apply(const SoundCommand& command) {
     switch (command.kind) {
         case SoundCommand::Kind::start:
-            start_sound(command.sound, command);
+            start_sound(command);
             break;
         case SoundCommand::Kind::update:
             // UpdateSound (0x0040cba0): a sound that is not playing starts, one that plays only changes its volume
             if (idle(command.sound)) {
-                start_sound(command.sound, command);
+                start_sound(command);
             } else {
                 int volume = 100;
                 if (racing_) {

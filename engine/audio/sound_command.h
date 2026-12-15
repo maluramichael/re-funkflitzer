@@ -4,6 +4,7 @@
 // and of src/sim/soundsystem.cpp (PlayMusicTrack, StopMusicTrack). The simulation and the menus only append such
 // commands to a list; a SoundPlayer plays them. Appending changes no state of the game.
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 namespace funk::audio {
@@ -29,36 +30,46 @@ struct SoundCommand {
     // when the sound already plays)
     int priority = 0;
     int flags = 0;
-    // StartSoundAt: the place in the world; the player turns it into a volume with the view (GetLoudness, 0x00412bc0)
-    bool positional = false;
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
 };
 
 using SoundCommands = std::vector<SoundCommand>;
 
-// The list a simulation or a menu appends to. Switched off it records nothing, so a headless run, a test or the
-// comparison with a recording pays nothing and the state of the game is the same either way.
+// The list a simulation or a menu appends to. Switched off it records nothing and asks for nothing, so a headless run,
+// a test or the comparison with a recording pays nothing and the state of the game is the same either way.
 class SoundLog {
 public:
+    // GetLoudness (0x00412bc0): how loud a sound at a place in the world is heard in the view, 0 = not at all, 100 = in
+    // the middle of it. Without a view everything is heard in full.
+    using Loudness = std::function<int(float x, float y, float z)>;
+
     bool enabled = false;
+    Loudness loudness;
     SoundCommands commands;
 
-    void start(int sound) { add(SoundCommand::Kind::start, sound); }
+    // StartSound without parameters
+    void start(int sound) {
+        if (sound) add(SoundCommand::Kind::start, sound);
+    }
     // StartSound with SoundParams {loop, volume}
     void start(int sound, bool loop, int volume) {
+        if (!sound) return;
         SoundCommand& c = add(SoundCommand::Kind::start, sound);
         c.has_params = true;
         c.loop = loop;
         c.volume = volume;
     }
-    void start_at(int sound, float x, float y, float z) {
-        SoundCommand& c = add(SoundCommand::Kind::start, sound);
-        c.positional = true;
-        c.x = x;
-        c.y = y;
-        c.z = z;
+    // StartSoundAt (0x0040cca0): nothing outside of the view, quieter towards its edge. `volume` -1 = no parameters.
+    void start_at(int sound, float x, float y, float z, bool loop = false, int volume = -1) {
+        if (!enabled || !sound) return;
+        const int heard = loudness ? loudness(x, y, z) : 100;
+        if (heard <= 0) return;
+        if (heard < 100) {
+            start(sound, loop, (volume < 0 ? 100 : volume) * heard / 100);
+        } else if (volume < 0) {
+            start(sound);
+        } else {
+            start(sound, loop, volume);
+        }
     }
     // UpdateSound with SoundParams {loop, volume}
     void update(int sound, bool loop, int volume) {
@@ -66,6 +77,11 @@ public:
         c.has_params = true;
         c.loop = loop;
         c.volume = volume;
+    }
+    // ScaleVolume (0x0041b020): a volume by the place in the view
+    int scale(float x, float y, float z, int volume) const {
+        if (!enabled) return volume;
+        return (loudness ? loudness(x, y, z) : 100) * volume / 100;
     }
     void stop(int sound) { add(SoundCommand::Kind::stop, sound); }
     void stop_all() { add(SoundCommand::Kind::stop_all, 0); }

@@ -247,6 +247,8 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     }
     script.run_frame(frames + 1);
     random.state = seed_state;
+    sound.commands.clear();  // what the start code asked for is not heard, the race starts later
+    engine_sounds = {};
     return true;
 }
 
@@ -264,23 +266,44 @@ void RaceSim::step() {
     }
 
     if (sign_active) {
+        // the original also waits for the announcer to be done (IsSoundStarted); here the voice lines queue up
         if (frames >= step_frame) {
+            static constexpr int kStartSounds[3] = {0xc81, 0xc82, 0xc83};
             sign_no++;
             if (sign_no >= 4) {
                 sign_active = false;
                 remove_model(0);  // g_models.Remove(g_startSign)
             } else if (sign_no <= 0) {
+                sound.start(0xc84);
                 step_frame = frames + 90;
             } else {
+                sound.start(kStartSounds[sign_no - 1]);
                 step_frame = frames + 90;
-                if (sign_no == 3) running = true;
+                if (sign_no == 3) {
+                    running = true;
+                    sound.start(0xbba);
+                }
             }
         }
     }
 
     if (running) {
         race_time++;
-        if (open_end > 0) open_end--;
+        if (open_end > 0) {
+            open_end--;
+            if (race.type == 0) {
+                if (open_end == 0) sound.start(0xbbb);
+                if (open_end > 0 && open_end % 3600 == 0) {
+                    // the minutes left of an open end race; the original picks the sound with a random number
+                    static constexpr int kMinuteSounds[4][2] = {
+                        {0xc96, 0xc97}, {0xc94, 0xc95}, {0xc92, 0xc93}, {0xc90, 0xc91}};
+                    const int minutes = open_end / 3600;
+                    if ((minutes == race.time / 10800 || minutes == race.time / 7200) && minutes >= 1 && minutes <= 4) {
+                        sound.start(kMinuteSounds[minutes - 1][frames & 1]);
+                    }
+                }
+            }
+        }
     }
 
     update_ranking();
@@ -296,6 +319,7 @@ void RaceSim::step() {
     }
     if (gap.frame_start) begin_frame();
     script.run_frame(frames + 1);
+    update_engine_sounds();
 }
 
 // VModelList::Add(0)

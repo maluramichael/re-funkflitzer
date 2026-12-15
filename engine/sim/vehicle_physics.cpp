@@ -545,7 +545,12 @@ void Vehicle::ground() {
         touch_part(grid.get_type(corners[c]));
     }
 
-    if (is_human() && fall_strength > 0.1f) sim->random.step();  // g_landingSounds
+    if (is_human() && fall_strength > 0.1f) {
+        // g_landingSounds, 3045 to 3049, at the strength of the fall
+        const int volume = x87::ftol(static_cast<double>(fall_strength) * 100.0);
+        sim->sound.start(3045 + static_cast<int>(sim->random.step() % 5), false,
+                         volume >= 100 ? 100 : (volume > 0 ? volume : 0));
+    }
 
     if (count > 0) {
         const double number = count;
