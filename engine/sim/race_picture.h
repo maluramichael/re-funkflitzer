@@ -33,6 +33,9 @@ public:
 
 private:
     void append_sign_calls(DrawList& list);
+    // VModelList::DrawSolid and DrawOverlay (0x004148c8, 0x004148f0): the boxes and weapons of the simulation
+    void append_model_calls(DrawList& list, bool overlay);
+    int palette_color(int color) const;
 
     const RaceSim& sim_;
     const Track& track_;
@@ -43,6 +46,7 @@ private:
     int sign_ = -1;
     int sign_pose_ = 0;
     std::string sign_archive_;
+    std::string track_archive_;  // the archive of the track: the files VModel::Load asks for
 };
 
 }  // namespace funk::sim

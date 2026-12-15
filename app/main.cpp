@@ -22,6 +22,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "caption.h"
 #include "core/background.h"
@@ -369,7 +370,26 @@ int run_race_headless(const Options& o) {
         picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
         picture->settle();
     }
+    // -inject <step>:<vehicle>:<type>,...: the vehicle holds that pickup from this step on (for pictures of the
+    // weapons)
+    struct Injection {
+        int step = 0;
+        unsigned vehicle = 0;
+        int type = 0;
+    };
+    std::vector<Injection> injections;
+    {
+        std::istringstream list(o.inject);
+        std::string item;
+        while (std::getline(list, item, ',')) {
+            Injection in;
+            if (std::sscanf(item.c_str(), "%d:%u:%d", &in.step, &in.vehicle, &in.type) == 3) injections.push_back(in);
+        }
+    }
     for (int step = 0; step < o.steps; ++step) {
+        for (const Injection& in : injections) {
+            if (in.step == step && in.vehicle < sim.vehicles.size()) sim.vehicles[in.vehicle].pickup.fill(in.type);
+        }
         if (dump.is_open()) funk::sim::write_record(dump, sim, false);
         if (picture) {
             picture->follow();

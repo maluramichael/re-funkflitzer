@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "sim/pickups.h"
+#include "sim/route.h"
 #include "sim/vehicle_draw.h"
 
 namespace funk::sim {
@@ -84,13 +86,105 @@ void RacePicture::append_sign_calls(DrawList& list) {
     }
 }
 
+int RacePicture::palette_color(int color) const {
+    if (!(color & kRgbColor)) return color;
+    return find_color(track_.palette, color & 0xff, (color >> 8) & 0xff, (color >> 16) & 0xff);
+}
+
+// VModel::Draw (0x00413fe0): the parts of the model, then its shadow
+void RacePicture::append_model_calls(DrawList& list, bool overlay) {
+    if (track_archive_.empty()) track_archive_ = sim_.track_name + ".rbx";
+    for (const SimModel& m : sim_.models) {
+        if (!m.used || !m.has_model() || (m.flags & 0xb) != (overlay ? 9u : 1u)) continue;
+        const std::string entry = m.model + ".mod";
+        const Model* model = assets_.model(track_archive_, entry);
+        if (!model) continue;
+
+        ModelTransform transform;
+        transform.frame = m.pose_frame;
+        transform.position = m.position;
+        set_rotation(transform.rotation, m.rotation);
+        swap_axes(transform.rotation);
+        transform.shadow = 0;
+        transform.color = palette_color(m.color);
+
+        DrawCall base;
+        base.kind = DrawCall::Kind::part;
+        base.archive = track_archive_;
+        base.entry = entry;
+        base.centered = (m.flags & 4) == 4;
+        base.keep_depth = (m.flags & 8) == 8;
+        if (m.has_texture() && m.texture_frames > 0) {
+            base.texture_archive = track_archive_;
+            base.texture_entry = m.texture + ".bmx";
+            base.texture_frame = static_cast<int>(m.frame % static_cast<unsigned>(m.texture_frames));
+        }
+
+        const int count = static_cast<int>(model->parts.size()) - 1;
+        for (int i = 1; i <= count; i++) {
+            DrawCall c = base;
+            c.part = i;
+            c.transform = transform;
+            c.stipple = (m.stipple_parts & (1u << i)) != 0;
+            c.transparent = (m.transparent_parts & (1u << i)) != 0;
+            if (i == m.own_part) {
+                Matrix3 rotation;
+                set_rotation(rotation, m.part_rotation);
+                swap_axes(rotation);
+                c.has_key = true;
+                c.key.offset = Vec3{};
+                c.key.rotation = rotation;
+                c.transform.color = palette_color(m.part_color);
+            }
+            list.calls.push_back(std::move(c));
+        }
+
+        // the shadow lies on the ground, stippled; with a texture of its own it is drawn through that
+        const bool shadow_texture = !m.shadow_texture.empty() && sim_.track_assets.frame_count(m.shadow_texture) > 0;
+        std::string shadow_entry = m.model;
+        const Model* shadow_model = nullptr;
+        if (!m.shadow.empty()) {
+            shadow_entry = m.shadow + ".mod";
+            shadow_model = assets_.model(track_archive_, shadow_entry);
+        }
+        if (shadow_model || shadow_texture) {
+            const Model* parts_of = shadow_model ? shadow_model : model;
+            DrawCall shade = base;
+            shade.entry = shadow_model ? shadow_entry : entry;
+            shade.texture_archive.clear();
+            shade.texture_entry.clear();
+            shade.transform = transform;
+            shade.keep_depth = false;
+            if (shadow_texture) {
+                const int frames = sim_.track_assets.frame_count(m.shadow_texture);
+                shade.texture_archive = track_archive_;
+                shade.texture_entry = m.shadow_texture + ".bmx";
+                shade.texture_frame = static_cast<int>(m.frame % static_cast<unsigned>(frames));
+                shade.transparent = true;
+            }
+            if (shadow_model) {
+                shade.transform.position.z = sim_.grid.get_height(m.position) + 0.1f;
+                shade.transform.shadow = shadow_texture ? 0 : 1;
+                shade.stipple = true;
+            }
+            for (int i = 1; i < static_cast<int>(parts_of->parts.size()); i++) {
+                DrawCall c = shade;
+                c.part = i;
+                list.calls.push_back(std::move(c));
+            }
+        }
+    }
+}
+
 Surface RacePicture::render() {
     DrawList list;
     list.width = view_width;
     list.height = view_height;
     list.scroll_x = scroll_x;
     list.scroll_y = scroll_y;
+    append_model_calls(list, false);
     for (const Vehicle& v : sim_.vehicles) append_vehicle_calls(sim_, v, list);
+    append_model_calls(list, true);
     append_sign_calls(list);
     return render_race_view(scene_, assets_, list, view_width, view_height, scroll_x, scroll_y, 0);
 }
