@@ -76,11 +76,18 @@ void print_words(const VehicleWords& w, const DumpField& f, std::ostream& out) {
 }
 
 // compares the vehicle with the recorded block, adds to the field statistics and prints the first differences
-bool compare_vehicle(const VehicleWords& want, const Vehicle& vehicle, std::size_t index, unsigned label,
+bool compare_vehicle(const VehicleWords& recorded, const Vehicle& vehicle, std::size_t index, unsigned label,
                      double tolerance, Stats& stats, std::size_t& printed, std::ostream& out) {
     bool differs = false;
-    VehicleWords mine = want;
+    VehicleWords mine = recorded;
     vehicle_to_words(vehicle, mine);
+    // the input of a human driver (wheel, throttle, fire) changes between the steps, the next step brings it along
+    VehicleWords want = recorded;
+    if (vehicle.is_human()) {
+        want[0x12c / 4] = mine[0x12c / 4];
+        want[0x130 / 4] = mine[0x130 / 4];
+        want[0x134 / 4] = (want[0x134 / 4] & ~0x10u) | (mine[0x134 / 4] & 0x10u);
+    }
     for (const DumpField& f : dump_fields()) {
         double worst = 0;
         for (int k = 0; k < f.count; k++) {
@@ -175,6 +182,17 @@ ResyncResult run_resync(RaceSim& sim, std::istream& trace, std::ostream& out, do
             // a free run keeps the start sign of the loaded race, it starts the race by itself
             if (!free_run) sim.sign_active = false;
             for (std::size_t i = 0; i < sim.vehicles.size(); i++) vehicle_from_words(sim.vehicles[i], now.raw[i]);
+        } else {
+            // the input of a human driver is not simulated: it comes from the trace (wheel 0x12c, throttle 0x130 and
+            // the fire bit 0x10 of 0x134, as Vehicle::OnInput left them before the step)
+            for (std::size_t i = 0; i < sim.vehicles.size(); i++) {
+                Vehicle& v = sim.vehicles[i];
+                if (!v.is_human()) continue;
+                std::memcpy(&v.wheel, &now.raw[i][0x12c / 4], 4);
+                std::memcpy(&v.throttle, &now.raw[i][0x130 / 4], 4);
+                v.unk0x134 = static_cast<int>((static_cast<std::uint32_t>(v.unk0x134) & ~0x10u) |
+                                              (now.raw[i][0x134 / 4] & 0x10u));
+            }
         }
         sim.step();
         result.steps++;
@@ -185,11 +203,21 @@ ResyncResult run_resync(RaceSim& sim, std::istream& trace, std::ostream& out, do
                 compare_vehicle(next.raw[i], sim.vehicles[i], i, next.label, tolerance, stats, printed, out) || differs;
         }
         if (differs) result.differing++;
+        if (free_run && !result.over_at && sim.is_over()) result.over_at = next.label;
+    }
+
+    // a free run goes on past the trace for at most 400 steps to see when the race would be over
+    if (free_run && !result.over_at && result.steps) {
+        for (unsigned extra = 1; extra <= 400 && !result.over_at; extra++) {
+            sim.step();
+            if (sim.is_over()) result.over_at = sim.frames + 1;
+        }
     }
 
     out << (free_run ? "free run: " : "resync: ") << result.records << " records, " << result.steps
         << " steps compared, " << result.differing << " steps differ (tolerance " << tolerance << ")\n";
     print_stats(stats, out);
+    if (result.over_at) out << "race over after step " << result.over_at << "\n";
     return result;
 }
 

@@ -113,6 +113,13 @@ LRESULT CALLBACK Window::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
+        case WM_KEYDOWN:
+        case WM_KEYUP:
+            if (wp < 256) keys_[wp] = msg == WM_KEYDOWN;
+            break;
+        case WM_KILLFOCUS:
+            keys_.fill(false);
+            break;
         case WM_SYSKEYDOWN:
             // Alt+Enter: bit 29 is Alt, bit 30 a repeat. The Enter must not reach the game.
             if (wp == VK_RETURN && (lp & (1 << 29))) {

@@ -470,6 +470,7 @@ void Vehicle::ground() {
 
     int count = 0;
     float impact = 0.0f;
+    float fall_strength = 0.0f;
     float bump = 0.0f;
     Vec3 sum{};
     Vec3 normal{};
@@ -510,7 +511,8 @@ void Vehicle::ground() {
                         (speed_down - shock) * (D(car_type->shocks_cor[levels[1]]) * car_type->landing_cor);
                     if (impact < force) impact = F(force);
                 }
-                // the strength of the fall only feeds the landing sound of a human player
+                // the strength of the fall feeds the landing sound of a human player
+                if (std::fabs(speed_down) > fall_strength) fall_strength = F(std::fabs(speed_down));
             }
         } else if (corners[c].z <= height) {
             take_corner(corners[c], height);
@@ -520,6 +522,8 @@ void Vehicle::ground() {
 
         touch_part(grid.get_type(corners[c]));
     }
+
+    if (is_human() && fall_strength > 0.1f) sim->random.step();  // g_landingSounds
 
     if (count > 0) {
         const double number = count;
@@ -647,6 +651,20 @@ void Vehicle::move() {
     spin.z = limit_to(spin.z, -0.5f, 0.5f);
 }
 
+// in fly and 0x004260f0: a computer vehicle ahead of a human one is slowed down, a human one behind a human one sped
+// up; the product is stored as a float
+float Vehicle::rubber_band(float value) const {
+    const Route& route = sim->route;
+    bool found = false;
+    for (const Vehicle& other : sim->vehicles) {
+        if (other.is_human() && (is_computer() ? other.rank > rank : other.rank < rank)) found = true;
+    }
+    if (!found) return value;
+    const float factor = is_computer() ? (unk0x0c == 0 ? route.easy_computer_slow_down : route.computer_slow_down)
+                                       : (unk0x0c == 0 ? route.easy_human_speed_up : route.human_speed_up);
+    return F(D(factor) * value);
+}
+
 // 0x00424ee0
 void Vehicle::fly() {
     const Route& route = sim->route;
@@ -655,10 +673,7 @@ void Vehicle::fly() {
 
     if (!(unk0xc4 & 0x20)) {
         const float frame_time = route.frame_time;
-        float thrust = F(D(car_type->motor_top_speed[levels[2]]) * car_type->speed * frame_time);
-
-        // a computer vehicle behind a human one is slowed down, a human one ahead of a human one sped up: the
-        // vehicles of this simulation are all computer vehicles, so neither applies
+        const float thrust = rubber_band(F(D(car_type->motor_top_speed[levels[2]]) * car_type->speed * frame_time));
 
         float force = F(D(thrust) * load.x);
         if (force < 0.0f) force = F(D(force) * car_type->reverse_speed);
@@ -771,9 +786,7 @@ void Vehicle::unk0x004260f0() {
     Vec3 corners[4];
     get_corners(corners);
 
-    const float top = F(D(car.motor_top_speed[levels[2]]) * car.speed * frame_time);
-
-    // computer vehicles are slowed down while a human is behind them: there is no human here
+    const float top = rubber_band(F(D(car.motor_top_speed[levels[2]]) * car.speed * frame_time));
 
     float force = F(D(top) * load.x);
     if (force < 0.0f) force = F(D(force) * car.reverse_speed);

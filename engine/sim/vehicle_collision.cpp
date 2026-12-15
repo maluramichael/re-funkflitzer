@@ -330,11 +330,59 @@ void Vehicle::bounce_off_wall(const Vec2& normal) {
         if (shift != 0.0f) {
             const double turn = D(load.x) * route.frame_time * shift * 6.283185307179586;
             rotate(F(-(turn + turn)));
-        } else {
-            // computer vehicles are tilted away from the wall (the branch of the human one is left out)
+        } else if (is_computer() || unk0x0c) {
             tilt(normal, F(std::fabs(D(load.x)) * route.frame_time * 10.0));
+        } else {
+            // an easy human vehicle is turned towards the next waypoint, or away from the wall when the way there is
+            // blocked. Machine code: x and, on the free way, z of the heading stay in the register.
+            const std::size_t point = static_cast<std::size_t>(waypoint) % route.points.size();
+            const Vec3 target = sim->track_model.parts[static_cast<std::size_t>(route.points[point])].pivot;
+            double head_x;
+            float head_y;
+            double head_z;
+            if (is_way_blocked(position, target)) {
+                head_x = normal.x;
+                head_y = normal.y;
+                head_z = 0.0;
+            } else {
+                head_x = D(target.x) - position.x;
+                head_y = F(D(target.y) - position.y);
+                head_z = D(target.z) - position.z;
+            }
+            const double length = std::sqrt((D(head_y) * head_y + head_z * head_z) + head_x * head_x);
+            if (length > 0.0f) {
+                const float inverse = F(1.0f / length);
+                const Vec2 heading{F(D(inverse) * head_x), F(D(inverse) * head_y)};
+                tilt(heading, F(std::fabs(D(load.x)) * route.frame_time * 16.0));
+            }
         }
     }
+}
+
+// 0x004106d0 IsWayBlocked: steps of half a grid cell from `from` to `to`, true if one is in a wall or on a step
+bool Vehicle::is_way_blocked(const Vec3& from, const Vec3& to) const {
+    bool blocked = false;
+    const double dz = D(to.z) - from.z;
+    const double dy = D(to.y) - from.y;
+    const double dx = D(to.x) - from.x;
+    const double distance = std::sqrt((dx * dx + dy * dy) + dz * dz);
+    const float half = F(D(sim->grid.scale()) * 0.5f);
+    const float step = half < distance ? F(D(half) / distance) : 1.0f;
+
+    float part = 0.0f;
+    do {
+        part = F(D(part) + step);
+        if (part >= 1.0f) {
+            part = 1.0f;
+        } else if (part <= 0.0f) {
+            part = 0.0f;
+        }
+        // machine code: x of the difference stays in the register
+        const Vec3 point{F((D(to.x) - from.x) * part + from.x), F(D(F(D(F(D(to.y) - from.y)) * part)) + from.y),
+                         F(D(F(D(F(D(to.z) - from.z)) * part)) + from.z)};
+        if (check_walls(point, nullptr) || check_steps(point, nullptr)) blocked = true;
+    } while (part < 1.0f);
+    return blocked;
 }
 
 // 0x00411990: from the wall to the nearest free place

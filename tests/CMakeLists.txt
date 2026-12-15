@@ -1,6 +1,6 @@
 # funkflitzer_test.exe [game dir] [filter]: all test cases. Cases with game data (RE_TEST_DATA) run only when the game
 # dir holds Data/frogpond.rbx, otherwise they count as skipped.
-add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp test_display.cpp test_font.cpp test_grid.cpp test_ini.cpp test_install.cpp test_model.cpp test_playerfile.cpp test_script.cpp test_sheets.cpp test_sim.cpp test_surface.cpp test_tbfile.cpp test_track.cpp test_volume.cpp test_wave.cpp)
+add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp test_display.cpp test_driver.cpp test_font.cpp test_grid.cpp test_ini.cpp test_install.cpp test_model.cpp test_playerfile.cpp test_script.cpp test_sheets.cpp test_sim.cpp test_surface.cpp test_tbfile.cpp test_track.cpp test_volume.cpp test_wave.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
 set_target_properties(funkflitzer_test PROPERTIES LINK_FLAGS "/SUBSYSTEM:CONSOLE,5.01 /LARGEADDRESSAWARE")

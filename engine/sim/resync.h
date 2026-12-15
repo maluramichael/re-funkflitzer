@@ -14,6 +14,7 @@ struct ResyncResult {
     std::size_t records = 0;    // blocks read from the trace
     std::size_t steps = 0;      // steps compared
     std::size_t differing = 0;  // steps in which a field differs by more than the tolerance
+    unsigned over_at = 0;       // free run: the step after which RaceSim::is_over() first held
 };
 
 // Reads the records with raw lines from `trace`, prints the differences and a summary per field to `out`.

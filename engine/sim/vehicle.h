@@ -5,6 +5,7 @@
 // random generators of the original stays where it is.
 #include <array>
 #include <cstdint>
+#include <string>
 
 #include "sim/car_type.h"
 #include "sim/vecmath.h"
@@ -12,6 +13,16 @@
 namespace funk::sim {
 
 class RaceSim;
+
+// The game controls of a human driver that the simulation reads (ControlMap ids 1 to 4 and 9, Fire). Keyboard keys
+// are either down or up, so the value of a control is 1 or 0.
+struct DriverKeys {
+    bool accelerate = false;  // control 1
+    bool brake = false;       // control 2
+    bool left = false;        // control 3, TurnLeft
+    bool right = false;       // control 4, TurnRight
+    bool fire = false;        // control 9
+};
 
 struct Vehicle {
     RaceSim* sim = nullptr;
@@ -60,8 +71,10 @@ struct Vehicle {
     float wall_speed = 0;                    // 0x120
     int wall_frames = 0;                     // 0x124
     int control = 0;                         // 0x128, 0 = axes, 1 = direction, 2 = computer
-    float wheel = 0;                         // 0x12c
-    float throttle = 0;                      // 0x130
+    int throttle_key = 0;    // ControlMap::m_last of the throttle group: the control a release message goes to
+    int wheel_key = 0;       // the same for the steering group
+    float wheel = 0;         // 0x12c
+    float throttle = 0;      // 0x130
     int unk0x134 = 0;        // 0x134, flags: 1 off screen, 2 held, 4, 8 stopped, 0x20 immune, 0x80 splash, 0x100 shadow
     Vec2 sway;               // 0x144
     Vec2 sway_velocity;      // 0x14c
@@ -93,6 +106,7 @@ struct Vehicle {
     int view_rank = 0;        // View::m_unk0x1c
     int view_time = 0;        // View::m_unk0x20, the race time at the finish
     unsigned view_laps = 0;   // View::m_unk0x24
+    std::string view_name;    // View::m_name, the driver
 
     // the car model
     int model_index = 0;  // which of the models of RaceSim::models
@@ -104,11 +118,13 @@ struct Vehicle {
 
     // Vehicle (vehicle.cpp)
     void finish();                                               // 0x0041deb0
+    void winner_sound();                                         // inline in Finish
     void count_lap();                                            // 0x0041e2b0
     void enter_part(int part);                                   // 0x0041e5e0
     void load_ai(const IniFile& ini);                            // 0x0041e6d0
     void load_driving(const IniFile& ini, const char* section);  // 0x0041e750
-    void on_step();                                              // 0x0041e9f0, for the computer control
+    void on_input(const DriverKeys& keys);                       // 0x0041e7f0, a human driver
+    void on_step();                                              // 0x0041e9f0
     void update_progress();                                      // 0x0041fb90
     void update_sway();                                          // 0x0041fd80
     void update_effects();                                       // 0x0041fea0, the state of it
@@ -135,8 +151,9 @@ struct Vehicle {
     void move();                                           // 0x00424df0
     void fly();                                            // 0x00424ee0
     void tumble();                                         // 0x004253a0
-    void unk0x004260f0();                                  // 0x004260f0, the way of driving of physicsMode 1
-    void unk0x00427a70();                                  // 0x00427a70
+    float rubber_band(float value) const;  // the slow down and speed up of fly and 0x004260f0 against human players
+    void unk0x004260f0();                  // 0x004260f0, the way of driving of physicsMode 1
+    void unk0x00427a70();                  // 0x00427a70
 
     // collision (collision.cpp)
     void collide(const Vec3& before);                                // 0x00410830
@@ -148,6 +165,7 @@ struct Vehicle {
     void get_step_normal(const Vec3& position, Vec2* normal) const;  // 0x00411270
     bool sweep_walls(const Vec3& before);                            // 0x004108a0
     void bounce_off_wall(const Vec2& normal);                        // 0x004115a0
+    bool is_way_blocked(const Vec3& from, const Vec3& to) const;     // 0x004106d0
     void push_out_of_wall();                                         // 0x00411990
 };
 

@@ -1,0 +1,71 @@
+// A human driver: the keys of control1.ini, the control messages of Vehicle::OnInput and a race that ends.
+#include <cmath>
+#include <cstring>
+#include <string>
+
+#include "data/controls.h"
+#include "re/test.h"
+#include "sim/race_sim.h"
+
+using re::test::check;
+
+RE_TEST(key_bindings_of_control_ini) {
+    const std::string text =
+        "[Keyboard]\nactive=true\nAccelerate=W\nBrake=S\nTurnLeft=left\nTurnRight=D\nFire=Space\nTrick2=Control 1\n"
+        "[Mouse]\nactive=false\nAccelerate=yaxis-\n";
+    funk::IniFile ini;
+    std::string error;
+    check(ini.parse(funk::Blob{reinterpret_cast<const std::uint8_t*>(text.data()), text.size()}, error), error);
+    const funk::KeyBindings keys = funk::load_key_bindings(ini);
+    check(keys.accelerate == std::vector<int>{'W'} && keys.brake == std::vector<int>{'S'}, "W and S");
+    check(keys.turn_left == std::vector<int>{0x25}, "key names match without regard to case");
+    check(keys.fire == std::vector<int>{0x20}, "Space");
+    check(funk::key_code("Control") == 0x11 && funk::key_code("1") == '1' && funk::key_code("Nope") == 0, "names");
+
+    const auto only_w = [](int key) { return key == 'W'; };
+    check(funk::KeyBindings::down(keys.accelerate, only_w) && !funk::KeyBindings::down(keys.brake, only_w), "down");
+    check(funk::KeyBindings::down({0x11, '1'}, [](int key) { return key == 0x11 || key == '1'; }), "a chord");
+    check(!funk::KeyBindings::down({0x11, '1'}, [](int key) { return key == '1'; }), "half a chord is not down");
+}
+
+RE_TEST(vehicle_input_like_the_control_messages) {
+    funk::sim::Vehicle v;
+    funk::sim::DriverKeys keys;
+    keys.accelerate = keys.brake = true;
+    keys.left = keys.right = true;
+    v.on_input(keys);
+    check(v.throttle == 1.0f && v.wheel == -1.0f, "Accelerate wins over Brake, TurnLeft over TurnRight");
+
+    keys = {};
+    keys.brake = true;
+    keys.right = true;
+    keys.fire = true;
+    v.on_input(keys);
+    check(v.throttle == -1.0f && v.wheel == 1.0f && (v.unk0x134 & 0x10), "Brake, TurnRight and Fire");
+
+    v.on_input({});
+    check(v.throttle == 0.0f && std::signbit(v.throttle), "the release of Brake leaves -0");
+    check(v.wheel == 0.0f && !std::signbit(v.wheel) && !(v.unk0x134 & 0x10), "the release of TurnRight leaves +0");
+}
+
+RE_TEST_DATA(sim_race_with_a_human_car_ends) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.vehicle_count = 4;
+    options.human = true;
+    options.autopilot = true;
+    funk::sim::RaceSim sim;
+    std::string error;
+    check(sim.load(options, error), "load: " + error);
+    check(sim.vehicles[0].is_human() && sim.vehicles[1].is_computer(), "vehicle 0 is the human one");
+    check(sim.vehicles[0].levels[0] == 2, "the profile levels are raised to the RaceComputer minimum");
+
+    while (!sim.is_over() && sim.frames < 6000) sim.step();
+    check(sim.is_over(), "the race is over, frame " + std::to_string(sim.frames));
+    bool places[5] = {false, false, false, false, false};
+    for (const funk::sim::Vehicle& v : sim.vehicles) {
+        check(v.is_finished() && v.view_time > 0 && v.view_laps == 1, "every vehicle has a time");
+        if (v.view_rank >= 1 && v.view_rank <= 4) places[v.view_rank] = true;
+    }
+    check(places[1] && places[2] && places[3] && places[4], "four different places");
+}

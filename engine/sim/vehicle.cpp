@@ -1,6 +1,6 @@
-// The rules and the computer driver of a vehicle (src/sim/vehicle.cpp). The vehicles of this simulation are computer
-// vehicles; the branches for a human player (input, pictures, sounds, the arrow) are left out. Every call of the
-// random generators that stays reachable is kept.
+// The rules, the input and the computer driver of a vehicle (src/sim/vehicle.cpp). Pictures and sounds are left out,
+// but every call of the random generators that picks a sound stays, so the numbers the physics sees are the same.
+#include <cctype>
 #include <cmath>
 
 #include "sim/race_sim.h"
@@ -17,7 +17,30 @@ inline float F(double v) {
     return static_cast<float>(v);
 }
 
+// _strcmpi of the original
+bool equal_ignoring_case(const std::string& a, const char* b) {
+    std::size_t i = 0;
+    for (; i < a.size() && b[i]; i++) {
+        if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i]))) {
+            return false;
+        }
+    }
+    return i == a.size() && !b[i];
+}
+
 }  // namespace
+
+// WinnerSound (inline in Finish): a close second place or a clear win, only the random choice is kept
+void Vehicle::winner_sound() {
+    for (const Vehicle& other : sim->vehicles) {
+        if (!other.is_finished() && other.lap == static_cast<unsigned>(sim->race.laps - 1) &&
+            other.waypoint == sim->route.count - 1) {
+            sim->random.step();  // g_closeSounds
+            return;
+        }
+    }
+    sim->random.step();  // g_firstSounds
+}
 
 // 0x0041deb0: the vehicle is over the line
 void Vehicle::finish() {
@@ -54,15 +77,40 @@ void Vehicle::finish() {
         case 1:
             view_time = static_cast<int>(sim->race_time);
             view_laps = static_cast<unsigned>(sim->race.laps);
-            // only a human vehicle sets the end delay and plays the winner sounds (with random choices)
-            if (!is_computer())
+            if (is_human()) {
+                // the sound of the place: only the random choices are kept
+                if (rank > 1) {
+                    int gap = 0;
+                    for (const Vehicle& other : sim->vehicles) {
+                        if (other.rank == rank - 1) {
+                            gap = view_time - other.view_time;
+                            break;
+                        }
+                    }
+                    if (rank == 3) {
+                        if (sim->random.step() % 100 < 50) sim->random.step();  // g_thirdSounds
+                    } else if (rank == 4 && gap >= 180) {
+                        if (sim->random.step() % 100 < 50) sim->random.step();  // g_lastSounds
+                    }
+                } else {
+                    winner_sound();
+                }
                 sim->end_delay = 180;
-            else if (sim->race.mode == 4)
+            } else if (sim->race.mode == 4) {
                 sim->end_delay = 180;
+            }
             break;
         case 0:
             view_time = static_cast<int>(sim->race_time);
             view_laps = lap;
+            if (is_human()) {
+                if (rank > 1) {
+                    if (rank >= 3 && sim->random.step() % 100 < 50) sim->random.step();  // g_badSounds
+                } else {
+                    sim->random.step();  // g_winSounds
+                }
+                sim->end_delay = 180;
+            }
             break;
         default:
             break;
@@ -76,10 +124,47 @@ void Vehicle::count_lap() {
     lap++;
 
     if (sim->race.type == 1) {
-        if (lap >= static_cast<unsigned>(sim->race.laps)) finish();
-        // the other branches only play sounds and pictures
+        if (lap >= static_cast<unsigned>(sim->race.laps)) {
+            finish();
+        } else if (is_human()) {
+            // the picture and sound of the lap; a spoken number of laps left takes a random one of its sounds
+            const unsigned laps = static_cast<unsigned>(sim->race.laps);
+            const unsigned left = laps - lap;
+            if ((left == 1 || lap == laps / 3 || lap == laps / 2) && left >= 1 && left <= 7) {
+                sim->random.step();  // one of the sounds of g_lapSounds[left - 1]
+            }
+        }
     } else if (sim->race.type == 0) {
         if (sim->open_end == 0) finish();
+    }
+
+    if (is_human() && sim->race.mode != 2) {
+        // the announcement of a new leader: a random choice for the own lead and for some named drivers
+        const Vehicle* leader = this;
+        for (const Vehicle& other : sim->vehicles) {
+            if (other.is_finished()) {
+                leader = nullptr;
+                break;
+            }
+            if (other.rank < leader->rank) leader = &other;
+        }
+        if (leader && leader != sim->leader) {
+            if (leader == this) {
+                sim->random.step();  // g_leadSounds
+            } else {
+                // g_nameSounds: the names with a second sound roll for it
+                static constexpr const char* kNames[] = {"Jaz",   "Turlo", "Cameron", "Rayla",     "Ski",
+                                                         "Servo", "Sarge", "Ace",     "Cyberfish", "Racer XXL",
+                                                         "Endo",  "Herb",  "Louie",   "Flash",     "Tony"};
+                for (const char* name : kNames) {
+                    if (equal_ignoring_case(leader->view_name, name)) {
+                        sim->random.step();
+                        break;
+                    }
+                }
+            }
+        }
+        sim->leader = leader;
     }
 }
 
@@ -93,6 +178,7 @@ void Vehicle::enter_part(int part) {
         case 0:
         case 1:
             if (part == sim->route.points[static_cast<std::size_t>(waypoint) % sim->route.points.size()]) {
+                unk0x134 &= ~0x40;  // the arrow goes
                 progress_frame = static_cast<int>(sim->frames);
                 drive_frame = static_cast<int>(sim->frames);
                 previous_waypoint = waypoint;
@@ -128,13 +214,53 @@ void Vehicle::load_driving(const IniFile& ini, const char* section) {
     corner_cut_amount = ini.get_float(section, "CornerCutAmount", corner_cut_amount);
 }
 
-// 0x0041e9f0 Vehicle::OnStep, for control 2 (a computer driver)
+// 0x0041e7f0 Vehicle::OnInput: the control messages of the frame. ControlMap reports a held key every frame and a
+// released one once with 0; of Accelerate and Brake, and of TurnLeft and TurnRight, only the first held one counts.
+void Vehicle::on_input(const DriverKeys& keys) {
+    unk0x134 &= ~0x10;
+
+    if (keys.accelerate) {
+        throttle = 1.0f;
+        throttle_key = 1;
+    } else if (keys.brake) {
+        throttle = -1.0f;
+        throttle_key = 2;
+    } else if (throttle_key) {
+        throttle = throttle_key == 2 ? -0.0f : 0.0f;  // the release of Brake sets -value
+        throttle_key = 0;
+    }
+
+    if (keys.left) {
+        wheel = -1.0f;
+        wheel_key = 3;
+    } else if (keys.right) {
+        wheel = 1.0f;
+        wheel_key = 4;
+    } else if (wheel_key) {
+        wheel = wheel_key == 3 ? -0.0f : 0.0f;
+        wheel_key = 0;
+    }
+
+    if (keys.fire) unk0x134 |= 0x10;
+}
+
+// 0x0041e9f0 Vehicle::OnStep
 void Vehicle::on_step() {
     unk0x134 &= ~4;
 
     float throttle_in = 0.0f;
     float wheel_in = 0.0f;
-    think(&throttle_in, &wheel_in);
+    switch (control) {
+        case 2:
+            think(&throttle_in, &wheel_in);
+            break;
+        case 0:
+            throttle_in = throttle;
+            wheel_in = -wheel;
+            break;
+        default:
+            break;  // 1, the direction of a mouse, is not read
+    }
 
     set_throttle(throttle_in);
     set_wheel(wheel_in);
@@ -157,7 +283,16 @@ void Vehicle::on_step() {
 
     if (!(unk0x134 & 0x40)) {
         if (!sim->running) progress_frame = static_cast<int>(sim->frames);
-        // only a human vehicle shows the arrow when it has not got on for a while
+        // a human vehicle that has not got on for a while gets the arrow
+        if (is_human() && !is_finished() && sim->frames > static_cast<std::uint32_t>(progress_frame + 180)) {
+            unk0x134 |= 0x40;
+        }
+    }
+
+    if ((unk0x134 & 0x40) == 0x40) {
+        if (sim->frames == static_cast<std::uint32_t>(progress_frame + 360) && load.x > 0.1f) {
+            sim->random.step();  // g_lostSounds
+        }
     }
 
     const int part = sim->track_parts.find_at(sim->track_model, position);
@@ -250,7 +385,8 @@ void Vehicle::update_effects() {
 
         if (position.z < level) {
             if (!(unk0x134 & 0x80)) {
-                // only a human vehicle plays the sound and rolls for the second one
+                // a human vehicle plays the splash and one time in ten a second sound
+                if (is_human()) sim->random.step();
                 unk0x134 |= 0x80;
                 splash_frame = 0;
             }

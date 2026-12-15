@@ -5,6 +5,8 @@
 // An invisible window (tests) switches modes without being shown.
 #include <windows.h>
 
+#include <array>
+
 #include "core/settings.h"
 
 namespace funk {
@@ -28,6 +30,9 @@ public:
     bool pump();
     // true once after Alt+Enter changed the mode (to save it).
     bool take_mode_changed();
+    // Whether the key with this virtual key code is down, from the key messages of the window (they also come when a
+    // test posts them to a window in the background).
+    bool key_down(int vk) const { return vk > 0 && vk < 256 && keys_[static_cast<std::size_t>(vk)]; }
 
 private:
     static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
@@ -38,6 +43,7 @@ private:
     WindowMode mode_ = WindowMode::Windowed;
     WINDOWPLACEMENT placement_ = {};  // of the windowed mode, kept while borderless
     bool mode_changed_ = false;
+    std::array<bool, 256> keys_{};
 };
 
 }  // namespace funk

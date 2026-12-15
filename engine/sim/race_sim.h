@@ -1,6 +1,7 @@
 #pragma once
 // The race simulation: the track data a vehicle needs, the vehicles and the clock of the race (Vehicles, Race,
 // Route and the globals around g_vehicles in src/sim). One RaceSim is one race; nothing in it is global.
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -38,7 +39,16 @@ struct SimOptions {
     std::string game_dir;  // holds RCRacers.ini and Data/
     std::string track = "FROGPOND";
     std::uint32_t seed = 0x00dc046e;  // the state of g_random when the race state 5 starts
-    int vehicle_count = 1;            // computer vehicles, 1 to 4
+    int vehicle_count = 1;            // vehicles, 1 to 4
+    // vehicle 0 is a human driver with the car of the profile (View of the first player); the others are computers
+    bool human = false;
+    int human_type = 0;                        // Vehicle::m_type
+    int human_paint = 1;                       // Vehicle::m_unk0x08
+    int human_difficulty = 1;                  // Vehicle::m_unk0x0c, 0 = easy
+    std::array<int, 3> human_levels{0, 0, 0};  // g_profile.m_levels of the type, raised to the RaceComputer minimum
+    std::string human_name = "Player";         // View::m_name
+    // the computer driver steers the human car (control 2, as the key Trick2 sets it), with the settings of the AI
+    bool autopilot = false;
 };
 
 class RaceSim {
@@ -49,6 +59,10 @@ public:
 
     // One logic step: the clock moves on, then Vehicles::OnStep (0x00422df0) runs.
     void step();
+
+    // Vehicles::IsOver (0x00423040): every vehicle has finished and the end delay ran out; the race (Race::Update,
+    // state 5) then ends.
+    bool is_over() const;
 
     // the track
     Model track_model;
@@ -67,15 +81,16 @@ public:
 
     // the clock (g_raceClock) and the globals of vehicle.cpp
     std::uint32_t frames = 0;
-    bool running = false;          // g_running
-    bool sign_active = true;       // g_startSign is still there
-    int sign_no = -1;              // g_signNo
-    std::uint32_t step_frame = 0;  // g_stepFrame
-    std::uint32_t race_time = 0;   // g_raceTime
-    int open_end = 0;              // g_openEnd
-    int end_delay = -1;            // g_endDelay
-    Random random;                 // g_random
-    Random effect_random;          // g_effectRandom
+    bool running = false;             // g_running
+    bool sign_active = true;          // g_startSign is still there
+    int sign_no = -1;                 // g_signNo
+    std::uint32_t step_frame = 0;     // g_stepFrame
+    std::uint32_t race_time = 0;      // g_raceTime
+    int open_end = 0;                 // g_openEnd
+    int end_delay = -1;               // g_endDelay
+    const Vehicle* leader = nullptr;  // g_leader, the last leader a human player was told about
+    Random random;                    // g_random
+    Random effect_random;             // g_effectRandom
 
     std::vector<Vehicle> vehicles;
 
@@ -84,6 +99,7 @@ public:
 
 private:
     void update_ranking();  // 0x004228c0
+    void estimate_finish_time(Vehicle& placed) const;
 };
 
 }  // namespace funk::sim

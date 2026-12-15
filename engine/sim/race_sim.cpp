@@ -1,5 +1,6 @@
 #include "sim/race_sim.h"
 
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -8,6 +9,7 @@
 #include "data/grid.h"
 #include "data/resblock.h"
 #include "data/script.h"
+#include "sim/x87.h"
 
 namespace funk::sim {
 
@@ -108,7 +110,25 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         v.unk0x0c = 1;
         v.view_number = i;
         v.view_flags = 2;
+        v.view_name = "Homer";
         for (int& level : v.levels) level = 4;
+        const bool human = options.human && i == 0;
+        if (human) {
+            v.view_flags = 0;
+            v.view_name = options.human_name;
+            v.type = options.human_type & 3;
+            v.unk0x08 = options.human_paint;
+            v.unk0x0c = options.human_difficulty;
+            // race mode 0: the levels of the profile, at least the minimum of RaceComputer, then clamped to 0..4
+            const int minimum[3] = {game_ini.get_int("RaceComputer", "MinTires", 2),
+                                    game_ini.get_int("RaceComputer", "MinShocks", 2),
+                                    game_ini.get_int("RaceComputer", "MinMotor", 2)};
+            for (int k = 0; k < 3; k++) {
+                int level = options.human_levels[static_cast<std::size_t>(k)];
+                if (race.mode == 0 && level < minimum[k]) level = minimum[k];
+                v.levels[k] = level < 0 ? 0 : (level > 4 ? 4 : level);
+            }
+        }
 
         // Vehicle::Setup looks for the model of the paint first and then for the one of the type
         const std::string base = car_types[static_cast<std::size_t>(v.type & 3)].name;
@@ -127,8 +147,10 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         }
         assets.shadow_entry = base + "_.mod";
         assets.texture_archive = track_name + ".rbx";
-        assets.texture_entry = base + paint + ".bmx";
-        assets.shadow_texture_entry = "sh" + std::to_string((v.type & 3) + 1) + "_" + paint + "_.bmx";
+        // a computer car has a lettered paint, a human one the numbered paint of the profile
+        const std::string paint_name = human ? std::to_string(v.unk0x08) : paint;
+        assets.texture_entry = base + paint_name + ".bmx";
+        assets.shadow_texture_entry = "sh" + std::to_string((v.type & 3) + 1) + "_" + paint_name + "_.bmx";
         if (!read_model(model, car_models[static_cast<std::size_t>(i)], error)) {
             error = base + ".mod: " + error;
             return false;
@@ -153,14 +175,20 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         v.drive_frame = 0;
         v.splash_frames = splash_count;
 
+        if (human && !options.autopilot) {
+            v.control = 0;  // the keyboard; 1 is the direction of a mouse, which this port does not read
+            continue;
+        }
         v.control = 2;
         v.load_ai(game_ini);
         // LoadUpgrades and the settings of the driver, the section of the first computer driver
         const char* name = "Homer";
-        v.levels[0] = game_ini.get_int(name, "Tires", 4);
-        v.levels[1] = game_ini.get_int(name, "Shocks", 4);
-        v.levels[2] = game_ini.get_int(name, "Motor", 4);
-        for (int& level : v.levels) level = level < 0 ? 0 : (level > 4 ? 4 : level);
+        if (!human) {  // the autopilot keeps the car of the profile
+            v.levels[0] = game_ini.get_int(name, "Tires", 4);
+            v.levels[1] = game_ini.get_int(name, "Shocks", 4);
+            v.levels[2] = game_ini.get_int(name, "Motor", 4);
+            for (int& level : v.levels) level = level < 0 ? 0 : (level > 4 ? 4 : level);
+        }
         v.ai_delay = game_ini.get_int(name, "AIDelay", 0);
         v.ai_throttle = game_ini.get_float(name, "AIThrottle", 1.0f);
     }
@@ -195,6 +223,14 @@ void RaceSim::step() {
     }
 
     update_ranking();
+}
+
+// Vehicles::IsOver: AllStopped, no end delay left (the start sound has long been played)
+bool RaceSim::is_over() const {
+    for (const Vehicle& v : vehicles) {
+        if (!v.is_finished()) return false;
+    }
+    return end_delay == 0;
 }
 
 // 0x004228c0 Vehicles::UpdateRanking
@@ -234,10 +270,57 @@ void RaceSim::update_ranking() {
     unsigned rank = 1;
     for (std::size_t k = 0; k < sorted; k++) {
         while (rank < 5 && taken[rank]) rank++;
-        order[k]->rank = rank;
+        Vehicle& placed = *order[k];
+        placed.rank = rank;
         rank++;
-        // the end delay of a computer vehicle (the estimate of its finish time) only runs out in a race that is
-        // over; end_delay stays -1 without a human vehicle
+
+        // the end delay ran out: a computer vehicle still on the course finishes with an estimate of its time
+        if (!end_delay && placed.is_computer() && !placed.is_finished()) {
+            placed.finish();
+            if (route.count > 1) estimate_finish_time(placed);
+        }
+    }
+}
+
+// the estimate in Vehicles::UpdateRanking, after the machine code: the length of a leg is summed from the differences
+// in the register, the rest of the current leg is compared with a length from the stored x difference
+void RaceSim::estimate_finish_time(Vehicle& placed) const {
+    float total = 0.0f;
+    float left = 0.0f;
+    for (int point = placed.lap > 0 ? route.loop : 0; point < route.count; point++) {
+        const Vec3 from = route.get_point(point, 0.0f);
+        const int next = point + 1 >= route.count ? route.loop : point + 1;
+        const Vec3 to = route.get_point(next, 0.0f);
+        const double dy = static_cast<double>(to.y) - from.y;
+        const double dx = static_cast<double>(to.x) - from.x;
+        const float dx_stored = static_cast<float>(dx);
+        total = static_cast<float>(std::sqrt(dx * dx + dy * dy) + total);
+        const double length = std::sqrt(static_cast<double>(dx_stored) * dx_stored + dy * dy);
+        if (point == placed.waypoint - 1) {
+            const double rest_y = static_cast<double>(to.y) - placed.position.y;
+            const double rest_x = static_cast<double>(to.x) - placed.position.x;
+            left = static_cast<float>(std::sqrt(rest_x * rest_x + rest_y * rest_y));
+            if (!(left < length)) {
+                left = static_cast<float>(length);
+            } else if (left <= 0.0f) {
+                left = 0.0f;
+            }
+        } else if (point >= placed.waypoint) {
+            left = static_cast<float>(length + left);
+        }
+    }
+
+    double progress = 1.0f - static_cast<double>(left) / total;
+    if (progress >= 1.0f) {
+        progress = 1.0f;
+    } else if (progress <= 0.0f) {
+        progress = 0.0f;
+    }
+    const double laps = progress + static_cast<int>(placed.lap);
+    if (laps > 0.0f) {
+        placed.view_laps = race.type == 0 ? placed.lap + 1 : static_cast<unsigned>(race.laps);
+        const std::uint64_t time = static_cast<std::uint64_t>(placed.view_laps) * race_time;
+        placed.view_time = x87::ftol(static_cast<double>(static_cast<std::uint32_t>(time)) / laps);
     }
 }
 

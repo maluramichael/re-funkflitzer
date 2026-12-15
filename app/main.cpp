@@ -21,6 +21,7 @@
 
 #include "core/background.h"
 #include "core/settings.h"
+#include "data/controls.h"
 #include "gfx/camera.h"
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
@@ -47,9 +48,11 @@ struct Options {
     bool aionly = false;
     std::string simdump, frames, resync, out, fncheck, fn;
     int steps = 1500;
-    unsigned from = 0;      // -from <step> with -resync: the first step compared
-    bool free_run = false;  // -free with -resync: load the first state only, then run freely
-    int count = 1;          // -count <n>: vehicles in the race, 1 to 4 (the original's -count:)
+    unsigned from = 0;       // -from <step> with -resync: the first step compared
+    bool human = false;      // -human: vehicle 0 is a human driver (keys of control1.ini)
+    bool autopilot = false;  // -autopilot: the same car, driven by the computer driver
+    bool free_run = false;   // -free with -resync: load the first state only, then run freely
+    int count = 1;           // -count <n>: vehicles in the race, 1 to 4 (the original's -count:)
     int every = 10;
     double tolerance = 1e-3;          // -resync: floats differ when they are further apart than this
     std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5 in the traces
@@ -76,6 +79,15 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         }
         if (a == L"-background") {
             _wputenv_s(L"FUNKFLITZER_BACKGROUND", L"1");  // children inherit it
+            continue;
+        }
+        if (a == L"-autopilot") {
+            o.human = true;
+            o.autopilot = true;
+            continue;
+        }
+        if (a == L"-human") {
+            o.human = true;
             continue;
         }
         if (a == L"-free") {
@@ -248,6 +260,7 @@ int run_race_headless(const Options& o) {
     options.track = o.track;
     options.seed = o.seed;
     options.vehicle_count = o.count;
+    options.human = o.human;
     funk::sim::RaceSim sim;
     std::string error;
     if (!sim.load(options, error)) return fail(error);
@@ -361,6 +374,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         options.track = o.track;
         options.seed = o.seed;
         options.vehicle_count = o.count;
+        options.human = o.human;
+        options.autopilot = o.autopilot;
         if (!sim.load(options, error)) return fail(error);
         race_picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
         race_picture->settle();
@@ -383,16 +398,36 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         // the original runs a logic step every 16 ms
         DWORD last_tick = GetTickCount();
         DWORD owed = 0;
+        const funk::KeyBindings keys = funk::load_key_bindings_file(o.game + "/control1.ini");
+        bool race_over = false;
         while (window.pump()) {
             if (race_picture) {
                 const DWORD now = GetTickCount();
                 owed += now - last_tick;
                 last_tick = now;
                 if (owed > 160) owed = 160;
-                while (owed >= 16) {
+                // Vehicle::OnInput once per frame (message 0x1001), then the steps the clock owes (0x1002)
+                if (!sim.vehicles.empty() && sim.vehicles[0].is_human() && sim.vehicles[0].control != 2) {
+                    const auto down = [&window](int key) { return window.key_down(key); };
+                    funk::sim::DriverKeys driver;
+                    driver.accelerate = funk::KeyBindings::down(keys.accelerate, down);
+                    driver.brake = funk::KeyBindings::down(keys.brake, down);
+                    driver.left = funk::KeyBindings::down(keys.turn_left, down);
+                    driver.right = funk::KeyBindings::down(keys.turn_right, down);
+                    driver.fire = funk::KeyBindings::down(keys.fire, down);
+                    sim.vehicles[0].on_input(driver);
+                }
+                while (owed >= 16 && !race_over) {
                     sim.step();
                     race_picture->follow();
                     owed -= 16;
+                    if (sim.is_over()) {
+                        race_over = true;
+                        for (const funk::sim::Vehicle& v : sim.vehicles) {
+                            re::log_line("race over: vehicle %d place %d time %d laps %u", v.index, v.view_rank,
+                                         v.view_time, v.view_laps);
+                        }
+                    }
                 }
                 picture.pixels = race_picture->render().pixels;
             }
@@ -412,7 +447,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                 re::log_line("shot %s (%dx%d)", o.shot.c_str(), back.width, back.height);
                 shot_done = true;
             }
-            if (o.quit && shot_done) break;
+            // with a human car (keys or autopilot) -quit waits for the end of the race
+            if (o.quit && shot_done && (!o.human || race_over)) break;
             Sleep(drawn ? 1 : 15);
         }
     } catch (const std::exception& e) {
