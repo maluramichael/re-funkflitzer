@@ -33,7 +33,6 @@
 #include "sim/track.h"
 #include "sim/vmodel.h"
 #include "util/string.h"
-#include "lzo.h"
 #include "sim/weapons.h"
 #include "shell/app.h"
 #include "shell/controls.h"
@@ -59,62 +58,6 @@ WinBuffer* g_winBuffer;
 
 // GLOBAL: RCRACERS 0x010dbefc
 HWND g_window;
-
-// STUB: RCRACERS 0x00460f80
-int lzo1x_decompress(const unsigned char* p_src, unsigned int p_srcLength, unsigned char* p_dst,
-                     unsigned int* p_dstLength, void* p_work)
-{
-    return 0;
-}
-
-// STUB: RCRACERS 0x004616d0
-int lzo_init()
-{
-    return 0;
-}
-
-// GLOBAL: RCRACERS 0x010d6ee4
-int g_surfaces[0x100];
-
-// GLOBAL: RCRACERS 0x010d7348
-float g_unk0x010d7348;
-
-// GLOBAL: RCRACERS 0x010d734c
-float g_frameTime;
-
-// GLOBAL: RCRACERS 0x010d7350
-float g_gravity;
-
-// GLOBAL: RCRACERS 0x010d7364
-float g_unk0x010d7364;
-
-// GLOBAL: RCRACERS 0x010d7368
-float g_unk0x010d7368;
-
-// parts of g_route that the vehicle physics reads
-// GLOBAL: RCRACERS 0x010d72e4
-Vector3 g_startPositions[4];
-
-// GLOBAL: RCRACERS 0x010d7314
-Vector3 g_startDirections[4];
-
-// GLOBAL: RCRACERS 0x010d7354
-int g_turnoverTime;
-
-// GLOBAL: RCRACERS 0x010d7358
-int g_recoverTime;
-
-// GLOBAL: RCRACERS 0x010d736c
-float g_computerSlowDown;
-
-// GLOBAL: RCRACERS 0x010d7370
-float g_easyComputerSlowDown;
-
-// GLOBAL: RCRACERS 0x010d7374
-float g_humanSpeedUp;
-
-// GLOBAL: RCRACERS 0x010d7378
-float g_easyHumanSpeedUp;
 
 // GLOBAL: RCRACERS 0x010d29e8
 SpriteList g_sprites;
