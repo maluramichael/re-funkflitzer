@@ -13,6 +13,7 @@ add_library(funk_engine STATIC
   data/model.cpp data/model.h
   data/playerfile.cpp data/playerfile.h
   data/script.cpp data/script.h
+  data/tbfile.cpp data/tbfile.h
   data/volume.cpp data/volume.h
   data/wave.cpp data/wave.h
   gfx/image.cpp gfx/image.h
