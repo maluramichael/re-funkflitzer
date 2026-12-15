@@ -25,6 +25,11 @@ public:
     // The page, scaled by whole numbers where the window allows it and centred; black around it.
     Image frame(int width, int height);
     bool quit() const { return flow_ && flow_->quit(); }
+    // The middle of page pixel (px, py) in the window, as the last frame put the page.
+    void to_window(int px, int py, int& wx, int& wy) const {
+        wx = origin_x_ + px * scale_ + scale_ / 2;
+        wy = origin_y_ + py * scale_ + scale_ / 2;
+    }
     MenuFlow& flow() { return *flow_; }
 
 private:

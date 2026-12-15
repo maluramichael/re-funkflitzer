@@ -461,6 +461,8 @@ int run_menu(const Options& o) {
         funk::ui::MenuScreen screen(o.game, o.save, &runner);
         if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
         bool shot_done = o.shot.empty();
+        std::string shown_page;
+        int shown_w = 0, shown_h = 0;
         DWORD last_tick = GetTickCount();
         while (window.pump() && !screen.quit()) {
             const DWORD now = GetTickCount();
@@ -468,6 +470,21 @@ int run_menu(const Options& o) {
             last_tick = now;
             const int w = window.client_width(), h = window.client_height();
             const bool drawn = w > 0 && h > 0 && presenter->draw(screen.frame(w, h));
+            if (drawn && (screen.flow().page() != shown_page || w != shown_w || h != shown_h)) {
+                // where the controls of a new page are in the window, for drivers that click like a player
+                shown_page = screen.flow().page();
+                shown_w = w;
+                shown_h = h;
+                std::string line = "menu page " + shown_page + ":";
+                for (const auto& c : screen.flow().current().page().controls()) {
+                    int x = 0, y = 0;
+                    screen.to_window(c->x + c->width / 2, c->y + c->height / 2, x, y);
+                    char item[40];
+                    std::snprintf(item, sizeof item, " %x@%d,%d", c->id, x, y);
+                    line += item;
+                }
+                re::log_line("%s", line.c_str());
+            }
             if (drawn && !shot_done) {
                 funk::Image back;
                 if (!presenter->read_back(back) || !funk::save_bmp(back, o.shot)) return fail("shot failed: " + o.shot);
@@ -567,6 +584,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
         re::log_line("renderer: %s, %s", presenter->name().c_str(), funk::to_string(window.mode()));
         bool shot_done = o.shot.empty();
+        std::string shown_page;
         // the original runs a logic step every 16 ms
         DWORD last_tick = GetTickCount();
         DWORD owed = 0;
