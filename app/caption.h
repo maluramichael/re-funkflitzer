@@ -7,7 +7,7 @@
 
 namespace funk {
 
-// Right-aligned at `right`, the glyphs scaled by `scale`.
-void draw_caption(Image& image, const BitmapFont& font, const std::string& text, int right, int top, int scale);
+// `utf8` right-aligned at `right`, the glyphs scaled by `scale`.
+void draw_caption(Image& image, const BitmapFont& font, const std::string& utf8, int right, int top, int scale);
 
 }  // namespace funk

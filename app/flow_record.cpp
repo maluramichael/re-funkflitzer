@@ -246,9 +246,12 @@ int run_flow_record(const FlowRecordOptions& options) {
         }
         if (ending > 0) ending--;
 
-        const std::size_t shown = next == 0 ? 0 : std::min(next - 1, std::size(kWay) - 1);
-        const char* caption =
-            next < std::size(kWay) && page.rfind(kWay[next].page, 0) == 0 ? kWay[next].caption : kWay[shown].caption;
+        // the page the player is on; after the way the main menu again
+        const char* caption = "Hauptmenü";
+        if (ending < 0) {
+            const bool waiting = next < std::size(kWay) && page.rfind(kWay[next].page, 0) == 0;
+            caption = kWay[waiting ? next : std::min(next, std::size(kWay)) - 1].caption;
+        }
         const bool ok = recording.step(caption, [&] {
             ui::Menu& menu = flow.current();
             ui::Canvas canvas(menu.width(), menu.height());
