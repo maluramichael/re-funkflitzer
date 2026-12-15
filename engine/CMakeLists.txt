@@ -1,0 +1,16 @@
+# Engine library. Dependencies only downwards: platform -> gfx -> data, world -> data, everything -> core.
+# data, world and gfx need no window and run headless in the tests.
+add_library(funk_engine STATIC
+  core/background.h
+  data/blob.h
+  data/lzo.cpp data/lzo.h
+  data/resblock.cpp data/resblock.h
+  data/bitmap.cpp data/bitmap.h
+  gfx/image.cpp gfx/image.h
+  world/track.cpp world/track.h
+  gfx/view.cpp gfx/view.h
+  platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
+  platform/window.cpp platform/window.h
+)
+target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(funk_engine PUBLIC anvil::core)

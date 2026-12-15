@@ -1,0 +1,78 @@
+#include "data/resblock.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstring>
+
+namespace funk {
+namespace {
+
+constexpr std::uint32_t kMagic = 0x0ba99a9e;
+constexpr std::size_t kHeader = 8;
+constexpr std::size_t kEntry = 16;
+constexpr std::size_t kNameBytes = 12;
+
+std::uint32_t read_u32(const std::vector<std::uint8_t>& b, std::size_t at) {
+    std::uint32_t v = 0;
+    std::memcpy(&v, &b[at], sizeof(v));
+    return v;
+}
+
+std::string upper(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return s;
+}
+
+}  // namespace
+
+bool ResBlock::fail(const std::string& why) {
+    error_ = why;
+    bytes_.clear();
+    entries_.clear();
+    return false;
+}
+
+bool ResBlock::load(const std::string& path) {
+    std::FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return fail("cannot open " + path);
+    std::vector<std::uint8_t> bytes;
+    std::uint8_t chunk[1 << 16];
+    std::size_t got = 0;
+    while ((got = std::fread(chunk, 1, sizeof(chunk), f)) > 0) bytes.insert(bytes.end(), chunk, chunk + got);
+    std::fclose(f);
+    if (!parse(std::move(bytes))) return fail(path + ": " + error_);
+    return true;
+}
+
+bool ResBlock::parse(std::vector<std::uint8_t> bytes) {
+    bytes_ = std::move(bytes);
+    entries_.clear();
+    error_.clear();
+    if (bytes_.size() < kHeader || read_u32(bytes_, 0) != kMagic) return fail("not a resource block");
+    const std::size_t count = read_u32(bytes_, 4);
+    if (count > (bytes_.size() - kHeader) / kEntry) return fail("entry table beyond the end");
+    entries_.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t at = kHeader + i * kEntry;
+        const char* raw = reinterpret_cast<const char*>(&bytes_[at]);
+        Entry e;
+        e.name.assign(raw, strnlen(raw, kNameBytes));
+        const std::size_t offset = read_u32(bytes_, at + kNameBytes);
+        if (offset > bytes_.size() - 4) return fail("entry " + e.name + " beyond the end");
+        e.size = read_u32(bytes_, offset);
+        e.offset = offset + 4;
+        if (e.size > bytes_.size() - e.offset) return fail("entry " + e.name + " beyond the end");
+        entries_.push_back(std::move(e));
+    }
+    return true;
+}
+
+Blob ResBlock::find(const std::string& name) const {
+    const std::string key = upper(name);
+    const auto it = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& e) { return e.name == key; });
+    if (it == entries_.end()) return {};
+    return {bytes_.data() + it->offset, it->size};
+}
+
+}  // namespace funk

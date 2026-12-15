@@ -1,0 +1,35 @@
+# Own engine for Funk-Flitzer (engine/, app/, tests/), next to the matching decompilation in src/, which builds with
+# tools/build.py and Visual C++ 6.0 and is not part of this CMake project.
+# Windows XP SP3 (32 bit) and later: Visual Studio 2022 with toolset v141_xp, Win32, C++17, static runtime.
+#   cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
+#   cmake --build .local/build --config Release
+cmake_minimum_required(VERSION 3.20)
+project(funkflitzer LANGUAGES CXX)
+
+if(NOT MSVC OR NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+  message(FATAL_ERROR "Configure with Visual Studio 2022, -A Win32 -T v141_xp")
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+# Static runtime: the exe runs without an installed VC redistributable.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+# /Zc:threadSafeInit-: thread-safe static locals need TLS calls that XP does not have.
+add_compile_options(/utf-8 /EHsc /Zc:threadSafeInit- /Zc:__cplusplus /MP4)
+add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0501 WINVER=0x0501 UNICODE _UNICODE
+                        _CRT_SECURE_NO_WARNINGS)
+
+# Shared code of the rebuilds, always on a fixed tag. Local checkout: -DFETCHCONTENT_SOURCE_DIR_ANVIL=<path>.
+include(FetchContent)
+FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.3.0)
+set(ANVIL_BUILD_TESTS OFF)
+FetchContent_MakeAvailable(anvil)
+
+# Warnings as errors for our own code only (after anvil, which sets its own).
+add_compile_options(/W4 /WX)
+
+add_subdirectory(engine)
+add_subdirectory(app)
+add_subdirectory(tests)
