@@ -131,39 +131,59 @@ funk::Image to_image(const funk::Surface& surface, const funk::Palette& palette)
     return image;
 }
 
+// FormatTime of the original: the race time is counted in frames of 1/60 s.
 std::string clock_text(std::uint32_t frames) {
-    const std::uint32_t ms = frames * 16;  // the original runs a logic step every 16 ms
-    char text[32];
-    std::snprintf(text, sizeof text, "%u:%02u.%01u", ms / 60000, ms / 1000 % 60, ms / 100 % 10);
+    const unsigned hundredths = frames % 60 * 100 / 60;
+    unsigned seconds = frames / 60;
+    const unsigned minutes = seconds / 60;
+    seconds %= 60;
+    char text[48];
+    if (minutes) {
+        std::snprintf(text, sizeof text, "Zeit: %u:%02u:%02u", minutes, seconds, hundredths);
+    } else {
+        std::snprintf(text, sizeof text, "Zeit: %u:%02u", seconds, hundredths);
+    }
     return text;
 }
 
-// What the race shows besides the picture: lap, place, time and the start lights.
-void draw_hud(funk::Image& image, const funk::sim::RaceSim& sim, const funk::sim::Vehicle& car) {
-    const int scale = image.height >= 500 ? 2 : 1;
-    const int margin = 8 * scale;
-    const int laps = sim.race.laps;
-    const int lap_now = car.lap + 1 > static_cast<unsigned>(laps) ? laps : static_cast<int>(car.lap) + 1;
-    funk::draw_text(image, margin, margin, "RUNDE " + std::to_string(lap_now) + "/" + std::to_string(laps), scale,
-                    0xFFFFFFFFu);
-    funk::draw_text(image, margin, margin + 10 * scale,
-                    "PLATZ " + std::to_string(car.rank) + "/" + std::to_string(sim.vehicles.size()), scale,
-                    0xFFFFE040u);
-    funk::draw_text(image, margin, margin + 20 * scale, "ZEIT " + clock_text(sim.race_time), scale, 0xFFFFFFFFu);
+// What the race shows besides the picture, like Vehicles::DrawStatus and DrawTime: the name and the lap and place of the
+// driver in the colour of the car at the top left, the time at the top in the middle, "Letzte Runde" blinking in the last
+// lap. The start lights and the finish are shown as one large message in the middle.
+void draw_hud(funk::Image& image, const funk::HudFonts& fonts, const funk::sim::RaceSim& sim,
+              const funk::sim::Vehicle& car) {
+    static const int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
+    const std::uint32_t color = funk::fixed_color(kVehicleColors[car.index & 3]);
+    const std::uint32_t white = funk::fixed_color(16);
+    const int line_height = fonts.name.height - 2;
+    funk::print(image, fonts.name, "Spieler", 5, 5, color);
+    if (!car.is_finished()) {
+        const int laps = sim.race.laps;
+        char text[64];
+        if (sim.vehicles.size() == 1) {
+            std::snprintf(text, sizeof text, "Runde: %u/%d", car.lap + 1, laps);
+        } else {
+            std::snprintf(text, sizeof text, "Runde: %u/%d  Pos.: %u/%zu", car.lap + 1, laps, car.rank,
+                          sim.vehicles.size());
+        }
+        funk::print(image, fonts.status, text, 5, 5 + line_height, color);
+    }
+
+    const int center = (image.width - funk::text_width(fonts.status, "Time: 00:00")) / 2;
+    funk::print(image, fonts.status, clock_text(sim.race_time), center + 7, 5, white);
+    const bool blink = (sim.frames >> 4) & 1;
+    if (blink && car.lap + 1 == static_cast<unsigned>(sim.race.laps) && !car.is_finished()) {
+        funk::print(image, fonts.status, "Letzte Runde",
+                    (image.width - funk::text_width(fonts.status, "Letzte Runde")) / 2, fonts.status.height + 6, white);
+    }
 
     std::string big;
     if (car.is_finished()) {
-        big = "ZIEL! PLATZ " + std::to_string(car.view_rank);
+        big = "Ziel! Platz " + std::to_string(car.view_rank);
     } else if (sim.sign_active) {
-        static const char* const lights[] = {"3", "2", "1", "LOS!"};
-        const int n = sim.sign_no < 0 ? 0 : (sim.sign_no > 3 ? 3 : sim.sign_no);
-        big = lights[n];
+        static const char* const lights[] = {"3", "2", "1", "Los!"};
+        big = lights[sim.sign_no < 0 ? 0 : (sim.sign_no > 3 ? 3 : sim.sign_no)];
     }
-    if (!big.empty()) {
-        const int big_scale = scale * 4;
-        funk::draw_text(image, (image.width - funk::text_width(big, big_scale)) / 2, image.height / 4, big, big_scale,
-                        0xFFFFFFFFu);
-    }
+    if (!big.empty()) funk::print(image, fonts.large, big, 0, image.height / 4, white);
 }
 
 bool start_race(const Options& o, funk::sim::RaceSim& sim, std::string& error) {
@@ -184,6 +204,8 @@ int run_shot(const Options& o) {
     if (!start_race(o, sim, error)) return fail(error);
     funk::Track track;
     if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
+    funk::HudFonts fonts;
+    if (!fonts.load(o.game + "/Data", error)) return fail(error);
     funk::sim::RacePicture picture(sim, track, o.game + "/Data");
     picture.settle();
     for (int step = 0; step < o.steps; ++step) {
@@ -192,7 +214,7 @@ int run_shot(const Options& o) {
         picture.follow();
     }
     funk::Image image = to_image(picture.render(), track.palette);
-    draw_hud(image, sim, sim.vehicles[0]);
+    draw_hud(image, fonts, sim, sim.vehicles[0]);
     if (!funk::save_bmp(image, o.shot)) return fail("cannot write " + o.shot);
     const funk::sim::Vehicle& car = sim.vehicles[0];
     re::log_line("shot %s: step %d, lap %u, waypoint %d, place %u, position %.1f %.1f %.1f", o.shot.c_str(), o.steps,
@@ -206,6 +228,8 @@ int run_window(const Options& o) {
     if (!start_race(o, sim, error)) return fail(error);
     funk::Track track;
     if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
+    funk::HudFonts fonts;
+    if (!fonts.load(o.game + "/Data", error)) return fail(error);
     funk::sim::RacePicture picture(sim, track, o.game + "/Data");
     picture.settle();
 
@@ -254,7 +278,7 @@ int run_window(const Options& o) {
         if (stepped) {
             const Clock::time_point drawing_began = Clock::now();
             funk::Image image = to_image(picture.render(), track.palette);
-            draw_hud(image, sim, sim.vehicles[0]);
+            draw_hud(image, fonts, sim, sim.vehicles[0]);
             window.present(image.pixels.data(), image.width, image.height);
             drawing += Clock::now() - drawing_began;
             ++pictures;
