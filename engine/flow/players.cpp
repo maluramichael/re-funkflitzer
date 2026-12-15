@@ -58,6 +58,8 @@ PlayerFile PlayerBook::load(int seat) const {
 
 // 0x0042e270
 PlayerFile PlayerBook::read(const std::string& name) const {
+    const auto kept = saved_.find(player_file_name(name));
+    if (kept != saved_.end()) return kept->second;
     for (const std::string& dir : {save_dir_, game_dir_ + "/player"}) {
         if (dir.empty()) continue;
         const auto bytes = slurp(dir + "/" + player_file_name(name));
@@ -87,6 +89,7 @@ bool PlayerBook::register_player(int seat, PlayerFile& player) {
 
 // 0x0042e630
 bool PlayerBook::save(const PlayerFile& player) const {
+    saved_[player_file_name(player.name)] = player;
     if (save_dir_.empty()) return false;
     std::error_code ignored;
     std::filesystem::create_directories(save_dir_, ignored);

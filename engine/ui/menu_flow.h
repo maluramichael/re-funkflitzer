@@ -1,0 +1,49 @@
+#pragma once
+// The way through the menus: from the main menu over the player's name, the track and the car to a race, and from the
+// race over the results back to the main menu. This is what the original's Unk0x010dac60 (GoOn, GoBack, the start of a
+// race, src/menus/signin.cpp) and the Open... functions of the screens do.
+#include <memory>
+#include <vector>
+
+#include "flow/race_setup.h"
+#include "flow/session.h"
+#include "ui/screens.h"
+
+namespace funk::ui {
+
+class MenuFlow {
+public:
+    // `runner` plays the race when the field is set; the flow does not own anything it is given.
+    MenuFlow(Resources& resources, Session& session, RaceRunner& runner);
+
+    // Opens the main menu (or any page, for a look at it).
+    void start(const std::string& page = "MainMenu.tbi");
+    // The menu that gets the input and is on screen: a dialog if one is open.
+    Menu& current() { return *menus_.back(); }
+    const std::string& page() const { return page_; }
+    // One step of input for the current menu; carries out what it asked for.
+    void step(const MouseState& state);
+    void key(int vk, int ch, bool shift, bool ctrl) { current().key(vk, ch, shift, ctrl); }
+    bool quit() const { return quit_; }
+    // Races that were played, for the tests.
+    int races() const { return races_; }
+
+private:
+    void open(const std::string& page);
+    void handle(const Request& request);
+    void start_game(int mode, int players);  // Unk0x00430350
+    void go_on(int stage);                   // GoOn, 0x430550
+    void go_back(int stage);                 // GoBack, 0x4304c0
+    void run_race();                         // ShowTrackSelection (0x430030) and ShowRaceResults (0x42f720)
+
+    Resources& resources_;
+    Session& session_;
+    RaceRunner& runner_;
+    std::vector<std::unique_ptr<Menu>> menus_;  // the page, a dialog above it
+    std::string page_;
+    std::string after_dialog_;
+    bool quit_ = false;
+    int races_ = 0;
+};
+
+}  // namespace funk::ui

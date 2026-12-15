@@ -1,0 +1,126 @@
+#include "ui/menu_flow.h"
+
+#include "flow/field.h"
+#include "ui/vehicle_select.h"
+
+namespace funk::ui {
+
+MenuFlow::MenuFlow(Resources& resources, Session& session, RaceRunner& runner)
+    : resources_(resources), session_(session), runner_(runner) {}
+
+void MenuFlow::start(const std::string& page) {
+    open(page);
+}
+
+void MenuFlow::open(const std::string& page) {
+    auto menu = open_menu(resources_, session_, page);
+    if (!menu->ok()) {
+        // a page that cannot be read ends the flow in the main menu instead of a black screen
+        if (lower(page) != "mainmenu.tbi") return open("MainMenu.tbi");
+        quit_ = true;
+        return;
+    }
+    menus_.clear();
+    menus_.push_back(std::move(menu));
+    page_ = page;
+}
+
+void MenuFlow::step(const MouseState& state) {
+    if (menus_.empty()) return;
+    current().step(state);
+    if (menus_.empty()) return;
+    const Request request = current().take_request();
+    if (request.go != Go::kNone) handle(request);
+}
+
+void MenuFlow::handle(const Request& request) {
+    switch (request.go) {
+    case Go::kNone: break;
+    case Go::kStartGame: start_game(request.a, request.b); break;
+    case Go::kGoOn: go_on(request.a); break;
+    case Go::kGoBack: go_back(request.a); break;
+    case Go::kRace: run_race(); break;
+    case Go::kOpen:
+        if (request.dialog.empty()) {
+            open(request.page);
+        } else {  // the dialog is modal, the page comes back when it closes
+            after_dialog_ = request.page;
+            auto dialog = open_menu(resources_, session_, request.dialog);
+            if (dialog->ok()) menus_.push_back(std::move(dialog));
+            else open(request.page);
+        }
+        break;
+    case Go::kClose:
+        if (menus_.size() > 1) menus_.pop_back();
+        open(after_dialog_);
+        break;
+    case Go::kSettings: break;  // the preferences menus are not ported: the main menu stays
+    case Go::kQuit: quit_ = true; break;
+    }
+}
+
+// 0x00430350. The circuit (mode 1) needs the cup screens, which are not ported: it plays as a single race.
+void MenuFlow::start_game(int mode, int players) {
+    session_.mode = mode == 1 ? 0 : mode;
+    session_.player = 1;
+    session_.human_count = players;
+    session_.race = {};
+    session_.race.kind = session_.mode == 2 ? RaceKind::Friend : RaceKind::Single;
+    open("enter_name.tbi");
+}
+
+// 0x00430550
+void MenuFlow::go_on(int stage) {
+    switch (stage) {
+    case 0:
+        if (session_.mode == 2) {
+            for (int seat = 1; seat <= 2; ++seat) {  // the friends start counting from nothing
+                PlayerFile& profile = session_.profile(seat);
+                profile = session_.players.load(seat);
+                profile.races = 0;
+                profile.wins = 0;
+                session_.players.save(profile);
+            }
+        }
+        open("track_select.tbi");
+        break;
+    case 1:
+    case 2:
+        session_.player = 1;
+        open(garage_page(session_.profile(1).car));
+        break;
+    case 3:
+        // against a friend the original asks for the keys of both players first (race_setup.tbi, not ported)
+        run_race();
+        break;
+    }
+}
+
+// 0x004304c0
+void MenuFlow::go_back(int stage) {
+    if (stage == 3) open("track_select.tbi");
+    else open("MainMenu.tbi");
+}
+
+// 0x00430030, 0x0042f720
+void MenuFlow::run_race() {
+    build_field(session_);
+    session_.result = runner_.run(session_.race);
+    ++races_;
+    if (!session_.result.finished) return open("MainMenu.tbi");
+    if (session_.mode == 2) {  // every friend gets a race and, for the first place, a win
+        for (std::size_t i = 0; i < session_.result.order.size(); ++i) {
+            const RacerEntry& e = session_.race.entries[static_cast<std::size_t>(session_.result.order[i].entry)];
+            for (int seat = 1; seat <= session_.human_count; ++seat) {
+                PlayerFile& profile = session_.profile(seat);
+                if (profile.name != e.name) continue;
+                ++profile.races;
+                if (i == 0) ++profile.wins;
+                session_.players.save(profile);
+            }
+        }
+    }
+    open("race_results.tbi");
+}
+
+}  // namespace funk::ui

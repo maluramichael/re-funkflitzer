@@ -15,6 +15,7 @@ enum class Go {
     kStartGame,  // 0x430350: `a` the kind of race, `b` the number of humans
     kGoOn,       // GoOn (0x430550): `a` the stage
     kGoBack,     // GoBack (0x4304c0): `a` the stage
+    kRace,       // ShowTrackSelection (0x430030): puts the field together and runs the race
     kOpen,       // opens the page `page` (OpenMenu), after the dialog `dialog` if there is one
     kClose,      // a dialog is done
     kSettings,   // the preferences menu (0x42aeb0)
