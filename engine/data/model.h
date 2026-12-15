@@ -61,7 +61,7 @@ struct Model {
     Vec3 camera_position;
     Vec3 camera_target;
     float camera_fov = 0;
-    std::vector<ModelPart> parts;  // the game numbers them from 1
+    std::vector<ModelPart> parts;  // part 0 spans the whole model, the drawn parts are 1 to size() - 1
 };
 
 bool read_model(Blob mod, Model& out, std::string& error);

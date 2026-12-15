@@ -1,7 +1,12 @@
-// funkflitzer.exe: the own engine. Today it shows the backdrop of a track at the window size.
+// funkflitzer.exe: the own engine. Today it shows the race picture of a track at the window size.
 //   funkflitzer [-game <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>]
 //               [-view <x>,<y>] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-quit] [-background]
+//               [-scene <draw list>] [-oracle <dir>]
 // -game is the installed game (with the Data folder), default the current directory.
+// -scene draws the calls of a draw list (gfx/race_scene.h) over the backdrop, the view centred where the list was
+// taken. -oracle <dir> compares instead: it renders the list at the size and scroll it was taken at and compares
+// palette indices and depth with screen.bin and depth.bin in <dir>, writes engine.bmp, oracle.bmp, diff.bmp and
+// compare.txt there and ends.
 // Settings: command line before funkflitzer.ini (next to the exe) before default. -shot, -quit and background mode
 // do not read the ini.
 #include <windows.h>
@@ -9,11 +14,15 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
+#include <fstream>
 #include <memory>
 #include <string>
 
 #include "core/background.h"
 #include "core/settings.h"
+#include "gfx/camera.h"
+#include "gfx/model_draw.h"
+#include "gfx/race_scene.h"
 #include "gfx/view.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
@@ -26,6 +35,8 @@ struct Options {
     std::string game = ".";
     std::string track = "frogpond";
     std::string shot;
+    std::string scene;
+    std::string oracle;
     int view_x = -1;  // -1: middle of the backdrop
     int view_y = -1;
     bool quit = false;
@@ -58,6 +69,8 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
                               : a == L"-mode"     ? &o.mode
                               : a == L"-size"     ? &o.size
                               : a == L"-zoom"     ? &o.zoom
+                              : a == L"-scene"    ? &o.scene
+                              : a == L"-oracle"   ? &o.oracle
                                                   : nullptr;
         if (a == L"-view" && i + 1 < argc) {
             if (std::swscanf(argv[++i], L"%d,%d", &o.view_x, &o.view_y) != 2) {
@@ -117,6 +130,56 @@ int fail(const std::string& message) {
     return 1;
 }
 
+funk::Image to_image(const std::vector<std::uint8_t>& pixels, int w, int h, const funk::Palette& palette) {
+    funk::Image image(w, h);
+    for (std::size_t i = 0; i < image.pixels.size(); ++i) image.pixels[i] = palette[pixels[i]] | 0xFF000000u;
+    return image;
+}
+
+std::vector<std::uint8_t> read_file(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+// -oracle: the list rendered where it was taken, compared with the screen and depth of the original.
+int compare_with_oracle(const funk::RaceScene& scene, funk::Assets& assets, const funk::DrawList& list,
+                        const funk::Palette& palette, const std::string& dir) {
+    const int w = list.width, h = list.height;
+    const std::vector<std::uint8_t> screen = read_file(dir + "/screen.bin");
+    const std::vector<std::uint8_t> depth = read_file(dir + "/depth.bin");
+    if (w <= 0 || h <= 0 || screen.size() < static_cast<std::size_t>(w) * h || depth.size() < 2u * w * h) {
+        return fail("oracle: screen.bin or depth.bin missing or too short in " + dir);
+    }
+    const std::size_t depth_pitch = depth.size() / static_cast<std::size_t>(h);  // bytes per row
+    const funk::Surface s =
+        funk::render_race_view(scene, assets, list, w, h, list.scroll_x, list.scroll_y, list.stipple_phase);
+    funk::Image diff(w, h);
+    std::size_t same_pixels = 0, same_depth = 0;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const std::size_t at = static_cast<std::size_t>(y) * w + x;
+            const std::size_t d = static_cast<std::size_t>(y) * depth_pitch + 2u * x;
+            const int oracle_depth = depth[d] | depth[d + 1] << 8;
+            const bool pixel_ok = s.pixels[at] == screen[at];
+            same_pixels += pixel_ok;
+            same_depth += s.depth[at] == oracle_depth;
+            const std::uint32_t c = palette[screen[at]];
+            const std::uint32_t grey = (((c >> 16 & 0xff) + (c >> 8 & 0xff) + (c & 0xff)) / 6) * 0x010101u;
+            diff.pixels[at] = 0xFF000000u | (pixel_ok ? grey : 0xff0000u);
+        }
+    }
+    const double n = static_cast<double>(w) * h;
+    char text[256];
+    std::snprintf(text, sizeof text, "pixels %zu of %.0f equal (%.3f %%), depth %zu equal (%.3f %%), %zu draw calls\n",
+                  same_pixels, n, 100.0 * same_pixels / n, same_depth, 100.0 * same_depth / n, list.calls.size());
+    re::log_line("oracle %s: %s", dir.c_str(), text);
+    std::ofstream(dir + "/compare.txt") << text;
+    funk::save_bmp(to_image(s.pixels, w, h, palette), dir + "/engine.bmp");
+    funk::save_bmp(to_image(screen, w, h, palette), dir + "/oracle.bmp");
+    funk::save_bmp(diff, dir + "/diff.bmp");
+    if (!assets.error().empty()) re::log_line("assets: %s", assets.error().c_str());
+    return 0;
+}
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -134,8 +197,30 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 
     funk::Track track;
     if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
-    const int cx = o.view_x >= 0 ? o.view_x : track.backdrop.width / 2;
-    const int cy = o.view_y >= 0 ? o.view_y : track.backdrop.height / 2;
+    // the race picture: the backdrop, with the calls of a draw list over it
+    funk::IndexedImage picture = track.backdrop;
+    int cx = track.backdrop.width / 2;
+    int cy = track.backdrop.height / 2;
+    if (!o.scene.empty()) {
+        std::ifstream in(o.scene);
+        funk::DrawList list;
+        if (!in || !funk::parse_draw_list(in, list, error)) return fail(o.scene + ": " + (in ? error : "cannot open"));
+        funk::Camera camera;
+        camera.set_model(track.model, track.backdrop.width, track.backdrop.height);
+        funk::Assets assets(o.game + "/Data");
+        const funk::RaceScene scene{track.backdrop, track.depth, camera, funk::find_color(track.palette, 0, 0, 0)};
+        if (!o.oracle.empty()) return compare_with_oracle(scene, assets, list, track.palette, o.oracle);
+        // drawn over the whole backdrop once; the stipple keeps the pattern it had in the view of the list
+        const int phase = (list.stipple_phase + list.scroll_x + list.scroll_y) & 1;
+        picture.pixels =
+            funk::render_race_view(scene, assets, list, track.backdrop.width, track.backdrop.height, 0, 0, phase)
+                .pixels;
+        if (!assets.error().empty()) re::log_line("assets: %s", assets.error().c_str());
+        cx = list.scroll_x + list.width / 2;
+        cy = list.scroll_y + list.height / 2;
+    }
+    if (o.view_x >= 0) cx = o.view_x;
+    if (o.view_y >= 0) cy = o.view_y;
     re::log_line("track %s: backdrop %dx%d, centre %d,%d", o.track.c_str(), track.backdrop.width, track.backdrop.height,
                  cx, cy);
 
@@ -153,7 +238,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             bool drawn = false;
             if (w > 0 && h > 0) {
                 const float zoom = funk::fill_zoom(w, h, track.backdrop.width, track.backdrop.height, d.zoom);
-                drawn = presenter->draw(funk::render_view(track.backdrop, track.palette, w, h, cx, cy, zoom));
+                drawn = presenter->draw(funk::render_view(picture, track.palette, w, h, cx, cy, zoom));
             }
             if (drawn && !shot_done) {
                 funk::Image back;

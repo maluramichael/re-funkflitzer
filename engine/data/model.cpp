@@ -137,7 +137,9 @@ bool read_model(Blob mod, Model& out, std::string& error) {
     out.camera_position = r.vec(8);
     out.camera_target = r.vec(0x14);
     out.camera_fov = r.get<float>(0x20);
-    const std::size_t count = r.get<std::uint32_t>(0x24);
+    // The table holds count + 1 offsets: part 0 spans the whole model (VModel::Load reads its extents), the drawn
+    // parts are 1 to count (ModelData::GetPart, VModel::Draw).
+    const std::size_t count = static_cast<std::size_t>(r.get<std::uint32_t>(0x24)) + 1;
     if (!r.has(kHeader, count, 4)) {
         error = "part table beyond the end";
         return false;
@@ -145,7 +147,7 @@ bool read_model(Blob mod, Model& out, std::string& error) {
     out.parts.resize(count);
     for (std::size_t i = 0; i < count; ++i) {
         if (!read_part(r, r.get<std::uint32_t>(kHeader + i * 4), out.parts[i], error)) {
-            error = "part " + std::to_string(i + 1) + ": " + error;
+            error = "part " + std::to_string(i) + ": " + error;
             return false;
         }
     }

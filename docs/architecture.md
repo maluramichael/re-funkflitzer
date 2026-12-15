@@ -2,7 +2,7 @@
 
 This repository has two ways to the same game. `src/` is the matching decompilation: C++ that Visual C++ 6.0 compiles to the same machine code as the original `RCRacers.exe`, checked function by function with `tools/check.py`. `engine/`, `app/` and `tests/` are an own engine in modern C++17 that reads the data files of an installed copy of the game and takes the game's rules from `src/`, rewritten for readability. The engine never compiles files from `src/`, loads no code from the original executable and uses no original DLLs.
 
-The engine is at an early stage: it reads the archives, images and palettes and shows the backdrop of any track at any window size.
+The engine is at an early stage: it reads every file format of the game and draws the race picture (backdrop, models, sprites, depth) at any window size. What moves in a race still comes from a draw list, because the simulation is not ported yet.
 
 ## Layers
 
@@ -12,7 +12,7 @@ Dependencies point downwards only. No cycles.
 app            command line, settings, main loop
   platform     window, presenters (Direct3D 9, GDI)
   world        a track as the game sees it
-    gfx        images, the race view
+    gfx        images, camera, software rasterizer, the race view
       data     readers for the original file formats
         core   settings, background mode
           anvil  shared code of all re projects (log, test frame), fetched on a fixed tag
@@ -24,8 +24,8 @@ app            command line, settings, main loop
 |---|---|---|
 | `engine/core` | settings file, background mode | anvil |
 | `engine/data` | resource blocks (`.rbx`), LZO1X, bitmap sets (`.bmx`), palettes (`.plx`) | core |
-| `engine/gfx` | 32-bit images, BMP output, the race view with zoom | data |
-| `engine/world` | loading a track: backdrop and palette | data |
+| `engine/gfx` | 32-bit images, BMP output, the track camera, the software rasterizer of the original (triangles, textures, lines, sprites with depth), model drawing, the race picture from a draw list, the view with zoom | data |
+| `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
 | `engine/platform` | window (windowed, borderless, Alt+Enter), presenters | gfx, core |
 | `app` | `funkflitzer.exe` | everything |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
@@ -33,6 +33,10 @@ app            command line, settings, main loop
 ## Data flow
 
 `<track>.rbx` in the game's `Data` folder is a resource block. `track.bmx` in it is one 8-bit frame of 2400 x 1800 pixels, LZO-packed, and `track.plx` its palette. `world/track` loads both, `gfx/view` cuts the part around the view centre at the window size (zoom 1 is one backdrop pixel per screen pixel) and converts it to 32 bit. The presenter shows the finished image 1:1: Direct3D 9 when available, GDI otherwise. Both give the same pixels.
+
+The race picture is drawn in 8 bit like the original: `gfx/race_scene` copies the backdrop and its depth image (`track.zbx`, 16 bit per pixel) into a `Surface`, then draws the calls of a draw list in order. `gfx/camera` takes the camera the backdrop was rendered from out of `track.mod` and projects world points onto backdrop pixels with a depth in the same units as `track.zbx`; `gfx/model_draw` turns, places and projects the vertices of a model part and hands the triangles to `gfx/surface`, the rasterizer ported from the original with the same integer stepping. A model behind a bridge or a pipe fails the depth test against the backdrop's depth and stays hidden. The finished 8-bit picture then goes through `gfx/view` like the plain backdrop.
+
+A draw list is plain text (format in `gfx/race_scene.h`). `funkflitzer -scene <list>` shows one, `-oracle <dir>` compares the engine's picture with a dump of the original game's screen and depth taken at the same moment, pixel by pixel.
 
 ## Rules
 
@@ -50,4 +54,5 @@ app            command line, settings, main loop
 | add a setting | `engine/core/settings.h`, then `known_values` and `apply` in `settings.cpp` |
 | read another file format | `engine/data/` |
 | change window modes | `engine/platform/window.cpp` |
+| change how models are drawn | `engine/gfx/model_draw.cpp`, rasterizer in `engine/gfx/surface.cpp` |
 | add a test | `tests/test_<module>.cpp`, `RE_TEST(name)` or `RE_TEST_DATA(name)` |
