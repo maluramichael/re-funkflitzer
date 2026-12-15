@@ -9,6 +9,7 @@
 
 #include "data/bitmap.h"
 #include "data/depth.h"
+#include "data/model.h"
 #include "data/resblock.h"
 #include "re/test.h"
 
@@ -71,6 +72,12 @@ void read_entry(Report& report, const std::string& archive, const std::string& n
             if (!good) error = "frame " + std::to_string(i) + ": " + error;
         }
         if (good)
+            report.ok(type);
+        else
+            report.fail(type, what, error);
+    } else if (type == ".mod") {
+        funk::Model model;
+        if (funk::read_model(blob, model, error))
             report.ok(type);
         else
             report.fail(type, what, error);
