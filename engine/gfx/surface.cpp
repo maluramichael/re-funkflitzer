@@ -167,14 +167,15 @@ bool measure(Outline& o, int surface_w, int surface_h, Extent& e) {
            e.min_y <= surface_h - 1 && e.max_y >= 0;
 }
 
-// The float arithmetic of ClipLine. The original is built with x87 code: the quotient is computed with a 53-bit
-// mantissa and stored as float, the product with t is again 53 bits and then truncated. Assumption, not checked
-// against the executable: the default precision of a Windows process.
-float ratio(int numerator, int denominator) {
-    return static_cast<float>(static_cast<double>(numerator) / static_cast<double>(denominator));
+// The float arithmetic of ClipLine. In the executable (0x00452b50, 0x00452cf0) the quotient stays on the x87 stack
+// (fild, fidiv, then fild, fmul st,st(1), _ftol): t is never rounded to a float, only to the precision of the FPU,
+// and the product is truncated. Done with double, which is the 53-bit mantissa a Windows process runs with
+// (assumption: the control word is the default one).
+double ratio(int numerator, int denominator) {
+    return static_cast<double>(numerator) / static_cast<double>(denominator);
 }
-int scaled(int span, float t) {
-    return static_cast<int>(static_cast<double>(span) * static_cast<double>(t));
+int scaled(int span, double t) {
+    return static_cast<int>(static_cast<double>(span) * t);
 }
 
 // ClipLine for both point types, the z variant also moves z.
@@ -186,13 +187,13 @@ bool clip_line_impl(const Rect& clip, P* from, P* to) {
 
     if (from->x > to->x) std::swap(from, to);
     if (from->x < clip.x) {
-        const float t = ratio(clip.x - from->x, to->x - from->x);
+        const double t = ratio(clip.x - from->x, to->x - from->x);
         from->x = clip.x;
         from->y += scaled(to->y - from->y, t);
         if constexpr (kDepth) from->z += scaled(to->z - from->z, t);
     }
     if (to->x > clip.right) {
-        const float t = ratio(clip.right - from->x, to->x - from->x);
+        const double t = ratio(clip.right - from->x, to->x - from->x);
         to->x = clip.right;
         to->y = from->y + scaled(to->y - from->y, t);
         if constexpr (kDepth) to->z = from->z + scaled(to->z - from->z, t);
@@ -202,13 +203,13 @@ bool clip_line_impl(const Rect& clip, P* from, P* to) {
 
     if (from->y > to->y) std::swap(from, to);
     if (from->y < clip.y) {
-        const float t = ratio(clip.y - from->y, to->y - from->y);
+        const double t = ratio(clip.y - from->y, to->y - from->y);
         from->y = clip.y;
         from->x += scaled(to->x - from->x, t);
         if constexpr (kDepth) from->z += scaled(to->z - from->z, t);
     }
     if (to->y > clip.bottom) {
-        const float t = ratio(clip.bottom - from->y, to->y - from->y);
+        const double t = ratio(clip.bottom - from->y, to->y - from->y);
         to->y = clip.bottom;
         to->x = from->x + scaled(to->x - from->x, t);
         if constexpr (kDepth) to->z = from->z + scaled(to->z - from->z, t);

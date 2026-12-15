@@ -389,6 +389,11 @@ RE_TEST(surface_line_clipping) {
     from = {1, 9};
     to = {6, 12};
     check(!s.clip_line(&from, &to), "completely below");
+    // the ratio is not rounded to float: 25 * (1 / 25) is 1.0 in the original (a float ratio would give 0)
+    Surface wide(40, 40);
+    from = {-1, 0};
+    to = {24, 25};
+    check(wide.clip_line(&from, &to) && from.x == 0 && from.y == 1 && to.x == 24 && to.y == 25, "unrounded ratio");
     LinePoint a{-4, 0, 0};
     LinePoint b{6, 2, 100};
     check(s.clip_line(&a, &b) && a.x == 0 && a.y == 0 && a.z == 40 && b.z == 100, "z follows");
@@ -575,8 +580,8 @@ RE_TEST(surface_masked_sprites_use_the_depth_mask) {
 
 namespace {
 
-// The first sprite set of the tracks with a mask (frogpond.rbx has none) (fileNNNN.zbx next to fileNNNN-1.bmx), the
-// frame with the most visible pixels in its first 40 frames.
+// The first sprite set of the tracks with a mask (BackYard.rbx first; frogpond.rbx has no .zbx entries) (fileNNNN.zbx
+// next to fileNNNN-1.bmx), the frame with the most visible pixels in its first 40 frames.
 struct Sprite {
     funk::IndexedImage image;
     funk::DepthFrame mask;

@@ -74,7 +74,8 @@ public:
 
     bool stipple = false;      // m_stipple: every second pixel only
     bool transparent = false;  // m_transparent: texels of colour 0 are skipped
-    bool keep_depth = false;   // m_keepDepth: textures and lines are tested, the depth is not written (see below)
+    bool keep_depth =
+        false;  // m_keepDepth: lines are tested but the depth is not written; textures are neither tested nor written
     // The original stipples polygons and textures with ((y + (int)pixel) & 1), the low bit of the pixel's address.
     // With an even pitch (the game's 640, 800, ...) that is (x + y + phase) & 1, where phase is the low bit of the
     // buffer's base address (0 or 1): a chess board, which half is drawn depends on where the original's buffer
@@ -97,7 +98,8 @@ public:
     // and bottom are then at least one more than left and top).
     bool clip_rect(Rect& rect) const;
     // ClipLine, 0x00452b50 (and 0x00452cf0 with z): cuts a line down to the clip rectangle, the ends may be moved
-    // and swapped in y; false if nothing is left. Coordinates are cut with float arithmetic as in the original.
+    // and swapped in y; false if nothing is left. Coordinates are cut with floating point arithmetic like the original
+    // (no rounding of the ratio to float).
     bool clip_line(Point* from, Point* to) const;
     bool clip_line(LinePoint* from, LinePoint* to) const;
 

@@ -16,7 +16,10 @@ add_library(funk_engine STATIC
   data/tbfile.cpp data/tbfile.h
   data/volume.cpp data/volume.h
   data/wave.cpp data/wave.h
+  gfx/camera.cpp gfx/camera.h
   gfx/image.cpp gfx/image.h
+  gfx/model_draw.cpp gfx/model_draw.h
+  gfx/race_scene.cpp gfx/race_scene.h
   gfx/surface.cpp gfx/surface.h
   world/track.cpp world/track.h
   gfx/view.cpp gfx/view.h
