@@ -16,7 +16,8 @@ public:
     RacePicture(const RaceSim& sim, const Track& track, const std::string& data_dir, int view_width = 800,
                 int view_height = 600);
 
-    // One call of Vehicles::SetView: the view moves at most 20 pixels towards the vehicle.
+    // One call of Vehicles::SetView: the view moves at most 20 pixels towards the vehicle. Once per logic step, after
+    // it: the start sign moves on to its next pose like in Vehicles::OnStep.
     void follow();
     // SetView until the view stays (the start of a race has the view on the first vehicle).
     void settle();
@@ -31,11 +32,17 @@ public:
     const std::string& error() { return assets_.error(); }
 
 private:
+    void append_sign_calls(DrawList& list);
+
     const RaceSim& sim_;
     const Track& track_;
     Camera camera_;
     Assets assets_;
     RaceScene scene_;
+    // g_startSign: the sign shown (1 ready, 2 set, 3 go, else none), its pose frame and the archive of start.mod
+    int sign_ = -1;
+    int sign_pose_ = 0;
+    std::string sign_archive_;
 };
 
 }  // namespace funk::sim

@@ -48,6 +48,7 @@ struct DrawCall {
     bool stipple = false;
     bool transparent = false;
     bool keep_depth = false;
+    bool centered = false;  // VModel flag 4: drawn with the view in the middle of the backdrop (the start sign)
     // sprite
     int layer = 0;
     std::string mask_archive;  // empty: no depth mask

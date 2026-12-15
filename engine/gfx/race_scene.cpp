@@ -119,7 +119,12 @@ private:
         surface_.stipple = c.stipple;
         surface_.transparent = c.transparent;
         surface_.keep_depth = c.keep_depth;
-        draw_part(target_, *model, c.part, c.transform, c.has_key ? &c.key : nullptr);
+        RaceTarget target = target_;
+        if (c.centered) {
+            target.scroll_x = (scene_.backdrop.width - surface_.width) >> 1;
+            target.scroll_y = (scene_.backdrop.height - surface_.height) >> 1;
+        }
+        draw_part(target, *model, c.part, c.transform, c.has_key ? &c.key : nullptr);
         surface_.set_texture(nullptr);
         surface_.stipple = surface_.transparent = surface_.keep_depth = false;
     }
