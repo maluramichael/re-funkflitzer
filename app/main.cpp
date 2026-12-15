@@ -11,6 +11,7 @@
 // do not read the ini.
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
@@ -22,6 +23,8 @@
 #include "core/background.h"
 #include "core/settings.h"
 #include "data/controls.h"
+#include "data/font.h"
+#include "data/resblock.h"
 #include "gfx/camera.h"
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
@@ -29,6 +32,7 @@
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "re/log.h"
+#include "re/video_recorder.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
 #include "sim/resync.h"
@@ -48,6 +52,8 @@ struct Options {
     bool aionly = false;
     std::string simdump, frames, resync, out, fncheck, fn;
     int steps = 1500;
+    std::string record;      // -record <file.mp4>: the race offscreen in 1920x1080 into a video
+    int laps = 0;            // -laps <n>: laps of the race, 0 = raceLength of the game ini
     unsigned from = 0;       // -from <step> with -resync: the first step compared
     bool human = false;      // -human: vehicle 0 is a human driver (keys of control1.ini)
     bool autopilot = false;  // -autopilot: the same car, driven by the computer driver
@@ -79,6 +85,14 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         }
         if (a == L"-background") {
             _wputenv_s(L"FUNKFLITZER_BACKGROUND", L"1");  // children inherit it
+            continue;
+        }
+        if (a == L"-record" && i + 1 < argc) {
+            o.record = narrow(argv[++i]);
+            continue;
+        }
+        if (a == L"-laps" && i + 1 < argc) {
+            o.laps = std::max(0, static_cast<int>(std::wcstol(argv[++i], nullptr, 10)));
             continue;
         }
         if (a == L"-autopilot") {
@@ -261,6 +275,8 @@ int run_race_headless(const Options& o) {
     options.seed = o.seed;
     options.vehicle_count = o.count;
     options.human = o.human;
+    options.autopilot = o.autopilot;
+    options.laps = o.laps;
     funk::sim::RaceSim sim;
     std::string error;
     if (!sim.load(options, error)) return fail(error);
@@ -325,6 +341,101 @@ int run_race_headless(const Options& o) {
     }
     return 0;
 }
+
+// White text with a black shadow, right-aligned at `right`, in a font of the game scaled by `scale`.
+void draw_text(funk::Image& image, const funk::BitmapFont& font, const std::string& text, int right, int top,
+               int scale) {
+    int width = 0;
+    for (const char c : text) {
+        int w = 0;
+        font.glyph(static_cast<unsigned char>(c), w);
+        width += (w + 1) * scale;
+    }
+    for (const auto& [offset, colour] : {std::pair{scale, 0xFF000000u}, std::pair{0, 0xFFFFFFFFu}}) {
+        int x = right - width + offset;
+        for (const char c : text) {
+            int w = 0;
+            const std::vector<std::uint8_t> bits = font.glyph(static_cast<unsigned char>(c), w);
+            for (int gy = 0; gy < font.height * scale; gy++) {
+                for (int gx = 0; gx < w * scale; gx++) {
+                    const int px = x + gx;
+                    const int py = top + offset + gy;
+                    if (!bits.empty() && bits[static_cast<std::size_t>(gy / scale * w + gx / scale)] && px >= 0 &&
+                        px < image.width && py >= 0 && py < image.height) {
+                        image.pixels[static_cast<std::size_t>(py) * image.width + px] = colour;
+                    }
+                }
+            }
+            x += (w + 1) * scale;
+        }
+    }
+}
+
+// -race with -record: the race drawn offscreen in 1920x1080 (the backdrop is 2400x1800, so the wider view shows more
+// of it) into an MP4 with the anvil recorder. The logic runs 62.5 steps a second; the pacer takes a picture for 60 of
+// them, so the video plays in real time. Silent: the engine has no mixer yet. Ends 5 seconds after the race is over.
+int run_race_record(const Options& o) {
+    constexpr int kWidth = 1920;
+    constexpr int kHeight = 1080;
+    std::string error;
+    funk::Track track;
+    if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
+    funk::sim::SimOptions options;
+    options.game_dir = o.game;
+    options.track = o.track;
+    options.seed = o.seed;
+    options.vehicle_count = o.count;
+    options.human = o.human;
+    options.autopilot = o.autopilot;
+    options.laps = o.laps;
+    funk::sim::RaceSim sim;
+    if (!sim.load(options, error)) return fail(error);
+    funk::sim::RacePicture picture(sim, track, o.game + "/Data", kWidth, kHeight);
+    picture.settle();
+
+    funk::ResBlock main_block;
+    funk::BitmapFont font;
+    if (!main_block.load(o.game + "/Data/main.rbx") || !funk::read_font(main_block.find("font1.fnx"), font, error)) {
+        return fail("font1.fnx: " + error);
+    }
+
+    re::VideoFormat format;
+    format.width = kWidth;
+    format.height = kHeight;
+    format.fps = 60;
+    re::VideoRecorder recorder;
+    if (!recorder.open(o.record, format)) return fail(recorder.error());
+    re::VideoPacer pacer(62.5 / 60.0);
+
+    int tail = 0;
+    const int limit = o.steps > 1500 ? o.steps : 60 * 63 * 20;  // -steps, at least 20 minutes of race
+    for (int step = 0; step < limit && tail < 5 * 63; step++) {
+        if (sim.is_over()) {
+            tail++;
+        } else {
+            sim.step();
+        }
+        picture.follow();
+        if (!pacer.step()) continue;
+        const funk::Surface s = picture.render();
+        funk::Image image = to_image(s.pixels, s.width, s.height, track.palette);
+        const funk::sim::Vehicle& car = sim.vehicles[0];
+        const unsigned laps = static_cast<unsigned>(sim.race.laps);
+        const unsigned lap = car.is_finished() ? laps : std::min(car.lap + 1, laps);
+        char line[64];
+        std::snprintf(line, sizeof line, "Runde %u/%u  Platz %u", lap, laps,
+                      car.is_finished() ? static_cast<unsigned>(car.view_rank) : car.rank);
+        draw_text(image, font, line, kWidth - 24, 16, kHeight / 480);
+        if (!recorder.frame(image.pixels.data(), image.pixels.size() * 4, nullptr)) return fail(recorder.error());
+    }
+    if (!recorder.finish()) return fail(recorder.error());
+    re::log_line("record %s: %lld pictures, race %s", o.record.c_str(), recorder.frames(),
+                 sim.is_over() ? "over" : "not over");
+    for (const funk::sim::Vehicle& v : sim.vehicles) {
+        re::log_line("  vehicle %d: place %d time %d laps %u", v.index, v.view_rank, v.view_time, v.view_laps);
+    }
+    return sim.is_over() ? 0 : 1;
+}
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -333,6 +444,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (!parse(__argc, __wargv, o, error)) return fail(error);
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
+    if (o.race && !o.record.empty()) return run_race_record(o);
     if (o.race && (!o.simdump.empty() || !o.frames.empty() || !o.resync.empty() || !o.fncheck.empty()))
         return run_race_headless(o);
 
@@ -376,6 +488,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         options.vehicle_count = o.count;
         options.human = o.human;
         options.autopilot = o.autopilot;
+        options.laps = o.laps;
         if (!sim.load(options, error)) return fail(error);
         race_picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
         race_picture->settle();

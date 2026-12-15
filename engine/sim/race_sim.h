@@ -49,6 +49,7 @@ struct SimOptions {
     std::string human_name = "Player";         // View::m_name
     // the computer driver steers the human car (control 2, as the key Trick2 sets it), with the settings of the AI
     bool autopilot = false;
+    int laps = 0;  // laps of the race, 0 = raceLength of [Prefs]
 };
 
 class RaceSim {
