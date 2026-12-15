@@ -261,4 +261,7 @@ if __name__ == "__main__":
         test()
     else:
         for arg in sys.argv[2:]:
-            run(float(sys.argv[1]), int(arg, 16), int(os.environ.get("EVOLVE_WORKERS", 6)))
+            try:
+                run(float(sys.argv[1]), int(arg, 16), int(os.environ.get("EVOLVE_WORKERS", 6)))
+            except ValueError as error:  # no plain FUNCTION marker, e.g. a stub
+                print(f"{arg}: skipped, {error}", flush=True)
