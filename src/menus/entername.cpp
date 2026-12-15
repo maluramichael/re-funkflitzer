@@ -45,9 +45,6 @@ int g_enterNamePage;
 // GLOBAL: RCRACERS 0x010d915c
 int g_newDifficulty;
 
-// GLOBAL: RCRACERS 0x010dac64
-int g_profileNumber; // of the player who is entering his name, from 1 on
-
 // FUNCTION: RCRACERS 0x0042b730
 void __fastcall SetupNameTaken(TBInterface* p_page)
 {
@@ -90,7 +87,7 @@ void __fastcall SetupEnterName(TBInterface* p_page)
     ShowWindow(g_mainWin.m_window, SW_HIDE);
     UpdateWindow(g_window);
     g_mainWin.SetStyle(0);
-    g_profile.Load(g_profileNumber);
+    g_profile.Load(g_unk0x010dac60.m_player);
     g_newDifficulty = g_profile.m_difficulty;
     memcpy(g_newName, g_profile.m_name, 11);
 
@@ -105,7 +102,7 @@ void __fastcall SetupEnterName(TBInterface* p_page)
         edit->SetFont(1, "edit.tbf");
     }
 
-    SetButtonFrame(0x70a, g_profileNumber - 1);
+    SetButtonFrame(0x70a, g_unk0x010dac60.m_player - 1);
     SetControlFlags(0x400, 0x70a, 0);
     SetHandlers(0x709, 0, OnNameScrollButton, OnEnterName);
     SetHandlers(0x70e, 0, OnNameScrollButton, OnEnterName);
@@ -160,12 +157,12 @@ int __fastcall OnEnterNameButton(TBIButton* p_button, int p_event)
                 g_profile.Read(g_newName);
                 g_profile.m_difficulty = g_newDifficulty;
 
-                if (g_profile.Register(g_profileNumber)) {
-                    g_profile.Save(g_profileNumber);
+                if (g_profile.Register(g_unk0x010dac60.m_player)) {
+                    g_profile.Save(g_unk0x010dac60.m_player);
                     HideMainWindow();
 
-                    if (g_profileNumber + 1 <= (unsigned int) g_unk0x010dac60.m_players) {
-                        g_profileNumber++;
+                    if (g_unk0x010dac60.m_player + 1 <= (unsigned int) g_unk0x010dac60.m_players) {
+                        g_unk0x010dac60.m_player++;
                         OpenMenu("enter_name.tbi", OnEnterName, (MenuSetup) SetupEnterName, &g_unk0x0046ff80);
                     } else {
                         g_unk0x010dac60.GoOn(0);
@@ -179,8 +176,8 @@ int __fastcall OnEnterNameButton(TBIButton* p_button, int p_event)
             case 0x70b:
                 HideMainWindow();
 
-                if (g_profileNumber > 1) {
-                    g_profileNumber--;
+                if (g_unk0x010dac60.m_player > 1) {
+                    g_unk0x010dac60.m_player--;
                     OpenMenu("enter_name.tbi", OnEnterName, (MenuSetup) SetupEnterName, &g_unk0x0046ff80);
                 } else {
                     g_unk0x010dac60.GoBack(0);

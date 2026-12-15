@@ -10,7 +10,6 @@
 
 #define SOURCE_FILE "c:\\rcracing\\Dev\\menus\\vehicle_select.cpp"
 
-extern int g_profileNumber; // 0x10dac64
 #include "chaos/input/mouse.h"
 
 int __fastcall ClearControlFlags(unsigned int p_flags, int p_id, int p_page); // 0x432f70
@@ -120,7 +119,7 @@ int __fastcall OnAboutVehicle(int p_id, int p_value)
 // FUNCTION: RCRACERS 0x004322e0
 void __fastcall OpenGarage()
 {
-    g_profile.Load(g_profileNumber);
+    g_profile.Load(g_unk0x010dac60.m_player);
 
     const char* page = 0;
 
@@ -155,7 +154,7 @@ void __fastcall SetupGarage(TBInterface* p_page)
     g_garageTitleShown = 1;
     g_garageBlinkTime = timeGetTime() + 300;
     SetHandlers(0xa2a, DrawGarageTitle, OnGarageTitle, OnGarage);
-    g_profile.Load(g_profileNumber);
+    g_profile.Load(g_unk0x010dac60.m_player);
     SetControlFlags(0xc, 0xa2b, 0);
     SetControlFlags(0xc, 0xa2c, 0);
     SetControlFlags(0xc, 0xa2e, 0);
@@ -190,7 +189,7 @@ void __fastcall DrawGarageTitle(TBIButton* p_control)
         sprintf(text, "%s, W\xc4HLEN  SIE  IHR   FAHRZEUG", g_profile.m_name);
         int x = (p_control->m_width - g_garageFont->GetWidth(text, -1, 1)) / 2 + p_control->m_x;
         int y = (p_control->m_height - g_garageFont->GetHeight(text, -1)) / 2 + p_control->m_y;
-        DrawStyledText(g_garageFont, text, x, y + 2, g_profileNumber);
+        DrawStyledText(g_garageFont, text, x, y + 2, g_unk0x010dac60.m_player);
     }
 }
 
@@ -217,7 +216,7 @@ int __fastcall OnGarage(int p_id, int p_value)
         break;
     case 0xa2f:
         CloseGarage();
-        g_profile.Save(g_profileNumber);
+        g_profile.Save(g_unk0x010dac60.m_player);
         OpenPaintShop();
         break;
     case 0xa30:
@@ -255,7 +254,7 @@ void __fastcall ChooseCar(int p_car, int p_input)
 {
     g_profile.m_car = p_car;
     CloseGarage();
-    g_profile.Save(g_profileNumber);
+    g_profile.Save(g_unk0x010dac60.m_player);
 
     if ((p_input & 1) && (g_unk0x010dbf50 & 4)) {
         OpenPaintShop();
@@ -267,10 +266,10 @@ void __fastcall ChooseCar(int p_car, int p_input)
 // FUNCTION: RCRACERS 0x004326f0
 void __fastcall PreviousGaragePlayer()
 {
-    g_profile.Save(g_profileNumber);
+    g_profile.Save(g_unk0x010dac60.m_player);
 
-    if (g_profileNumber > 1) {
-        g_profileNumber--;
+    if (g_unk0x010dac60.m_player > 1) {
+        g_unk0x010dac60.m_player--;
         OpenGarage();
     } else {
         g_unk0x010dac60.GoBack(3);
@@ -311,7 +310,7 @@ void __fastcall SetupPaintShop(TBInterface* p_page)
     SetHandlers(0xa99, DrawPaintTitle, 0, OnPaintShop);
     g_paintPage = (void*) p_page->m_unk0x04;
     g_paintState = 0;
-    g_profile.Load(g_profileNumber);
+    g_profile.Load(g_unk0x010dac60.m_player);
     PaintCar(g_profile.m_colors[g_profile.m_car - 1], 0);
     ShowButton(0xa93, 0);
     ShowButton(0xa92, 0);
@@ -322,7 +321,7 @@ void __fastcall SetupPaintShop(TBInterface* p_page)
     SetControlFlags(0x201, 0xa97, 0);
     SetHandlers(0xa97, 0, OnPaintAnimation, OnPaintShop);
 
-    if (g_profileNumber < g_unk0x010dac60.m_players) {
+    if (g_unk0x010dac60.m_player < g_unk0x010dac60.m_players) {
         SetControlFlags(0xc, 0xa8f, 0);
     } else {
         SetControlFlags(0xc, 0xa98, 0);
@@ -349,10 +348,10 @@ void __fastcall PaintCar(int p_color, int p_input)
 // FUNCTION: RCRACERS 0x00432930
 void __fastcall NextGaragePlayer()
 {
-    g_profile.Save(g_profileNumber);
+    g_profile.Save(g_unk0x010dac60.m_player);
 
-    if (g_profileNumber + 1 <= g_unk0x010dac60.m_players) {
-        g_profileNumber++;
+    if (g_unk0x010dac60.m_player + 1 <= g_unk0x010dac60.m_players) {
+        g_unk0x010dac60.m_player++;
         OpenGarage();
     } else {
         g_unk0x010dac60.GoOn(3);
@@ -371,7 +370,7 @@ int __fastcall OnPaintAnimation(TBIButton* p_button, int p_event)
             p_button->m_redraw++;
         } else {
             CloseGarage();
-            g_profile.Save(g_profileNumber);
+            g_profile.Save(g_unk0x010dac60.m_player);
 
             switch (g_paintState) {
             case 2:

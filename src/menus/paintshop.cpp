@@ -1,12 +1,12 @@
 // the painting screen: its title and its menu handler, the original is menus/vehicle_select.cpp
 #include "menus/screens.h"
+#include "menus/signin.h"
 
 #include "sim/players.h"
 
 #include <stdio.h>
 #include <windows.h>
 
-extern int g_profileNumber;  // 0x10dac64
 extern int g_paintState;     // 0x10dade4
 extern TBFont* g_garageFont; // 0x10dadf8
 
@@ -24,7 +24,7 @@ void __fastcall DrawPaintTitle(TBIButton* p_control)
     sprintf(text, "%s, LACKIEREN  SIE  IHREN  %s", g_profile.m_name, GetVehicleName(g_profile.m_car));
     int x = (p_control->m_width - g_garageFont->GetWidth(text, -1, 1)) / 2 + p_control->m_x;
     int y = (p_control->m_height - g_garageFont->GetHeight(text, -1)) / 2 + p_control->m_y;
-    DrawStyledText(g_garageFont, text, x, y + 2, g_profileNumber);
+    DrawStyledText(g_garageFont, text, x, y + 2, g_unk0x010dac60.m_player);
 }
 
 // FUNCTION: RCRACERS 0x00432b40
