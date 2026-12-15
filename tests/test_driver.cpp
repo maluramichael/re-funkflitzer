@@ -66,6 +66,7 @@ RE_TEST_DATA(sim_race_with_a_human_car_ends) {
     options.vehicle_count = 4;
     options.human = true;
     options.autopilot = true;
+    options.laps = 1;  // RCRacers.ini holds what the game last saved
     funk::sim::RaceSim sim;
     std::string error;
     check(sim.load(options, error), "load: " + error);

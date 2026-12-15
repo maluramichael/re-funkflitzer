@@ -40,7 +40,11 @@ const std::map<std::string, std::string> kNotRead = {
     {"EULA.txt", "licence text"},
     {"Readme.txt", "text for people"},
     {"Uninst.isu", "script of the uninstaller"},
+    {"Intro.avi", "the intro film, no reader yet"},
 };
+
+// Not-read files that only one kind of copy has: the installer writes the texts and its script, the CD holds the film.
+const std::set<std::string> kOptional = {"EULA.txt", "Readme.txt", "Uninst.isu", "Intro.avi"};
 
 // Files or entries that fail and are known to: path (entries as archive/NAME) and the reason. The goal is an empty
 // list.
@@ -224,5 +228,6 @@ RE_TEST_DATA(every_file_of_the_installation) {
         check(report.known_seen.count(path) != 0,
               "known failure " + path + " still happens (else remove it from the list)");
     for (const auto& [path, why] : kNotRead)
-        check(report.not_read.count(path) != 0, "not-read file " + path + " exists in the installation");
+        if (kOptional.count(path) == 0)
+            check(report.not_read.count(path) != 0, "not-read file " + path + " exists in the installation");
 }
