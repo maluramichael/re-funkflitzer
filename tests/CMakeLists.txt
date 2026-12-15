@@ -6,6 +6,11 @@ add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp tes
     test_avi.cpp test_sim_sound.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
+if(APPLE)
+  # the keys of the race come through anvil::sdl
+  target_sources(funkflitzer_test PRIVATE test_keys_sdl.cpp)
+  target_link_libraries(funkflitzer_test PRIVATE anvil::sdl)
+endif()
 if(WIN32)
   # the window, the menus, the launcher and the setup exist on Windows only
   target_sources(funkflitzer_test PRIVATE test_display.cpp test_flow.cpp test_launcher.cpp test_menu.cpp

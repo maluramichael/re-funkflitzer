@@ -32,7 +32,7 @@ struct Options {
     int cars = 4;
     int laps = 3;
     bool aionly = false;
-    int width = 1200, height = 900;
+    int width = 0, height = 0;  // 0: the largest whole multiple of the picture that fits the screen
     std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5
     std::string shot;
     double seconds = 0;  // 0: until the window is closed
@@ -187,7 +187,16 @@ int run_window(const Options& o) {
     funk::sim::RacePicture picture(sim, track, o.game + "/Data");
     picture.settle();
 
-    re::sdl::Window window("Funk-Flitzer", o.width, o.height, nullptr, "FUNKFLITZER_BACKGROUND");
+    int width = o.width, height = o.height;
+    if (width <= 0) {
+        // sizes are real pixels: on a Retina screen the window is half as large in points
+        const int scale = re::sdl::Window::fitting_scale(picture.view_width, picture.view_height, "FUNKFLITZER_BACKGROUND");
+        width = picture.view_width * scale;
+        height = picture.view_height * scale;
+    }
+    re::sdl::Window window("Funk-Flitzer", width, height, nullptr, "FUNKFLITZER_BACKGROUND");
+    re::log_line("window %dx%d pixels for the %dx%d picture", window.width(), window.height(), picture.view_width,
+                 picture.view_height);
     window.set_presentation(false, false);  // the whole picture at the window size, black borders
     window.set_content_size(picture.view_width, picture.view_height);
 
