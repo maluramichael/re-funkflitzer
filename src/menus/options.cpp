@@ -1,25 +1,9 @@
 // the option screens for sound, graphics and the race
 #include "menus/screens.h"
+#include "menus/settings.h"
 
 #include "chaos/common.h"
 #include "sim/sounds.h"
-
-extern int g_unk0x010da948;
-extern int g_gammaOffset;
-extern int g_unk0x010da960;
-extern int g_swapStatus;
-extern int g_showNames;
-extern int g_unk0x010da970; // the type of the race
-extern int g_lapCount;
-
-// GLOBAL: RCRACERS 0x010da938
-int g_engineVolume;
-
-// GLOBAL: RCRACERS 0x010da940
-int g_musicVolume;
-
-// GLOBAL: RCRACERS 0x010da944
-int g_announcerVolume;
 
 // the ids of the buttons of one choice, 0 terminated
 // GLOBAL: RCRACERS 0x00463500
@@ -61,16 +45,16 @@ int __fastcall OnSoundPrefs(int p_id, int p_value);
 // FUNCTION: RCRACERS 0x0042dbb0
 int __fastcall OnRaceType(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_raceTypeChoices, &g_unk0x010da970);
+    return OnChoice(p_button, p_event, g_raceTypeChoices, &g_prefs.m_raceType);
 }
 
 // the choices count from 0
 // FUNCTION: RCRACERS 0x0042dbc0
 int __fastcall OnLapCount(TBIButton* p_button, int p_event)
 {
-    g_lapCount--;
-    int result = OnChoice(p_button, p_event, g_lapChoices, &g_lapCount);
-    g_lapCount++;
+    g_prefs.m_raceLength--;
+    int result = OnChoice(p_button, p_event, g_lapChoices, &g_prefs.m_raceLength);
+    g_prefs.m_raceLength++;
     return result;
 }
 
@@ -136,31 +120,30 @@ void __fastcall SetupSoundPrefs(TBInterface* p_page)
 // FUNCTION: RCRACERS 0x0042dda0
 int __fastcall OnEngineVolume(TBIButton* p_button, int p_event)
 {
-    return OnSlider(p_button, p_event, &g_engineVolume, 100);
+    return OnSlider(p_button, p_event, &g_prefs.m_engineVolume, 100);
 }
 
 // FUNCTION: RCRACERS 0x0042ddb0
 int __fastcall OnAnnouncerVolume(TBIButton* p_button, int p_event)
 {
-    return OnSlider(p_button, p_event, &g_announcerVolume, 100);
+    return OnSlider(p_button, p_event, &g_prefs.m_announcerVolume, 100);
 }
 
 // FUNCTION: RCRACERS 0x0042ddc0
 int __fastcall OnSoundVolume(TBIButton* p_button, int p_event)
 {
-    int result = OnSlider(p_button, p_event, &g_soundVolume, 100);
-    // the settings start with the engine volume
-    ApplySoundSettings((Settings*) &g_engineVolume);
+    int result = OnSlider(p_button, p_event, &g_prefs.m_soundVolume, 100);
+    ApplySoundSettings(&g_prefs);
     return result;
 }
 
 // FUNCTION: RCRACERS 0x0042dde0
 int __fastcall OnMusicVolume(TBIButton* p_button, int p_event)
 {
-    int previous = g_musicVolume;
-    int result = OnSlider(p_button, p_event, &g_musicVolume, 100);
+    int previous = g_prefs.m_musicVolume;
+    int result = OnSlider(p_button, p_event, &g_prefs.m_musicVolume, 100);
 
-    if (previous != g_musicVolume) {
+    if (previous != g_prefs.m_musicVolume) {
         UpdateMusicVolume();
     }
 
@@ -236,13 +219,13 @@ void __fastcall SetupGraphicsPrefs(TBInterface* p_page)
 // FUNCTION: RCRACERS 0x0042e000
 int __fastcall OnShowNames(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_nameChoices, &g_showNames);
+    return OnChoice(p_button, p_event, g_nameChoices, &g_prefs.m_showNames);
 }
 
 // FUNCTION: RCRACERS 0x0042e010
 int __fastcall Unk0x0042e010(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_unk0x00463544, &g_unk0x010da948);
+    return OnChoice(p_button, p_event, g_unk0x00463544, &g_prefs.m_ambient);
 }
 
 // FUNCTION: RCRACERS 0x0042e020
@@ -251,22 +234,22 @@ int __fastcall OnResolution(TBIButton* p_button, int p_event)
     int index = 1;
 
     for (int i = 0; i < 3; i++) {
-        if (g_resolutions[i] == g_unk0x010da960) {
+        if (g_resolutions[i] == g_prefs.m_resolution) {
             index = i;
             break;
         }
     }
 
     int result = OnChoice(p_button, p_event, g_resolutionChoices, &index);
-    g_unk0x010da960 = g_resolutions[index];
-    g_unk0x010da960 = ApplyResolution(g_unk0x010da960);
+    g_prefs.m_resolution = g_resolutions[index];
+    g_prefs.m_resolution = ApplyResolution(g_prefs.m_resolution);
     return result;
 }
 
 // FUNCTION: RCRACERS 0x0042e080
 int __fastcall OnGamma(TBIButton* p_button, int p_event)
 {
-    return OnSlider(p_button, p_event, &g_gammaOffset, 100);
+    return OnSlider(p_button, p_event, &g_prefs.m_gamma, 100);
 }
 
 // FUNCTION: RCRACERS 0x0042e090

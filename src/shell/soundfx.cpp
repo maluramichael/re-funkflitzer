@@ -4,6 +4,7 @@
 #include <mmsystem.h>
 
 #include "chaos/sound/device.h"
+#include "menus/settings.h"
 #include "chaos/sound/dispatch.h"
 #include "shell/library.h"
 #include "sim/race.h"
@@ -11,9 +12,6 @@
 #include "sim/track.h"
 
 extern Race g_race;
-extern int g_engineVolume;
-extern int g_musicVolume;
-extern int g_announcerVolume;
 
 void StopAllSounds();                                     // 0x40c9d0
 int PlayEffect(int p_sound, const SoundParams* p_params); // 0x40caa0
@@ -61,11 +59,11 @@ bool StartMusic(int p_unused)
         return false;
     }
 
-    if (!g_soundVolume) {
+    if (!g_prefs.m_soundVolume) {
         StopAllSounds();
     }
-    SetDeviceEnabled(3000, g_soundVolume != 0);
-    SetDeviceVolume(3000, g_soundVolume);
+    SetDeviceEnabled(3000, g_prefs.m_soundVolume != 0);
+    SetDeviceVolume(3000, g_prefs.m_soundVolume);
     return false;
 }
 
@@ -97,18 +95,18 @@ int PlayEffect(int p_sound, const SoundParams* p_params)
 
     if (g_race.IsRunning()) {
         if (p_sound >= 3200 && p_sound <= 3328) {
-            volume = g_announcerVolume;
+            volume = g_prefs.m_announcerVolume;
         } else if (p_sound >= 3033 && p_sound <= 3038) {
-            volume = g_engineVolume;
+            volume = g_prefs.m_engineVolume;
         } else {
-            volume = g_soundVolume;
+            volume = g_prefs.m_soundVolume;
         }
     } else {
-        if (!g_soundVolume) {
+        if (!g_prefs.m_soundVolume) {
             return 0;
         }
         if (p_sound >= 3200 && p_sound <= 3328) {
-            volume = g_announcerVolume * 100 / g_soundVolume;
+            volume = g_prefs.m_announcerVolume * 100 / g_prefs.m_soundVolume;
         }
     }
 
@@ -120,7 +118,7 @@ int PlayEffect(int p_sound, const SoundParams* p_params)
     }
 
     if (p_sound >= 3051 && p_sound <= 3058) {
-        volume = g_musicVolume;
+        volume = g_prefs.m_musicVolume;
     }
 
     return PlayDeviceSound(p_sound, 0, flags, 0, volume, 0);
@@ -138,15 +136,15 @@ bool UpdateSound(int p_sound, const SoundParams* p_params)
 
     if (g_race.IsRunning()) {
         if (p_sound >= 3200 && p_sound <= 3328) {
-            volume = g_announcerVolume;
+            volume = g_prefs.m_announcerVolume;
         } else if (p_sound >= 3033 && p_sound <= 3038) {
-            volume = g_engineVolume;
+            volume = g_prefs.m_engineVolume;
         } else {
-            volume = g_soundVolume;
+            volume = g_prefs.m_soundVolume;
         }
     } else {
         if (p_sound >= 3200 && p_sound <= 3328) {
-            volume = g_announcerVolume * 100 / g_soundVolume;
+            volume = g_prefs.m_announcerVolume * 100 / g_prefs.m_soundVolume;
         }
     }
 

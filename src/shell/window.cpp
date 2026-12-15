@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include "chaos/graph/bmtable.h"
+#include "menus/settings.h"
 #include "chaos/graph/surface.h"
 #include "chaos/graph/tbbuffer.h"
 #include "chaos/input/gameinput.h"
@@ -22,7 +23,6 @@
 extern const char* g_iconResource;      // 0x46bebc
 extern const char* g_childIconResource; // 0x46bec0
 extern int g_fullWindow;                // 0x46fb18
-extern int g_unk0x010da960;             // 0x10da960, resolution: width in the low word, height above
 extern unsigned char g_restorable;      // 0x10e0285
 extern Race g_race;                     // 0x10d1be0
 
@@ -82,9 +82,9 @@ MainWindow g_mainWin;
 
 inline void SetToResolution(RECT* p_rect)
 {
-    if (g_unk0x010da960) {
-        p_rect->right = g_unk0x010da960 & 0xffff;
-        p_rect->bottom = (g_unk0x010da960 >> 16) & 0xffff;
+    if (g_prefs.m_resolution) {
+        p_rect->right = g_prefs.m_resolution & 0xffff;
+        p_rect->bottom = (g_prefs.m_resolution >> 16) & 0xffff;
     } else {
         p_rect->right = 800;
         p_rect->bottom = 600;

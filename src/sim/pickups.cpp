@@ -2,6 +2,7 @@
 #define PICKUPS_ADD
 
 #include "chaos/graph/bitmap.h"
+#include "menus/settings.h"
 #include "chaos/misc/frameclock.h"
 #include "chaos/misc/random.h"
 #include "sim/grid.h"
@@ -16,7 +17,6 @@
 #include <stdio.h>
 
 extern FrameClock g_raceClock;
-extern int g_powerUps; // 0x10da968
 int FindTrackColor(int p_color); // 0x410200
 
 // GLOBAL: RCRACERS 0x00469818
@@ -76,7 +76,7 @@ void Pickups::Clear()
 // FUNCTION: RCRACERS 0x00416710
 bool Pickups::Add(const Vector3* p_position, int p_type)
 {
-    if (p_type > 0 && p_type < 8 && g_powerUps) {
+    if (p_type > 0 && p_type < 8 && g_prefs.m_powerUps) {
         Pickup* pickup = m_pickups;
 
         for (int i = 0; i < 20; i++, pickup++) {

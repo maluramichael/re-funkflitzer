@@ -13,7 +13,6 @@
 
 extern Race g_race;           // 0x10d1be0
 extern char* g_heatNames[4];  // 0x468dec
-extern int g_unk0x010da970;   // 0x10da970, 1 = the laps count as well
 
 typedef int(__fastcall* CompareEntries)(PlayerEntry* p_a, PlayerEntry* p_b);
 void __fastcall SortEntries(PlayerEntry** p_entries, int p_count, CompareEntries p_compare); // 0x427c70
@@ -218,7 +217,7 @@ void __fastcall DrawHeatHeader(TBIButton* p_control)
     p_control->Draw();
     DrawRgbText(g_heatFont, "NAME", 0x87, 0xa3, 0xff00);
 
-    if (g_unk0x010da970 == 1) {
+    if (g_prefs.m_raceType == 1) {
         DrawRgbText(g_heatFont, Format("%s-%s", "RUNDEN", "ZEIT"), 0x133, 0xa3, 0xff00);
     } else {
         DrawRgbText(g_heatFont, "ZEIT", 0x147, 0xa3, 0xff00);
@@ -279,7 +278,7 @@ void __fastcall DrawHeatList(TBIButton* p_control)
             char value[0x50];
             char* out = value;
 
-            if (g_unk0x010da970 == 1) {
+            if (g_prefs.m_raceType == 1) {
                 out += sprintf(value, "%d - ", entry->m_laps);
             }
 
@@ -482,7 +481,7 @@ void __fastcall DrawQualifyingHeader(TBIButton* p_control)
     p_control->Draw();
     DrawRgbText(g_qualifyingFont, "NAME", 0x87, 0xa3, 0xff00);
 
-    if (g_unk0x010da970 == 1) {
+    if (g_prefs.m_raceType == 1) {
         DrawRgbText(g_qualifyingFont, Format("%s-%s", "RUNDEN", "ZEIT"), 0x13d, 0xa3, 0xff00);
     } else {
         DrawRgbText(g_qualifyingFont, "ZEIT", 0x147, 0xa3, 0xff00);
@@ -553,7 +552,7 @@ void __fastcall DrawQualifyingList(TBIButton* p_control)
             char value[0x50];
             char* out = value;
 
-            if (g_unk0x010da970 == 1) {
+            if (g_prefs.m_raceType == 1) {
                 out += sprintf(value, "%d - ", entry->m_laps);
             }
 

@@ -1,5 +1,6 @@
 // one vehicle of a race: input, rules of the race and drawing
 #include "chaos/graph/bitmap.h"
+#include "menus/settings.h"
 #include "chaos/graph/palette.h"
 #include "chaos/graph/surface.h"
 #include "chaos/input/controlmap.h"
@@ -54,25 +55,7 @@ Vehicles g_vehicles;
 // SYNTHETIC: RCRACERS 0x0041dc80
 // $E5
 
-// GLOBAL: RCRACERS 0x010da94c
-int g_drawVehicles;
-
-// GLOBAL: RCRACERS 0x010da954
-int g_forceFeedback;
-
-// GLOBAL: RCRACERS 0x010da958
-int g_digitalInput;
-
 // debug views
-// GLOBAL: RCRACERS 0x010da98c
-int g_showBoxes;
-// GLOBAL: RCRACERS 0x010da990
-int g_showUnk0x010da990;
-// GLOBAL: RCRACERS 0x010da994
-int g_showControl;
-// GLOBAL: RCRACERS 0x010da998
-int g_showUnk0x010da998;
-
 // GLOBAL: RCRACERS 0x010d7380
 int g_openEnd; // not 0: the laps are only counted
 
@@ -536,28 +519,28 @@ bool Vehicle::OnInput(const Message& p_message)
     while ((message = g_controls[m_index].NextMessage()) != 0) {
         switch (message->m_control) {
         case 1:
-            if (g_digitalInput) {
+            if (g_prefs.m_gamePad) {
                 m_throttle = (float) (message->m_value > 0.1f ? 1 : 0);
             } else {
                 m_throttle = message->m_value;
             }
             break;
         case 2:
-            if (g_digitalInput) {
+            if (g_prefs.m_gamePad) {
                 m_throttle = (float) (message->m_value > 0.1f ? -1 : 0);
             } else {
                 m_throttle = -message->m_value;
             }
             break;
         case 3:
-            if (g_digitalInput) {
+            if (g_prefs.m_gamePad) {
                 m_wheel = (float) (message->m_value > 0.1f ? -1 : 0);
             } else {
                 m_wheel = -message->m_value;
             }
             break;
         case 4:
-            if (g_digitalInput) {
+            if (g_prefs.m_gamePad) {
                 m_wheel = (float) (message->m_value > 0.1f ? 1 : 0);
             } else {
                 m_wheel = message->m_value;
@@ -806,7 +789,7 @@ bool Vehicle::OnStep(const Message& p_message)
         }
     }
 
-    if (g_forceFeedback) {
+    if (g_prefs.m_forceFeedback) {
         UpdateForces();
     }
 
@@ -913,7 +896,7 @@ bool Vehicle::OnDraw(const Message& p_message)
             m_splash.Draw(m_splashPosition, 1);
         }
 
-        if (visible && g_drawVehicles) {
+        if (visible && g_prefs.m_textures) {
             ModelTransform transform;
             transform.m_frame = 0;
             transform.m_position.x = m_position.x;
@@ -1008,20 +991,20 @@ bool Vehicle::OnDraw(const Message& p_message)
             g_screen.DrawLine(*(Point*) &start, *(Point*) &end, g_fixedColorIndex[16]);
         }
 
-        if (g_showBoxes) {
+        if (g_prefs.m_showVehicleInfo) {
             DrawDebugBox();
         }
 
         // two empty functions of the original, folded into one by its linker
-        if (g_showUnk0x010da990) {
+        if (g_prefs.m_showPhysicsInfo) {
             DoNothing((ModelData*) this);
         }
 
-        if (g_showControl) {
+        if (g_prefs.m_showControlInfo) {
             DrawDebugControl();
         }
 
-        if (g_showUnk0x010da998) {
+        if (g_prefs.m_showCollisionInfo) {
             DoNothing((ModelData*) this);
         }
     }

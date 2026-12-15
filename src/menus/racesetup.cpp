@@ -1,5 +1,6 @@
 // the screen before a race of two: the keys of both players
 #include "menus/screens.h"
+#include "menus/settings.h"
 
 #include "chaos/input/controlmap.h"
 #include "sim/players.h"
@@ -7,7 +8,6 @@
 #include <string.h>
 
 extern ControlMap g_controls[4];
-extern int g_swapStatus;
 
 // GLOBAL: RCRACERS 0x004635c4
 extern const int g_swapStatusChoices[3] = {0xc83, 0xc84, 0};
@@ -124,7 +124,7 @@ void __fastcall SetupRaceSetup()
 // FUNCTION: RCRACERS 0x0042fb80
 int __fastcall OnSwapStatus(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_swapStatusChoices, &g_swapStatus);
+    return OnChoice(p_button, p_event, g_swapStatusChoices, &g_prefs.m_flipView);
 }
 
 // FUNCTION: RCRACERS 0x0042fb90

@@ -12,6 +12,9 @@
 extern IniFile g_gameIni;
 extern Vehicles g_vehicles;
 
+// GLOBAL: RCRACERS 0x010da938
+Settings g_prefs;
+
 // GLOBAL: RCRACERS 0x010daaac
 int g_unk0x010daaac;
 

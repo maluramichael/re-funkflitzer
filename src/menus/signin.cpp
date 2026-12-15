@@ -1,5 +1,6 @@
 // the way from the menu to the race, the original is menus/Signin.cpp
 #include "menus/screens.h"
+#include "menus/settings.h"
 #include "menus/signin.h"
 
 #include "chaos/common.h"
@@ -19,9 +20,6 @@
 
 extern IniFile g_gameIni;
 extern Race g_race;
-extern int g_computerVehicle;
-extern int g_computerOpponents;
-extern int g_computerOpponentsM;
 
 typedef int(__fastcall* CompareEntries)(PlayerEntry* p_a, PlayerEntry* p_b);
 void __fastcall SortEntries(PlayerEntry** p_entries, int p_count, CompareEntries p_compare); // 0x427c70
@@ -81,10 +79,10 @@ void __fastcall ShowTrackSelection()
         }
     }
 
-    if (g_unk0x010dac60.m_players == 1 || g_computerOpponentsM) {
-        int count = Limit(g_computerOpponents, 0, 3);
+    if (g_unk0x010dac60.m_players == 1 || g_prefs.m_computerOpponentsM) {
+        int count = Limit(g_prefs.m_computerOpponents, 0, 3);
 
-        if (!g_race.m_mode && !difficulty && g_computerVehicle == 4) {
+        if (!g_race.m_mode && !difficulty && g_prefs.m_computerVehicle == 4) {
             g_profile.Load(1);
             Opponent* opponents[15];
 
@@ -109,7 +107,7 @@ void __fastcall ShowTrackSelection()
                 while (!opponent && ++tries <= 1000) {
                     opponent = &g_opponents[g_random.Step() % 15];
 
-                    if (g_computerVehicle < 4 && opponent->m_car != g_computerVehicle + 1) {
+                    if (g_prefs.m_computerVehicle < 4 && opponent->m_car != g_prefs.m_computerVehicle + 1) {
                         opponent = 0;
                     }
 

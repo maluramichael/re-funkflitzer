@@ -1,5 +1,6 @@
 // the loaded track and the copy of its file on the hard disk
 #include "chaos/common.h"
+#include "menus/settings.h"
 #include "chaos/graph/bitmap.h"
 #include "chaos/graph/palette.h"
 #include "chaos/graph/surface.h"
@@ -46,8 +47,6 @@ extern Race g_race;
 extern const char* g_dataPaths[];    // 0x468dc4, directories with the data, 0 ends the list
 extern char g_gamePath[];            // 0x46fe0c, directory of the game
 extern HCURSOR g_waitCursor;         // 0x46ff38
-extern int g_gammaOffset;            // 0x10da95c, of the options
-extern int g_unk0x010da960;          // 0x10da960
 extern int g_pressedKey;             // 0x10dbf74
 extern int g_mouseButtons[3];        // 0x10dbf50
 extern int g_unk0x010dbf64;          // 0x10dbf64
@@ -359,7 +358,7 @@ void Track::ApplyPalette()
     LoadPalette();
 
     int offset = g_gameIni.GetInt("GammaOffset", m_info.m_name, 0);
-    int gamma = ClampPercent(g_gammaOffset + offset * 10);
+    int gamma = ClampPercent(g_prefs.m_gamma + offset * 10);
 
     if (gamma != 50) {
         ApplyGamma((PALETTEENTRY*) m_palette, 10, gamma * 0.02, 245);
@@ -367,7 +366,7 @@ void Track::ApplyPalette()
 
     FindFixedColors((PALETTEENTRY*) m_palette);
 
-    if (!g_unk0x010da960) {
+    if (!g_prefs.m_resolution) {
         SetDisplayPalette((PALETTEENTRY*) m_palette, 10, 236);
     }
 }

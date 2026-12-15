@@ -61,6 +61,5 @@ extern TrackSoundList g_trackSounds; // 0x10d4878
 
 extern int g_soundFrames;          // 0x10d4870
 extern TrackSound* g_playingSounds; // 0x10d4874
-extern int g_soundVolume;          // 0x10da93c, percent, 0 = no effects
 
 #endif

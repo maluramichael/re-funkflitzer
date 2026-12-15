@@ -1,5 +1,6 @@
 // the "Modes" menu with the resolutions of the display
 #include "menus/screens.h"
+#include "menus/settings.h"
 
 #include "shell/controls.h"
 #include "shell/library.h"
@@ -11,7 +12,6 @@
 #define MODE_END_ID 50100
 
 extern HWND g_menuBar;
-extern int g_unk0x010da960; // the chosen resolution, width in the low, height in the high word
 
 void __fastcall SelectResolution(unsigned int p_id);
 HRESULT __stdcall AddDisplayMode(DDSURFACEDESC* p_mode, void* p_menu);
@@ -67,7 +67,7 @@ void InitPalette()
         draw->EnumDisplayModes(0, 0, modes, (LPDDENUMMODESCALLBACK) AddDisplayMode);
         draw->SetCooperativeLevel(g_window, DDSCL_NORMAL);
         draw->Release();
-        g_unk0x010da960 = ApplyResolution(g_unk0x010da960);
+        g_prefs.m_resolution = ApplyResolution(g_prefs.m_resolution);
     }
 }
 
@@ -104,6 +104,6 @@ void __fastcall SelectResolution(unsigned int p_id)
         info.cbSize = sizeof(info);
         info.fMask = MIIM_DATA;
         GetMenuItemInfoA(GetMenu(g_menuBar), (unsigned short) p_id, 0, &info);
-        g_unk0x010da960 = ApplyResolution(info.dwItemData);
+        g_prefs.m_resolution = ApplyResolution(info.dwItemData);
     }
 }

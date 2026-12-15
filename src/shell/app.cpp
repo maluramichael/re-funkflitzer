@@ -25,8 +25,6 @@
 #include "shell/app.h"
 #include "shell/menulib.h"
 #include "menus/settings.h"
-
-extern int g_engineVolume; // 0x10da938, the start of the settings
 extern unsigned int g_unk0x010dac28; // physical memory
 extern int g_unk0x010dac2c;          // a fast processor
 
@@ -150,7 +148,6 @@ extern Font g_nameFont;   // 0x46ff28
 extern int g_unk0x004686e0; // 0x4686e0, menus/intro.cpp
 extern IniFile g_gameIni;
 extern Random g_effectRandom; // 0x10f4e94
-extern int g_unk0x010da960;
 
 // GLOBAL: RCRACERS 0x010dac30
 int g_fastCd;
@@ -290,7 +287,7 @@ void ShutdownApp()
     g_smallFont.Free();
     g_nameFont.Free();
     RemoveTrackSwapFile();
-    SaveSettings((Settings*) &g_engineVolume);
+    SaveSettings(&g_prefs);
     g_resources.Close();
     SetCursor(g_waitCursor);
     FreeToolTips();
@@ -338,9 +335,9 @@ bool Application::Init()
     if (!CheckMachine()) {
         return false;
     }
-    LoadSettings((Settings*) &g_engineVolume);
+    LoadSettings(&g_prefs);
     if (g_windowed) {
-        g_unk0x010da960 = 0;
+        g_prefs.m_resolution = 0;
     }
     SetupWindow();
     InitPalette();

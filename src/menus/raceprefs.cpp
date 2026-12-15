@@ -2,14 +2,8 @@
 #include "menus/screens.h"
 #include "menus/settings.h"
 #include "chaos/input/mouse.h"
-
-extern int g_engineVolume;       // 0x10da938, the start of the settings
 extern int g_unk0x010d91a8;      // the page of the graphics options
 extern int g_unk0x010d91ac;      // the page of the sound options
-extern int g_powerUps;           // 0x10da968
-extern int g_computerVehicle;    // 0x10da978
-extern int g_computerOpponents;  // 0x10da97c
-extern int g_computerOpponentsM; // 0x10da980
 
 // GLOBAL: RCRACERS 0x004634bc
 extern const int g_powerUpChoices[3] = {0x57e, 0x57f, 0};
@@ -40,25 +34,25 @@ int __fastcall OnRacePrefs(int p_id, int p_value);
 // FUNCTION: RCRACERS 0x0042d740
 void __fastcall LoadCurrentSettings()
 {
-    LoadSettings((Settings*) &g_engineVolume);
+    LoadSettings(&g_prefs);
 }
 
 // FUNCTION: RCRACERS 0x0042d750
 void __fastcall SaveCurrentSettings()
 {
-    SaveSettings((Settings*) &g_engineVolume);
+    SaveSettings(&g_prefs);
 }
 
 // FUNCTION: RCRACERS 0x0042d760
 void __fastcall ResetCurrentSettings()
 {
-    SetDefaultSettings((Settings*) &g_engineVolume);
+    SetDefaultSettings(&g_prefs);
 }
 
 // FUNCTION: RCRACERS 0x0042d770
 void __fastcall ApplyCurrentSettings()
 {
-    ApplySoundSettings((Settings*) &g_engineVolume);
+    ApplySoundSettings(&g_prefs);
     RedrawSoundPrefs();
     RedrawGraphicsPrefs();
     RedrawRacePrefs();
@@ -192,23 +186,23 @@ void __fastcall SetupRacePrefs(TBInterface* p_page)
 // FUNCTION: RCRACERS 0x0042db70
 int __fastcall OnPowerUps(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_powerUpChoices, &g_powerUps);
+    return OnChoice(p_button, p_event, g_powerUpChoices, &g_prefs.m_powerUps);
 }
 
 // FUNCTION: RCRACERS 0x0042db80
 int __fastcall OnOpponentKind(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_opponentKindChoices, &g_computerOpponentsM);
+    return OnChoice(p_button, p_event, g_opponentKindChoices, &g_prefs.m_computerOpponentsM);
 }
 
 // FUNCTION: RCRACERS 0x0042db90
 int __fastcall OnComputerVehicle(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_computerVehicleChoices, &g_computerVehicle);
+    return OnChoice(p_button, p_event, g_computerVehicleChoices, &g_prefs.m_computerVehicle);
 }
 
 // FUNCTION: RCRACERS 0x0042dba0
 int __fastcall OnOpponentCount(TBIButton* p_button, int p_event)
 {
-    return OnChoice(p_button, p_event, g_opponentCountChoices, &g_computerOpponents);
+    return OnChoice(p_button, p_event, g_opponentCountChoices, &g_prefs.m_computerOpponents);
 }

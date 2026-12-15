@@ -1,5 +1,6 @@
 // the parts of the screen of up to four players and the part of the backdrop each one shows
 #include "chaos/graph/palette.h"
+#include "menus/settings.h"
 #include "chaos/graph/surface.h"
 #include "shell/app.h"
 #include "sim/dirty.h"
@@ -11,9 +12,6 @@
 #include <math.h>
 #include <string.h>
 #include <windows.h>
-
-extern int g_unk0x010da960; // the chosen resolution, height in the high word, 0 = window
-extern int g_swapStatus;    // the two players have changed sides
 extern HCURSOR g_cursor;
 extern Race g_race;
 extern DirtyRect g_dirtyRects[];
@@ -94,9 +92,9 @@ int GetLoudness(const Vector3& p_position)
 
     int width;
     int height;
-    if (g_unk0x010da960) {
-        width = g_unk0x010da960 & 0xffff;
-        height = g_unk0x010da960 >> 16 & 0xffff;
+    if (g_prefs.m_resolution) {
+        width = g_prefs.m_resolution & 0xffff;
+        height = g_prefs.m_resolution >> 16 & 0xffff;
     } else {
         width = 800;
         height = 600;
@@ -148,10 +146,10 @@ void OpenViews()
 {
     AssignViews();
     CloseMainWindow();
-    if (g_unk0x010da960) {
+    if (g_prefs.m_resolution) {
         g_mainWin.SetWallpaper(0, 0);
         SetCursor(0);
-        g_screen.Open(1, g_unk0x010da960 & 0xffff, g_unk0x010da960 >> 16 & 0xffff,
+        g_screen.Open(1, g_prefs.m_resolution & 0xffff, g_prefs.m_resolution >> 16 & 0xffff,
                       (tagPALETTEENTRY*) g_track.m_palette);
     } else {
         g_screen.Open(0, 800, 600, (tagPALETTEENTRY*) g_track.m_palette);
@@ -227,7 +225,7 @@ bool SelectView(unsigned int p_view)
 
     switch (g_viewCount) {
     case 2:
-        if ((g_currentView == 0) == (g_swapStatus != 0)) {
+        if ((g_currentView == 0) == (g_prefs.m_flipView != 0)) {
             g_screen.m_first.m_pixels += g_screenWidth / 2 + g_screen.m_first.m_lines[0];
         }
         g_screen.SetSize(g_screenWidth / 2, g_screenHeight);

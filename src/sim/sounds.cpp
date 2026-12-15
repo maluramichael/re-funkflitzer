@@ -1,5 +1,6 @@
 // the sounds a track places in the world
 #include "sim/grid.h"
+#include "menus/settings.h"
 #include "sim/script.h"
 #include "sim/sounds.h"
 #include "sim/track.h"
@@ -9,9 +10,6 @@ int g_soundFrames;
 
 // GLOBAL: RCRACERS 0x010d4874
 TrackSound* g_playingSounds;
-
-// GLOBAL: RCRACERS 0x010da93c
-int g_soundVolume;
 
 // which sound of the list is being started, the sound code reads it
 // GLOBAL: RCRACERS 0x010d4880
@@ -240,7 +238,7 @@ void TrackSoundList::Step()
 // FUNCTION: RCRACERS 0x0041b240
 void TrackSoundList::RestartLoops()
 {
-    if (g_soundVolume && g_track.m_model && g_trackSounds.m_sounds) {
+    if (g_prefs.m_soundVolume && g_track.m_model && g_trackSounds.m_sounds) {
         TrackSound* sound = g_playingSounds;
 
         while (sound) {

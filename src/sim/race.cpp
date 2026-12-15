@@ -1,4 +1,5 @@
 #include "sim/props.h"
+#include "menus/settings.h"
 #include "sim/race.h"
 #include "sim/players.h"
 #include "chaos/graph/font.h"
@@ -25,12 +26,6 @@ int g_raceResult;
 // GLOBAL: RCRACERS 0x010d1bd8
 unsigned char g_quitAsked;
 
-// GLOBAL: RCRACERS 0x010da970
-int g_unk0x010da970;
-
-// GLOBAL: RCRACERS 0x010da974
-int g_lapCount;
-
 // GLOBAL: RCRACERS 0x010dbf74
 int g_pressedKey;
 
@@ -42,7 +37,7 @@ void Race::Start()
     if (!m_state) {
         g_raceResult = 0;
 
-        if (g_unk0x010da970) {
+        if (g_prefs.m_raceType) {
             m_unk0x04 = 0;
         } else {
             m_unk0x04 = 1;
@@ -51,7 +46,7 @@ void Race::Start()
         if (m_mode == 1) {
             m_laps = g_players.GetLaps();
         } else {
-            m_laps = g_lapCount;
+            m_laps = g_prefs.m_raceLength;
         }
 
         m_time = m_laps * 3600;

@@ -1,5 +1,6 @@
 // the physics of a vehicle, part of sim/vmodel.cpp of the original
 #include "chaos/graph/palette.h"
+#include "menus/settings.h"
 #include "chaos/io/inifile.h"
 #include "chaos/io/resource.h"
 #include "chaos/common.h"
@@ -35,9 +36,6 @@ void Multiply(const Matrix3& p_a, const Matrix3& p_b, Matrix3& p_out); // 0x44e3
 // parts of g_route, defined in stubs.cpp
 
 // which of the two ways of driving is used
-// GLOBAL: RCRACERS 0x010da96c
-int g_physicsMode;
-
 // index of the colour of the dust
 // GLOBAL: RCRACERS 0x010d9058
 int g_dirtColor;
@@ -1161,7 +1159,7 @@ void Vehicle::Move()
     } else if ((m_unk0xc4 & 8) == 8 || (m_unk0xc4 & 0x10) == 0x10) {
         Tumble();
     } else {
-        switch (g_physicsMode) {
+        switch (g_prefs.m_physicsMode) {
         case 0:
             Unk0x00425920();
             break;

@@ -1,5 +1,6 @@
 // the vehicles of a race: loading, the start, the ranking and what is drawn on top of a view
 #include "sim/controlfiles.h"
+#include "menus/settings.h"
 #include "chaos/common.h"
 #include "chaos/graph/bitmap.h"
 #include "chaos/graph/font.h"
@@ -38,7 +39,6 @@ extern ControlMap g_controls[4];
 extern IniFile g_gameIni;
 extern FrameClock g_raceClock;
 extern Race g_race;
-extern int g_digitalInput;
 extern int g_signNo;           // number of the start sign, 3 = "go"
 extern char* g_startNames[3];
 extern Font g_statusFont;      // 0x46ff18
@@ -97,24 +97,6 @@ BitmapSet* g_mapBitmaps;
 
 // GLOBAL: RCRACERS 0x010d73a4
 unsigned int g_scrollTime; // the mouse scrolls again then
-
-// GLOBAL: RCRACERS 0x010da964
-int g_swapStatus;
-
-// GLOBAL: RCRACERS 0x010da984
-int g_showNames;
-
-// GLOBAL: RCRACERS 0x010da988
-int g_showMap;
-
-// GLOBAL: RCRACERS 0x010da99c
-int g_showOverlay1;
-
-// GLOBAL: RCRACERS 0x010da9a0
-int g_showOverlay2;
-
-// GLOBAL: RCRACERS 0x010da9a4
-int g_showOverlay4;
 
 // GLOBAL: RCRACERS 0x00463160
 int g_leaderSounds[2] = {0xce6, 0xce7};
@@ -396,7 +378,7 @@ void Vehicles::SetDefaultControls(int p_player)
     controls.AddAxis(1, 0, 1, 4);
     controls.AddButton(1, 0, 9);
 
-    if (g_digitalInput) {
+    if (g_prefs.m_gamePad) {
         controls.AddButton(2, 0, 1);
         controls.AddButton(2, 1, 2);
         controls.AddButton(2, 7, 9);
@@ -601,7 +583,7 @@ void Vehicles::Draw()
 // FUNCTION: RCRACERS 0x00421c90
 void Vehicles::DrawNames()
 {
-    if (!g_showNames) {
+    if (!g_prefs.m_showNames) {
         return;
     }
 
@@ -664,7 +646,7 @@ void Vehicles::DrawStatus()
     int index = vehicle->m_index;
     int side = index & 1;
 
-    if (g_swapStatus) {
+    if (g_prefs.m_flipView) {
         side = side ^ 1;
     }
 
@@ -893,7 +875,7 @@ void Vehicles::DrawOverlay()
 
     DrawTime();
 
-    if (g_showMap) {
+    if (g_prefs.m_showMap) {
         DrawMap();
     }
 
@@ -905,7 +887,7 @@ void Vehicles::DrawOverlay()
     Point scroll;
     scroll.x = g_scrollX;
     scroll.y = g_scrollY;
-    if (g_showOverlay2) {
+    if (g_prefs.m_showHeightGrid) {
         if (!(g_banners & 2)) {
             BeginBackdrop();
             DoNothing((ModelData*) this);
@@ -916,11 +898,11 @@ void Vehicles::DrawOverlay()
 
             g_banners |= 2;
 
-            if (g_showOverlay1) {
+            if (g_prefs.m_showBoundaryGrid) {
                 g_banners &= ~1;
             }
 
-            if (g_showOverlay4) {
+            if (g_prefs.m_showTransponderGrid) {
                 g_banners &= ~4;
             }
         }
@@ -929,7 +911,7 @@ void Vehicles::DrawOverlay()
         g_banners = 0;
     }
 
-    if (g_showOverlay1) {
+    if (g_prefs.m_showBoundaryGrid) {
         if (!(g_banners & 1)) {
             BeginBackdrop();
             DoNothing((ModelData*) this);
@@ -940,7 +922,7 @@ void Vehicles::DrawOverlay()
 
             g_banners |= 1;
 
-            if (g_showOverlay4) {
+            if (g_prefs.m_showTransponderGrid) {
                 g_banners &= ~4;
             }
         }
@@ -949,7 +931,7 @@ void Vehicles::DrawOverlay()
         g_banners = 0;
     }
 
-    if (g_showOverlay4) {
+    if (g_prefs.m_showTransponderGrid) {
         if (!(g_banners & 4)) {
             BeginBackdrop();
             DoNothing((ModelData*) this);
@@ -965,7 +947,7 @@ void Vehicles::DrawOverlay()
         g_banners = 0;
     }
 
-    if (g_showOverlay1 || g_showOverlay2 || g_showOverlay4) {
+    if (g_prefs.m_showBoundaryGrid || g_prefs.m_showHeightGrid || g_prefs.m_showTransponderGrid) {
         for (unsigned int i = 0; i < g_views.m_count; i++) {
             DoNothing((ModelData*) &m_vehicles[i]);
         }

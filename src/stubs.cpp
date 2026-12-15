@@ -2,6 +2,7 @@
 // They only give reccmp a name for the call target.
 #define PICKUPS_ADD // see sim/pickups.h
 #include "chaos/graph/polygon.h"
+#include "menus/settings.h"
 #include "chaos/common.h"
 #include "chaos/graph/surface.h"
 #include "chaos/graph/texture.h"
@@ -86,12 +87,6 @@ const char* g_dataPaths[9] = {"Data\\"};
 
 // GLOBAL: RCRACERS 0x0046ff38
 HCURSOR g_waitCursor;
-
-// GLOBAL: RCRACERS 0x010da95c
-int g_gammaOffset;
-
-// GLOBAL: RCRACERS 0x010da960
-int g_unk0x010da960;
 
 // GLOBAL: RCRACERS 0x010dbf64
 int g_unk0x010dbf64;

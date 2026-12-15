@@ -1,5 +1,6 @@
 // the option screens for the controls: the bindings of the players, and the tuning of the joystick
 #include "menus/screens.h"
+#include "menus/settings.h"
 
 #include "chaos/input/controlmap.h"
 #include "shell/controls.h"
@@ -10,8 +11,6 @@
 
 extern ControlMap g_controls[4];
 extern Vehicles g_vehicles;
-extern int g_forceFeedback; // sim/vehicle.cpp
-extern int g_digitalInput;
 
 TBIButton* __fastcall FindButton(int p_id, int p_unk0x28); // 0x432f00
 void Unk0x00429e30();                                     // 0x429e30, redraws the bindings
@@ -302,7 +301,7 @@ void __fastcall DrawControlBar(TBIButton* p_button, int p_control)
 {
     float value = g_controls[g_bindingPlayer].GetValue(p_control);
 
-    if (g_digitalInput) {
+    if (g_prefs.m_gamePad) {
         value = value > 0.1f;
     }
 
@@ -410,13 +409,13 @@ void __fastcall DrawSteering(TBIButton* p_button)
 {
     float left = g_controls[g_bindingPlayer].GetValue(4);
 
-    if (g_digitalInput) {
+    if (g_prefs.m_gamePad) {
         left = left > 0.1f;
     }
 
     float right = g_controls[g_bindingPlayer].GetValue(3);
 
-    if (g_digitalInput) {
+    if (g_prefs.m_gamePad) {
         right = right > 0.1f;
     }
 
@@ -563,7 +562,7 @@ int __fastcall OnPlayerButton(TBIButton* p_button, int p_event)
 int __fastcall OnSettingSwitch(TBIButton* p_button, int p_event)
 {
     unsigned int previous = p_button->m_frame;
-    int* setting = p_button->m_id == 0x4bb ? &g_digitalInput : &g_forceFeedback;
+    int* setting = p_button->m_id == 0x4bb ? &g_prefs.m_gamePad : &g_prefs.m_forceFeedback;
 
     if ((p_event & 1) && (g_unk0x010dbf50 & 6)) {
         p_event |= 0x300;

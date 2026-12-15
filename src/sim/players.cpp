@@ -1,5 +1,6 @@
 // the players of a cup and the order of its races
 #include "chaos/io/inifile.h"
+#include "menus/settings.h"
 #include "chaos/misc/random.h"
 #include "menus/tracklist.h"
 #include "sim/opponent.h"
@@ -14,7 +15,6 @@
 
 extern IniFile g_gameIni;
 extern Race g_race;
-extern int g_lapCount;
 void __fastcall LoadUpgrades(const char* p_name, int* p_levels, int p_normal); // 0x41d4b0
 
 typedef int(__fastcall* CompareEntries)(PlayerEntry* p_a, PlayerEntry* p_b);
@@ -454,10 +454,10 @@ const char* Players::GetName()
 int Players::GetLaps()
 {
     if (m_inHeats) {
-        return g_lapCount;
+        return g_prefs.m_raceLength;
     }
 
-    int laps = g_lapCount * 6 / 10;
+    int laps = g_prefs.m_raceLength * 6 / 10;
 
     if (laps < 1) {
         return 1;

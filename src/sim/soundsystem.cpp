@@ -1,6 +1,7 @@
 // Start and end of the sound and the music of the game
 
 #include "chaos/io/inifile.h"
+#include "menus/settings.h"
 #include "menus/screens.h"
 #include "shell/library.h"
 #include "chaos/sound/redbook.h"
@@ -10,8 +11,6 @@
 #include "sim/track.h"
 
 #define LIMIT(value, low, high) ((value) >= (high) ? (high) : (value) <= (low) ? (low) : (value))
-
-extern int g_musicVolume;    // 0x10da940, percent, 0 = no music
 extern int g_musicTrack;     // 0x471b08, 0 = none
 extern IniFile g_gameIni;    // 0x10f4c80
 
@@ -39,7 +38,7 @@ void StopMusicSystem()
 // FUNCTION: RCRACERS 0x0040c7d0
 bool __fastcall ApplyMusicVolume(int p_unused)
 {
-    if (!g_musicVolume) {
+    if (!g_prefs.m_musicVolume) {
         g_redbook.Stop();
         UpdateMusicVolume();
         return false;
@@ -58,7 +57,7 @@ bool IsMusicAtEnd()
 // FUNCTION: RCRACERS 0x0040c820
 void __fastcall UpdateMusicVolume()
 {
-    float volume = 1.0f - g_musicVolume * 0.01f;
+    float volume = 1.0f - g_prefs.m_musicVolume * 0.01f;
     g_redbook.SetVolume(LIMIT(volume, 0.0f, 1.0f));
 }
 
@@ -77,7 +76,7 @@ bool __fastcall PlayMusicTrack(int p_track)
     }
     StopMusicTrack();
     g_musicTrack = p_track;
-    if (!g_musicVolume) {
+    if (!g_prefs.m_musicVolume) {
         return false;
     }
     return g_redbook.PlayTrack(p_track);
@@ -107,7 +106,7 @@ bool PlayResultMusic()
 // FUNCTION: RCRACERS 0x0040c960
 void UpdateMusic()
 {
-    if (g_musicVolume && g_musicTrack && IsMusicAtEnd()) {
+    if (g_prefs.m_musicVolume && g_musicTrack && IsMusicAtEnd()) {
         PlayMusicTrack(g_musicTrack);
     }
 }

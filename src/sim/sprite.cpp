@@ -1,5 +1,6 @@
 // the sprites of a track
 #include "chaos/graph/bitmap.h"
+#include "menus/settings.h"
 #include "chaos/graph/surface.h"
 #include "chaos/io/resource.h"
 #include "sim/dirty.h"
@@ -12,9 +13,6 @@
 
 // scratch memory of the bitmaps, the sort uses it for its list
 extern unsigned char g_unpackStorage[0x10000];
-
-// GLOBAL: RCRACERS 0x010da948
-int g_unk0x010da948;
 
 // FUNCTION: RCRACERS 0x00415640
 void Sprite::Load()
@@ -52,7 +50,7 @@ inline int Keep(int p_at, int p_length, int p_limit)
 void Sprite::Draw()
 {
     if ((m_flags & 2) && m_frame > 0 && m_frame <= (unsigned int) m_frameCount) {
-        if (!g_unk0x010da948 && (m_flags & 4) == 4) {
+        if (!g_prefs.m_ambient && (m_flags & 4) == 4) {
             Release();
         } else {
             Load();

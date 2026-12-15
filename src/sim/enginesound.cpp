@@ -2,6 +2,7 @@
 // NO-EH
 
 #include "math/vector3.h"
+#include "menus/settings.h"
 #include "sim/cartype.h"
 #include "sim/race.h"
 #include "sim/sounds.h"
@@ -12,8 +13,6 @@
 #define LIMIT(value, low, high) ((value) >= (high) ? (high) : (value) <= (low) ? (low) : (value))
 // a at 0, b at 1
 #define BLEND(x, a, b) ((x) <= 0.0f ? (a) : (x) >= 1.0f ? (b) : (a) - (int) ((x) * (float) ((a) - (b))))
-
-extern int g_engineVolume; // 0x10da938, percent, 0 = no engine sounds
 
 // the sound of one vehicle, name invented, SIZE 0x28
 struct EngineSound {
@@ -103,7 +102,7 @@ float EngineSound::SetPush(float p_push)
 // FUNCTION: RCRACERS 0x0040c450
 void EngineSound::Update()
 {
-    if (m_running && g_engineVolume) {
+    if (m_running && g_prefs.m_engineVolume) {
         float change = m_nextPush - m_push;
         float push = m_nextPush;
         m_push = push;
@@ -179,7 +178,7 @@ void UpdateEngineSound(int p_vehicle)
 // FUNCTION: RCRACERS 0x0040c670
 void UpdateEngineSounds()
 {
-    if (g_engineVolume) {
+    if (g_prefs.m_engineVolume) {
         float loudest = 0.0f;
         EngineSound* sound = g_engineSounds;
         for (int i = 0; i < 4; i++, sound++) {

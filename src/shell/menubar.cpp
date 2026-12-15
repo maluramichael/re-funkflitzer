@@ -5,6 +5,7 @@
 #include <shellapi.h>
 
 #include "menus/screens.h"
+#include "menus/settings.h"
 #include "menus/widgets.h"
 #include "shell/app.h"
 #include "shell/controls.h"
@@ -26,26 +27,6 @@ void PlayIntro();                                       // 0x404f30
 void __fastcall ShowControlPrefs();                     // 0x42d7c0
 void __fastcall SelectResolution(unsigned int p_id);    // 0x42b6d0, only acts on ids of resolutions
 void OpenTuningDialog();                          // 0x412af0
-
-extern int g_engineVolume;      // 0x10da938, the settings, see menus/settings.h
-extern int g_soundVolume;       // 0x10da93c
-extern int g_musicVolume;       // 0x10da940
-extern int g_announcerVolume;   // 0x10da944
-extern int g_unk0x010da948;     // 0x10da948
-extern int g_gammaOffset;       // 0x10da95c
-extern int g_unk0x010da960;     // 0x10da960
-extern int g_swapStatus;        // 0x10da964
-extern int g_unk0x010da970;     // 0x10da970
-extern int g_lapCount;          // 0x10da974
-extern int g_showNames;         // 0x10da984
-extern int g_showMap;           // 0x10da988
-extern int g_showBoxes;         // 0x10da98c
-extern int g_showUnk0x010da990; // 0x10da990
-extern int g_showControl;       // 0x10da994
-extern int g_showUnk0x010da998; // 0x10da998
-extern int g_showOverlay1;      // 0x10da99c
-extern int g_showOverlay2;      // 0x10da9a0
-extern int g_showOverlay4;      // 0x10da9a4
 
 extern char g_appName[];      // 0x46fb24
 extern int g_fullWindow;      // 0x46fb18
@@ -72,21 +53,6 @@ DWORD g_nextMenuBarCheck;
 
 // GLOBAL: RCRACERS 0x0046ff6c
 DWORD g_menuBarShownTime;
-
-// GLOBAL: RCRACERS 0x010da968
-int g_powerUps;
-
-// GLOBAL: RCRACERS 0x010da978
-int g_computerVehicle;
-
-// GLOBAL: RCRACERS 0x010da97c
-int g_computerOpponents;
-
-// GLOBAL: RCRACERS 0x010da980
-int g_computerOpponentsM;
-
-// GLOBAL: RCRACERS 0x010da9a8
-char g_webSite[0x104];
 
 int __fastcall OpenWebSite();                                          // 0x405180
 void __fastcall ShowHelp(unsigned long p_context, int p_minimize);     // 0x4051c0
@@ -129,7 +95,7 @@ void __fastcall ShowButton(int p_id, unsigned char p_show)
 // FUNCTION: RCRACERS 0x00405180
 int __fastcall OpenWebSite()
 {
-    if ((int) ShellExecuteA(g_app.m_window, "open", g_webSite, 0, 0, SW_SHOWNORMAL) > 32) {
+    if ((int) ShellExecuteA(g_app.m_window, "open", g_prefs.m_webSite, 0, 0, SW_SHOWNORMAL) > 32) {
         ShowWindow(g_app.m_window, SW_MINIMIZE);
         return 1;
     }
@@ -398,11 +364,11 @@ void __fastcall OnMenuCommand(int p_id)
         g_race.Finish(0);
         break;
     case 0x9c41:
-        g_musicVolume = g_musicVolume ? 0 : 30;
+        g_prefs.m_musicVolume = g_prefs.m_musicVolume ? 0 : 30;
         ApplyCurrentSettings();
         break;
     case 0x9c4c:
-        g_soundVolume = g_soundVolume ? 0 : 100;
+        g_prefs.m_soundVolume = g_prefs.m_soundVolume ? 0 : 100;
         ApplyCurrentSettings();
         break;
     case 0x9c42:
@@ -415,7 +381,7 @@ void __fastcall OnMenuCommand(int p_id)
     case 0x9c49:
     case 0x9c4a:
     case 0x9c4b:
-        g_musicVolume = (p_id - 0x9c41) * 10;
+        g_prefs.m_musicVolume = (p_id - 0x9c41) * 10;
         ApplyCurrentSettings();
         break;
     case 0x9c4d:
@@ -428,17 +394,17 @@ void __fastcall OnMenuCommand(int p_id)
     case 0x9c54:
     case 0x9c55:
     case 0x9c56:
-        g_soundVolume = (p_id - 0x9c4c) * 10;
+        g_prefs.m_soundVolume = (p_id - 0x9c4c) * 10;
         ApplyCurrentSettings();
         break;
     case 0x9c75:
-        g_computerOpponents = 2;
+        g_prefs.m_computerOpponents = 2;
         break;
     case 0x9c72:
-        g_computerOpponents = 3;
+        g_prefs.m_computerOpponents = 3;
         break;
     case 0x9c58:
-        g_unk0x010da948 = !g_unk0x010da948;
+        g_prefs.m_ambient = !g_prefs.m_ambient;
         ApplyCurrentSettings();
         break;
     case 0x9c62:
@@ -451,7 +417,7 @@ void __fastcall OnMenuCommand(int p_id)
     case 0x9c69:
     case 0x9c6a:
     case 0x9c6b:
-        g_gammaOffset = (p_id - 0x9c61) * 10;
+        g_prefs.m_gamma = (p_id - 0x9c61) * 10;
         ApplyCurrentSettings();
         g_track.Refresh();
         break;
@@ -459,37 +425,37 @@ void __fastcall OnMenuCommand(int p_id)
         PlayIntro();
         break;
     case 0x9c77:
-        g_computerOpponents = 1;
+        g_prefs.m_computerOpponents = 1;
         break;
     case 0x9c87:
-        g_powerUps = !g_powerUps;
+        g_prefs.m_powerUps = !g_prefs.m_powerUps;
         break;
     case 0x9c9b:
-        g_unk0x010da970 = 0;
+        g_prefs.m_raceType = 0;
         break;
     case 0x9c9c:
-        g_unk0x010da970 = 1;
+        g_prefs.m_raceType = 1;
         break;
     case 0x9c96:
-        g_lapCount = 1;
+        g_prefs.m_raceLength = 1;
         break;
     case 0x9c97:
-        g_lapCount = 2;
+        g_prefs.m_raceLength = 2;
         break;
     case 0x9c98:
-        g_lapCount = 3;
+        g_prefs.m_raceLength = 3;
         break;
     case 0x9c9d:
-        g_computerVehicle = 0;
+        g_prefs.m_computerVehicle = 0;
         break;
     case 0x9c9e:
-        g_computerVehicle = 1;
+        g_prefs.m_computerVehicle = 1;
         break;
     case 0x9c8e:
-        g_computerOpponents = 0;
+        g_prefs.m_computerOpponents = 0;
         break;
     case 0x9c8f:
-        g_computerOpponentsM = !g_computerOpponentsM;
+        g_prefs.m_computerOpponentsM = !g_prefs.m_computerOpponentsM;
         break;
     case 0x9c8c:
         g_race.Finish(2);
@@ -498,43 +464,43 @@ void __fastcall OnMenuCommand(int p_id)
         g_race.Restart();
         break;
     case 0x9c9f:
-        g_computerVehicle = 2;
+        g_prefs.m_computerVehicle = 2;
         break;
     case 0x9ca4:
-        g_lapCount = 4;
+        g_prefs.m_raceLength = 4;
         break;
     case 0x9ca3:
-        g_lapCount = 5;
+        g_prefs.m_raceLength = 5;
         break;
     case 0x9ca5:
-        g_lapCount = 6;
+        g_prefs.m_raceLength = 6;
         break;
     case 0x9ca6:
-        g_lapCount = 7;
+        g_prefs.m_raceLength = 7;
         break;
     case 0x9ca7:
-        g_lapCount = 8;
+        g_prefs.m_raceLength = 8;
         break;
     case 0x9ca8:
-        g_lapCount = 9;
+        g_prefs.m_raceLength = 9;
         break;
     case 0x9ca9:
-        g_lapCount = 10;
+        g_prefs.m_raceLength = 10;
         break;
     case 0x9ca0:
-        g_computerVehicle = 3;
+        g_prefs.m_computerVehicle = 3;
         break;
     case 0x9ca1:
-        g_computerVehicle = 4;
+        g_prefs.m_computerVehicle = 4;
         break;
     case 0x9cb6:
-        g_swapStatus = !g_swapStatus;
+        g_prefs.m_flipView = !g_prefs.m_flipView;
         break;
     case 0x9cb7:
-        g_showNames = !g_showNames;
+        g_prefs.m_showNames = !g_prefs.m_showNames;
         break;
     case 0x9cb8:
-        g_engineVolume = g_engineVolume ? 0 : 100;
+        g_prefs.m_engineVolume = g_prefs.m_engineVolume ? 0 : 100;
         ApplyCurrentSettings();
         break;
     case 0x9cb9:
@@ -547,11 +513,11 @@ void __fastcall OnMenuCommand(int p_id)
     case 0x9cc0:
     case 0x9cc1:
     case 0x9cc2:
-        g_engineVolume = (p_id - 0x9cb8) * 10;
+        g_prefs.m_engineVolume = (p_id - 0x9cb8) * 10;
         ApplyCurrentSettings();
         break;
     case 0x9cc3:
-        g_announcerVolume = g_announcerVolume ? 0 : 100;
+        g_prefs.m_announcerVolume = g_prefs.m_announcerVolume ? 0 : 100;
         ApplyCurrentSettings();
         break;
     case 0x9cc4:
@@ -564,35 +530,35 @@ void __fastcall OnMenuCommand(int p_id)
     case 0x9ccb:
     case 0x9ccc:
     case 0x9ccd:
-        g_announcerVolume = (p_id - 0x9cc3) * 10;
+        g_prefs.m_announcerVolume = (p_id - 0x9cc3) * 10;
         ApplyCurrentSettings();
         break;
     case 0x9caa:
-        g_showNames = !g_showNames;
+        g_prefs.m_showNames = !g_prefs.m_showNames;
         break;
     case 0x9cab:
-        g_showMap = !g_showMap;
+        g_prefs.m_showMap = !g_prefs.m_showMap;
         break;
     case 0x9cac:
-        g_showBoxes = !g_showBoxes;
+        g_prefs.m_showVehicleInfo = !g_prefs.m_showVehicleInfo;
         break;
     case 0x9cb1:
-        g_showUnk0x010da990 = !g_showUnk0x010da990;
+        g_prefs.m_showPhysicsInfo = !g_prefs.m_showPhysicsInfo;
         break;
     case 0x9cad:
-        g_showControl = !g_showControl;
+        g_prefs.m_showControlInfo = !g_prefs.m_showControlInfo;
         break;
     case 0x9cae:
-        g_showUnk0x010da998 = !g_showUnk0x010da998;
+        g_prefs.m_showCollisionInfo = !g_prefs.m_showCollisionInfo;
         break;
     case 0x9cb3:
-        g_showOverlay1 = !g_showOverlay1;
+        g_prefs.m_showBoundaryGrid = !g_prefs.m_showBoundaryGrid;
         break;
     case 0x9cb4:
-        g_showOverlay2 = !g_showOverlay2;
+        g_prefs.m_showHeightGrid = !g_prefs.m_showHeightGrid;
         break;
     case 0x9cb5:
-        g_showOverlay4 = !g_showOverlay4;
+        g_prefs.m_showTransponderGrid = !g_prefs.m_showTransponderGrid;
         break;
     case 0x9cb2:
         OpenTuningDialog();
@@ -606,11 +572,11 @@ void __fastcall UpdateMenuChecks(HWND p_window)
 {
     int running = g_race.IsRunning() && g_track.m_model;
     HMENU menu = GetMenu(p_window);
-    CheckMenuItem(menu, 0x9c87, g_powerUps == 1 ? MF_CHECKED : MF_UNCHECKED);
-    int direction = g_unk0x010da970;
+    CheckMenuItem(menu, 0x9c87, g_prefs.m_powerUps == 1 ? MF_CHECKED : MF_UNCHECKED);
+    int direction = g_prefs.m_raceType;
     CheckMenuItem(menu, 0x9c9b, direction == 0 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c9c, direction == 1 ? MF_CHECKED : MF_UNCHECKED);
-    int laps = g_lapCount;
+    int laps = g_prefs.m_raceLength;
     CheckMenuItem(menu, 0x9c96, laps == 1 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c97, laps == 2 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c98, laps == 3 ? MF_CHECKED : MF_UNCHECKED);
@@ -621,59 +587,59 @@ void __fastcall UpdateMenuChecks(HWND p_window)
     CheckMenuItem(menu, 0x9ca7, laps == 8 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9ca8, laps == 9 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9ca9, laps == 10 ? MF_CHECKED : MF_UNCHECKED);
-    int vehicle = g_computerVehicle;
+    int vehicle = g_prefs.m_computerVehicle;
     CheckMenuItem(menu, 0x9c9d, vehicle == 0 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c9e, vehicle == 1 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c9f, vehicle == 2 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9ca0, vehicle == 3 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9ca1, vehicle == 4 ? MF_CHECKED : MF_UNCHECKED);
-    int opponents = g_computerOpponents;
+    int opponents = g_prefs.m_computerOpponents;
     CheckMenuItem(menu, 0x9c8e, opponents == 0 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c77, opponents == 1 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c75, opponents == 2 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 0x9c72, opponents == 3 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9c8f, g_computerOpponentsM == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cb6, g_swapStatus == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9c58, g_unk0x010da948 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9c8f, g_prefs.m_computerOpponentsM == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cb6, g_prefs.m_flipView == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9c58, g_prefs.m_ambient ? MF_CHECKED : MF_UNCHECKED);
     int percent;
-    percent = g_gammaOffset / 10;
+    percent = g_prefs.m_gamma / 10;
     for (unsigned int gamma = 0; gamma < 10; gamma++) {
         CheckMenuItem(menu, 0x9c62 + gamma, percent == gamma + 1 ? MF_CHECKED : MF_UNCHECKED);
     }
-    CheckMenuItem(menu, 0x9cb7, g_showNames ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cb8, g_engineVolume ? MF_CHECKED : MF_UNCHECKED);
-    percent = g_engineVolume / 10;
+    CheckMenuItem(menu, 0x9cb7, g_prefs.m_showNames ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cb8, g_prefs.m_engineVolume ? MF_CHECKED : MF_UNCHECKED);
+    percent = g_prefs.m_engineVolume / 10;
     for (unsigned int engine = 0; engine < 10; engine++) {
         CheckMenuItem(menu, 0x9cb9 + engine, percent == engine + 1 ? MF_CHECKED : MF_UNCHECKED);
     }
-    CheckMenuItem(menu, 0x9cc3, g_announcerVolume ? MF_CHECKED : MF_UNCHECKED);
-    percent = g_announcerVolume / 10;
+    CheckMenuItem(menu, 0x9cc3, g_prefs.m_announcerVolume ? MF_CHECKED : MF_UNCHECKED);
+    percent = g_prefs.m_announcerVolume / 10;
     for (unsigned int announcer = 0; announcer < 10; announcer++) {
         CheckMenuItem(menu, 0x9cc4 + announcer, percent == announcer + 1 ? MF_CHECKED : MF_UNCHECKED);
     }
-    CheckMenuItem(menu, 0x9c4c, g_soundVolume ? MF_CHECKED : MF_UNCHECKED);
-    percent = g_soundVolume / 10;
+    CheckMenuItem(menu, 0x9c4c, g_prefs.m_soundVolume ? MF_CHECKED : MF_UNCHECKED);
+    percent = g_prefs.m_soundVolume / 10;
     for (unsigned int sound = 0; sound < 10; sound++) {
         CheckMenuItem(menu, 0x9c4d + sound, percent == sound + 1 ? MF_CHECKED : MF_UNCHECKED);
     }
-    CheckMenuItem(menu, 0x9c41, g_musicVolume ? MF_CHECKED : MF_UNCHECKED);
-    percent = g_musicVolume / 10;
+    CheckMenuItem(menu, 0x9c41, g_prefs.m_musicVolume ? MF_CHECKED : MF_UNCHECKED);
+    percent = g_prefs.m_musicVolume / 10;
     for (unsigned int music = 0; music < 10; music++) {
         CheckMenuItem(menu, 0x9c42 + music, percent == music + 1 ? MF_CHECKED : MF_UNCHECKED);
     }
     EnableMenuItem(menu, 0x9c8c, !running);
     EnableMenuItem(menu, 0x9c8b, !running);
     EnableMenuItem(menu, 0xcf, !running);
-    g_unk0x010da960 = ApplyResolution(g_unk0x010da960);
-    CheckMenuItem(menu, 0x9caa, g_showNames == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cab, g_showMap == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cac, g_showBoxes == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cb1, g_showUnk0x010da990 == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cad, g_showControl == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cae, g_showUnk0x010da998 == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cb3, g_showOverlay1 == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cb4, g_showOverlay2 == 1 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 0x9cb5, g_showOverlay4 == 1 ? MF_CHECKED : MF_UNCHECKED);
+    g_prefs.m_resolution = ApplyResolution(g_prefs.m_resolution);
+    CheckMenuItem(menu, 0x9caa, g_prefs.m_showNames == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cab, g_prefs.m_showMap == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cac, g_prefs.m_showVehicleInfo == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cb1, g_prefs.m_showPhysicsInfo == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cad, g_prefs.m_showControlInfo == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cae, g_prefs.m_showCollisionInfo == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cb3, g_prefs.m_showBoundaryGrid == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cb4, g_prefs.m_showHeightGrid == 1 ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 0x9cb5, g_prefs.m_showTransponderGrid == 1 ? MF_CHECKED : MF_UNCHECKED);
 }
 
 // FUNCTION: RCRACERS 0x00406510
