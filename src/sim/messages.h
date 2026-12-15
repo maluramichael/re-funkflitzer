@@ -6,6 +6,7 @@
 class Font;
 
 // the text line shown over the race view, name from the RTTI of the original
+// VTABLE: RCRACERS 0x00462dc8
 class Messages : public SimObject {
 public:
     virtual bool OnMessage(const Message& p_message); // 0x414df0

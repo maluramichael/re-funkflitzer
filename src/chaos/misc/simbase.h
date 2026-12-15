@@ -7,9 +7,10 @@ struct Message {
 };
 
 // base of the objects that receive messages
+// VTABLE: RCRACERS 0x004631a4
 class SimObject {
 public:
-    SimObject() { m_unk0x04 = 0; }
+    SimObject() : m_unk0x04(0) {}
     virtual bool OnMessage(const Message& p_message) = 0; // vtable+0x00
     virtual bool Unk0x04(int p_unused) { return 0; }      // vtable+0x04
 

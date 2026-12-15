@@ -42,6 +42,7 @@ public:
 
 // the other objects of a race, not rebuilt yet; only Vehicles has its name from the RTTI
 // names of the methods invented
+// VTABLE: RCRACERS 0x00463198
 struct Vehicles : public SimObject {
     virtual bool OnMessage(const Message& p_message); // 0x4227e0
 
