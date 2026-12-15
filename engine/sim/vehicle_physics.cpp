@@ -268,10 +268,32 @@ void Vehicle::touch_part(int part) {
     sim->vehicles[static_cast<std::size_t>(index)].enter_part(part);
 }
 
+// 0x00423370 Vehicle::Spin: turned half a time around in a random direction, for `frames` steps
+void Vehicle::spin_around(int frames) {
+    if (sim->vehicles[static_cast<std::size_t>(index)].is_immune()) return;
+
+    if (spin_time <= 0) {
+        // RandomSign: the sign comes from the low bit
+        const float amount = (sim->random.step() & 1) ? -6.2831855f : 6.2831855f;
+        spin.z = F(D(spin.z) + D(sim->route.frame_time) * amount);
+    }
+    if (frames > spin_time) spin_time = frames;
+}
+
 // 0x004233f0 Vehicle::Sink
 void Vehicle::sink(int frames) {
     if (!sim->vehicles[static_cast<std::size_t>(index)].is_immune() && frames > bubble_shock_time)
         bubble_shock_time = frames;
+}
+
+// 0x00423430 Vehicle::RedShock
+void Vehicle::red_shock(int frames) {
+    if (!sim->vehicles[static_cast<std::size_t>(index)].is_immune() && frames > red_shock_time) red_shock_time = frames;
+}
+
+// 0x00423470 Vehicle::Shock
+void Vehicle::shock(int frames) {
+    if (!sim->vehicles[static_cast<std::size_t>(index)].is_immune() && frames > shock_time) shock_time = frames;
 }
 
 // 0x004234b0

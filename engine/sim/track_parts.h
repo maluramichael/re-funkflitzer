@@ -1,6 +1,6 @@
 #pragma once
 // The parts of the track model that the scripts control (TrackPart and TrackPartList, src/sim/trackpart.h). The table
-// is read from the script file; the scripts themselves do not run, so the entries keep the values of the file.
+// is read from the script file; the script (sim/script_vm) changes the entries while it runs.
 #include <cstdint>
 #include <string>
 #include <vector>

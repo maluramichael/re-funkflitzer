@@ -136,6 +136,8 @@ struct Vehicle {
     void touch_part(int part);                             // 0x00423320
     void spin_around(int frames);                          // 0x00423370, Vehicle::Spin
     void sink(int frames);                                 // 0x004233f0
+    void red_shock(int frames);                            // 0x00423430
+    void shock(int frames);                                // 0x00423470
     bool unk0x004234b0();                                  // 0x004234b0, one step
     void setup();                                          // 0x004235e0
     void get_wheel_offset(int wheel, Vec3* offset) const;  // 0x00423b90
@@ -154,6 +156,10 @@ struct Vehicle {
     float rubber_band(float value) const;  // the slow down and speed up of fly and 0x004260f0 against human players
     void unk0x004260f0();                  // 0x004260f0, the way of driving of physicsMode 1
     void unk0x00427a70();                  // 0x00427a70
+
+    // the values the track scripts read and write (vehicle_script.cpp)
+    int get_value(int id) const;        // 0x0041dd70 Vehicle::GetValue, 0x004238d0 Target::GetValue
+    void set_value(int id, int value);  // 0x0041de40 Vehicle::SetValue, 0x00423a60 Target::SetValue
 
     // collision (collision.cpp)
     void collide(const Vec3& before);                                // 0x00410830

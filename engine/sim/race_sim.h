@@ -12,6 +12,7 @@
 #include "sim/grid.h"
 #include "sim/random.h"
 #include "sim/route.h"
+#include "sim/script_vm.h"
 #include "sim/track_parts.h"
 #include "sim/vehicle.h"
 
@@ -58,7 +59,10 @@ public:
     // vehicles like Vehicles::Load. false with the reason in `error`.
     bool load(const SimOptions& options, std::string& error);
 
-    // One logic step: the clock moves on, then Vehicles::OnStep (0x00422df0) runs.
+    // One logic step: the clock moves on, then Vehicles::OnStep (0x00422df0) runs. The original runs the script
+    // (Script::OnFrame) before the vehicles in every step; here it runs at the end of the step before, so that the
+    // state after a step is the one the trace of the original records at the start of the next one (the trace is
+    // taken inside Vehicles::OnStep, after the script of that step). load() runs the script up to the first step.
     void step();
 
     // Vehicles::IsOver (0x00423040): every vehicle has finished and the end delay ran out; the race (Race::Update,
@@ -94,6 +98,8 @@ public:
     Random effect_random;             // g_effectRandom
 
     std::vector<Vehicle> vehicles;
+    Vehicle* current_vehicle = nullptr;  // g_vehicles.m_current, the vehicle whose step runs
+    ScriptVm script;                     // the code of the track
 
     // FrameClock::m_flags: bit n is set when the frame counter is a multiple of n
     bool frame_flag(int n) const { return frames % static_cast<unsigned>(n) == 0; }

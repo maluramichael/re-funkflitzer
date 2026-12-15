@@ -170,7 +170,10 @@ void Vehicle::count_lap() {
 
 // 0x0041e5e0
 void Vehicle::enter_part(int part) {
-    // a part with a task starts it: the scripts do not run here
+    // a part with a task starts it, the task runs in the next frame of the script
+    const TrackPart* entered = sim->track_parts.get(part);
+    if (entered && entered->task) sim->script.start_task(entered->task);
+
     switch (sim->race.type) {
         case 3:
             if (part == sim->route.score_part) unk0x134 |= 4;

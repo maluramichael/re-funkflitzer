@@ -47,3 +47,30 @@ RE_TEST_DATA(sim_computer_buggy_drives_the_course) {
     check(car.lap == 1, "lap 1 at race time 1100, got " + std::to_string(car.lap));
     check(car.waypoint == 0, "waypoint 0 at race time 1100, got " + std::to_string(car.waypoint));
 }
+
+// The script of FROGPOND throws the buggy up at step 4025 of a trace of the original: a task sets the velocity and the
+// spin of the vehicle that touched a part of the pond. The trace started the race with another random state than the
+// first one, the values are the ones the original wrote (velocity and spin go through Target::SetValue as thousandths
+// and degrees). The task takes its numbers from the same random stream as the vehicles, so the state must match too.
+RE_TEST_DATA(sim_track_script_sets_the_values_of_the_vehicle) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.seed = 0x40e40d55;
+    funk::sim::RaceSim sim;
+    std::string error;
+    check(sim.load(options, error), "load: " + error);
+    funk::sim::Vehicle& car = sim.vehicles[0];
+
+    // the record of step 4025 holds the state after the vehicles of frame 4024 and the script of frame 4025
+    while (sim.frames < 4023) sim.step();
+    check(near(car.velocity, -0.121476516f, -0.845327437f, -0.232291192f, 1e-6f), "velocity before the script");
+    sim.step();
+    check(near(car.position, 58.4667091f, -40.3514709f, 10.4113617f, 1e-6f), "position at step 4025");
+    check(car.velocity.x == -0.121476516f && car.velocity.y == -0.845327437f && car.velocity.z == 0.282000005f,
+          "velocity after the script: z " + std::to_string(car.velocity.z));
+    check(car.spin.x == 0.209439516f && car.spin.y == 0.0f && car.spin.z == -0.104719758f,
+          "spin after the script: " + std::to_string(car.spin.x) + "," + std::to_string(car.spin.z));
+    check(sim.random.state == 0x28e55589, "random state at step 4025");
+    sim.step();
+    check(car.velocity.z == 0.256033927f, "velocity at step 4026: z " + std::to_string(car.velocity.z));
+}

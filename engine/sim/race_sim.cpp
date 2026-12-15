@@ -58,12 +58,12 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         error = "cannot read " + data_dir + "/" + track_name + ".cs";
         return false;
     }
-    ScriptData script;
-    if (!read_script(Blob{script_bytes.data(), script_bytes.size()}, script, error)) {
+    ScriptData script_data;
+    if (!read_script(Blob{script_bytes.data(), script_bytes.size()}, script_data, error)) {
         error = track_name + ".cs: " + error;
         return false;
     }
-    track_parts.load(script);
+    track_parts.load(script_data);
 
     physics_mode = game_ini.get_int("Prefs", "physicsMode", 1);
     race.mode = 0;
@@ -192,6 +192,18 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         v.ai_delay = game_ini.get_int(name, "AIDelay", 0);
         v.ai_throttle = game_ini.get_float(name, "AIThrottle", 1.0f);
     }
+
+    // Script::Load runs the start code of the track, and the script runs from the first frame of the race (368) on,
+    // after the vehicles of the frame before: the recorded state of a frame already holds the script of that frame, so
+    // a step here is the vehicles of frame n and then the script of frame n + 1. The start code uses random numbers
+    // too, but the seed is the state the original had after it, so they are taken from a copy.
+    const std::uint32_t seed_state = random.state;
+    if (!script.load(*this, script_data, track_block, error)) {
+        error = track_name + ".cs: " + error;
+        return false;
+    }
+    script.run_frame(frames + 1);
+    random.state = seed_state;
     return true;
 }
 
@@ -200,7 +212,11 @@ void RaceSim::step() {
     frames++;
 
     for (Vehicle& v : vehicles) {
-        if ((v.unk0x134 & 2) != 2) v.on_step();
+        if ((v.unk0x134 & 2) != 2) {
+            current_vehicle = &v;
+            v.on_step();
+            current_vehicle = nullptr;
+        }
     }
 
     if (sign_active) {
@@ -223,6 +239,7 @@ void RaceSim::step() {
     }
 
     update_ranking();
+    script.run_frame(frames + 1);
 }
 
 // Vehicles::IsOver: AllStopped, no end delay left (the start sound has long been played)
