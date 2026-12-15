@@ -62,15 +62,16 @@ struct Options {
     // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
     bool race = false;
     bool aionly = false;
-    std::string simdump, frames, resync, out, fncheck, fn;
+    std::string simdump, frames, resync, out, fncheck, fn, inject;
     int steps = 1500;
-    std::string record;      // -record <file.mp4>: the race offscreen in 1920x1080 into a video
-    int laps = 0;            // -laps <n>: laps of the race, 0 = raceLength of the game ini
-    unsigned from = 0;       // -from <step> with -resync: the first step compared
-    bool human = false;      // -human: vehicle 0 is a human driver (keys of control1.ini)
-    bool autopilot = false;  // -autopilot: the same car, driven by the computer driver
-    bool free_run = false;   // -free with -resync: load the first state only, then run freely
-    int count = 1;           // -count <n>: vehicles in the race, 1 to 4 (the original's -count:)
+    std::string record;       // -record <file.mp4>: the race offscreen in 1920x1080 into a video
+    int laps = 0;             // -laps <n>: laps of the race, 0 = raceLength of the game ini
+    unsigned from = 0;        // -from <step> with -resync: the first step compared
+    bool human = false;       // -human: vehicle 0 is a human driver (keys of control1.ini)
+    bool autopilot = false;   // -autopilot: the same car, driven by the computer driver
+    bool free_run = false;    // -free with -resync: load the first state only, then run freely
+    bool no_collect = false;  // -nocollect: no vehicle picks up a box (the first traces of the original were made so)
+    int count = 1;            // -count <n>: vehicles in the race, 1 to 4 (the original's -count:)
     int every = 10;
     double tolerance = 1e-3;          // -resync: floats differ when they are further apart than this
     std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5 in the traces
@@ -127,6 +128,14 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         }
         if (a == L"-free") {
             o.free_run = true;
+            continue;
+        }
+        if (a == L"-inject" && i + 1 < argc) {
+            o.inject = narrow(argv[++i]);
+            continue;
+        }
+        if (a == L"-nocollect") {
+            o.no_collect = true;
             continue;
         }
         if (a == L"-aionly") {
@@ -317,6 +326,7 @@ int run_race_headless(const Options& o) {
     options.human = o.human;
     options.autopilot = o.autopilot;
     options.laps = o.laps;
+    options.collect_pickups = !o.no_collect;
     funk::sim::RaceSim sim;
     std::string error;
     if (!sim.load(options, error)) return fail(error);
@@ -337,7 +347,8 @@ int run_race_headless(const Options& o) {
         std::ifstream in(o.resync);
         if (!in) return fail("cannot open " + o.resync);
         std::ostringstream report;
-        const funk::sim::ResyncResult result = funk::sim::run_resync(sim, in, report, o.tolerance, o.free_run, o.from);
+        const funk::sim::ResyncResult result =
+            funk::sim::run_resync(sim, in, report, o.tolerance, o.free_run, o.from, o.inject);
         const std::string path = o.out.empty() ? exe_dir() + "resync.txt" : o.out;
         std::ofstream(path) << report.str();
         re::log_line("resync %s: %zu steps compared, %zu differ, report in %s", o.resync.c_str(), result.steps,

@@ -20,8 +20,10 @@ struct ResyncResult {
 // Reads the records with raw lines from `trace`, prints the differences and a summary per field to `out`.
 // `tolerance` applies to floats; integers and the flags must match. With `free_run` the state is taken only from the
 // first complete record at or after step `from` and the engine runs on by itself from there (a free run).
+// `inject` is the list "record:vehicle:type,..." the trace was made with (trace.py capture --inject): the pickup slot
+// of the vehicle is set to that type before the record with that number (counted from 1 in the trace) is run.
 ResyncResult run_resync(RaceSim& sim, std::istream& trace, std::ostream& out, double tolerance, bool free_run = false,
-                        unsigned from = 0);
+                        unsigned from = 0, const std::string& inject = "");
 
 // Function check: every line of `calls` (trace.py fncap) holds the vehicle block before and after one call of a
 // function of the original; the engine runs its port of that function on the first block and compares.

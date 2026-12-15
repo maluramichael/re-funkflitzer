@@ -253,9 +253,11 @@ void Vehicle::on_step() {
 
     float throttle_in = 0.0f;
     float wheel_in = 0.0f;
+    bool fire = false;
     switch (control) {
         case 2:
-            think(&throttle_in, &wheel_in);
+            think(&throttle_in, &wheel_in, &fire);
+            if (fire) unk0x134 |= 0x10;
             break;
         case 0:
             throttle_in = throttle;
@@ -273,7 +275,8 @@ void Vehicle::on_step() {
     } else {
         drive_frame = static_cast<int>(sim->frames);
     }
-    // the pickup is empty
+
+    pickup.use(*sim, *this, (unk0x134 & 0x10) == 0x10);
 
     update_sway();
     update_effects();
@@ -300,7 +303,8 @@ void Vehicle::on_step() {
 
     const int part = sim->track_parts.find_at(sim->track_model, position);
     if (part) enter_part(part);
-    // the pickups are not part of this port
+
+    pickup.collect(*sim, *this);
 }
 
 // 0x0041fb90
@@ -409,7 +413,7 @@ void Vehicle::update_effects() {
 }
 
 // 0x00420570: where to steer to, how much to give gas
-void Vehicle::think(float* throttle_out, float* wheel_out) {
+void Vehicle::think(float* throttle_out, float* wheel_out, bool* fire) {
     if (!sim->running) return;
 
     const Route& route = sim->route;
@@ -503,7 +507,63 @@ void Vehicle::think(float* throttle_out, float* wheel_out) {
         // the difference stays in the register
         const double change = D(unk0x470) - load.x;
         unk0x470 = F(D(load.x) + (change < max_throttle_accel ? change : D(max_throttle_accel)));
-        // the pickups that make a computer vehicle fire are not part of this port
+
+        // what a computer vehicle does with the pickup it holds; every compare is made on the registers
+        switch (pickup.type) {
+            case 1:
+                if (std::fabs(D(unk0x474)) < D(0.2f) &&
+                    std::sqrt(D(aim_flat.y) * aim_flat.y + D(aim_flat.x) * aim_flat.x) > 60.0f)
+                    *fire = true;
+                break;
+            case 2:
+                if (rank > 1) {
+                    const Vehicle* ahead = this;
+                    for (const Vehicle& other : sim->vehicles) {
+                        if (other.rank < rank) ahead = &other;
+                    }
+                    const double dx = D(ahead->position.x) - position.x;
+                    const double dy = D(ahead->position.y) - position.y;
+                    const double dz = D(ahead->position.z) - position.z;
+                    if (std::fabs(D(unk0x474)) < D(0.2f) && std::sqrt(dx * dx + dy * dy + dz * dz) > 24.0f)
+                        *fire = true;
+                }
+                break;
+            case 3:
+                for (const Vehicle& other : sim->vehicles) {
+                    if (other.index == index) continue;
+                    Vec3 offset;
+                    set(offset, F(D(other.position.x) - position.x), F(D(other.position.y) - position.y),
+                        F(D(other.position.z) - position.z));
+                    offset = apply_matrix(offset, matrix);
+                    if (D(offset.x) < -std::fabs(D(offset.y))) {
+                        const double y = offset.y;
+                        const double z = offset.z;
+                        double sum = z * z;
+                        sum += static_cast<double>(offset.x) * offset.x;
+                        sum += y * y;
+                        const double distance = std::sqrt(sum);
+                        if (distance > 24.0f && distance < 120.0f) *fire = true;
+                    }
+                }
+                break;
+            case 4:
+                if (std::fabs(D(unk0x474)) > 0.5) *fire = true;
+                break;
+            case 5:
+                if ((unk0x134 & 0x20) != 0x20) *fire = true;
+                break;
+            case 7:
+                for (const Vehicle& other : sim->vehicles) {
+                    if (other.index == index) continue;
+                    const double dx = D(other.position.x) - position.x;
+                    const double dy = D(other.position.y) - position.y;
+                    const double dz = D(other.position.z) - position.z;
+                    if (std::sqrt(dx * dx + dy * dy + dz * dz) < 25.0f) *fire = true;
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     *throttle_out = unk0x470;

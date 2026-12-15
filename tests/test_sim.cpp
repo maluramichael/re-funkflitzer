@@ -85,3 +85,56 @@ RE_TEST(sim_random_steps_back) {
         if (funk::sim::Random::back(r.state) != before) break;
     }
 }
+
+// AddPickup of the script of FROGPOND puts nine boxes on the track; their positions and types are the ones of the
+// pickups block of a trace of the original (x and y in thousandths from the script, z one above the ground).
+RE_TEST_DATA(sim_script_puts_the_pickups_on_the_track) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    funk::sim::RaceSim sim;
+    std::string error;
+    check(sim.load(options, error), "load: " + error);
+
+    const int types[9] = {2, 2, 4, 1, 7, 4, 7, 1, 5};
+    const float x[9] = {-23.117f, -24.233f, 43.89f, 76.454f, 48.127f, -95.859f, -115.737f, -78.538f, -139.959f};
+    int count = 0;
+    for (const funk::sim::Pickup& p : sim.pickups.items) {
+        if (!p.type) continue;
+        check(count < 9 && p.type == types[count], "type of box " + std::to_string(count));
+        if (count < 9) check(std::fabs(p.position.x - x[count]) < 1e-3f, "x of box " + std::to_string(count));
+        check(p.time == 0, "a new box is ready");
+        count++;
+    }
+    check(count == 9, "nine boxes, got " + std::to_string(count));
+    check(
+        sim.pickups.items[0].position.z == 2.7476558f || std::fabs(sim.pickups.items[0].position.z - 2.74766f) < 1e-4f,
+        "box 0 lies one above the ground");
+}
+
+// A vehicle with an oil can in its slot uses it as soon as the pickup is fired: the computer driver fires oil while
+// it swerves (|unk0x474| > 0.5), here the flag is set by hand. The can lies behind the vehicle, one step later it
+// has become a splash (UpdateOil state 2 to 3) and the slot is empty.
+RE_TEST_DATA(sim_pickup_slot_starts_a_weapon) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.seed = 0x40e40d55;
+    funk::sim::RaceSim sim;
+    std::string error;
+    check(sim.load(options, error), "load: " + error);
+    funk::sim::Vehicle& car = sim.vehicles[0];
+    while (sim.frames < 500) sim.step();
+
+    car.pickup.fill(4);
+    car.pickup.use(sim, car, true);
+    check(car.pickup.type == 0, "the slot is empty after use");
+    int used = 0;
+    for (const funk::sim::Weapon& w : sim.weapons.items) {
+        if (w.type == 4) {
+            used++;
+            check(w.vehicle == 0 && w.state == 2 && w.timer == -1, "oil starts at state 2");
+        }
+    }
+    check(used == 1, "one oil weapon");
+    sim.step();
+    check(sim.weapons.items[0].state == 3, "the oil is a splash after one step");
+}

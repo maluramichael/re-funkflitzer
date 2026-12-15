@@ -53,9 +53,13 @@ void circle_prop(ScriptVm& vm, const int* values) {
     prop.rotation = rotation;
 }
 
-// 0x0040c170: a pickup of a type at x and y in thousandths. The pickups are not part of the simulation.
-void add_pickup(ScriptVm& vm, int count) {
-    if (count == 3) vm.note("pickups put on the track by the script are not simulated");
+// 0x0040c170: a pickup of a type at x and y in thousandths (Pickups::Add puts it on the ground)
+void add_pickup(ScriptVm& vm, int count, const int* values) {
+    if (count == 3) {
+        const Vec3 position{thousandths(values[1]), thousandths(values[2]), 0.0f};
+        RaceSim& sim = vm.sim();
+        sim.pickups.add(sim, position, values[0]);
+    }
 }
 
 // 0x0040c1c0: puts a sprite between two parts of the track: sprite, from, to, share in thousandths
@@ -99,7 +103,7 @@ int ScriptFunctions::call(ScriptVm& vm, int index, int count, const int* values)
             move_sprite(vm, count, values);
             break;
         case 4:
-            add_pickup(vm, count);
+            add_pickup(vm, count, values);
             break;
         default:
             break;  // 0 is ScriptNothing (0x0040c090), 3 has no function

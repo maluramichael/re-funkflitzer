@@ -30,6 +30,7 @@ add_library(funk_engine STATIC
   gfx/letterbox.cpp gfx/letterbox.h
   gfx/view.cpp gfx/view.h
   sim/car_type.cpp sim/car_type.h
+  sim/pickups.cpp sim/pickups.h
   sim/grid.cpp sim/grid.h
   sim/race_picture.cpp sim/race_picture.h
   sim/race_runner.cpp sim/race_runner.h
@@ -44,6 +45,7 @@ add_library(funk_engine STATIC
   sim/vecmath.h
   sim/vehicle.cpp sim/vehicle.h
   sim/vehicle_collision.cpp sim/vehicle_draw.cpp sim/vehicle_draw.h sim/vehicle_physics.cpp sim/vehicle_script.cpp
+  sim/weapons.cpp sim/weapons.h
   sim/x87.cpp sim/x87.h
   platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
   platform/window.cpp platform/window.h

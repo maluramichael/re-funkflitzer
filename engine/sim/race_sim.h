@@ -10,11 +10,13 @@
 #include "data/model.h"
 #include "sim/car_type.h"
 #include "sim/grid.h"
+#include "sim/pickups.h"
 #include "sim/random.h"
 #include "sim/route.h"
 #include "sim/script_vm.h"
 #include "sim/track_parts.h"
 #include "sim/vehicle.h"
+#include "sim/weapons.h"
 
 namespace funk::sim {
 
@@ -61,6 +63,9 @@ struct SimOptions {
     // the computer driver steers the human car (control 2, as the key Trick2 sets it), with the settings of the AI
     bool autopilot = false;
     int laps = 0;  // laps of the race, 0 = raceLength of [Prefs]
+    // false: no vehicle picks up a box (PickupSlot::Collect returns at once). The first traces of the original were
+    // recorded with Collect cut out by a breakpoint; they only match with this set.
+    bool collect_pickups = true;
     // the field from the menus; when it is empty the fields above describe it (as in the recorded runs: computer cars
     // of the driver "Homer" in buggies)
     std::vector<SimDriver> drivers;
@@ -98,6 +103,33 @@ public:
     float max_step_height = 6.0f;  // g_maxStepHeight
     int physics_mode = 1;          // g_prefs.m_physicsMode
     RaceRules race;
+
+    // the pickups and weapons (g_pickups, g_weapons) and the 32 model slots (g_models) they share with the start sign
+    // and the pictures of the vehicles
+    TrackAssets track_assets;
+    std::array<SimModel, 32> models{};
+    Pickups pickups;
+    WeaponList weapons;
+    bool power_ups = true;        // g_prefs.m_powerUps, [Prefs] powerUps
+    bool collect_pickups = true;  // see SimOptions
+    int add_model();              // VModelList::Add(0): the first free slot, -1 if all 32 are taken
+    void remove_model(int slot);  // VModelList::Remove
+    void reset_models();          // what Script::Load does before the start code: the sign and the pictures
+
+    // What happens between two steps in the original, where the frame has more or fewer steps than the clock owes:
+    // `draws` runs of WeaponList::Draw (once per view and rendered frame) and Vehicle::OnInput (message 0x1001, once at
+    // the start of a frame; it clears the fire flag of the vehicles). step() does both once before the script of the
+    // next step, a runner that replays a trace sets them for the step first.
+    // `flickers` is the number of random numbers the drawing of the vehicles drew in all of them (Vehicle::OnDraw draws
+    // one for each vehicle with the horn on that is in the view), -1 = one for each such vehicle and pass.
+    struct Gap {
+        int draws = 1;
+        bool frame_start = true;
+        int flickers = -1;
+        std::vector<int> pass_flickers;  // the flicker draws of each pass, if known (then `draws` is its size)
+    } gap;
+    void begin_frame();            // Vehicle::OnInput of the computer drivers
+    void draw_pass(int flickers);  // Vehicles::Draw (the flicker) and WeaponList::Draw of one view
 
     // the clock (g_raceClock) and the globals of vehicle.cpp
     std::uint32_t frames = 0;

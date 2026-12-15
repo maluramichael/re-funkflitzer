@@ -300,7 +300,11 @@ void Vehicle::bounce_off_wall(const Vec2& normal) {
         change.y = F(factor * y);
         change.z = F(away.z * factor);
         subtract(velocity, change);
-        // the bump sound is only for a human player
+        // 0x00412320 PlayBumpSound: the sound of a bump is for a human player, one of three at random; the limit is a
+        // fifth of the top speed per step (an extended register, the impact is the float it was rounded to)
+        if (is_human() &&
+            D(F(std::fabs(impact))) > D(car.motor_top_speed[levels[2]]) * car.speed * route.frame_time * 0.2)
+            sim->random.step();
 
         const Vec3 back{-change.x, -change.y, -change.z};
         Matrix3 swapped = matrix;

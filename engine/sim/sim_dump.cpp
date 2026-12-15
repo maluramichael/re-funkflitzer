@@ -60,7 +60,7 @@ const std::vector<DumpField>& dump_fields() {
         {"wheel", 0x12C, 1, 'f'},     {"throttle", 0x130, 1, 'f'},   {"flags", 0x134, 1, 'x'},
         {"progframe", 0x430, 1, 'i'}, {"lap", 0x434, 1, 'i'},        {"progress", 0x43C, 1, 'f'},
         {"rank", 0x440, 1, 'i'},      {"driveframe", 0x44C, 1, 'i'}, {"aithrottle", 0x470, 1, 'f'},
-        {"aiwheel", 0x474, 1, 'f'},   {"aim", 0x48C, 3, 'f'},
+        {"aiwheel", 0x474, 1, 'f'},   {"aim", 0x48C, 3, 'f'},        {"slot", 0x454, 3, 'i'},
     };
     return fields;
 }
@@ -124,6 +124,10 @@ void vehicle_to_words(const Vehicle& v, VehicleWords& words) {
     p.i(0x444, static_cast<int>(v.previous_rank));
     p.i(0x448, static_cast<int>(v.rank_frame));
     p.i(0x44c, v.drive_frame);
+    p.i(0x450, v.index);
+    p.i(0x454, v.pickup.type);
+    p.i(0x458, v.pickup.cooldown);
+    p.i(0x45c, v.pickup.count);
     p.i(0x464, v.unk0x464);
     p.i(0x468, v.ai_delay);
     p.f(0x46c, v.ai_throttle);
@@ -193,6 +197,9 @@ void vehicle_from_words(Vehicle& v, const VehicleWords& words) {
     v.previous_rank = static_cast<unsigned>(g.i(0x444));
     v.rank_frame = static_cast<unsigned>(g.i(0x448));
     v.drive_frame = g.i(0x44c);
+    v.pickup.type = g.i(0x454);
+    v.pickup.cooldown = g.i(0x458);
+    v.pickup.count = g.i(0x45c);
     v.unk0x464 = g.i(0x464);
     v.ai_delay = g.i(0x468);
     v.ai_throttle = g.f(0x46c);

@@ -1,13 +1,14 @@
 #pragma once
 // One vehicle of a race (Vehicle and Target, src/sim/vehicle.h and selection.h) with its rules, its computer driver and
 // its physics. Members keep the names of src/ without the m_ prefix; the offset of the original is in the comment.
-// Weapons, pickups, sounds, particles, the pictures above the view and human input are left out; every call of the
+// Sounds, particles, the pictures above the view and human input are left out; every call of the
 // random generators of the original stays where it is.
 #include <array>
 #include <cstdint>
 #include <string>
 
 #include "sim/car_type.h"
+#include "sim/pickups.h"
 #include "sim/vecmath.h"
 
 namespace funk::sim {
@@ -99,6 +100,7 @@ struct Vehicle {
     float dir_to_wheel_ratio = 1.0f;           // 0x484
     float corner_cut_amount = 0.0f;            // 0x488
     Vec3 aim;                                  // 0x48c, where the computer steers to
+    PickupSlot pickup;                         // 0x450, what it has picked up (type 0x454, cooldown 0x458, count 0x45c)
 
     // the View of the vehicle (src/sim/view.h)
     unsigned view_flags = 0;  // View::m_flags: 1 = finished, 2 = computer
@@ -128,7 +130,7 @@ struct Vehicle {
     void update_progress();                                      // 0x0041fb90
     void update_sway();                                          // 0x0041fd80
     void update_effects();                                       // 0x0041fea0, the state of it
-    void think(float* throttle, float* wheel);                   // 0x00420570
+    void think(float* throttle, float* wheel, bool* fire);       // 0x00420570
 
     // physics (physics.cpp)
     void unk0x004231a0(const Vec3& offset);                // 0x004231a0, the matrix from a direction

@@ -65,6 +65,9 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     }
     track_parts.load(script_data);
 
+    track_assets.load(track_block);
+    power_ups = game_ini.get_int("Prefs", "powerUps", 1) != 0;
+    collect_pickups = options.collect_pickups;
     physics_mode = game_ini.get_int("Prefs", "physicsMode", 1);
     race.mode = 0;
     race.type = game_ini.get_int("Prefs", "raceType", 0) ? 0 : 1;
@@ -220,6 +223,7 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     const std::uint32_t seed_state = random.state;
     const std::vector<TrackPart> parts_before = track_parts.parts;
     const std::vector<Vehicle> vehicles_before = vehicles;
+    reset_models();
     if (!script.load(*this, script_data, track_block, error)) {
         error = track_name + ".cs: " + error;
         return false;
@@ -233,6 +237,7 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     if (draws > 0 && draws < 1000000) {
         track_parts.parts = parts_before;
         vehicles = vehicles_before;
+        reset_models();
         random.state = seed_state;
         for (int i = 0; i < draws; i++) random.state = Random::back(random.state);
         if (!script.load(*this, script_data, track_block, error)) {
@@ -248,6 +253,7 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
 // 0x00422df0 Vehicles::OnStep (race state 5)
 void RaceSim::step() {
     frames++;
+    pickups.update(*this);
 
     for (Vehicle& v : vehicles) {
         if ((v.unk0x134 & 2) != 2) {
@@ -262,6 +268,7 @@ void RaceSim::step() {
             sign_no++;
             if (sign_no >= 4) {
                 sign_active = false;
+                remove_model(0);  // g_models.Remove(g_startSign)
             } else if (sign_no <= 0) {
                 step_frame = frames + 90;
             } else {
@@ -277,7 +284,66 @@ void RaceSim::step() {
     }
 
     update_ranking();
+
+    // the end of the frame (WeaponList::Draw) and the start of the next one (Vehicle::OnInput) come before its script
+    for (int i = 0; i < gap.draws; i++) {
+        int flickers = -1;
+        if (gap.flickers >= 0 && gap.draws > 0)
+            flickers = gap.flickers / gap.draws + (i == 0 ? gap.flickers % gap.draws : 0);
+        if (gap.pass_flickers.size() == static_cast<std::size_t>(gap.draws))
+            flickers = gap.pass_flickers[static_cast<std::size_t>(i)];
+        draw_pass(flickers);
+    }
+    if (gap.frame_start) begin_frame();
     script.run_frame(frames + 1);
+}
+
+// VModelList::Add(0)
+int RaceSim::add_model() {
+    for (std::size_t i = 0; i < models.size(); i++) {
+        if (!models[i].used) {
+            models[i] = SimModel{};
+            models[i].used = true;
+            models[i].flags = 1;
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+void RaceSim::remove_model(int slot) {
+    if (slot >= 0 && static_cast<std::size_t>(slot) < models.size())
+        models[static_cast<std::size_t>(slot)] = SimModel{};
+}
+
+// Script::Load resets the models and the pickups, then Vehicles::Load takes the slot of the start sign and one for the
+// picture of each vehicle; the start code of the script adds the boxes after them
+void RaceSim::reset_models() {
+    for (SimModel& m : models) m = SimModel{};
+    pickups = Pickups{};
+    weapons = WeaponList{};
+    add_model();  // g_startSign
+    for (std::size_t i = 0; i < vehicles.size(); i++) add_model();
+}
+
+// Vehicle::OnInput: the fire flag of the computer drivers ends with the frame; a human clears it in on_input
+void RaceSim::begin_frame() {
+    for (Vehicle& v : vehicles) {
+        if ((v.unk0x134 & 2) != 2 && v.control == 2) v.unk0x134 &= ~0x10;
+    }
+}
+
+void RaceSim::draw_pass(int flickers) {
+    // Vehicle::OnDraw: a vehicle with the horn on (the bubble) flickers, the coin is a random number. Whether a vehicle
+    // is in the view (bit 0 of its flags, set by Vehicles::Prepare from the camera) is not simulated: all are.
+    if (flickers < 0) {
+        flickers = 0;
+        for (const Vehicle& v : vehicles) {
+            if ((v.unk0x134 & 2) != 2 && (v.unk0x134 & 0x20) == 0x20) flickers++;
+        }
+    }
+    for (int i = 0; i < flickers; i++) random.step();
+    weapons.draw(*this);
 }
 
 // Vehicles::IsOver: AllStopped, no end delay left (the start sound has long been played)

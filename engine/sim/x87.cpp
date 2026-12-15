@@ -71,6 +71,30 @@ double minus_atan2(double a, double y, double x) {
     return r;
 }
 
+double plus_atan2(double a, double y, double x) {
+    double r;
+    __asm {
+        fld a
+        fld y
+        fld x
+        fpatan
+        faddp st(1), st
+        fstp r
+    }
+    return r;
+}
+
+double times_cos(double angle, float factor) {
+    double r;
+    __asm {
+        fld angle
+        fcos
+        fmul factor
+        fstp r
+    }
+    return r;
+}
+
 void rotation_xyz(float x, float y, float z, float* m) {
     float sx, sy, sz, czcy, szcy, czsy, szsy;
     __asm {
@@ -247,6 +271,14 @@ float atan2_f(double y, double x) {
 
 double minus_atan2(double a, double y, double x) {
     return a - std::atan2(y, x);
+}
+
+double plus_atan2(double a, double y, double x) {
+    return a + std::atan2(y, x);
+}
+
+double times_cos(double angle, float factor) {
+    return std::cos(angle) * factor;
 }
 
 void rotation_xyz(float x, float y, float z, float* m) {

@@ -697,20 +697,27 @@ void Vehicle::fly() {
         const float frame_time = route.frame_time;
         const float thrust = rubber_band(F(D(car_type->motor_top_speed[levels[2]]) * car_type->speed * frame_time));
 
-        float force = F(D(thrust) * load.x);
-        if (force < 0.0f) force = F(D(force) * car_type->reverse_speed);
-        if ((unk0xc4 & 1) == 1) force = thrust + thrust;
-        if (bubble_shock_time > 0) force = F(D(force) * 0.5f);
-        if (red_shock_time > 0) force = F(D(force) * 0.1f);
-        if (shock_time > 0) force = F(D(force) * 0.1f);
-        if (unk0x108) force = F((static_cast<double>(unk0x108) + 100.0f) * force * 0.01f);
+        // the force and the difference to the speed stay in the register (0x00425064 to 0x00425144): only the limit is
+        // stored
+        double force = D(thrust) * load.x;
+        if (force < 0.0f) force = force * car_type->reverse_speed;
+        if ((unk0xc4 & 1) == 1) force = D(thrust) + thrust;
+        if (bubble_shock_time > 0) force = force * 0.5f;
+        if (red_shock_time > 0) force = force * D(0.1f);
+        if (shock_time > 0) force = force * D(0.1f);
+        if (unk0x108) force = ((static_cast<double>(unk0x108) + 100.0f) * force) * D(0.01f);
 
         const float limit = F(D(car_type->motor_accel[levels[2]]) * car_type->accel * frame_time * frame_time);
-        const float diff = force - speed;
-        const float delta = limit_to(diff, -limit, limit);
+        const double diff = force - speed;
+        double delta = diff;
+        if (!(diff < limit)) {
+            delta = limit;
+        } else if (!(diff > -limit)) {
+            delta = -limit;
+        }
 
-        spin.y += F(D(delta) * (kPi * 0.02f));
-        speed += delta;
+        spin.y = F(D(spin.y) + delta * 0.06283185166739451);
+        speed = F(delta + speed);
     }
 
     const Matrix3 before = matrix;
