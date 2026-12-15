@@ -24,7 +24,7 @@ DirtyRect g_dirtyRects[100];
 int g_backdropHeight;
 
 // GLOBAL: RCRACERS 0x00894528
-unsigned short g_backdrop[2048 * 2048];
+unsigned short g_backdrop[2400 * 1800];
 
 // GLOBAL: RCRACERS 0x010d1b38
 int g_backdropPitch;
