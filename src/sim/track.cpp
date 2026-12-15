@@ -588,7 +588,8 @@ bool Track::OnLoading(const Message& p_message)
         g_track.ApplyPalette();
 
         char name[20];
-        sprintf(name, "load%d.bmx", GetTrackNumber(g_track.m_info.m_name));
+        int number = GetTrackNumber(g_track.m_info.m_name);
+        sprintf(name, "load%d.bmx", number);
         BitmapSet* bitmaps = (BitmapSet*) g_resources.Find(name, 1);
         Bitmap* bitmap = bitmaps->GetFrame(0);
         bitmap->CopyTo(g_backdropPixels);
