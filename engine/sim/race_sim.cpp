@@ -96,35 +96,51 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     const Blob splash = track_block.find("splash.bmx");
     if (splash) splash_count = frame_count(splash);
 
-    const int count = options.vehicle_count < 1 ? 1 : (options.vehicle_count > 4 ? 4 : options.vehicle_count);
+    // the field: from the menus, or as in the recorded runs
+    std::vector<SimDriver> field = options.drivers;
+    if (field.empty()) {
+        const int n = options.vehicle_count < 1 ? 1 : (options.vehicle_count > 4 ? 4 : options.vehicle_count);
+        for (int i = 0; i < n; i++) {
+            SimDriver d;
+            d.name = "Homer";
+            if (options.human && i == 0) {
+                d.human = true;
+                d.name = options.human_name;
+                d.type = options.human_type;
+                d.paint = options.human_paint;
+                d.normal = options.human_difficulty != 0;
+                d.levels = options.human_levels;
+            }
+            field.push_back(d);
+        }
+    }
+    if (field.size() > 4) field.resize(4);
+    const int count = static_cast<int>(field.size());
     vehicles.assign(static_cast<std::size_t>(count), Vehicle{});
     car_models.assign(static_cast<std::size_t>(count), Model{});
     car_assets.assign(static_cast<std::size_t>(count), CarAssets{});
+    shadow_models.assign(static_cast<std::size_t>(count), Model{});
 
     for (int i = 0; i < count; i++) {
+        const SimDriver& driver = field[static_cast<std::size_t>(i)];
         Vehicle& v = vehicles[static_cast<std::size_t>(i)];
         v.sim = this;
         v.index = i;
-        v.type = 0;
-        v.unk0x08 = 1;
-        v.unk0x0c = 1;
+        v.type = driver.type & 3;
+        v.unk0x08 = driver.paint;
+        v.unk0x0c = driver.normal ? 1 : 0;
         v.view_number = i;
-        v.view_flags = 2;
-        v.view_name = "Homer";
+        v.view_name = driver.name;
+        const bool human = driver.human && i == 0;
+        v.view_flags = human ? 0 : 2;
         for (int& level : v.levels) level = 4;
-        const bool human = options.human && i == 0;
         if (human) {
-            v.view_flags = 0;
-            v.view_name = options.human_name;
-            v.type = options.human_type & 3;
-            v.unk0x08 = options.human_paint;
-            v.unk0x0c = options.human_difficulty;
             // race mode 0: the levels of the profile, at least the minimum of RaceComputer, then clamped to 0..4
             const int minimum[3] = {game_ini.get_int("RaceComputer", "MinTires", 2),
                                     game_ini.get_int("RaceComputer", "MinShocks", 2),
                                     game_ini.get_int("RaceComputer", "MinMotor", 2)};
             for (int k = 0; k < 3; k++) {
-                int level = options.human_levels[static_cast<std::size_t>(k)];
+                int level = driver.levels[static_cast<std::size_t>(k)];
                 if (race.mode == 0 && level < minimum[k]) level = minimum[k];
                 v.levels[k] = level < 0 ? 0 : (level > 4 ? 4 : level);
             }
@@ -156,9 +172,9 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
             return false;
         }
         v.model_index = i;
-        if (i == 0) {
+        {
             std::string ignored;
-            read_model(main_block.find(base + "_.mod"), shadow_model, ignored);
+            read_model(main_block.find(base + "_.mod"), shadow_models[static_cast<std::size_t>(i)], ignored);
         }
         v.setup();
 
@@ -181,16 +197,18 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         }
         v.control = 2;
         v.load_ai(game_ini);
-        // LoadUpgrades and the settings of the driver, the section of the first computer driver
-        const char* name = "Homer";
-        if (!human) {  // the autopilot keeps the car of the profile
-            v.levels[0] = game_ini.get_int(name, "Tires", 4);
-            v.levels[1] = game_ini.get_int(name, "Shocks", 4);
-            v.levels[2] = game_ini.get_int(name, "Motor", 4);
+        // LoadUpgrades (0x0041d4b0) and the settings of the driver under its name, the easy ones for an easy race;
+        // the autopilot keeps the car of the profile and drives with the settings of the driver "Homer"
+        const std::string name = human ? std::string("Homer") : v.view_name;
+        const std::string easy = v.unk0x0c ? "" : "Easy";
+        if (!human) {
+            v.levels[0] = game_ini.get_int(name, easy + "Tires", 4);
+            v.levels[1] = game_ini.get_int(name, easy + "Shocks", 4);
+            v.levels[2] = game_ini.get_int(name, easy + "Motor", 4);
             for (int& level : v.levels) level = level < 0 ? 0 : (level > 4 ? 4 : level);
         }
-        v.ai_delay = game_ini.get_int(name, "AIDelay", 0);
-        v.ai_throttle = game_ini.get_float(name, "AIThrottle", 1.0f);
+        v.ai_delay = game_ini.get_int(name, easy + "AIDelay", 0);
+        v.ai_throttle = game_ini.get_float(name, easy + "AIThrottle", 1.0f);
     }
 
     // Script::Load runs the start code of the track, and the script runs from the first frame of the race (368) on,

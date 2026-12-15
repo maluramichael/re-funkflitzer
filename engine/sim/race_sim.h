@@ -36,6 +36,16 @@ struct CarAssets {
     std::string shadow_texture_entry;
 };
 
+// One car of the field as the menus set it up (the View of a player or an opponent, ShowTrackSelection).
+struct SimDriver {
+    std::string name;                    // View::m_name; a computer reads its upgrades and AI under this section
+    bool human = false;                  // only the first driver may be human
+    int type = 0;                        // Vehicle::m_type: 0 buggy, 1 stadium truck, 2 monster truck, 3 baja
+    int paint = 1;                       // Vehicle::m_unk0x08
+    bool normal = true;                  // Vehicle::m_unk0x0c, false = easy
+    std::array<int, 3> levels{0, 0, 0};  // of a human: the profile's levels of the type
+};
+
 struct SimOptions {
     std::string game_dir;  // holds RCRacers.ini and Data/
     std::string track = "FROGPOND";
@@ -51,6 +61,9 @@ struct SimOptions {
     // the computer driver steers the human car (control 2, as the key Trick2 sets it), with the settings of the AI
     bool autopilot = false;
     int laps = 0;  // laps of the race, 0 = raceLength of [Prefs]
+    // the field from the menus; when it is empty the fields above describe it (as in the recorded runs: computer cars
+    // of the driver "Homer" in buggies)
+    std::vector<SimDriver> drivers;
 };
 
 class RaceSim {
@@ -77,7 +90,7 @@ public:
     std::array<CarType, 4> car_types{};
     std::vector<Model> car_models;      // the model of every vehicle, Vehicle::model_index
     std::vector<CarAssets> car_assets;  // for drawing
-    Model shadow_model;                 // the model of the shadow of the first vehicle (empty when there is none)
+    std::vector<Model> shadow_models;   // the model of the shadow of each vehicle (empty when there is none)
     IniFile game_ini;
     std::string track_name;
     float max_step_height = 6.0f;  // g_maxStepHeight

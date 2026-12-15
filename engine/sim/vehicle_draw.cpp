@@ -42,7 +42,8 @@ void append_vehicle_calls(const RaceSim& sim, const Vehicle& v, DrawList& list) 
         base.transform.position = Vec3{v.position.x, v.position.y, sim.grid.get_height(v.position) + 0.1f};
         base.transform.rotation = ground;
         base.transform.shadow = 1;
-        for (int i = 1; i < static_cast<int>(sim.shadow_model.parts.size()); i++) {
+        const Model& shadow = sim.shadow_models[static_cast<std::size_t>(v.model_index)];
+        for (int i = 1; i < static_cast<int>(shadow.parts.size()); i++) {
             DrawCall c = base;
             c.part = i;
             list.calls.push_back(std::move(c));
