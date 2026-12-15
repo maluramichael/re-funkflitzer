@@ -54,7 +54,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         const DWORD now = GetTickCount();
         owed = std::min<DWORD>(owed + (now - last_tick), 160);
         last_tick = now;
-        sim::Vehicle& car = race.vehicles[0];
+        sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(race.player())];
         if (car.is_human() && car.control != 2) {
             const auto down = [this](int key) { return window_.key_down(key); };
             sim::DriverKeys driver;

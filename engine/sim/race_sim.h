@@ -39,7 +39,7 @@ struct CarAssets {
 // One car of the field as the menus set it up (the View of a player or an opponent, ShowTrackSelection).
 struct SimDriver {
     std::string name;                    // View::m_name; a computer reads its upgrades and AI under this section
-    bool human = false;                  // only the first driver may be human
+    bool human = false;                  // a player; the menus put one on a random place of the grid
     int type = 0;                        // Vehicle::m_type: 0 buggy, 1 stadium truck, 2 monster truck, 3 baja
     int paint = 1;                       // Vehicle::m_unk0x08
     bool normal = true;                  // Vehicle::m_unk0x0c, false = easy
@@ -81,6 +81,8 @@ public:
     // Vehicles::IsOver (0x00423040): every vehicle has finished and the end delay ran out; the race (Race::Update,
     // state 5) then ends.
     bool is_over() const;
+    // the vehicle of the first human (the one the camera follows, Vehicles::SetView), else 0
+    int player() const;
 
     // the track
     Model track_model;

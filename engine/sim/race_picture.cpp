@@ -16,8 +16,8 @@ RacePicture::RacePicture(const RaceSim& sim, const Track& track, const std::stri
 
 void RacePicture::follow() {
     if (sim_.vehicles.empty()) return;
-    follow_vehicle(camera_, sim_.vehicles[0], view_width, view_height, track_.backdrop.width, track_.backdrop.height,
-                   scroll_x, scroll_y);
+    follow_vehicle(camera_, sim_.vehicles[static_cast<std::size_t>(sim_.player())], view_width, view_height,
+                   track_.backdrop.width, track_.backdrop.height, scroll_x, scroll_y);
 }
 
 void RacePicture::settle() {

@@ -1,5 +1,5 @@
 #pragma once
-// The race picture of a simulation: the camera that follows the first vehicle like Vehicles::SetView does, and the
+// The race picture of a simulation: the camera that follows the player like Vehicles::SetView does, and the
 // draw calls of the vehicles over the backdrop of the track.
 #include <string>
 

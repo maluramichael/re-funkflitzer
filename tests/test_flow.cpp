@@ -122,3 +122,28 @@ RE_TEST_DATA(menu_flow_runs_a_simulated_race) {
     }
     check(places_differ, "one lap each, the faster first");
 }
+
+// The menus put the player on a random place of the grid; the race ends when the player is through, wherever they
+// started.
+RE_TEST_DATA(sim_race_with_the_player_on_the_third_place_ends) {
+    funk::RaceSetup setup;
+    setup.track = "FROGPOND";
+    setup.laps = 1;
+    const char* names[4] = {"Herb", "Ace", "Michael", "Louie"};
+    const int cars[4] = {4, 1, 1, 4};
+    for (int i = 0; i < 4; i++) {
+        funk::RacerEntry e;
+        e.name = names[i];
+        e.human = i == 2;
+        e.vehicle = cars[i];
+        e.paint = 2;
+        setup.entries.push_back(e);
+    }
+    funk::sim::SimRaceRunner runner(game_dir);
+    const funk::RaceResult result = runner.run(setup);
+    check(runner.error.empty(), "loads: " + runner.error);
+    check(result.finished && result.order.size() == 4, "the race ends");
+    bool player_placed = false;
+    for (const funk::RacerResult& r : result.order) player_placed = player_placed || (r.entry == 2 && r.laps_done == 1);
+    check(player_placed, "the player is in the results with one lap");
+}

@@ -131,7 +131,7 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         v.unk0x0c = driver.normal ? 1 : 0;
         v.view_number = i;
         v.view_name = driver.name;
-        const bool human = driver.human && i == 0;
+        const bool human = driver.human;
         v.view_flags = human ? 0 : 2;
         for (int& level : v.levels) level = 4;
         if (human) {
@@ -281,6 +281,13 @@ void RaceSim::step() {
 }
 
 // Vehicles::IsOver: AllStopped, no end delay left (the start sound has long been played)
+int RaceSim::player() const {
+    for (const Vehicle& v : vehicles) {
+        if (v.is_human()) return v.index;
+    }
+    return 0;
+}
+
 bool RaceSim::is_over() const {
     for (const Vehicle& v : vehicles) {
         if (!v.is_finished()) return false;
