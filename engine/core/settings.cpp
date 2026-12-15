@@ -36,9 +36,13 @@ std::string section_of(const std::string& line) {
 std::vector<std::pair<std::string, std::string>> known_values(const Settings& s) {
     char zoom[32];
     std::snprintf(zoom, sizeof(zoom), "%g", s.display.zoom);
-    return {{"window", to_string(s.display.mode)},        {"width", std::to_string(s.display.width)},
-            {"height", std::to_string(s.display.height)}, {"renderer", s.display.renderer},
-            {"vsync", s.display.vsync ? "1" : "0"},       {"zoom", zoom},
+    return {{"window", to_string(s.display.mode)},
+            {"width", std::to_string(s.display.width)},
+            {"height", std::to_string(s.display.height)},
+            {"renderer", s.display.renderer},
+            {"vsync", s.display.vsync ? "1" : "0"},
+            {"zoom", zoom},
+            {"borders", s.display.blur_borders ? "blur" : "black"},
             {"skip_intro", s.skip_intro ? "1" : "0"}};
 }
 
@@ -56,6 +60,8 @@ void apply(Settings& s, const std::string& key, const std::string& value) {
         if (value == "auto" || value == "d3d9" || value == "gdi") d.renderer = value;
     } else if (key == "vsync") {
         d.vsync = value != "0";
+    } else if (key == "borders") {
+        if (value == "blur" || value == "black") d.blur_borders = value == "blur";
     } else if (key == "zoom") {
         const float v = std::strtof(value.c_str(), &end);
         if (*end == '\0' && v >= 0.25f && v <= 8.0f) d.zoom = v;

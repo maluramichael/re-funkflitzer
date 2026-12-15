@@ -1,5 +1,6 @@
 // funkflitzer.exe: the own engine. Today it shows the race picture of a track at the window size.
-//   funkflitzer [-game <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>]
+//   funkflitzer [-game <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>] [-borders
+//   blur|black]
 //               [-view <x>,<y>] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-quit] [-background]
 //               [-menu [-skipintro] [-save <dir>]]
 //               [-scene <draw list>] [-oracle <dir>]
@@ -78,7 +79,7 @@ struct Options {
     int view_y = -1;
     bool quit = false;
     // values given on the command line, they win over the ini
-    std::string renderer, mode, size, zoom;
+    std::string renderer, mode, size, zoom, borders;
 };
 
 std::string narrow(const wchar_t* s) {
@@ -176,6 +177,7 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
                               : a == L"-mode"     ? &o.mode
                               : a == L"-size"     ? &o.size
                               : a == L"-zoom"     ? &o.zoom
+                              : a == L"-borders"  ? &o.borders
                               : a == L"-scene"    ? &o.scene
                               : a == L"-oracle"   ? &o.oracle
                               : a == L"-menushot" ? &o.menushot
@@ -207,6 +209,13 @@ bool apply(const Options& o, funk::DisplaySettings& d, std::string& error) {
         (std::sscanf(o.size.c_str(), "%dx%d", &d.width, &d.height) != 2 || d.width <= 0 || d.height <= 0)) {
         error = "-size wants <w>x<h>";
         return false;
+    }
+    if (!o.borders.empty()) {
+        if (o.borders != "blur" && o.borders != "black") {
+            error = "-borders wants blur or black";
+            return false;
+        }
+        d.blur_borders = o.borders == "blur";
     }
     if (!o.zoom.empty()) {
         char* end = nullptr;
@@ -459,6 +468,7 @@ int run_menu(const Options& o) {
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
         if (o.seed_given) runner.seed = o.seed;
         funk::ui::MenuScreen screen(o.game, o.save, &runner);
+        screen.blur_borders = d.blur_borders;
         if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
         bool shot_done = o.shot.empty();
         std::string shown_page;

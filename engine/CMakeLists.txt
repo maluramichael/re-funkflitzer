@@ -27,6 +27,7 @@ add_library(funk_engine STATIC
   gfx/race_scene.cpp gfx/race_scene.h
   gfx/surface.cpp gfx/surface.h
   world/track.cpp world/track.h
+  gfx/letterbox.cpp gfx/letterbox.h
   gfx/view.cpp gfx/view.h
   sim/car_type.cpp sim/car_type.h
   sim/grid.cpp sim/grid.h

@@ -1,5 +1,6 @@
 // The way through the menus with clicks: main menu, name, track, car, paint, race, results, main menu.
 #include "flow/race_setup.h"
+#include "gfx/letterbox.h"
 #include "re/test.h"
 #include "sim/race_runner.h"
 #include "ui/menu_flow.h"
@@ -146,4 +147,24 @@ RE_TEST_DATA(sim_race_with_the_player_on_the_third_place_ends) {
     bool player_placed = false;
     for (const funk::RacerResult& r : result.order) player_placed = player_placed || (r.entry == 2 && r.laps_done == 1);
     check(player_placed, "the player is in the results with one lap");
+}
+
+// Section 5 of the playbook: whole factors where they keep three quarters of the size, never rounded up (the menus
+// have buttons at their edges), fractional below that.
+RE_TEST(letterbox_scale_of_the_menus) {
+    using funk::fit_scale;
+    check(fit_scale(800, 600, 800, 600) == 1.0f, "800x600: 1");
+    check(fit_scale(1920, 1080, 800, 600) == 1.8f, "1920x1080: 1.8, a whole 1 would be too small");
+    check(fit_scale(1700, 1300, 800, 600) == 2.0f, "1700x1300: 2");
+    check(fit_scale(2560, 1440, 800, 600) == 2.0f, "2560x1440: 2 (2.4)");
+    check(fit_scale(3840, 2160, 800, 600) == 3.0f, "3840x2160: 3 (3.6), not rounded up to 4");
+    check(fit_scale(640, 480, 800, 600) == 0.8f, "640x480: 0.8");
+    const funk::Placement at = funk::place(1920, 1080, 800, 600);
+    check(at.x == 240 && at.y == 0 && at.width == 1440 && at.height == 1080, "1920x1080: centred, full height");
+    funk::Image page(800, 600, 0xFFFFFFFFu);
+    const funk::Image blurred = funk::letterbox(page, 1920, 1080, at, true);
+    const funk::Image black = funk::letterbox(page, 1920, 1080, at, false);
+    check(blurred.at(10, 500) == 0xFF7F7F7Fu, "blurred border: the page at half brightness");
+    check(black.at(10, 500) == 0xFF000000u, "black border");
+    check(blurred.at(960, 540) == 0xFFFFFFFFu, "the page itself");
 }

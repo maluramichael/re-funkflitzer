@@ -41,34 +41,22 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
 }
 
 bool MenuScreen::to_page(int wx, int wy, int& px, int& py) const {
-    if (page_w_ == 0 || wx < 0 || wy < 0) return false;
-    px = (wx - origin_x_) / scale_;
-    py = (wy - origin_y_) / scale_;
-    return wx >= origin_x_ && wy >= origin_y_ && px < page_w_ && py < page_h_;
+    if (page_w_ == 0 || wx < at_.x || wy < at_.y) return false;
+    px = static_cast<int>(static_cast<float>(wx - at_.x) / at_.scale);
+    py = static_cast<int>(static_cast<float>(wy - at_.y) / at_.scale);
+    return px < page_w_ && py < page_h_;
 }
 
 Image MenuScreen::frame(int width, int height) {
-    Image out(width, height, 0xFF000000u);
-    if (!flow_ || width <= 0 || height <= 0) return out;
+    if (!flow_ || width <= 0 || height <= 0) return Image(std::max(width, 0), std::max(height, 0), 0xFF000000u);
     Menu& menu = flow_->current();
     Canvas canvas(menu.width(), menu.height());
     menu.draw(canvas);
     const Image page = canvas.to_image(menu.palette());
     page_w_ = page.width;
     page_h_ = page.height;
-    scale_ = std::max(1, std::min(width / page.width, height / page.height));
-    origin_x_ = (width - page.width * scale_) / 2;
-    origin_y_ = (height - page.height * scale_) / 2;
-    for (int y = 0; y < page.height * scale_; ++y) {
-        const int oy = origin_y_ + y;
-        if (oy < 0 || oy >= height) continue;
-        for (int x = 0; x < page.width * scale_; ++x) {
-            const int ox = origin_x_ + x;
-            if (ox >= 0 && ox < width)
-                out.pixels[static_cast<std::size_t>(oy) * width + ox] = page.at(x / scale_, y / scale_);
-        }
-    }
-    return out;
+    at_ = place(width, height, page.width, page.height);
+    return letterbox(page, width, height, at_, blur_borders);
 }
 
 }  // namespace funk::ui

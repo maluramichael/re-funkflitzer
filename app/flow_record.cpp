@@ -10,6 +10,7 @@
 #include "data/resblock.h"
 #include "flow/session.h"
 #include "gfx/image.h"
+#include "gfx/letterbox.h"
 #include "re/log.h"
 #include "re/video_recorder.h"
 #include "sim/race_picture.h"
@@ -63,26 +64,6 @@ private:
     re::VideoRecorder recorder_;
     re::VideoPacer pacer_{62.5 / 60.0};
 };
-
-// A menu page fitted into the video, nearest neighbour, black around it.
-Image fit_page(const Image& page) {
-    Image out(kWidth, kHeight, 0xFF000000u);
-    int w = page.width * kHeight / page.height;
-    int h = kHeight;
-    if (w > kWidth) {
-        w = kWidth;
-        h = page.height * kWidth / page.width;
-    }
-    const int left = (kWidth - w) / 2;
-    const int top = (kHeight - h) / 2;
-    for (int y = 0; y < h; y++) {
-        const int sy = y * page.height / h;
-        for (int x = 0; x < w; x++) {
-            out.pixels[static_cast<std::size_t>(top + y) * kWidth + left + x] = page.at(x * page.width / w, sy);
-        }
-    }
-    return out;
-}
 
 // A small white arrow with a black edge where the pointer is, in page pixels.
 void draw_pointer(Image& image, int x, int y) {
@@ -258,7 +239,8 @@ int run_flow_record(const FlowRecordOptions& options) {
             menu.draw(canvas);
             Image page_image = canvas.to_image(menu.palette());
             draw_pointer(page_image, mouse.x, mouse.y);
-            return fit_page(page_image);
+            return letterbox(page_image, kWidth, kHeight, place(kWidth, kHeight, page_image.width, page_image.height),
+                             true);
         });
         if (!ok) return 1;
     }

@@ -7,6 +7,7 @@
 
 #include "flow/race_setup.h"
 #include "gfx/image.h"
+#include "gfx/letterbox.h"
 #include "platform/window.h"
 #include "ui/menu_flow.h"
 
@@ -22,13 +23,15 @@ public:
     bool ok(std::string& error) const;
     // Lets `elapsed_ms` pass: the input counts for the first step, the steps follow at 16 ms each (at most ten).
     void update(const WindowInput& input, std::uint32_t elapsed_ms);
-    // The page, scaled by whole numbers where the window allows it and centred; black around it.
+    // The page centred in the window, scaled after section 5 of the playbook (gfx/letterbox), blurred or black around
+    // it.
     Image frame(int width, int height);
+    bool blur_borders = true;  // borders = blur|black
     bool quit() const { return flow_ && flow_->quit(); }
     // The middle of page pixel (px, py) in the window, as the last frame put the page.
     void to_window(int px, int py, int& wx, int& wy) const {
-        wx = origin_x_ + px * scale_ + scale_ / 2;
-        wy = origin_y_ + py * scale_ + scale_ / 2;
+        wx = at_.x + static_cast<int>((static_cast<float>(px) + 0.5f) * at_.scale);
+        wy = at_.y + static_cast<int>((static_cast<float>(py) + 0.5f) * at_.scale);
     }
     MenuFlow& flow() { return *flow_; }
 
@@ -44,7 +47,8 @@ private:
     std::string error_;
     std::uint32_t owed_ = 0;
     // where the last frame put the page
-    int scale_ = 1, origin_x_ = 0, origin_y_ = 0, page_w_ = 0, page_h_ = 0;
+    Placement at_;
+    int page_w_ = 0, page_h_ = 0;
 };
 
 }  // namespace funk::ui
