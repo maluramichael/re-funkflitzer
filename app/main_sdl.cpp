@@ -3,9 +3,12 @@
 // window, the keys and the clock come from anvil::sdl and the C++ standard library.
 //   funkflitzer [-game <dir>] [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly] [-size <w>x<h>] [-seed <hex>]
 //               [-shot <file.bmp> -steps <n> [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>] [-background]
-// -game is the installed game (with the Data folder and RCRacers.ini): default the current folder, else ~/Games/funk-flitzer.
+// -game is the installed game (with the Data folder and RCRacers.ini): default the folder of the program, else the
+// current folder, else ~/Games/funk-flitzer. Without any argument a race of 3 laps starts at once.
 // Keys: arrows or W A S D drive, Alt+Enter (Option+Enter) full screen, Esc quits.
 // -seconds ends the race window after that time (for tests). -shot runs -steps logic steps without a window with the given input held and writes the race picture as a BMP.
+#include <mach-o/dyld.h>
+
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -42,6 +45,17 @@ struct Options {
 
 bool exists(const std::string& path) {
     return std::ifstream(path).good();
+}
+
+// The folder of the running program, "" if it cannot be told.
+std::string program_dir() {
+    char path[4096];
+    std::uint32_t size = sizeof path;
+    if (_NSGetExecutablePath(path, &size) != 0) return "";
+    char real[4096];
+    if (!realpath(path, real)) return "";
+    const std::string full = real;
+    return full.substr(0, full.find_last_of('/'));
 }
 
 bool parse(int argc, char** argv, Options& o, std::string& error) {
@@ -91,8 +105,16 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
         }
     }
     if (o.game.empty()) {
+        // without arguments the game data lies next to the program; else the current folder, else ~/Games/funk-flitzer
         const char* home = std::getenv("HOME");
-        o.game = exists("Data/main.rbx") || !home ? "." : std::string(home) + "/Games/funk-flitzer";
+        const std::string beside = program_dir();
+        if (!beside.empty() && exists(beside + "/Data/main.rbx")) {
+            o.game = beside;
+        } else if (exists("Data/main.rbx") || !home) {
+            o.game = ".";
+        } else {
+            o.game = std::string(home) + "/Games/funk-flitzer";
+        }
     }
     return true;
 }
