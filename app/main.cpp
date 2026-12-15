@@ -107,7 +107,7 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
             _wputenv_s(L"FUNKFLITZER_BACKGROUND", L"1");  // children inherit it
             continue;
         }
-        if (a == L"-record" && i + 1 < argc) {
+        if ((a == L"-showcase-record" || a == L"-record") && i + 1 < argc) {  // -record: the earlier name
             o.record = narrow(argv[++i]);
             continue;
         }
