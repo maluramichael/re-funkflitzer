@@ -9,6 +9,7 @@
 
 #include "data/model.h"
 #include "gfx/camera.h"
+#include "sim/x87.h"
 
 namespace funk::sim {
 
@@ -103,14 +104,12 @@ inline float limit(float value, float min, float max) {
     return value >= max ? max : (value <= min ? min : value);
 }
 
-// 0x0044e4e0 Transform: the vector times the columns of the matrix
+// 0x0044e4e0 Transform: the vector times the columns of the matrix, each sum in the order of the original
 inline Vec3 apply_matrix(const Vec3& in, const Matrix3& m) {
-    return Vec3{to_float(static_cast<double>(in.x) * m[0] + static_cast<double>(in.y) * m[2] +
-                         static_cast<double>(in.z) * m[6]),
-                to_float(static_cast<double>(in.x) * m[1] + static_cast<double>(in.y) * m[3] +
-                         static_cast<double>(in.z) * m[7]),
-                to_float(static_cast<double>(in.x) * m[4] + static_cast<double>(in.y) * m[5] +
-                         static_cast<double>(in.z) * m[8])};
+    const auto d = [](float x, float y) { return static_cast<double>(x) * y; };
+    return Vec3{to_float(d(m[2], in.y) + d(m[6], in.z) + d(in.x, m[0])),
+                to_float(d(m[1], in.x) + d(m[3], in.y) + d(m[7], in.z)),
+                to_float(d(m[4], in.x) + d(m[5], in.y) + d(m[8], in.z))};
 }
 
 // 0x0044e4b0 Transform
@@ -119,19 +118,19 @@ inline Vec2 apply_matrix(const Vec2& in, const Matrix3& m) {
                 to_float(static_cast<double>(in.x) * m[1] + static_cast<double>(in.y) * m[3])};
 }
 
-// 0x0044e3c0 Multiply
+// 0x0044e3c0 Multiply: out = a * b, each sum in the order of the original
 inline void multiply(const Matrix3& a, const Matrix3& b, Matrix3& out) {
     Matrix3 r{};
     const auto d = [](float x, float y) { return static_cast<double>(x) * y; };
     r[0] = to_float(d(a[0], b[0]) + d(a[1], b[2]) + d(a[4], b[6]));
-    r[1] = to_float(d(a[0], b[1]) + d(a[1], b[3]) + d(a[4], b[7]));
-    r[4] = to_float(d(a[0], b[4]) + d(a[1], b[5]) + d(a[4], b[8]));
-    r[2] = to_float(d(a[2], b[0]) + d(a[3], b[2]) + d(a[5], b[6]));
-    r[3] = to_float(d(a[2], b[1]) + d(a[3], b[3]) + d(a[5], b[7]));
-    r[5] = to_float(d(a[2], b[4]) + d(a[3], b[5]) + d(a[5], b[8]));
-    r[6] = to_float(d(a[6], b[0]) + d(a[7], b[2]) + d(a[8], b[6]));
-    r[7] = to_float(d(a[6], b[1]) + d(a[7], b[3]) + d(a[8], b[7]));
-    r[8] = to_float(d(a[6], b[4]) + d(a[7], b[5]) + d(a[8], b[8]));
+    r[1] = to_float(d(a[1], b[3]) + d(a[4], b[7]) + d(a[0], b[1]));
+    r[4] = to_float(d(a[1], b[5]) + d(a[4], b[8]) + d(a[0], b[4]));
+    r[2] = to_float(d(a[3], b[2]) + d(a[2], b[0]) + d(a[5], b[6]));
+    r[3] = to_float(d(a[5], b[7]) + d(a[3], b[3]) + d(a[2], b[1]));
+    r[5] = to_float(d(a[5], b[8]) + d(a[3], b[5]) + d(a[2], b[4]));
+    r[6] = to_float(d(a[6], b[0]) + d(a[8], b[6]) + d(a[7], b[2]));
+    r[7] = to_float(d(a[8], b[7]) + d(a[7], b[3]) + d(a[6], b[1]));
+    r[8] = to_float(d(a[8], b[8]) + d(a[7], b[5]) + d(a[6], b[4]));
     out = r;
 }
 
@@ -180,30 +179,12 @@ inline void set_rotation(Matrix3& m, const Vec3& angles) {
         const float angle = angles.z;
         m[4] = m[5] = m[6] = m[7] = 0.0f;
         m[8] = 1.0f;
-        m[1] = to_float(std::sin(static_cast<double>(angle)));
-        m[0] = to_float(std::cos(static_cast<double>(angle)));
+        m[1] = x87::sin_f(angle);
+        m[0] = x87::cos_f(angle);
         m[2] = -m[1];
         m[3] = m[0];
     } else {
-        const float sx = to_float(std::sin(static_cast<double>(angles.x)));
-        const float cx = to_float(std::cos(static_cast<double>(angles.x)));
-        const float sy = to_float(std::sin(static_cast<double>(angles.y)));
-        const float cy = to_float(std::cos(static_cast<double>(angles.y)));
-        const float sz = to_float(std::sin(static_cast<double>(angles.z)));
-        const float cz = to_float(std::cos(static_cast<double>(angles.z)));
-        const float czcy = to_float(static_cast<double>(cz) * cy);
-        const float szcy = to_float(static_cast<double>(sz) * cy);
-        const float czsy = to_float(static_cast<double>(cz) * sy);
-        const float szsy = to_float(static_cast<double>(sz) * sy);
-        m[0] = to_float(static_cast<double>(czcy) - static_cast<double>(szsy) * sx);
-        m[1] = to_float(static_cast<double>(czsy) * sx + szcy);
-        m[4] = -to_float(static_cast<double>(sy) * cx);
-        m[2] = -to_float(static_cast<double>(sz) * cx);
-        m[3] = to_float(static_cast<double>(cz) * cx);
-        m[5] = sx;
-        m[6] = to_float(static_cast<double>(szcy) * sx + czsy);
-        m[7] = to_float(static_cast<double>(szsy) - static_cast<double>(czcy) * sx);
-        m[8] = to_float(static_cast<double>(cy) * cx);
+        x87::rotation_xyz(angles.x, angles.y, angles.z, &m[0]);
     }
 }
 

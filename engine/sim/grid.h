@@ -18,10 +18,12 @@ public:
 
     // 0x00414920 Grid::GetHeight(int)
     float height_at(long index) const;
+    double height_at_exact(long index) const;  // the same before it is rounded to float (register value)
     // 0x00414950 Grid::IsOutside
     bool is_outside(const Vec3& p) const;
     // 0x004149b0 Grid::GetHeight: interpolated between the four corners around p
     float get_height(const Vec3& p) const;
+    double get_height_exact(const Vec3& p) const;  // the same, as the register holds it before rounding
     // 0x00414aa0 Grid::GetNormal
     void get_normal(const Vec3& p, Vec3& normal) const;
     // 0x00414bf0 Grid::GetType
@@ -36,6 +38,7 @@ public:
     int type_at(int x, int y) const;
     // the same for the height, like GetHeight((y << m_shift) + x)
     float height_at_cell(int x, int y) const;
+    double height_at_cell_exact(int x, int y) const;
 
 private:
     TrackGrid g_;

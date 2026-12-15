@@ -45,8 +45,11 @@ struct Options {
     // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
     bool race = false;
     bool aionly = false;
-    std::string simdump, frames, resync, out;
+    std::string simdump, frames, resync, out, fncheck, fn;
     int steps = 1500;
+    unsigned from = 0;      // -from <step> with -resync: the first step compared
+    bool free_run = false;  // -free with -resync: load the first state only, then run freely
+    int count = 1;          // -count <n>: vehicles in the race, 1 to 4 (the original's -count:)
     int every = 10;
     double tolerance = 1e-3;          // -resync: floats differ when they are further apart than this
     std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5 in the traces
@@ -75,6 +78,10 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
             _wputenv_s(L"FUNKFLITZER_BACKGROUND", L"1");  // children inherit it
             continue;
         }
+        if (a == L"-free") {
+            o.free_run = true;
+            continue;
+        }
         if (a == L"-aionly") {
             o.aionly = true;
             continue;
@@ -82,6 +89,14 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         if (a == L"-race" && i + 1 < argc) {
             o.race = true;
             o.track = narrow(argv[++i]);
+            continue;
+        }
+        if (a == L"-from" && i + 1 < argc) {
+            o.from = static_cast<unsigned>(std::wcstoul(argv[++i], nullptr, 10));
+            continue;
+        }
+        if (a == L"-count" && i + 1 < argc) {
+            o.count = std::wcstol(argv[++i], nullptr, 10);
             continue;
         }
         if ((a == L"-steps" || a == L"-every") && i + 1 < argc) {
@@ -106,6 +121,8 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
                               : a == L"-simdump"  ? &o.simdump
                               : a == L"-frames"   ? &o.frames
                               : a == L"-resync"   ? &o.resync
+                              : a == L"-fncheck"  ? &o.fncheck
+                              : a == L"-fn"       ? &o.fn
                               : a == L"-out"      ? &o.out
                               : a == L"-shot"     ? &o.shot
                               : a == L"-renderer" ? &o.renderer
@@ -230,15 +247,28 @@ int run_race_headless(const Options& o) {
     options.game_dir = o.game;
     options.track = o.track;
     options.seed = o.seed;
+    options.vehicle_count = o.count;
     funk::sim::RaceSim sim;
     std::string error;
     if (!sim.load(options, error)) return fail(error);
+
+    if (!o.fncheck.empty()) {
+        std::ifstream in(o.fncheck);
+        if (!in) return fail("cannot open " + o.fncheck);
+        std::ostringstream report;
+        const funk::sim::ResyncResult result = funk::sim::run_fncheck(sim, in, o.fn, report, o.tolerance);
+        const std::string path = o.out.empty() ? exe_dir() + "fncheck.txt" : o.out;
+        std::ofstream(path) << report.str();
+        re::log_line("fncheck %s: %zu calls compared, %zu differ, report in %s", o.fncheck.c_str(), result.steps,
+                     result.differing, path.c_str());
+        return result.differing == 0 ? 0 : 1;
+    }
 
     if (!o.resync.empty()) {
         std::ifstream in(o.resync);
         if (!in) return fail("cannot open " + o.resync);
         std::ostringstream report;
-        const funk::sim::ResyncResult result = funk::sim::run_resync(sim, in, report, o.tolerance);
+        const funk::sim::ResyncResult result = funk::sim::run_resync(sim, in, report, o.tolerance, o.free_run, o.from);
         const std::string path = o.out.empty() ? exe_dir() + "resync.txt" : o.out;
         std::ofstream(path) << report.str();
         re::log_line("resync %s: %zu steps compared, %zu differ, report in %s", o.resync.c_str(), result.steps,
@@ -275,8 +305,11 @@ int run_race_headless(const Options& o) {
         sim.step();
     }
     if (dump.is_open()) funk::sim::write_record(dump, sim, false);
-    re::log_line("race %s: %d steps, vehicle 0 lap %u waypoint %d", o.track.c_str(), o.steps,
-                 sim.vehicles.empty() ? 0u : sim.vehicles[0].lap, sim.vehicles.empty() ? 0 : sim.vehicles[0].waypoint);
+    re::log_line("race %s: %d steps, %zu vehicles", o.track.c_str(), o.steps, sim.vehicles.size());
+    for (const funk::sim::Vehicle& v : sim.vehicles) {
+        re::log_line("  vehicle %d: lap %u waypoint %d at %.2f %.2f", v.index, v.lap, v.waypoint, v.position.x,
+                     v.position.y);
+    }
     return 0;
 }
 }  // namespace
@@ -287,7 +320,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (!parse(__argc, __wargv, o, error)) return fail(error);
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
-    if (o.race && (!o.simdump.empty() || !o.frames.empty() || !o.resync.empty())) return run_race_headless(o);
+    if (o.race && (!o.simdump.empty() || !o.frames.empty() || !o.resync.empty() || !o.fncheck.empty()))
+        return run_race_headless(o);
 
     const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
     const std::string ini = exe_dir() + "funkflitzer.ini";
@@ -326,6 +360,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         options.game_dir = o.game;
         options.track = o.track;
         options.seed = o.seed;
+        options.vehicle_count = o.count;
         if (!sim.load(options, error)) return fail(error);
         race_picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
         race_picture->settle();

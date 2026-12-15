@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "sim/race_sim.h"
+#include "sim/x87.h"
 
 namespace funk::sim {
 
@@ -26,19 +27,6 @@ inline void limit_part(float& part) {
         part = 1.0f;
     } else if (part <= 0.0f) {
         part = 0.0f;
-    }
-}
-
-inline float magnitude2(const Vec2& v) {
-    return F(std::sqrt(static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y));
-}
-
-inline void set_length(Vec2& v, float length) {
-    const float current = magnitude2(v);
-    if (current > 0.0f) {
-        const float factor = F(D(length) / current);
-        v.x *= factor;
-        v.y *= factor;
     }
 }
 
@@ -136,17 +124,14 @@ void Vehicle::get_wall_normal(const Vec3& where, Vec2* normal) const {
     }
 
     if (count) {
-        center.x = F(D(center.x) / count);
-        center.y = F(D(center.y) / count);
-        center.x += 0.5f;
-        center.y += 0.5f;
-        Cell start{static_cast<int>(center.x), static_cast<int>(center.y)};
+        // machine code: x stays in the register, y is rounded to float twice; __ftol rounds to the nearest
+        Cell start{x87::ftol(D(center.x) / count + 0.5f), x87::ftol(F(D(F(D(center.y) / count)) + 0.5f))};
         start.x -= car.mask_size / 2;
         start.y -= car.mask_size / 2;
         const Cell here = grid.get_cell(where);
 
-        float away_x = 0.0f;
-        float away_y = 0.0f;
+        double away_x = 0.0;
+        double away_y = 0.0;
         mask = car.mask.data();
 
         for (int row = 0; row < car.mask_size; row++) {
@@ -159,17 +144,23 @@ void Vehicle::get_wall_normal(const Vec3& where, Vec2* normal) const {
                         const int dy = here.y - row - start.y;
                         const int square = dx * dx + dy * dy;
                         if (square) {
-                            away_x = F(D(away_x) + D(static_cast<float>(dx)) / square);
-                            away_y = F(D(away_y) + D(static_cast<float>(dy)) / square);
+                            away_x += static_cast<double>(dx) / square;
+                            away_y += static_cast<double>(dy) / square;
                         }
                     }
                 }
             }
         }
 
-        normal->x = away_x;
-        normal->y = away_y;
-        set_length(*normal, 1.0f);
+        // machine code: both sums stay in the register; x is scaled from it, y from its float
+        normal->x = F(away_x);
+        normal->y = F(away_y);
+        const double length = std::sqrt(away_y * away_y + away_x * away_x);
+        if (length > 0.0f) {
+            const float factor = F(1.0f / length);
+            normal->x = F(D(factor) * away_x);
+            normal->y = F(D(factor) * normal->y);
+        }
     } else {
         normal->x = 1.0f;
         normal->y = 0.0f;
@@ -193,7 +184,7 @@ void Vehicle::get_step_normal(const Vec3& where, Vec2* normal) const {
         for (int x = 0; x < car.mask_size; x++) {
             if (*mask++) {
                 const Cell tile{x + cell.x, y + cell.y};
-                if (grid.height_at_cell(tile.x, tile.y) - ground > sim->max_step_height) {
+                if (grid.height_at_cell_exact(tile.x, tile.y) - ground > sim->max_step_height) {
                     center.x += static_cast<float>(tile.x);
                     center.y += static_cast<float>(tile.y);
                     count++;
@@ -203,11 +194,8 @@ void Vehicle::get_step_normal(const Vec3& where, Vec2* normal) const {
     }
 
     if (count) {
-        center.x = F(D(center.x) / count);
-        center.y = F(D(center.y) / count);
-        center.x += 0.5f;
-        center.y += 0.5f;
-        Cell start{static_cast<int>(center.x), static_cast<int>(center.y)};
+        // machine code: y stays in the register, x is rounded to float twice; __ftol rounds to the nearest
+        Cell start{x87::ftol(F(D(F(D(center.x) / count)) + 0.5f)), x87::ftol(D(center.y) / count + 0.5f)};
         const Cell here = grid.get_cell(where);
 
         float away_x = 0.0f;
@@ -222,22 +210,28 @@ void Vehicle::get_step_normal(const Vec3& where, Vec2* normal) const {
                 if (*mask++) {
                     if (column + start.x >= 0 && column + start.x < grid.width() && row + start.y >= 0 &&
                         row + start.y < grid.height() &&
-                        grid.height_at_cell(column + start.x, row + start.y) - ground > sim->max_step_height) {
+                        grid.height_at_cell_exact(column + start.x, row + start.y) - ground > sim->max_step_height) {
                         const int dx = here.x - column - start.x;
                         const int dy = here.y - row - start.y;
                         const int square = dx * dx + dy * dy;
                         if (square) {
-                            away_x = F(D(away_x) + D(static_cast<float>(dx)) / square);
-                            away_y = F(D(away_y) + D(static_cast<float>(dy)) / square);
+                            away_x = F(D(away_x) + static_cast<double>(dx) / square);
+                            away_y = F(D(away_y) + static_cast<double>(dy) / square);
                         }
                     }
                 }
             }
         }
 
+        // machine code: the length and its inverse stay in the register
         normal->x = away_x;
         normal->y = away_y;
-        set_length(*normal, 1.0f);
+        const double length = std::sqrt(D(away_y) * away_y + D(away_x) * away_x);
+        if (length > 0.0f) {
+            const double factor = 1.0f / length;
+            normal->x = F(factor * away_x);
+            normal->y = F(factor * away_y);
+        }
     } else {
         normal->x = 1.0f;
         normal->y = 0.0f;
@@ -295,7 +289,8 @@ bool Vehicle::sweep_walls(const Vec3& before) {
 void Vehicle::bounce_off_wall(const Vec2& normal) {
     const Route& route = sim->route;
     const CarType& car = *car_type;
-    const float impact = -F(D(velocity.x) * normal.x + D(velocity.y) * normal.y);
+    // machine code: the impact, the factor, the top speed and the length stay in the register
+    const double impact = -(D(velocity.y) * normal.y + D(velocity.x) * normal.x);
 
     if (impact > 0.0f) {
         Vec3 change;
@@ -314,29 +309,26 @@ void Vehicle::bounce_off_wall(const Vec2& normal) {
         swap_axes(swapped);
         Vec3 roll = apply_matrix(back, swapped);
 
-        const float top_speed = F(D(car.motor_top_speed[levels[2]]) * car.speed * route.frame_time);
-        roll.x /= top_speed;
-        roll.y /= top_speed;
-        roll.z /= top_speed;
+        const double top_speed = D(car.motor_top_speed[levels[2]]) * car.speed * route.frame_time;
+        roll = Vec3{F(roll.x / top_speed), F(roll.y / top_speed), F(roll.z / top_speed)};
 
         forward_axis.x = -roll.y;
         forward_axis.y = -roll.x;
 
-        if (magnitude2(forward_axis) > 1.0f) {
-            const float f = F(1.0 / D(magnitude2(forward_axis)));
-            forward_axis.x *= f;
-            forward_axis.y *= f;
+        const double axis_length = std::sqrt(D(forward_axis.x) * forward_axis.x + D(forward_axis.y) * forward_axis.y);
+        if (axis_length > 1.0f) {
+            const double f = 1.0f / axis_length;
+            forward_axis.x = F(f * forward_axis.x);
+            forward_axis.y = F(f * forward_axis.y);
         }
 
         spin.x = F(D(spin.x) + D(car.wall_collide_x_roll) * route.frame_time * roll.y * 3.141592653589793);
         spin.y = F(D(spin.y) + D(car.wall_collide_y_roll) * route.frame_time * roll.x * 3.141592653589793);
 
-        const float shift = load.y - within(load.y, -0.5f, 0.5f);
+        const double shift = D(load.y) - within(load.y, -0.5f, 0.5f);
 
         if (shift != 0.0f) {
-            double turn = load.x;
-            turn *= route.frame_time;
-            turn *= shift * 6.283185307179586;
+            const double turn = D(load.x) * route.frame_time * shift * 6.283185307179586;
             rotate(F(-(turn + turn)));
         } else {
             // computer vehicles are tilted away from the wall (the branch of the human one is left out)
@@ -402,7 +394,131 @@ void Vehicle::push_out_of_wall() {
 void Vehicle::collide(const Vec3& before) {
     if (sweep_walls(before)) bounce_off_wall(wall_normal);
     if ((unk0xc4 & 2) == 2) push_out_of_wall();
-    // other vehicles: not part of this port
+    if (Vehicle* other = find_overlap(position)) bounce_off_vehicle(before, *other);
+}
+
+// 0x00410b00 FindOverlap: the first vehicle after this one that is closer than both radii; the meeting point goes to
+// overlap_position. Written after the machine code: the distance and the sum of the radii stay in the register.
+Vehicle* Vehicle::find_overlap(const Vec3& at) {
+    const int flags = unk0x134;  // GetData()->GetVehicle() is this vehicle
+    for (std::size_t i = static_cast<std::size_t>(index) + 1; i < sim->vehicles.size(); i++) {
+        Vehicle& other = sim->vehicles[i];
+        if ((flags & 0x20) == 0x20 || (other.unk0x134 & 0x20) == 0x20 || (flags & 2) == 2 || (other.unk0x134 & 2) == 2)
+            continue;
+        const float own_radius = car_type->unk0x1ac;
+        const float other_radius = other.car_type->unk0x1ac;
+        const double dz = D(other.position.z) - at.z;
+        const double dy = D(other.position.y) - at.y;
+        const double dx = D(other.position.x) - at.x;
+        const double distance = std::sqrt((dx * dx + dy * dy) + dz * dz);
+        const double reach = D(other_radius) + own_radius;
+        if (!(reach > distance)) continue;
+
+        overlap_position =
+            Vec3{F(D(at.x) - other.position.x), F(D(at.y) - other.position.y), F(D(at.z) - other.position.z)};
+        const double share = own_radius / reach;
+        overlap_position =
+            Vec3{F(share * overlap_position.x), F(share * overlap_position.y), F(share * overlap_position.z)};
+        overlap_position =
+            Vec3{F(D(other.position.x) + overlap_position.x), F(D(other.position.y) + overlap_position.y),
+                 F(D(other.position.z) + overlap_position.z)};
+        return &other;
+    }
+    return nullptr;
+}
+
+// 0x00411b40 BounceOffVehicle: the parts of both velocities along the line between the two are exchanged like a
+// collision of two masses, the rest stays; what changed tilts both. Written after the machine code.
+void Vehicle::bounce_off_vehicle(const Vec3& before, Vehicle& other) {
+    const Route& route = sim->route;
+    Vec3 direction{F(D(other.position.x) - before.x), F(D(other.position.y) - before.y),
+                   F(D(other.position.z) - before.z)};
+    const auto norm = [](const Vec3& v) { return std::sqrt((D(v.y) * v.y + D(v.z) * v.z) + D(v.x) * v.x); };
+    if (norm(direction) == 0.0) {
+        direction = Vec3{F(D(other.position.x) - position.x), F(D(other.position.y) - position.y),
+                         F(D(other.position.z) - position.z)};
+    }
+    if (norm(direction) == 0.0) {
+        direction = Vec3{F(D(velocity.x) - other.velocity.x), F(D(velocity.y) - other.velocity.y),
+                         F(D(velocity.z) - other.velocity.z)};
+    }
+    // Vector3::Length (0x00412390): (x x + y y) + z z, returned in the register
+    const double length =
+        std::sqrt(D(direction.x) * direction.x + D(direction.y) * direction.y + D(direction.z) * direction.z);
+    const float factor = F(1.0f / length);
+    direction = Vec3{F(D(factor) * direction.x), F(D(factor) * direction.y), F(D(factor) * direction.z)};
+
+    // Dot: (z z + y y) + x x
+    const auto along_of = [&](const Vec3& v) {
+        return D(direction.z) * v.z + D(direction.y) * v.y + D(direction.x) * v.x;
+    };
+    const float closing = F(along_of(velocity) - along_of(other.velocity));
+
+    const double mine = along_of(velocity);
+    Vec3 along{F(D(direction.x) * mine), F(D(direction.y) * mine), F(D(direction.z) * mine)};
+    Vec3 rest{F(D(velocity.x) - along.x), F(D(velocity.y) - along.y), F(D(velocity.z) - along.z)};
+    const double theirs = along_of(other.velocity);
+    Vec3 other_along{F(D(direction.x) * theirs), F(D(direction.y) * theirs), F(D(direction.z) * theirs)};
+    Vec3 other_rest{F(D(other.velocity.x) - other_along.x), F(D(other.velocity.y) - other_along.y),
+                    F(D(other.velocity.z) - other_along.z)};
+
+    if (!(closing > 0.0f)) return;
+
+    // sounds: none in the engine yet; a computer that a human hits stops thinking for a moment
+    if (is_computer() && !other.is_computer()) {
+        unk0x464 = 15;
+        unk0x470 = 0.0f;
+        unk0x474 = 0.0f;
+    }
+    if (!is_computer() && other.is_computer()) {
+        other.unk0x464 = 15;
+        other.unk0x470 = 0.0f;
+        other.unk0x474 = 0.0f;
+    }
+
+    Vec3 change = along;
+    const Vec3 other_change = other_along;
+    along = Vec3{F(D(along.x) - other_along.x), F(D(along.y) - other_along.y), F(D(along.z) - other_along.z)};
+    other_along = along;
+
+    float mass = car_type->weight;
+    float other_mass = other.car_type->weight;
+    if (!is_computer()) mass = F(D(unk0x0c == 0 ? route.easy_human_mass_mult : route.human_mass_mult) * mass);
+    if (!other.is_computer())
+        other_mass = F(D(other.unk0x0c == 0 ? route.easy_human_mass_mult : route.human_mass_mult) * other_mass);
+    const double bounce = D(other.car_type->vehicle_collide_cor) * car_type->vehicle_collide_cor;
+
+    const double sum = D(other_mass) + mass;
+    const double keep = (D(mass) - other_mass) * bounce / sum;
+    along = Vec3{F(keep * along.x), F(D(along.y) * keep), F(D(along.z) * keep)};
+    const double give = bounce * (D(mass) + mass) / sum;
+    const double give_z = give * other_along.z;
+    other_along.x = F(give * other_along.x);
+    other_along.y = F(D(other_along.y) * give);
+    along = Vec3{F(D(other_change.x) + along.x), F(D(other_change.y) + along.y), F(D(other_change.z) + along.z)};
+    other_along =
+        Vec3{F(D(other_change.x) + other_along.x), F(D(other_change.y) + other_along.y), F(D(other_change.z) + give_z)};
+    velocity = Vec3{F(D(rest.x) + along.x), F(D(rest.y) + along.y), F(D(rest.z) + along.z)};
+    other.velocity = Vec3{F(D(other_rest.x) + other_along.x), F(D(other_rest.y) + other_along.y),
+                          F(D(other_rest.z) + other_along.z)};
+
+    change = Vec3{-F(D(change.x) - along.x), -F(D(change.y) - along.y), -F(D(change.z) - along.z)};
+    const Vec3 other_turn{-F(D(other_change.x) - other_along.x), -F(D(other_change.y) - other_along.y),
+                          -F(D(other_change.z) - other_along.z)};
+
+    const auto tilt_by = [&](Vehicle& v, const Vec3& push) {
+        Matrix3 m = v.matrix;
+        swap_axes(m);
+        Vec3 roll = apply_matrix(push, m);
+        const double top = D(v.car_type->motor_top_speed[v.levels[2]]) * v.car_type->speed * route.frame_time;
+        roll = Vec3{F(D(roll.x) / top), F(D(roll.y) / top), F(D(roll.z) / top)};
+        v.forward_axis.x = roll.y;
+        v.forward_axis.y = -roll.x;
+        v.spin.x = F(D(v.car_type->vehicle_collide_x_roll) * roll.y * route.frame_time * 3.141592653589793 + v.spin.x);
+        v.spin.y = F(D(v.car_type->vehicle_collide_y_roll) * roll.x * route.frame_time * 3.141592653589793 + v.spin.y);
+    };
+    tilt_by(*this, change);
+    tilt_by(other, other_turn);
 }
 
 }  // namespace funk::sim

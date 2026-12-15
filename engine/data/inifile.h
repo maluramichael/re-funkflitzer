@@ -22,6 +22,8 @@ public:
     int get_int(const std::string& section, const std::string& key, int fallback) const;
     // IniFile::GetFloat: atof of the value, `fallback` if there is no such entry.
     float get_float(const std::string& section, const std::string& key, float fallback) const;
+    // the value as atof gives it, unrounded: GetFloat of the original leaves it in an x87 register
+    double get_double(const std::string& section, const std::string& key, float fallback) const;
 
     std::size_t section_count() const { return sections_.size(); }
     std::size_t entry_count() const;

@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "sim/race_sim.h"
+#include "sim/x87.h"
 
 namespace funk::sim {
 
@@ -174,15 +175,14 @@ void Vehicle::update_progress() {
 
         const Vec3 last = sim->route.get_point(previous, 0.0f);
         const Vec3 next = sim->route.get_point(waypoint, 0.0f);
-        const float next_x = next.x;
-        const float next_y = next.y;
-        const float y = next_y - position.y;
-        const float x = next_x - position.x;
-        const float leg_y = next_y - last.y;
-        const float leg_x = next_x - last.x;
-        const float done = F(std::sqrt(static_cast<double>(x) * x + static_cast<double>(y) * y));
-        const float leg = F(std::sqrt(static_cast<double>(leg_x) * leg_x + static_cast<double>(leg_y) * leg_y));
-        float ratio = F(D(done) / leg);
+        // after the machine code: leg_x and both lengths stay in the register
+        const float y = F(D(next.y) - position.y);
+        const float x = F(D(next.x) - position.x);
+        const float leg_y = F(D(next.y) - last.y);
+        const double leg_x = D(next.x) - last.x;
+        const double done = std::sqrt(D(x) * x + D(y) * y);
+        const double leg = std::sqrt(leg_x * leg_x + D(leg_y) * leg_y);
+        double ratio = done / leg;
 
         if (ratio >= 1.0f) {
             ratio = 1.0f;
@@ -190,7 +190,7 @@ void Vehicle::update_progress() {
             ratio = 0.0f;
         }
 
-        progress = F(D(progress) + (1.0 - D(ratio)));
+        progress = F((1.0f - ratio) + progress);
     }
 }
 
@@ -296,10 +296,10 @@ void Vehicle::think(float* throttle_out, float* wheel_out) {
     Vec2 aim_flat{aim_point.x, aim_point.y};
 
     // no progress for a while: put back on the way
-    if (static_cast<int>(sim->frames) - drive_frame > 600) {
+    // the frames are compared unsigned, as in the original
+    if (sim->frames - static_cast<std::uint32_t>(drive_frame) > 600u) {
         Vec3 from = route.get_point(previous_waypoint, part);
-        from.z = sim->grid.get_height(from);
-        from.z += 12.0f;
+        from.z = F(sim->grid.get_height_exact(from) + 12.0f);
 
         if (previous_waypoint == waypoint) {
             const Vec3 next = route.get_point(previous_waypoint + 1, part);
@@ -314,7 +314,7 @@ void Vehicle::think(float* throttle_out, float* wheel_out) {
 
     aim_flat.x -= position.x;
     aim_flat.y -= position.y;
-    float heading = F(std::atan2(static_cast<double>(aim_flat.x), static_cast<double>(-aim_flat.y)));
+    const float heading = x87::atan2_f(aim_flat.x, -D(aim_flat.y));
 
     // a vehicle in the way: only a human vehicle counts, there is none
 
@@ -323,15 +323,14 @@ void Vehicle::think(float* throttle_out, float* wheel_out) {
     aim.z = 0.0f;
     add(aim, position);
 
-    const float angle = F(std::asin(static_cast<double>(matrix[5])));
-    float own;
-    if (!(std::fabs(D(angle) - 90.0f) < 1e-6) && !(std::fabs(D(angle) - -90.0f) < 1e-6)) {
-        own = F(std::atan2(static_cast<double>(matrix[3]), static_cast<double>(-matrix[2])));
+    // the own heading stays in the register at 64 bits; the turn is heading minus it, rounded once
+    const double angle = std::asin(static_cast<double>(matrix[5]));
+    double turn;
+    if (!(std::fabs(angle - 90.0f) < 1e-6) && !(std::fabs(angle - -90.0f) < 1e-6)) {
+        turn = x87::minus_atan2(heading, matrix[3], -D(matrix[2]));
     } else {
-        own = F(std::atan2(static_cast<double>(matrix[0]), static_cast<double>(matrix[1])));
+        turn = x87::minus_atan2(heading, matrix[0], matrix[1]);
     }
-
-    float turn = heading - own;
     while (turn > 3.141592653589793) turn -= 6.2831855f;
     while (turn < -3.141592653589793) turn += 6.2831855f;
 
@@ -341,9 +340,10 @@ void Vehicle::think(float* throttle_out, float* wheel_out) {
         const float throttle_wanted = ai_throttle;
         unk0x470 = throttle_wanted;
         unk0x464 = ai_delay;
-        unk0x474 = F(D(turn) * dir_to_wheel_ratio / car.turning);
+        const double wanted_wheel = turn * dir_to_wheel_ratio / car.turning;
+        unk0x474 = F(wanted_wheel);
 
-        if (ai_delay > 0) unk0x474 = F(D(unk0x474) / (ai_delay + 1));
+        if (ai_delay > 0) unk0x474 = F(wanted_wheel / (ai_delay + 1));
 
         float wheel_value = unk0x474;
         if (wheel_value >= 1.0f) {
@@ -356,13 +356,14 @@ void Vehicle::think(float* throttle_out, float* wheel_out) {
         // slower through sharp bends
         if (std::fabs(D(unk0x474)) > throttle_bleed_wheel_thresh) {
             unk0x470 = F((1.0 - (std::fabs(D(unk0x474)) - throttle_bleed_wheel_thresh) * throttle_bleed_wheel_amount /
-                                    (1.0f - throttle_bleed_wheel_thresh)) *
+                                    (1.0 - throttle_bleed_wheel_thresh)) *
                          throttle_wanted);
         }
 
         // the throttle the body is pushed with at the moment
-        unk0x470 = unk0x470 - load.x;
-        unk0x470 = load.x + (unk0x470 < max_throttle_accel ? unk0x470 : max_throttle_accel);
+        // the difference stays in the register
+        const double change = D(unk0x470) - load.x;
+        unk0x470 = F(D(load.x) + (change < max_throttle_accel ? change : D(max_throttle_accel)));
         // the pickups that make a computer vehicle fire are not part of this port
     }
 

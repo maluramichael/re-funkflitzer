@@ -33,9 +33,10 @@ RE_TEST_DATA(sim_computer_buggy_drives_the_course) {
     check(near(car.position, -58.7871017f, -79.0934525f, 1.96640587f, 1e-4f), "start position");
     check(car.waypoint == 0 && car.lap == 0, "start at waypoint 0 of lap 0");
 
-    // frame 700 of the race state: the start sign is through, the buggy has driven a good 25 units
+    // step 700 of the trace of the original: the start sign is through, the buggy has driven a good 25 units. The
+    // simulation computes like the original (x87 rounding points), so the position is the same to the bit.
     while (sim.frames < 699) sim.step();
-    check(near(car.position, -41.6838837f, -59.3225288f, 1.94381356f, 0.05f),
+    check(near(car.position, -42.045269f, -60.578682f, 1.913885f, 1e-6f),
           "position at frame 700, got " + std::to_string(car.position.x) + "," + std::to_string(car.position.y) + "," +
               std::to_string(car.position.z));
 

@@ -140,6 +140,8 @@ struct Vehicle {
 
     // collision (collision.cpp)
     void collide(const Vec3& before);                                // 0x00410830
+    Vehicle* find_overlap(const Vec3& position);                     // 0x00410b00, the vehicle it overlaps
+    void bounce_off_vehicle(const Vec3& before, Vehicle& other);     // 0x00411b40
     bool check_walls(const Vec3& position, Vec2* normal) const;      // 0x00410cc0
     bool check_steps(const Vec3& position, Vec2* normal) const;      // 0x00410dd0
     void get_wall_normal(const Vec3& position, Vec2* normal) const;  // 0x00410f50

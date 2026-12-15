@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstring>
 
+#include "sim/x87.h"
+
 namespace funk::sim {
 
 namespace {
@@ -149,8 +151,8 @@ void init(CarType& t, const IniFile& ini, float grid_scale, int race_mode) {
     }
 
     t.unk0x1ac = 2.3927f;
-    int radius = static_cast<int>(static_cast<double>(grid_scale) * 2.3927f);
-    if (radius < 0) radius = 0;  // the original trusts the grid
+    int radius = x87::ftol(static_cast<double>(grid_scale) * 2.3927f);  // __ftol rounds
+    if (radius < 0) radius = 0;                                         // the original trusts the grid
     t.mask_size = radius * 2 + 1;
     if (t.mask_size > 21) {
         radius = 10;

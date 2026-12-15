@@ -35,6 +35,7 @@ add_library(funk_engine STATIC
   sim/vecmath.h
   sim/vehicle.cpp sim/vehicle.h
   sim/vehicle_collision.cpp sim/vehicle_draw.cpp sim/vehicle_draw.h sim/vehicle_physics.cpp
+  sim/x87.cpp sim/x87.h
   platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
   platform/window.cpp platform/window.h
 )

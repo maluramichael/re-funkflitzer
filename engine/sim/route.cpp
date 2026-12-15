@@ -60,10 +60,12 @@ void Route::load_physics(const IniFile& ini, const std::string& track_name, cons
     gravity_percent = clamp_percent(ini.get_int(track_name, "Gravity", 10));
 
     frame_time = ini.get_float("Physics", "LogicTimeStep", 0.01667f);
-    frame_time = ini.get_float(track_name, "LogicTimeStep", frame_time);
+    const double step = ini.get_double(track_name, "LogicTimeStep", frame_time);  // still in the register
+    frame_time = static_cast<float>(step);
 
-    unk0x10f0 = to_float(static_cast<double>(gravity_percent) * -3.84f);
-    gravity = to_float(static_cast<double>(unk0x10f0) * (static_cast<double>(frame_time) * frame_time));
+    const double pull = static_cast<double>(gravity_percent) * -3.84f;
+    unk0x10f0 = to_float(pull);
+    gravity = to_float(step * step * pull);
 
     turnover_time = ini.get_int("Physics", "TurnoverTime", 30);
     recover_time = ini.get_int("Physics", "RecoverTime", 60);

@@ -1,5 +1,7 @@
 #include "sim/grid.h"
 
+#include "sim/x87.h"
+
 namespace funk::sim {
 
 namespace {
@@ -24,53 +26,61 @@ bool Grid::is_outside(const Vec3& p) const {
 
 // 0x00414ca0 Grid::IsInside
 bool Grid::is_inside(const Vec3& p) const {
-    const int x = static_cast<int>(cells(p.x, g_.origin_x, g_.scale));
-    const int y = static_cast<int>(cells(p.y, g_.origin_y, g_.scale));
+    const int x = x87::ftol(cells(p.x, g_.origin_x, g_.scale));
+    const int y = x87::ftol(cells(p.y, g_.origin_y, g_.scale));
     return x >= 0 && x < g_.width - 1 && y >= 0 && y < g_.height - 1;
 }
 
 // 0x004149b0 Grid::GetHeight
 float Grid::get_height(const Vec3& p) const {
-    float x = to_float(cells(p.x, g_.origin_x, g_.scale));
+    return to_float(get_height_exact(p));
+}
+
+double Grid::get_height_exact(const Vec3& p) const {
+    // x stays in the register, y is stored as float first (machine code)
+    const double x_cells = cells(p.x, g_.origin_x, g_.scale);
     float y = to_float(cells(p.y, g_.origin_y, g_.scale));
-    const int cell_x = static_cast<int>(x);
-    const int cell_y = static_cast<int>(y);
-    x -= static_cast<float>(cell_x);
+    // the nearest corner, not the one below: the fractions run from -0.5 to 0.5 (__ftol rounds)
+    const int cell_x = x87::ftol(x_cells);
+    const int cell_y = x87::ftol(y);
+    const float x = to_float(x_cells - cell_x);
     const long index = (static_cast<long>(cell_y) << g_.shift) + cell_x;
     y -= static_cast<float>(cell_y);
     const double h0 = height_at(index);
     const double h1 = height_at(index + 1);
     const double h2 = height_at(index + g_.width);
-    const double h3 = height_at(index + 1 + g_.width);
+    // the last height stays in the register: the sum with the base is not rounded to float
+    const double h3 = height_at_exact(index + 1 + g_.width);
     const double rest_y = 1.0f - y;
     const double rest_x = 1.0f - x;
     const double near = rest_y * h0 + h2 * y;
     const double far = rest_y * h1 + h3 * y;
-    return to_float(rest_x * near + far * x);
+    return rest_x * near + far * x;
 }
 
 // 0x00414aa0 Grid::GetNormal
 void Grid::get_normal(const Vec3& p, Vec3& normal) const {
-    Vec3 a{p.x, p.y - 1.0f, 0.0f};
-    Vec3 b{p.x - 1.0f, p.y + 1.0f, 0.0f};
-    Vec3 c{p.x + 1.0f, p.y + 1.0f, 0.0f};
-    a.z = get_height(a);
-    b.z = get_height(b);
-    c.z = get_height(c);
-    const Vec3 v{c.x - a.x, c.y - a.y, c.z - a.z};
-    const Vec3 u{b.x - a.x, b.y - a.y, b.z - a.z};
-    const double x = static_cast<double>(u.z) * v.y - static_cast<double>(u.y) * v.z;
-    const double y = static_cast<double>(v.z) * u.x - static_cast<double>(u.z) * v.x;
-    const double z = static_cast<double>(u.y) * v.x - static_cast<double>(v.y) * u.x;
-    const float fx = to_float(x);
-    const float fy = to_float(y);
-    const float fz = to_float(z);
-    const float factor =
-        1.0f /
-        to_float(std::sqrt(static_cast<double>(fz) * fz + static_cast<double>(fy) * fy + static_cast<double>(fx) * fx));
-    normal.x = fx * factor;
-    normal.y = fy * factor;
-    normal.z = fz * factor;
+    // written after the machine code: the last height, z of both edges and y of the cross product stay in the
+    // register, and the length takes z once unrounded and once rounded
+    const Vec3 a{p.x, to_float(static_cast<double>(p.y) - 1.0f), to_float(get_height(Vec3{p.x, p.y - 1.0f, 0.0f}))};
+    const Vec3 b{to_float(static_cast<double>(p.x) - 1.0f), to_float(static_cast<double>(p.y) + 1.0f), 0.0f};
+    const Vec3 c{to_float(static_cast<double>(p.x) + 1.0f), b.y, 0.0f};
+    const float b_z = get_height(b);
+    const double c_z = get_height_exact(c);
+    const float vx = to_float(static_cast<double>(c.x) - a.x);
+    const float vy = to_float(static_cast<double>(c.y) - a.y);
+    const double vz = c_z - a.z;
+    const float ux = to_float(static_cast<double>(b.x) - a.x);
+    const float uy = to_float(static_cast<double>(b.y) - a.y);
+    const double uz = static_cast<double>(b_z) - a.z;
+    const float nx = to_float(uz * vy - uy * vz);
+    const double ny = vz * ux - uz * vx;
+    const double nz = static_cast<double>(uy) * vx - static_cast<double>(vy) * ux;
+    const float nz_f = to_float(nz);
+    const float factor = to_float(1.0f / std::sqrt((nz * nz_f + ny * ny) + static_cast<double>(nx) * nx));
+    normal.x = to_float(static_cast<double>(nx) * factor);
+    normal.y = to_float(ny * factor);
+    normal.z = to_float(static_cast<double>(nz_f) * factor);
 }
 
 // 0x00414bf0 Grid::GetType
@@ -82,8 +92,8 @@ int Grid::get_type(const Vec3& p) const {
 
 // 0x00414c10 Grid::GetIndex
 long Grid::get_index(const Vec3& p) const {
-    const int x = static_cast<int>(cells(p.x, g_.origin_x, g_.scale));
-    const int y = static_cast<int>(cells(p.y, g_.origin_y, g_.scale));
+    const int x = x87::ftol(cells(p.x, g_.origin_x, g_.scale));
+    const int y = x87::ftol(cells(p.y, g_.origin_y, g_.scale));
     return (static_cast<long>(y) << g_.shift) + x;
 }
 
@@ -97,6 +107,15 @@ int Grid::type_at(int x, int y) const {
     const long index = (static_cast<long>(y) << g_.shift) + x;
     if (index < 0 || static_cast<std::size_t>(index) >= g_.types.size()) return 0;
     return g_.types[static_cast<std::size_t>(index)];
+}
+
+double Grid::height_at_exact(long index) const {
+    if (index < 0 || static_cast<std::size_t>(index) >= g_.heights.size()) return g_.base_height;
+    return g_.heights[static_cast<std::size_t>(index)] * (1.0 / 256.0) + g_.base_height;
+}
+
+double Grid::height_at_cell_exact(int x, int y) const {
+    return height_at_exact((static_cast<long>(y) << g_.shift) + x);
 }
 
 float Grid::height_at_cell(int x, int y) const {

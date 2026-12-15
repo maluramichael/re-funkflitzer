@@ -1,6 +1,7 @@
 #include "data/inifile.h"
 
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 
 namespace funk {
@@ -103,6 +104,14 @@ int IniFile::get_int(const std::string& section, const std::string& key, int fal
 float IniFile::get_float(const std::string& section, const std::string& key, float fallback) const {
     const std::string* value = find(section, key);
     return value != nullptr ? static_cast<float>(std::atof(value->c_str())) : fallback;
+}
+
+double IniFile::get_double(const std::string& section, const std::string& key, float fallback) const {
+    const std::string* value = find(section, key);
+    if (value != nullptr) return std::atof(value->c_str());
+    char text[64];
+    std::snprintf(text, sizeof text, "%f", static_cast<double>(fallback));  // the original goes through "%f"
+    return std::atof(text);
 }
 
 }  // namespace funk

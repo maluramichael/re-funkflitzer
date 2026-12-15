@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "sim/race_sim.h"
+#include "sim/x87.h"
 
 namespace funk::sim {
 
@@ -121,9 +122,9 @@ inline float slip_size(const Vec3& v) {
     return F(std::sqrt((y * y + z * z) + x * x));
 }
 
-// gravity pulls less hard on the way up
-inline float lighter(float gravity, float speed) {
-    return speed > 0.0f ? F(D(gravity) * 0.69f) : gravity;
+// gravity pulls less hard on the way up; the product stays in the register
+inline float fall(float gravity, float speed) {
+    return F((speed > 0.0f ? D(gravity) * 0.69f : D(gravity)) + speed);
 }
 
 // the middle of two corners over the ground
@@ -136,40 +137,33 @@ inline Vec2 middle(const Vec3& a, const Vec3& b) {
     return r;
 }
 
-// Quaternion (src/math/quaternion.cpp), only Tumble uses it
+// Quaternion (src/math/quaternion.cpp), only Tumble uses it. Written after the machine code: doubles are values the
+// original keeps in the FPU register.
 struct Quat {
     float x = 0, y = 0, z = 0, w = 1;
 
+    // 0x0044e530
     void from_matrix(const Matrix3& m) {
         static const int next[3] = {1, 2, 0};
-        const float trace = F(D(m[0]) + m[3] + m[8]);
+        const double trace = (D(m[3]) + m[0]) + m[8];
         if (trace > 0.0f) {
-            float s = F(std::sqrt(D(trace) + 1.0f));
-            w = F(D(s) * 0.5f);
-            s = F(0.5 / D(s));
-            x = F((D(m[7]) - m[5]) * s);
-            y = F((D(m[4]) - m[6]) * s);
-            z = F((D(m[2]) - m[1]) * s);
+            const double s = std::sqrt(trace + 1.0f);
+            w = F(s * 0.5f);
+            const double half = 0.5f / s;
+            x = F((D(m[7]) - m[5]) * half);
+            y = F((D(m[4]) - m[6]) * half);
+            z = F((D(m[2]) - m[1]) * half);
         } else {
-            float a[3][3];
+            const float a[3][3] = {{m[0], m[1], m[4]}, {m[2], m[3], m[5]}, {m[6], m[7], m[8]}};
             float q[4];
-            a[0][0] = m[0];
-            a[0][1] = m[1];
-            a[0][2] = m[4];
-            a[1][0] = m[2];
-            a[1][1] = m[3];
-            a[1][2] = m[5];
-            a[2][0] = m[6];
-            a[2][1] = m[7];
-            a[2][2] = m[8];
             int i = 0;
             if (a[1][1] > a[0][0]) i = 1;
             if (a[2][2] > a[i][i]) i = 2;
             const int j = next[i];
             const int k = next[j];
-            float s = F(std::sqrt((D(a[i][i]) - (D(a[j][j]) + a[k][k])) + 1.0f));
-            q[i] = F(D(s) * 0.5f);
-            if (s != 0.0f) s = F(0.5 / D(s));
+            double s = std::sqrt((D(a[i][i]) - (D(a[k][k]) + a[j][j])) + 1.0f);
+            q[i] = F(s * 0.5f);
+            if (s != 0.0f) s = 0.5f / s;
             q[3] = F((D(a[k][j]) - a[j][k]) * s);
             q[j] = F((D(a[i][j]) + a[j][i]) * s);
             q[k] = F((D(a[i][k]) + a[k][i]) * s);
@@ -180,6 +174,7 @@ struct Quat {
         }
     }
 
+    // 0x0044e6c0: xx, xy and zz stay in the register (products of two floats, exact in double)
     void to_matrix(Matrix3& m) const {
         if (std::fabs(x) < 1e-6 && std::fabs(y) < 1e-6 && std::fabs(z) < 1e-6) {
             set_identity(m);
@@ -187,56 +182,63 @@ struct Quat {
         }
         const float x2 = x + x, y2 = y + y, z2 = z + z;
         const float wx = F(D(x2) * w), wy = F(D(y2) * w), wz = F(D(z2) * w);
-        const float xx = F(D(x2) * x), xy = F(D(y2) * x), xz = F(D(z2) * x);
-        const float yy = F(D(y2) * y), yz = F(D(z2) * y), zz = F(D(z2) * z);
-        m[0] = F(1.0 - (D(zz) + yy));
-        m[1] = xy - wz;
-        m[4] = xz + wy;
-        m[2] = xy + wz;
-        m[3] = F(1.0 - (D(zz) + xx));
-        m[5] = yz - wx;
-        m[6] = xz - wy;
-        m[7] = yz + wx;
-        m[8] = F(1.0 - (D(yy) + xx));
+        const double xx = D(x2) * x, xy = D(y2) * x;
+        const float xz = F(D(z2) * x);
+        const float yy = F(D(y2) * y), yz = F(D(z2) * y);
+        const double zz = D(z2) * z;
+        const float zz_f = F(zz);
+        m[0] = F(1.0f - (zz + yy));
+        m[1] = F(xy - wz);
+        m[4] = F(D(xz) + wy);
+        m[2] = F(xy + wz);
+        m[3] = F(1.0f - (D(zz_f) + xx));
+        m[5] = F(D(yz) - wx);
+        m[6] = F(D(xz) - wy);
+        m[7] = F(D(yz) + wx);
+        m[8] = F(1.0f - (D(yy) + xx));
     }
 
+    // 0x0044e800
     void slerp(const Quat& from, const Quat& to, float t) {
-        double cosom = static_cast<double>(from.x) * to.x + static_cast<double>(from.y) * to.y +
-                       static_cast<double>(from.z) * to.z + static_cast<double>(from.w) * to.w;
-        float sign;
+        double cosom = ((D(from.z) * to.z + D(from.y) * to.y) + D(to.w) * from.w) + D(from.x) * to.x;
+        float sign = 1.0f;
         if (cosom < 0.0) {
             cosom = -cosom;
             sign = -1.0f;
-        } else {
-            sign = 1.0f;
         }
         double scale0, scale1;
         if (1.0 - cosom > 1e-5) {
-            const double omega = std::acos(cosom);
-            const double sinom = std::sin(omega);
-            scale0 = std::sin((1.0 - t) * omega) / sinom;
-            scale1 = std::sin(t * omega) * sign / sinom;
+            x87::slerp_scales(cosom, t, sign, &scale0, &scale1);
         } else {
             scale0 = 1.0 - t;
-            scale1 = sign * t;
+            scale1 = D(sign) * t;
         }
-        x = F(from.x * scale0 + to.x * scale1);
-        y = F(from.y * scale0 + to.y * scale1);
-        z = F(from.z * scale0 + to.z * scale1);
-        w = F(from.w * scale0 + to.w * scale1);
+        x = F(D(from.x) * scale0 + D(to.x) * scale1);
+        y = F(D(from.y) * scale0 + D(to.y) * scale1);
+        z = F(D(from.z) * scale0 + D(to.z) * scale1);
+        w = F(D(to.w) * scale1 + D(from.w) * scale0);
     }
 };
 
 }  // namespace
 
-// 0x004231a0: the matrix from a direction, the side is the direction turned on the up axis
+// 0x004231a0: the matrix from a direction, the side is the direction turned on the up axis. Written after the
+// machine code: the lengths and x of the forward axis stay in the register.
 void Vehicle::unk0x004231a0(const Vec3& offset) {
-    Vec3 forward = offset;
-    Vec3 side = cross_plain(Vec3{0.0f, 0.0f, 1.0f}, forward);
-    Vec3 up = cross_local(forward, side);
-    normalize_in(forward, Order::Yzx);
-    normalize_in(side, Order::Zyx);
-    normalize_in(up, Order::Zyx);
+    const Vec3 d = offset;
+    Vec3 side{F(0.0 - d.y), d.x, 0.0f};
+    Vec3 up{F(D(side.z) * d.y - D(side.y) * d.z), F(D(d.z) * side.x - D(side.z) * d.x),
+            F(D(side.y) * d.x - D(d.y) * side.x)};
+
+    const double forward_inv = 1.0f / std::sqrt((D(d.z) * d.z + D(d.y) * d.y) + D(d.x) * d.x);
+    const float forward_factor = F(forward_inv);
+    const Vec3 forward{F(D(d.x) * forward_inv), F(D(d.y) * forward_factor), F(D(d.z) * forward_factor)};
+
+    const double side_inv = 1.0f / std::sqrt((D(side.y) * side.y + D(side.z) * side.z) + D(side.x) * side.x);
+    side = Vec3{F(side_inv * side.x), F(D(side.y) * side_inv), F(D(side.z) * side_inv)};
+    const double up_inv = 1.0f / std::sqrt((D(up.y) * up.y + D(up.z) * up.z) + D(up.x) * up.x);
+    up = Vec3{F(up_inv * up.x), F(D(up.y) * up_inv), F(D(up.z) * up_inv)};
+
     set_column(matrix, 0, forward);
     set_column(matrix, 1, side);
     set_column(matrix, 2, up);
@@ -425,38 +427,29 @@ void Vehicle::get_matrix(Matrix3* out) const {
     set_column(*out, 2, above);
 }
 
-// 0x00424230
+// 0x00424230. Written after the machine code: x of the push, z of the side and the inverse lengths of side and up
+// stay in the register.
 void Vehicle::tilt(const Vec2& direction, float amount) {
     Vec3 forward = get_column(matrix, 0);
     Vec3 up = get_column(matrix, 2);
 
-    Vec2 offset = direction;
-    offset.x = F(D(amount) * offset.x);
-    offset.y = F(D(amount) * offset.y);
-    forward.x += offset.x;
-    forward.y = F(D(offset.y) + forward.y);
-    Vec3 side = cross_plain(up, forward);
-    // the second component in two steps
-    up.x = F(D(forward.y) * side.z - D(forward.z) * side.y);
-    {
-        float y = forward.z;
-        y = F(D(y) * side.x);
-        up.y = F(D(y) - D(forward.x) * side.z);
-    }
-    up.z = F(D(forward.x) * side.y - D(forward.y) * side.x);
-    const float factor = F(1.0 / D(length(forward)));
-    forward = scaled(forward, factor);
-    {
-        const float f = F(1.0 / D(length(side)));
-        side.x *= f;
-        const float factor2 = f;
-        side.y *= factor2;
-        side.z *= f;
-    }
-    {
-        const float f = F(1.0 / D(length(up)));
-        up = scaled(up, f);
-    }
+    forward.x = F(D(forward.x) + D(direction.x) * amount);
+    forward.y = F(D(forward.y) + F(D(direction.y) * amount));
+
+    Vec3 side{F(D(up.y) * forward.z - D(up.z) * forward.y), F(D(up.z) * forward.x - D(up.x) * forward.z), 0.0f};
+    const double side_z = D(up.x) * forward.y - D(up.y) * forward.x;
+    side.z = F(side_z);
+    up = Vec3{F(side_z * forward.y - D(side.y) * forward.z), F(D(forward.z) * side.x - D(side.z) * forward.x),
+              F(D(side.y) * forward.x - D(side.x) * forward.y)};
+
+    // Vector3::Length (0x00412390): (x x + y y) + z z
+    const auto length_of = [](const Vec3& v) { return std::sqrt((D(v.x) * v.x + D(v.y) * v.y) + D(v.z) * v.z); };
+    forward = scaled(forward, F(1.0f / length_of(forward)));
+    const double side_inv = 1.0f / length_of(side);
+    side = Vec3{F(side_inv * side.x), F(side_inv * side.y), F(D(side.z) * side_inv)};
+    const double up_inv = 1.0f / length_of(up);
+    up = Vec3{F(up_inv * up.x), F(D(up.y) * up_inv), F(D(up.z) * up_inv)};
+
     set_column(matrix, 0, forward);
     set_column(matrix, 1, side);
     set_column(matrix, 2, up);
@@ -464,29 +457,14 @@ void Vehicle::tilt(const Vec2& direction, float amount) {
 
 // 0x004243d0
 void Vehicle::rotate(float angle) {
-    const float c = F(std::cos(static_cast<double>(angle)));
-    const float s = F(std::sin(static_cast<double>(angle)));
-
-    const auto pair = [&](float& px, float& py) {
-        const float x = px;
-        px = F(D(x) * c - D(s) * py);
-        py = F(D(c) * py + D(x) * s);
-    };
-    pair(matrix[0], matrix[1]);
-
-    // the second row is written out: the original adds its two products the other way round
-    const float x = matrix[2];
-    matrix[2] = F(D(x) * c - D(s) * matrix[3]);
-    float turned = F(D(x) * s);
-    turned = F(D(turned) + D(c) * matrix[3]);
-    matrix[3] = turned;
-
-    pair(matrix[6], matrix[7]);
+    x87::rotate_z(angle, &matrix[0]);
 }
 
-// 0x00424450: the four wheels on the ground
+// 0x00424450: the four wheels on the ground. Written after the machine code: the comments name the values the
+// original keeps in the FPU register (53 bits) instead of rounding them to float.
 void Vehicle::ground() {
     const Grid& grid = sim->grid;
+    const Route& route = sim->route;
     Vec3 corners[4];
     get_corners(corners);
 
@@ -498,11 +476,13 @@ void Vehicle::ground() {
 
     // a wheel on the ground: the corner is lifted onto it and counts for the mean
     const auto take_corner = [&](Vec3& corner, float height) {
-        sum.x += corner.x;
-        sum.y += corner.y;
+        const double depth = D(height) - corner.z;
+        if (depth > bump) bump = F(depth);
+        sum.x = F(D(sum.x) + corner.x);
         count++;
         corner.z = height;
-        sum.z += height;
+        sum.y = F(D(sum.y) + corner.y);
+        sum.z = F(D(sum.z) + height);
     };
 
     for (int i = 0; i < 4; i++) {
@@ -511,35 +491,28 @@ void Vehicle::ground() {
 
         if (!(wheel_contact & (1 << i))) {
             if (corners[c].z <= height) {
-                const float depth = height - corners[c].z;
                 wheel_contact |= 1 << i;
-                if (depth > bump) bump = depth;
                 take_corner(corners[c], height);
 
-                const float gravity = -sim->route.unk0x10f0;
-                float shock = F(D(sim->route.frame_time) * gravity);
-                shock = F(D(shock) * car_type->shocks_shock[levels[1]]);
-                shock = F(D(shock) * car_type->shocks);
+                // the cheats 0x200 and 0x400 (not in the engine) would halve and double the gravity here
+                const double gravity = -D(route.unk0x10f0);
+                const float shock =
+                    F(D(route.frame_time) * gravity * car_type->shocks_shock[levels[1]] * car_type->shocks);
 
                 grid.get_normal(corners[c], normal);
 
+                // how fast the corner moves into the ground: the rise of the car from its spin, in the register
                 const Vec3& corner = car_type->corners[c];
-                // where the corner is, and as third value how fast the car rises
-                const Vec3 lever{corner.x, corner.y, velocity.z};
-                Vec3 v{velocity.x, velocity.y, 0.0f};
-                v.z = F(D(lever.y) * spin.x + lever.z - D(lever.x) * spin.y);
-
-                const float speed_down = -dot(normal, v);
+                const double rise = D(corner.y) * spin.x + velocity.z - D(corner.x) * spin.y;
+                const double speed_down = -((D(velocity.x) * normal.x + D(normal.z) * rise) + D(velocity.y) * normal.y);
                 if (speed_down > shock) {
-                    float force = F(D(speed_down) - shock);
-                    force = F(D(force) * (D(car_type->shocks_cor[levels[1]]) * car_type->landing_cor));
-                    if (impact < force) impact = force;
+                    const double force =
+                        (speed_down - shock) * (D(car_type->shocks_cor[levels[1]]) * car_type->landing_cor);
+                    if (impact < force) impact = F(force);
                 }
                 // the strength of the fall only feeds the landing sound of a human player
             }
         } else if (corners[c].z <= height) {
-            const float depth = height - corners[c].z;
-            if (depth > bump) bump = depth;
             take_corner(corners[c], height);
         } else {
             wheel_contact &= ~(1 << i);
@@ -549,7 +522,7 @@ void Vehicle::ground() {
     }
 
     if (count > 0) {
-        const float number = static_cast<float>(count);
+        const double number = count;
         sum.x = F(D(sum.x) / number);
         sum.y = F(D(sum.y) / number);
         sum.z = F(D(sum.z) / number);
@@ -562,9 +535,9 @@ void Vehicle::ground() {
     if (impact > 0.0f) velocity.z = impact;
 
     Vec3 up = get_column(matrix, 2);
-    const float dot_up = dot(up, normal);
+    const double dot_up = (D(normal.z) * up.z + D(up.x) * normal.x) + D(up.y) * normal.y;
 
-    if (dot_up > 0.5f && dot(normal, velocity) < 0.0f) {
+    if (dot_up > 0.5f && (D(normal.z) * velocity.z + D(normal.y) * velocity.y) + D(normal.x) * velocity.x < 0.0f) {
         const bool left = (wheel_contact & 1) == 1 || (wheel_contact & 2) == 2;
         const bool right = (wheel_contact & 8) == 8 || (wheel_contact & 4) == 4;
         if (left && right) spin.y = 0.0f;
@@ -574,53 +547,66 @@ void Vehicle::ground() {
     }
 
     if (count > 2) {
-        const float planar = -F(D(velocity.x) * normal.x + D(velocity.y) * normal.y);
-        velocity.z = planar > velocity.z ? planar : velocity.z;
+        const double planar = -(D(velocity.x) * normal.x + D(velocity.y) * normal.y);
+        if (planar > velocity.z) velocity.z = F(planar);
     }
 
     if (dot_up > 0.0f) {
-        const Vec3 front = average(corners[0], corners[1]);
-        const Vec3 back = average(corners[3], corners[2]);
-        Vec3 forward = difference(front, back);
-        Vec3 side = difference(corners[0], corners[1]);
-        up = cross_plain(forward, side);
-        side = cross_plain(up, forward);
-        normalize_in(forward, Order::Zyx);
-        normalize_in(side, Order::Yzx);
-        normalize_in(up, Order::Xyz);
-        set_column(matrix, 0, forward);
+        const auto half = [](const Vec3& a, const Vec3& b) {
+            return Vec3{F((D(a.x) + b.x) * 0.5f), F((D(a.y) + b.y) * 0.5f), F((D(a.z) + b.z) * 0.5f)};
+        };
+        const Vec3 front = half(corners[1], corners[0]);
+        const Vec3 back = half(corners[2], corners[3]);
+
+        // forward: x and z stay in the register, y and z are also stored
+        const double fx = D(front.x) - back.x;
+        float fy = F(D(front.y) - back.y);
+        const double fz = D(front.z) - back.z;
+        float fz_f = F(fz);
+        const double sx = D(corners[0].x) - corners[1].x;
+        const double sy = D(corners[0].y) - corners[1].y;
+        const double sz = D(corners[0].z) - corners[1].z;
+        up = Vec3{F(sz * fy - sy * fz), F(fz * sx - sz * fx), F(sy * fx - D(fy) * sx)};
+        Vec3 side{F(fz * up.y - D(fy) * up.z), F(fx * up.z - fz * up.x), F(D(fy) * up.x - D(up.y) * fx)};
+
+        const double forward_inv = 1.0f / std::sqrt((D(fy) * fy + fz * fz) + fx * fx);
+        const float forward_factor = F(forward_inv);
+        const float forward_x = F(fx * forward_inv);
+        fy = F(D(fy) * forward_factor);
+        fz_f = F(D(fz_f) * forward_factor);
+
+        const double side_inv = 1.0f / std::sqrt((D(side.z) * side.z + D(side.y) * side.y) + D(side.x) * side.x);
+        side = Vec3{F(side_inv * side.x), F(D(side.y) * side_inv), F(D(side.z) * side_inv)};
+        const double up_inv = 1.0f / std::sqrt((D(up.x) * up.x + D(up.y) * up.y) + D(up.z) * up.z);
+        up = Vec3{F(up_inv * up.x), F(D(up.y) * up_inv), F(up_inv * up.z)};
+
+        set_column(matrix, 0, Vec3{forward_x, fy, fz_f});
         set_column(matrix, 1, side);
         set_column(matrix, 2, up);
 
         if (!(unk0xc4 & 0x10) && wheel_contact) {
-            // the ground plane under the corners, normalised with the terms in the order x z y
-            Vec3 plane_normal = up;
-            {
-                const double x = plane_normal.x, y = plane_normal.y, z = plane_normal.z;
-                const float factor = F(1.0 / D(F(std::sqrt(x * x + z * z + y * y))));
-                plane_normal.x *= factor;
-                plane_normal.y *= factor;
-                plane_normal.z *= factor;
-            }
-            const float plane_distance = -dot(plane_normal, front);
+            // the ground plane under the corners
+            const double plane_inv = 1.0f / std::sqrt((D(up.x) * up.x + D(up.z) * up.z) + D(up.y) * up.y);
+            const Vec3 plane_normal{F(plane_inv * up.x), F(D(up.y) * plane_inv), F(plane_inv * up.z)};
+            const float plane_distance =
+                F(-((D(plane_normal.x) * front.x + D(plane_normal.z) * front.z) + D(plane_normal.y) * front.y));
 
             const Vec3 point = position;
-            // first how upright the plane stands, then how high it lies under the car
-            double height = plane_normal.z;
-            if (F(height) != 0.0f) {
-                height = -(D(dot(plane_normal, point)) + plane_distance) / height;
-                position.z = F(height + point.z);
+            if (plane_normal.z != 0.0f) {
+                const double along =
+                    (D(plane_normal.z) * point.z + D(plane_normal.y) * point.y) + D(point.x) * plane_normal.x;
+                position.z = F(-(along + plane_distance) / plane_normal.z + point.z);
             }
 
             if ((position.z > corners[0].z && position.z > corners[1].z && position.z > corners[3].z &&
                  position.z > corners[2].z) ||
                 (position.z < corners[0].z && position.z < corners[1].z && position.z < corners[3].z &&
                  position.z < corners[2].z)) {
-                position = average(front, back);
+                position = half(back, front);
             }
         }
     } else {
-        position.z += bump;
+        position.z = F(D(bump) + position.z);
     }
 
     if ((unk0xc4 & 0x10) == 0x10) {
@@ -630,7 +616,7 @@ void Vehicle::ground() {
 
     if (wheel_contact) {
         unk0xc4 &= ~0x24;
-        if (dot(normal, up) > 0.0f || up.z > 0.69f) {
+        if ((D(normal.z) * up.z + D(up.x) * normal.x) + D(up.y) * normal.y > 0.0f || up.z > 0.69f) {
             unk0xc4 &= ~8;
         } else if (!(unk0xc4 & 8)) {
             unk0xc4 |= 8;
@@ -709,13 +695,13 @@ void Vehicle::tumble() {
     const Route& route = sim->route;
     Vec3 friction{-velocity.x, -velocity.y, -velocity.z};
 
-    const float gravity = -route.unk0x10f0;
-    const float len = size3(friction);
-    float limit = route.frame_time;
-    limit = F(D(limit) * car_type->sliding_friction);
-    limit = F(D(limit) * gravity);
+    // machine code: the limit stays in the register, the length is stored
+    const double gravity = -D(route.unk0x10f0);
+    const float len =
+        F(std::sqrt((D(friction.y) * friction.y + D(friction.z) * friction.z) + D(friction.x) * friction.x));
+    const double limit = D(route.frame_time) * car_type->sliding_friction * gravity;
 
-    if (len > limit) friction = scaled(friction, F(D(limit) / len));
+    if (len > limit) friction = scaled(friction, F(limit / len));
 
     shift(velocity, friction);
 
@@ -726,8 +712,9 @@ void Vehicle::tumble() {
         axis.z = F(D(axis.z) / car_type->unk0x1ac);
     }
     axis = apply_matrix(axis, matrix);
-    subtract(axis, spin);
-    axis = scaled(axis, 0.69f);
+    // x of the difference stays in the register before it is scaled
+    axis =
+        Vec3{F((D(axis.x) - spin.x) * 0.69f), F(D(F(D(axis.y) - spin.y)) * 0.69f), F(D(F(D(axis.z) - spin.z)) * 0.69f)};
     shift(spin, axis);
 
     const Matrix3 before = matrix;
@@ -768,11 +755,13 @@ void Vehicle::tumble() {
         result.to_matrix(matrix);
     }
 
-    velocity.z += lighter(route.gravity, velocity.z);
+    velocity.z = fall(route.gravity, velocity.z);
     shift(position, velocity);
 }
 
-// 0x004260f0: every wheel has its own speed and grip
+// 0x004260f0: every wheel has its own speed and grip. Written after the machine code of the original: a double here
+// is a value the original keeps in an x87 register (53 bits), a float is one it stores; the order of every sum is the
+// one of the original.
 void Vehicle::unk0x004260f0() {
     const Route& route = sim->route;
     const CarType& car = *car_type;
@@ -788,39 +777,52 @@ void Vehicle::unk0x004260f0() {
 
     float force = F(D(top) * load.x);
     if (force < 0.0f) force = F(D(force) * car.reverse_speed);
-    if ((unk0xc4 & 1) == 1) force = top + top;
+    if ((unk0xc4 & 1) == 1) force = F(D(top) + top);
     if (bubble_shock_time > 0) force = F(D(force) * 0.5f);
     if (red_shock_time > 0) force = F(D(force) * 0.1f);
     if (shock_time > 0) force = F(D(force) * 0.1f);
     if (unk0x108) force = F((static_cast<double>(unk0x108) + 100.0f) * force * 0.01f);
 
     const float limit = F(D(car.motor_accel[levels[2]]) * car.accel * frame_time * frame_time);
-    speed = F(D(within(force - speed, limit)) + speed);
+    double change = D(force) - speed;
+    if (change >= limit) {
+        change = limit;
+    } else if (change <= -limit) {
+        change = -limit;
+    }
+    speed = F(change + speed);
 
-    float steering = F(car.turning_rating * (kPi * 0.005));
-    if (type == 2) steering = F(D(steering) * 0.5f);
-    steering = F(D(steering) * load.y);
+    double turn_rate = car.turning_rating * (kPi * 0.005);
+    if (type == 2) turn_rate *= 0.5f;
+    const float steering = F(turn_rate * load.y);
 
-    const float sideways = toward(car.balance.x, unk0x64.x);
-    const float lengthways = toward(car.balance.y, unk0x64.y);
+    // toward(): how far unk0x64 moves the balance to the end of -1 to 1
+    const auto toward53 = [](float value, float amount) {
+        return (amount >= 0.0f ? (1.0f - D(value)) * amount : -((-1.0f - D(value)) * amount)) + value;
+    };
+    const double sideways = toward53(car.balance.x, unk0x64.x);
+    const double lengthways = toward53(car.balance.y, unk0x64.y);
     const Matrix3 original = matrix;
     Matrix3 inverse = matrix;
     float shares[4];
 
-    const float at_front = F((D(lengthways) + 1.0f) * 0.5f);
-    const float at_right = F((D(sideways) + 1.0f) * 0.5f);
-    shares[0] = F(D(at_right) * at_front);
-    const float at_back = F((1.0 - D(lengthways)) * 0.5f);
+    const float at_front = F((lengthways + 1.0f) * 0.5f);
+    const double right = (sideways + 1.0f) * 0.5f;
+    const float at_right = F(right);
+    shares[0] = F(right * at_front);
+    const float at_back = F((1.0f - lengthways) * 0.5f);
     shares[1] = F(D(at_back) * at_right);
-    const float at_left = F((1.0 - D(sideways)) * 0.5f);
-    shares[3] = F(D(at_left) * at_front);
-    shares[2] = F(D(at_left) * at_back);
-    for (float& s : shares) {
-        s = F(D(s) + 0.25f);
-    }
-    for (float& s : shares) {
-        s = F(D(s) * 0.5f);
-    }
+    const double left = (1.0f - sideways) * 0.5f;
+    shares[3] = F(left * at_front);
+    double back_left = left * at_back;
+    shares[0] = F(D(shares[0]) + 0.25f);
+    shares[1] = F(D(shares[1]) + 0.25f);
+    shares[3] = F(D(shares[3]) + 0.25f);
+    back_left += 0.25f;
+    shares[0] = F(D(shares[0]) * 0.5f);
+    shares[1] = F(D(shares[1]) * 0.5f);
+    shares[3] = F(D(shares[3]) * 0.5f);
+    shares[2] = F(back_left * 0.5f);
 
     swap_axes(inverse);
 
@@ -845,9 +847,18 @@ void Vehicle::unk0x004260f0() {
     Vec3 speeds[4];
     for (std::size_t i = 0; i < 4; i++) speeds[i] = apply_matrix(car_velocity, car.rotations[i]);
 
+    // the length of a wheel, (x x + y y) + z z, stays in the register
+    const auto wheel_length = [](const Vec3& w) { return std::sqrt(D(w.x) * w.x + D(w.y) * w.y + D(w.z) * w.z); };
+    const double most = D(top) + top;
+    const double least = D(top) * -2.0f;
     for (std::size_t i = 0; i < 4; i++) {
-        speeds[i].y = F(D(speeds[i].y) - D(size3(car.wheels[i])) * car.rotational_inertia_multiplier * spin.z);
-        speeds[i].y = limit_to(speeds[i].y, F(D(top) * -2.0f), top + top);
+        double y = D(speeds[i].y) - wheel_length(car.wheels[i]) * car.rotational_inertia_multiplier * spin.z;
+        if (y >= most) {
+            y = most;
+        } else if (y <= least) {
+            y = least;
+        }
+        speeds[i].y = F(y);
     }
 
     for (std::size_t i = 0; i < 4; i++) turn(speeds[i], to_car[i]);
@@ -857,108 +868,145 @@ void Vehicle::unk0x004260f0() {
 
     for (std::size_t i = 0; i < 4; i++) {
         Vec3 slip{-speeds[i].x, -speeds[i].y, -speeds[i].z};
-
         if (car.steers[i]) {
-            slip.x = speed - speeds[i].x;
+            slip.x = F(D(speed) - speeds[i].x);
             if (force >= 0.0f && slip.x < 0.0f && car.coasting_duration != 0.0f)
                 slip.x = F(D(slip.x) / car.coasting_duration);
         } else {
             slip.x = 0.0f;
         }
 
-        float grip = F(D(gravity) * shares[i] * frame_time);
-        grip = F(D(grip) * (i == 0 || i == 1 ? D(car.tires_front[levels[0]]) * car.front_wheel_traction
-                                             : D(car.tires_rear[levels[0]]) * car.rear_wheel_traction));
+        const double load_share = D(gravity) * shares[i] * frame_time;
+        const double tire = i == 0 || i == 1 ? D(car.tires_front[levels[0]]) * car.front_wheel_traction
+                                             : D(car.tires_rear[levels[0]]) * car.rear_wheel_traction;
+        float grip = F(tire * load_share);
         if (spin_time > 0) grip = 0.0f;
 
-        if (slip_size(slip) > grip) {
+        // (y y + z z) + x x
+        const auto slip_length = [](const Vec3& v) { return std::sqrt((D(v.y) * v.y + D(v.z) * v.z) + D(v.x) * v.x); };
+        if (slip_length(slip) > grip) {
             // the dirt that flies up: only the random numbers are used up
             for (int k = 0; k < 5; ++k) sim->effect_random.step();
-            slip = scaled(slip, F(D(grip) * car.kinetic_friction_adjust / D(slip_size(slip))));
+            slip = scaled(slip, F(D(grip) * car.kinetic_friction_adjust / slip_length(slip)));
         }
 
         forces[i] = slip;
-        shift(speeds[i], slip);
+        speeds[i] = Vec3{F(D(slip.x) + speeds[i].x), F(D(slip.y) + speeds[i].y), F(D(slip.z) + speeds[i].z)};
     }
 
     const Vec3 old = car_velocity;
-    Vec3 total = car_velocity;
-    Vec3 spin_new = spin;
+    const Vec3 spin_before = spin;
     Vec3 moved = velocity;
-    Vec3 other = spin;
 
     for (std::size_t i = 0; i < 4; i++) {
         turn(speeds[i], from_car[i]);
         turn(forces[i], from_car[i]);
     }
 
-    const float inertia = F(D(car.moment_of_inertia) * car.weight);
+    // the turn of the wheels: (z z + x x) + y y, the spin stays in the register over the four wheels
+    double inertia = D(car.moment_of_inertia) * car.weight;
+    if (inertia < 0.1f) inertia = 0.1f;
+    double turn_z = spin.z;
     for (std::size_t i = 0; i < 4; i++) {
-        spin_new.z = F(D(spin_new.z) - D(size3(car.wheels[i])) * forces[i].y * frame_time / at_least(inertia, 0.1f));
+        const Vec3& w = car.wheels[i];
+        const double length = std::sqrt((D(w.z) * w.z + D(w.x) * w.x) + D(w.y) * w.y);
+        turn_z -= length * forces[i].y * frame_time / inertia;
     }
+    const float spin_new_z = F(turn_z);
 
     for (std::size_t i = 0; i < 4; i++) {
         turn(speeds[i], car.inverses[i]);
         turn(forces[i], car.inverses[i]);
     }
 
+    double total_x = car_velocity.x, total_y = car_velocity.y, total_z = car_velocity.z;
     for (std::size_t i = 0; i < 4; i++) {
         const Vec3 part = scaled(forces[i], frame_time);
-        shift(total, part);
+        total_x += part.x;
+        total_y += part.y;
+        total_z += part.z;
     }
+    const Vec3 total{F(total_x), F(total_y), F(total_z)};
 
     for (std::size_t i = 0; i < 4; i++) {
         turn(speeds[i], inverse);
         turn(forces[i], inverse);
     }
 
-    Vec3 old_center{};
-    Vec3 new_center{};
+    // the heading before the move: x stored, y straight from the register into fpatan
     Vec2 ahead = middle(corners[0], corners[1]);
     Vec2 behind = middle(corners[2], corners[3]);
-    Vec2 heading{ahead.x - behind.x, ahead.y - behind.y};
+    const float heading_x = F(D(ahead.x) - behind.x);
+    const float before = x87::atan2_f(D(ahead.y) - behind.y, heading_x);
 
-    const float before = F(std::atan2(static_cast<double>(heading.y), static_cast<double>(heading.x)));
+    double old_x = 0, old_y = 0, new_x = 0, new_y = 0;
     for (std::size_t i = 0; i < 4; i++) {
-        shift(old_center, corners[i]);
-        shift(corners[i], speeds[i]);
-        shift(new_center, corners[i]);
+        old_x += corners[i].x;
+        old_y += corners[i].y;
+        corners[i] =
+            Vec3{F(D(speeds[i].x) + corners[i].x), F(D(speeds[i].y) + corners[i].y), F(D(speeds[i].z) + corners[i].z)};
+        new_x += corners[i].x;
+        new_y += corners[i].y;
     }
+    const double old_quarter_x = old_x * 0.25f;
+    const float old_quarter_y = F(D(F(old_y)) * 0.25f);
+    const double new_quarter_x = D(F(new_x)) * 0.25f;
+    const float new_quarter_y = F(D(F(new_y)) * 0.25f);
 
-    old_center = scaled(old_center, 0.25f);
-    new_center = scaled(new_center, 0.25f);
-    ahead = middle(corners[0], corners[1]);
-    behind = middle(corners[2], corners[3]);
-    heading = Vec2{ahead.x - behind.x, ahead.y - behind.y};
-    moved.x = new_center.x - old_center.x;
-    moved.y = new_center.y - old_center.y;
+    // after the move: x of the middles stays in the register, y is stored
+    const double ahead_x = (D(corners[0].x) + corners[1].x) * 0.5f;
+    const double behind_x = (D(corners[2].x) + corners[3].x) * 0.5f;
+    const float ahead_y = F(D(F(D(corners[1].y) + corners[0].y)) * 0.5f);
+    const float behind_y = F(D(F(D(corners[2].y) + corners[3].y)) * 0.5f);
+    const float now_x = F(ahead_x - behind_x);
+    const float now_y = F(D(ahead_y) - behind_y);
+    moved.x = F(new_quarter_x - old_quarter_x);
+    moved.y = F(D(new_quarter_y) - old_quarter_y);
     turn(moved, original);
 
-    float turned =
-        F(std::fmod(D(before) - D(F(std::atan2(static_cast<double>(heading.y), static_cast<double>(heading.x)))),
-                    6.283185307179586));
-    turned = F(std::fmod(D(turned) + 6.2831855f, 6.283185307179586));
-    if (turned > 3.141592653589793) turned = F(D(turned) - 6.2831855f);
+    double turned = std::fmod(x87::minus_atan2(before, now_y, now_x), 6.283185307179586);
+    turned = std::fmod(turned + 6.2831855f, 6.283185307179586);
+    if (turned > 3.141592653589793) turned -= 6.2831855f;
 
-    const float share = limit_to(F(D(size3(velocity)) / (D(top) * 0.3f)), 0.0f, 1.0f);
+    const auto length53 = [](const Vec3& v) { return std::sqrt(D(v.x) * v.x + D(v.y) * v.y + D(v.z) * v.z); };
+    double share = length53(velocity) / (D(top) * 0.3f);
+    if (share >= 1.0f) {
+        share = 1.0f;
+    } else if (share <= 0.0f) {
+        share = 0.0f;
+    }
+    const double rest = 1.0f - share;
+    const float rest_f = F(rest);
 
-    car_velocity = scaled(total, share);
-    const float rest = F(1.0 - D(share));
-    shift(car_velocity, scaled(moved, rest));
-    other.z = turned;
-    spin = scaled(spin_new, share);
-    shift(spin, scaled(other, rest));
+    car_velocity.x = F(D(F(rest * moved.x)) + total.x * share);
+    car_velocity.y = F(D(F(rest * moved.y)) + F(total.y * share));
+    car_velocity.z = F(D(F(rest * moved.z)) + F(total.z * share));
+
+    spin.x = F(D(F(spin_before.x * share)) + F(D(rest_f) * spin_before.x));
+    spin.y = F(D(F(spin_before.y * share)) + F(D(rest_f) * spin_before.y));
+    spin.z = F(D(rest_f) * turned + F(share * spin_new_z));
 
     if (spin_time <= 0) {
-        spin.z = F(D(car.rotational_inertia_decay) * spin.z);
+        const double turning = D(car.rotational_inertia_decay) * spin.z;
+        spin.z = F(turning);
         const bool forward = car_velocity.x >= 0.0f;
-        const bool same = (spin.z > 0.0f) == (load.y > 0.0f);
+        const bool same = (turning > 0.0) == (load.y > 0.0f);
+        double straight = -1;  // below 0: keep
         if (forward == same) {
-            spin.z = F(D(spin.z) * (1.0 - D(limit_to(car.straight_wheel_force, 0.0f, 1.0f))));
-        } else if (std::fabs(load.y) < car.straight_wheel_thresh) {
-            const float straight = F((D(car.straight_wheel_thresh) - D(F(std::fabs(D(load.y))))) *
-                                     car.straight_wheel_force / car.straight_wheel_thresh);
-            spin.z = F(D(spin.z) * (1.0 - D(limit_to(straight, 0.0f, 1.0f))));
+            straight = car.straight_wheel_force;
+        } else {
+            const double off = std::fabs(D(load.y));
+            if (off < car.straight_wheel_thresh) {
+                straight = (D(car.straight_wheel_thresh) - off) * car.straight_wheel_force / car.straight_wheel_thresh;
+            }
+        }
+        if (forward == same || straight != -1) {
+            if (straight >= 1.0f) {
+                straight = 1.0f;
+            } else if (straight <= 0.0f) {
+                straight = 0.0f;
+            }
+            spin.z = F((1.0f - straight) * turning);
         }
     }
 
@@ -972,24 +1020,43 @@ void Vehicle::unk0x004260f0() {
     multiply(orientation, rotation, matrix);
 
     velocity = apply_matrix(car_velocity, inverse);
-    velocity.z += lighter(route.gravity, velocity.z);
+    double fall = route.gravity;
+    if (velocity.z > 0.0f) fall *= 0.69f;
+    velocity.z = F(fall + velocity.z);
     shift(position, velocity);
 
+    // the weight shift: x of the pull stays in the register
+    double pull_x = D(old.x) - car_velocity.x;
+    float pull_y = F(D(old.y) - car_velocity.y);
+    float pull_z = F(D(old.z) - car_velocity.z);
     const float accel = F(D(car.motor_accel[levels[2]]) * car.accel * frame_time * frame_time);
-    Vec3 pull = difference(old, car_velocity);
-    pull.x = F(D(pull.x) / accel);
-    pull.y = F(D(pull.y) / accel);
-    pull.z = F(D(pull.z) / accel);
-
-    float len = size3(pull);
-    if (len > 1.0f) pull = scaled(pull, F(1.0 / D(len)));
-
-    side_axis.x = -pull.y;
-    side_axis.y = -pull.x;
-    subtract(pull, unk0x64);
-    len = size3(pull);
-    if (len > car.max_weight_shift) pull = scaled(pull, F(D(car.max_weight_shift) / len));
-    shift(unk0x64, pull);
+    pull_x /= accel;
+    pull_y = F(D(pull_y) / accel);
+    pull_z = F(D(pull_z) / accel);
+    // (x x + z z) + y y
+    const auto pull_length = [&]() { return std::sqrt((pull_x * pull_x + D(pull_z) * pull_z) + D(pull_y) * pull_y); };
+    double length = pull_length();
+    if (length > 1.0f) {
+        const double inverse_length = 1.0f / length;
+        pull_x *= inverse_length;
+        pull_y = F(inverse_length * pull_y);
+        pull_z = F(inverse_length * pull_z);
+    }
+    side_axis.x = -pull_y;
+    side_axis.y = F(-pull_x);
+    pull_x -= unk0x64.x;
+    pull_y = F(D(pull_y) - unk0x64.y);
+    pull_z = F(D(pull_z) - unk0x64.z);
+    length = pull_length();
+    if (length > car.max_weight_shift) {
+        const double cut = car.max_weight_shift / length;
+        pull_x *= cut;
+        pull_y = F(cut * pull_y);
+        pull_z = F(cut * pull_z);
+    }
+    unk0x64.x = F(pull_x + unk0x64.x);
+    unk0x64.y = F(D(pull_y) + unk0x64.y);
+    unk0x64.z = F(D(pull_z) + unk0x64.z);
 }
 
 // 0x00427a70

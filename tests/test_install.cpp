@@ -35,6 +35,7 @@ namespace fs = std::filesystem;
 const std::map<std::string, std::string> kNotRead = {
     {"RCRacers.exe", "the program, no data format"},
     {"RCRacers.orig.exe.bak", "a backup of the program"},
+    {"RCRacers_orig.exe", "an unchanged copy of the program, the reference of the simulation checks"},
     {"RCRacers.pdb", "debug symbols of the program"},
     {"EULA.txt", "licence text"},
     {"Readme.txt", "text for people"},
