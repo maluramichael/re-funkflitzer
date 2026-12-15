@@ -1,5 +1,4 @@
-// How a vehicle runs into walls and steps (src/sim/collision.cpp). Other vehicles are not part of this port: the
-// computer vehicles it runs with do not touch each other in the recorded runs it is compared with.
+// How a vehicle runs into walls, steps and other vehicles (src/sim/collision.cpp).
 #include <cmath>
 
 #include "sim/race_sim.h"
