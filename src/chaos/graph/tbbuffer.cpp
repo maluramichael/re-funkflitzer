@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "chaos/graph/bmtable.h"
+#include "chaos/graph/bufferpalette.h"
 #include "chaos/graph/drawfuncs.h"
 #include "chaos/graph/fill.h"
 #include "chaos/graph/tbbuffer.h"
@@ -298,9 +299,6 @@ FillFunc g_fill8[32] = {
     (FillFunc) XorStippleEmpty, (FillFunc) XorStippleEmpty,
     (FillFunc) XorStippleEmptyTranslated, (FillFunc) XorStippleEmptyTranslated,
 };
-
-// GLOBAL: RCRACERS 0x010dba90
-PALETTEENTRY g_unk0x010dba90[256];
 
 // GLOBAL: RCRACERS 0x010dbe98
 int g_lineTop;
@@ -1238,8 +1236,10 @@ int TBBuffer::SetColor(int p_color)
         return 0;
     }
     if (m_bytesPerPixel == 2 && !(p_color & 0x10000)) {
-        p_color = 0x10000 | ((g_unk0x010dba90[p_color].peRed & 0xfffffff8) << 7)
-                  | ((g_unk0x010dba90[p_color].peGreen & 0xfffffff8) << 2) | (g_unk0x010dba90[p_color].peBlue >> 3);
+        // the colours shown at the moment
+        PALETTEENTRY* shown = (PALETTEENTRY*) BufferPalette::s_palette.m_colors;
+        p_color = 0x10000 | ((shown[p_color].peRed & 0xfffffff8) << 7) | ((shown[p_color].peGreen & 0xfffffff8) << 2)
+                  | (shown[p_color].peBlue >> 3);
     } else if (m_bytesPerPixel == 1 && (p_color & 0x10000) && m_palette) {
         PALETTEENTRY color;
         color.peRed = (BYTE) ((unsigned short) p_color >> 10) << 3;
