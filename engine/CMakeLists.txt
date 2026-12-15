@@ -17,6 +17,7 @@ add_library(funk_engine STATIC
   data/volume.cpp data/volume.h
   data/wave.cpp data/wave.h
   gfx/image.cpp gfx/image.h
+  gfx/surface.cpp gfx/surface.h
   world/track.cpp world/track.h
   gfx/view.cpp gfx/view.h
   platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
