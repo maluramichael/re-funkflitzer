@@ -10,6 +10,7 @@
 #include "data/resblock.h"
 #include "data/tbanim.h"
 #include "data/tbfile.h"
+#include "data/tbfont.h"
 #include "data/tbpage.h"
 #include "data/volume.h"
 #include "ui/canvas.h"
@@ -51,6 +52,7 @@ public:
     const Anim* anim(const std::string& name);
     const BitmapTable* table(const std::string& name);
     const Palette* palette(const std::string& name);
+    const TbFont* font(const std::string& name);  // LoadFont, 0x433620
     const std::string& error() const { return error_; }
 
 private:
@@ -62,6 +64,7 @@ private:
     std::map<std::string, std::unique_ptr<Anim>> anims_;
     std::map<std::string, std::unique_ptr<BitmapTable>> tables_;
     std::map<std::string, std::unique_ptr<Palette>> palettes_;
+    std::map<std::string, std::unique_ptr<TbFont>> fonts_;
     std::string error_;
 };
 

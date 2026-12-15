@@ -8,19 +8,25 @@
 
 namespace funk::ui {
 
-// Where the program goes from a menu. The numbers are the arguments of the original's functions.
+// Where the program goes from a menu. The numbers are the arguments of the original's functions
+// (Unk0x010dac60::Unk0x00430350, GoOn and GoBack, src/menus/signin.cpp).
 enum class Go {
     kNone,
-    kTrackSelection,  // ShowTrackSelection (0x430030): `a` kind of race, `b` its variant
-    kSettings,        // the preferences menu (0x42aeb0)
-    kQuit,            // ShowQuit (0x42bc80)
-    kBack,            // the menu above this one
+    kStartGame,  // 0x430350: `a` the kind of race, `b` the number of humans
+    kGoOn,       // GoOn (0x430550): `a` the stage
+    kGoBack,     // GoBack (0x4304c0): `a` the stage
+    kOpen,       // opens the page `page` (OpenMenu), after the dialog `dialog` if there is one
+    kClose,      // a dialog is done
+    kSettings,   // the preferences menu (0x42aeb0)
+    kQuit,       // ShowQuit (0x42bc80)
 };
 
 struct Request {
     Go go = Go::kNone;
     int a = 0;
     int b = 0;
+    std::string page;
+    std::string dialog;
 };
 
 class Menu {
@@ -37,7 +43,9 @@ public:
     const Palette& palette() const { return *palette_; }
 
     // One step: input, then the handlers that run every step.
-    void step(const MouseState& state) { page_->step(state); }
+    virtual void step(const MouseState& state) { page_->step(state); }
+    // A key went down: `vk` the virtual key, `ch` the character it types (0 if none).
+    virtual void key(int /*vk*/, int /*ch*/, bool /*shift*/, bool /*ctrl*/) {}
     void draw(Canvas& canvas) { page_->draw(canvas); }
 
     // Set by the handlers, taken by the flow.

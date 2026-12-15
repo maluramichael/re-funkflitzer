@@ -10,14 +10,19 @@ namespace funk::ui {
 std::string render_menu(Resources& resources, const std::string& what, Canvas& canvas, Palette& palette,
                         std::string* listing) {
     const std::string screen = what.substr(0, what.find(':'));
-    std::unique_ptr<Menu> menu = open_menu(resources, screen);
+    Session session(resources.game_dir(), "");
+    std::unique_ptr<Menu> menu = open_menu(resources, session, screen);
     if (!menu->ok()) return menu->error();
     MouseState nowhere;
     nowhere.valid = false;
     menu->step(nowhere);  // the first step runs the handlers that hide or show controls
     for (std::size_t at = what.find(':'); at != std::string::npos; at = what.find(',', at + 1)) {
         int id = 0, n = 0;
-        if (std::sscanf(what.c_str() + at + 1, "%d=%d", &id, &n) == 2) menu->page().set_frame(id, n);
+        if (std::sscanf(what.c_str() + at + 1, "steps=%d", &n) == 1) {
+            for (int i = 0; i < n; ++i) menu->step(nowhere);
+        } else if (std::sscanf(what.c_str() + at + 1, "%d=%d", &id, &n) == 2) {
+            menu->page().set_frame(id, n);
+        }
     }
     Page& page = menu->page();
     canvas = Canvas(page.width(), page.height());

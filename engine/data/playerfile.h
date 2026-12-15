@@ -56,8 +56,16 @@ struct PlayerFile {
     std::int32_t won_cup = 0;
     std::int32_t won_place = 0;  // in the finished cup won_cup, 0 = none
     Cup cup;
+    std::vector<std::uint8_t> raw;  // the file as read; writing patches the fields above into it, the cup stays as it was
 };
 
 bool read_player_file(Blob dat, PlayerFile& out, std::string& error);
+
+// A new player as Profile::Read (0x42e270) makes one when there is no file: car 2, every colour 1.
+PlayerFile new_player(const std::string& name);
+// Profile::Save (0x42e630): the version and the Profile. A file read before comes back byte for byte.
+std::vector<std::uint8_t> write_player_file(const PlayerFile& player);
+// GetPlayerFile (0x42e1e0): every character that is not a letter or digit becomes an underscore, then ".dat".
+std::string player_file_name(const std::string& name);
 
 }  // namespace funk

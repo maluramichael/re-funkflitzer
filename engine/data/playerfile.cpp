@@ -1,6 +1,7 @@
 #include "data/playerfile.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 
 namespace funk {
@@ -44,6 +45,7 @@ bool read_player_file(Blob dat, PlayerFile& out, std::string& error) {
         return false;
     }
     const std::size_t p = 4;  // the Profile
+    out.raw.assign(dat.data, dat.data + dat.size);
     out.name = text(dat, p, 11);
     out.car = limit(read<std::int32_t>(dat, p + 0x0c), 1, 4);  // Profile::Read limits car and colours
     for (std::size_t i = 0; i < 4; ++i) {
@@ -90,6 +92,46 @@ bool read_player_file(Blob dat, PlayerFile& out, std::string& error) {
         cup.players.push_back(std::move(player));
     }
     return true;
+}
+
+PlayerFile new_player(const std::string& name) {
+    PlayerFile player;
+    player.name = name.substr(0, 11);
+    player.car = 2;
+    player.colors.fill(1);
+    return player;
+}
+
+std::vector<std::uint8_t> write_player_file(const PlayerFile& player) {
+    std::vector<std::uint8_t> out = player.raw;
+    if (out.size() != 4 + kProfileSize) {
+        out.assign(4 + kProfileSize, 0);
+        std::memcpy(out.data(), &kVersion, 4);
+    }
+    const std::size_t p = 4;
+    auto put = [&](std::size_t at, std::int32_t v) { std::memcpy(out.data() + at, &v, 4); };
+    if (text(Blob{out.data(), out.size()}, p, 11) != player.name) {  // else keep what the game left behind the name
+        std::memset(out.data() + p, 0, 12);
+        std::memcpy(out.data() + p, player.name.data(), std::min<std::size_t>(player.name.size(), 11));
+    }
+    put(p + 0x0c, player.car);
+    for (std::size_t i = 0; i < 4; ++i) {
+        put(p + 0x10 + i * 4, player.colors[i]);
+        for (std::size_t j = 0; j < 3; ++j) put(p + 0x20 + (i * 3 + j) * 4, player.levels[i][j]);
+    }
+    put(p + 0x50, player.credits);
+    put(p + 0x54, player.difficulty);
+    put(p + 0x58, player.races);
+    put(p + 0x5c, player.wins);
+    put(p + 0x60, player.won_cup);
+    put(p + 0x64, player.won_place);
+    return out;
+}
+
+std::string player_file_name(const std::string& name) {
+    std::string out;
+    for (const char c : name) out += std::isalnum(static_cast<unsigned char>(c)) ? c : '_';
+    return out + ".dat";
 }
 
 }  // namespace funk

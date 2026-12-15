@@ -172,6 +172,21 @@ const Anim* Resources::anim(const std::string& name) {
     return it->second.get();
 }
 
+const TbFont* Resources::font(const std::string& name) {
+    const std::string key = lower(name);
+    auto it = fonts_.find(key);
+    if (it == fonts_.end()) {
+        auto font = std::make_unique<TbFont>();
+        const Blob file = find(name);
+        if (!file || !read_tbfont(file, *font, error_)) {
+            if (!file) error_ = name + " is not in the volume";
+            font.reset();
+        }
+        it = fonts_.emplace(key, std::move(font)).first;
+    }
+    return it->second.get();
+}
+
 const Palette* Resources::palette(const std::string& name) {
     const std::string key = lower(name);
     auto it = palettes_.find(key);

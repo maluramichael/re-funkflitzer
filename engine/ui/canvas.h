@@ -44,6 +44,7 @@ public:
     void clear(int index) { std::fill(pixels.begin(), pixels.end(), static_cast<std::uint8_t>(index)); }
     void set_clip(const ClipBox& c);
     const ClipBox& clip() const { return clip_; }
+    bool clip_is_set() const { return clip_set_; }
     std::uint8_t at(int x, int y) const { return pixels[static_cast<std::size_t>(y) * width + x]; }
 
     // TBBuffer::DrawImage, 0x435060 (without the 90 degree turns of the flags 4 and 8).

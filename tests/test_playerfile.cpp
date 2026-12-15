@@ -81,3 +81,24 @@ RE_TEST_DATA(game_players) {
               player.cup.players.size() == 16 && player.cup.in_heats == 1,
           "Michael has a cup under way: 4 tracks, 16 players, in the heats");
 }
+
+RE_TEST_DATA(player_file_writes_what_it_read) {
+    for (const char* file : {"rene.dat", "Michael.dat"}) {
+        const auto bytes = slurp(game_dir + "/player/" + file);
+        funk::PlayerFile player;
+        std::string error;
+        check(funk::read_player_file({bytes.data(), bytes.size()}, player, error), error);
+        check(funk::write_player_file(player) == bytes, std::string(file) + " comes back byte for byte");
+    }
+}
+
+RE_TEST(player_file_new_player) {
+    funk::PlayerFile player = funk::new_player("Zoe Zoe");
+    player.difficulty = 1;
+    const auto bytes = funk::write_player_file(player);
+    funk::PlayerFile back;
+    std::string error;
+    check(bytes.size() == 4 + 0x1530 && funk::read_player_file({bytes.data(), bytes.size()}, back, error), error);
+    check(back.name == "Zoe Zoe" && back.car == 2 && back.colors[3] == 1 && back.difficulty == 1, "fields");
+    check(funk::player_file_name("Zoe Zoe-1") == "Zoe_Zoe_1.dat", "name of the file");
+}

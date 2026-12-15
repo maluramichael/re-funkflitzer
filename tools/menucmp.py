@@ -4,7 +4,7 @@ uv run --no-project python tools/menucmp.py compare <engine.bmp> <oracle.bin> [-
 uv run --no-project python tools/menucmp.py convert <in.bmp> <out.png>
 
 engine.bmp comes from `funkflitzer -menushot <page> -out engine.bmp`; next to it lies engine.bmp.idx, the 8-bit indices.
-oracle.bin is the original's buffer of that page (800x600 here), written by cdb at TBWinBuffer::Show (.local/playtools).
+oracle.bin is the original's 8-bit buffer of that page (rows padded to the pitch), dumped from the running game.
 Screenshots of the original's window are no oracle: the display emulation of the OS dithers the palette.
 --mask leaves a rectangle out (animated controls). --shots writes engine, oracle and difference pictures as PNG.
 Prints equal and different pixels and the bounding box of the differences. Exit code 0 when identical.
@@ -47,6 +47,9 @@ def compare(args):
     w, h, colors = read_bmp(bmp_path)
     mine = Path(bmp_path + ".idx").read_bytes()
     theirs = Path(oracle_path).read_bytes()
+    if h and len(theirs) % h == 0 and len(theirs) != w * h:
+        stride = len(theirs) // h  # the buffer rows are padded to a multiple of four bytes
+        theirs = b"".join(theirs[y * stride:y * stride + w] for y in range(h))
     if len(mine) != w * h or len(theirs) != w * h:
         print(f"size mismatch: engine {len(mine)}, oracle {len(theirs)}, expected {w * h}")
         return 2

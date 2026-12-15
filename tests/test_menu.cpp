@@ -3,6 +3,8 @@
 #include "data/tbpage.h"
 #include "data/volume.h"
 #include "re/test.h"
+#include "flow/session.h"
+#include "ui/enter_name.h"
 #include "ui/main_menu.h"
 #include "ui/shot.h"
 
@@ -86,5 +88,48 @@ RE_TEST_DATA(main_menu_choice_opens_the_gate_then_goes_on) {
         menu.step(over);
         request = menu.take_request();
     }
-    check(request.go == funk::ui::Go::kTrackSelection && request.a == 0 && request.b == 1, "the gate opened and the choice follows");
+    check(request.go == funk::ui::Go::kStartGame && request.a == 0 && request.b == 1, "the gate opened and the choice follows");
+}
+
+// The name page as the original showed it with the player "Michael" in the seat (the first frames of the dial's needle,
+// which swings on in the original, are the ones compared).
+RE_TEST_DATA(enter_name_matches_the_original) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::ui::Canvas canvas(1, 1);
+    funk::Palette palette{};
+    error = funk::ui::render_menu(resources, "enter_name.tbi:steps=80", canvas, palette);
+    check(error.empty(), error);
+    check(canvas.width == 611 && canvas.height == 248, "611x248");
+    check(hash(canvas.pixels) == 0x1cac73318a93b880ull, "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
+}
+
+RE_TEST_DATA(enter_name_types_and_takes_the_name) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    session.human_count = 1;
+    funk::ui::EnterName menu(resources, session);
+    check(menu.ok(), menu.error());
+    check(menu.edit().text == "Michael", "the player of the seat");
+    funk::ui::MouseState nowhere;
+    nowhere.valid = false;
+    for (int i = 0; i < 20; ++i) menu.step(nowhere);
+    // click into the field, empty it, type
+    funk::ui::Control* field = menu.page().find(0x711);
+    funk::ui::MouseState click;
+    click.x = field->x + 60;
+    click.y = field->y + 30;
+    click.buttons = 2;
+    menu.step(click);
+    click.buttons = 4;
+    menu.step(click);
+    menu.key(0x23, 0, false, false);  // End
+    for (int i = 0; i < 8; ++i) menu.key(0x08, 0, false, false);
+    for (const char c : std::string("Zoe")) menu.key(0, c, false, false);
+    check(menu.edit().text == "Zoe", "typed: " + menu.edit().text);
+    for (const char c : std::string("abcdefghijklmnop")) menu.key(0, c, false, false);
+    check(menu.edit().text.size() == 10, "ten characters at most");
 }
