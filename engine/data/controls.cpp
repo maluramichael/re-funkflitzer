@@ -103,7 +103,13 @@ bool KeyBindings::down(const std::vector<int>& keys, const std::function<bool(in
 
 KeyBindings load_key_bindings(const IniFile& ini) {
     KeyBindings b;
-    if (!equal_ignoring_case(ini.get_string("Keyboard", "active", ""), "true")) return b;
+    // ControlMap::Load: the device is 0 (the keyboard) unless a section says active=true, the last one wins
+    int device = 0;
+    constexpr const char* kDevices[] = {"Keyboard", "Mouse", "Joystick1", "Joystick2", "Joystick3", "Joystick4"};
+    for (int i = 0; i < 6; i++) {
+        if (equal_ignoring_case(ini.get_string(kDevices[i], "active", ""), "true")) device = i;
+    }
+    if (device != 0) return b;
     b.accelerate = parse_keys(ini.get_string("Keyboard", "Accelerate", ""));
     b.brake = parse_keys(ini.get_string("Keyboard", "Brake", ""));
     b.turn_left = parse_keys(ini.get_string("Keyboard", "TurnLeft", ""));

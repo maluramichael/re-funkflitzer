@@ -20,6 +20,18 @@ RE_TEST(key_bindings_of_control_ini) {
     check(keys.accelerate == std::vector<int>{'W'} && keys.brake == std::vector<int>{'S'}, "W and S");
     check(keys.turn_left == std::vector<int>{0x25}, "key names match without regard to case");
     check(keys.fire == std::vector<int>{0x20}, "Space");
+    const auto keys_of = [](const std::string& ini_text) {
+        funk::IniFile file;
+        std::string why;
+        file.parse(funk::Blob{reinterpret_cast<const std::uint8_t*>(ini_text.data()), ini_text.size()}, why);
+        return funk::load_key_bindings(file);
+    };
+    check(keys_of("[Keyboard]\nAccelerate=W\n").accelerate == std::vector<int>{'W'},
+          "without an active key the keyboard is the device");
+    check(keys_of("[Keyboard]\nactive=false\nAccelerate=W\n").accelerate.size() == 1,
+          "active=false alone does not take the keyboard away");
+    check(keys_of("[Keyboard]\nactive=true\nAccelerate=W\n[Mouse]\nactive=true\n").accelerate.empty(),
+          "a later active device wins");
     check(funk::key_code("Control") == 0x11 && funk::key_code("1") == '1' && funk::key_code("Nope") == 0, "names");
 
     const auto only_w = [](int key) { return key == 'W'; };

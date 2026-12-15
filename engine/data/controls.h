@@ -25,7 +25,8 @@ struct KeyBindings {
 // The virtual key code of a key name of the original ("W", "Space", "Left"), 0 if there is none.
 int key_code(const std::string& name);
 
-// The bindings of [Keyboard]; nothing if the keyboard is not the active device (active=true, ControlMap::m_device).
+// The bindings of [Keyboard]; nothing if another device is the active one (a section with active=true), as
+// ControlMap::Load chooses m_device: the keyboard unless a section says otherwise.
 KeyBindings load_key_bindings(const IniFile& ini);
 // The same from a file; no keys if it cannot be read.
 KeyBindings load_key_bindings_file(const std::string& path);

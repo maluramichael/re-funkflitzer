@@ -512,6 +512,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         DWORD last_tick = GetTickCount();
         DWORD owed = 0;
         const funk::KeyBindings keys = funk::load_key_bindings_file(o.game + "/control1.ini");
+        if (o.human && !o.autopilot) {
+            re::log_line("control1.ini: %zu keys for Accelerate, Brake, TurnLeft, TurnRight, Fire",
+                         keys.accelerate.size() + keys.brake.size() + keys.turn_left.size() + keys.turn_right.size() +
+                             keys.fire.size());
+        }
         bool race_over = false;
         while (window.pump()) {
             if (race_picture) {
