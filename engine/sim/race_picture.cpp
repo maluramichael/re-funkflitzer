@@ -1,6 +1,7 @@
 #include "sim/race_picture.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "sim/pickups.h"
 #include "sim/route.h"
@@ -42,6 +43,23 @@ void RacePicture::follow() {
     if (sim_.vehicles.empty()) return;
     follow_vehicle(camera_, sim_.vehicles[static_cast<std::size_t>(sim_.player())], view_width, view_height,
                    track_.backdrop.width, track_.backdrop.height, scroll_x, scroll_y);
+}
+
+// GetLoudness (0x00412bc0), with one view
+int RacePicture::loudness(const Vec3& position) const {
+    LinePoint point;
+    if (!camera_.project_point(position, 0, 0, point)) return 0;  // the point on the backdrop
+    const int dx = point.x - (scroll_x + view_width / 2);
+    const int dy = point.y - (scroll_y + view_height / 2);
+    if (point.x < scroll_x || point.x >= scroll_x + view_width || point.y < scroll_y ||
+        point.y >= scroll_y + view_height)
+        return 0;
+    const int distance = static_cast<int>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
+    const int reach =
+        static_cast<int>(std::sqrt(static_cast<double>(view_height * view_height + view_width * view_width))) >> 2;
+    if (distance < reach) return 100;
+    const int percent = (reach - distance) * 100 / reach + 100;
+    return percent <= 0 ? 0 : (percent >= 100 ? 100 : percent);
 }
 
 void RacePicture::settle() {

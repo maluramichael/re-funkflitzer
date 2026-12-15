@@ -117,6 +117,7 @@ void SoundPlayer::apply(const SoundCommand& command) {
             mixer_.stop(command.sound);
             break;
         case SoundCommand::Kind::music:
+        case SoundCommand::Kind::music_after:
             break;  // the music is the player's own business (audio/music.h)
     }
 }

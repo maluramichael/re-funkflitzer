@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 
+#include "audio/sound_system.h"
 #include "flow/race_setup.h"
 #include "gfx/image.h"
 #include "gfx/letterbox.h"
@@ -34,8 +35,11 @@ public:
         wy = at_.y + static_cast<int>((static_cast<float>(py) + 0.5f) * at_.scale);
     }
     MenuFlow& flow() { return *flow_; }
+    // Plays the sounds and the music of the menus on `sound` (nullptr = silent, the default); starts the menu music.
+    void set_sound(audio::SoundSystem* sound);
 
 private:
+    void flush_sound();
     // The window pixel in page pixels; false outside the page.
     bool to_page(int wx, int wy, int& px, int& py) const;
 
@@ -44,6 +48,7 @@ private:
     StubRaceRunner stub_;
     RaceRunner* runner_;
     std::unique_ptr<MenuFlow> flow_;
+    audio::SoundSystem* sound_ = nullptr;
     std::string error_;
     std::uint32_t owed_ = 0;
     // where the last frame put the page

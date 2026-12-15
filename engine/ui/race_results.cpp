@@ -28,7 +28,7 @@ std::string time_text(std::uint32_t time) {
 }  // namespace
 
 RaceResults::RaceResults(Resources& resources, Session& session)
-    : Menu(resources, "race_results.tbi"), session_(session) {
+    : Menu(resources, "race_results.tbi"), resources_(resources), session_(session) {
     if (!ok()) return;
     title_font_ = resources.font("race_results1.tbf");
     font_ = resources.font("race_results2.tbf");
@@ -85,6 +85,10 @@ void RaceResults::draw_results(Control& control, Canvas& canvas) {
 
 // 0x0042f650
 int RaceResults::on_command(int id, int input) {
+    if (id == -1 || id == kMainMenu || id == kNewTrack || id == kAgain) {
+        resources_.sound.stop_all();  // CloseRaceResults
+        if (id == kNewTrack) resources_.sound.music(10);
+    }
     switch (id) {
         case -1:
         case kMainMenu:

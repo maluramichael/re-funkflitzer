@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 
+#include "audio/sound_system.h"
 #include "caption.h"
 #include "core/background.h"
 #include "core/settings.h"
@@ -35,6 +36,7 @@
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
 #include "gfx/view.h"
+#include "platform/audio_device.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "re/log.h"
@@ -231,6 +233,15 @@ bool apply(const Options& o, funk::SoundSettings& s, std::string& error) {
            apply_volume(o.engine_volume, "-engine-volume", s.engine, error) &&
            apply_volume(o.announcer_volume, "-announcer-volume", s.announcer, error) &&
            apply_volume(o.music_volume, "-music-volume", s.music, error);
+}
+
+funk::audio::Volumes volumes_of(const funk::SoundSettings& s) {
+    funk::audio::Volumes v;
+    v.sound = s.sound;
+    v.engine = s.engine;
+    v.announcer = s.announcer;
+    v.music = s.music;
+    return v;
 }
 
 // Command line values over the settings; false with a reason for a bad value.
@@ -520,10 +531,23 @@ int run_menu(const Options& o) {
         const funk::DisplaySettings& d = settings.display;
         funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
+        // Sound only for a person at the machine: unattended runs (-shot, -quit, background mode) stay silent. The
+        // device goes before everything that talks to the system and after nothing that it pulls from.
+        std::unique_ptr<funk::audio::SoundSystem> sound;
+        funk::AudioDevice device;
+        if (!unattended) {
+            sound = std::make_unique<funk::audio::SoundSystem>(o.game, volumes_of(settings.sound));
+            if (!device.open([&sound](std::int16_t* out, std::size_t frames) { sound->mix(out, frames); })) {
+                re::log_line("sound: %s", device.error().c_str());
+                sound.reset();
+            }
+        }
         // the races of the menus run on the simulation in this window
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
+        runner.sound = sound.get();
         if (o.seed_given) runner.seed = o.seed;
         funk::ui::MenuScreen screen(o.game, o.save, &runner);
+        screen.set_sound(sound.get());
         screen.blur_borders = d.blur_borders;
         if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
         bool shot_done = o.shot.empty();

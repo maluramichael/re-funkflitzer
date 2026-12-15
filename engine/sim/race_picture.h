@@ -21,6 +21,8 @@ public:
     void follow();
     // SetView until the view stays (the start of a race has the view on the first vehicle).
     void settle();
+    // GetLoudness (0x00412bc0) for the one view of the picture: 0 outside of it, 100 near its middle, then less.
+    int loudness(const Vec3& position) const;
     // The view at the current scroll position, 8 bit palette indices and depth.
     Surface render();
 

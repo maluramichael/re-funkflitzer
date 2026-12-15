@@ -1,0 +1,59 @@
+#pragma once
+// Everything the game needs for sound in one object: the mixer, the places the sounds come from (the archive of the
+// track, main.rbx, RCRacers.tbv), the player of the sound commands and the music. A sound device or a video recording
+// pulls the mixed sound with `mix`; the commands come in with `apply`. The calls are guarded by a mutex, the device
+// pulls from its own thread.
+#include <memory>
+#include <mutex>
+#include <string>
+
+#include "audio/effects.h"
+#include "audio/mixer.h"
+#include "audio/music.h"
+#include "audio/sound_bank.h"
+#include "data/resblock.h"
+#include "data/volume.h"
+
+namespace funk::audio {
+
+class SoundSystem {
+public:
+    // `volumes.music` 0 = no music at all, whatever is asked for (a recording that is published has none).
+    SoundSystem(const std::string& game_dir, const Volumes& volumes);
+
+    void apply(const SoundCommands& commands);
+    // UpdateAnnouncements, then the next `frames` of the mix
+    void mix(std::int16_t* out, std::size_t frames);
+
+    // The race of the track starts: its own sounds first, the effects at the volume of a race, the music of the track.
+    // `music_id` is MusicID of RCRacers.ini.
+    void begin_race(const std::string& track, int music_id);
+    // CloseRace and StopAllSounds: nothing plays on, the menu music comes back if `menu_music`.
+    void end_race(bool menu_music);
+
+    void play_menu_music();
+    void play_result_music();
+    void stop_all();
+
+    // IsSoundStarted: the announcer has said everything
+    bool announcer_done();
+
+private:
+    void stop_all_sounds();
+
+    std::mutex mutex_;
+    Mixer mixer_;
+    SoundBank bank_;
+    SoundPlayer player_;
+    Music music_;
+    ResBlock main_;
+    Volume volume_;
+    std::unique_ptr<ResBlock> track_;
+    struct After {
+        int track = 0;
+        int sound = 0;
+    } after_;
+    std::string game_dir_;
+};
+
+}  // namespace funk::audio

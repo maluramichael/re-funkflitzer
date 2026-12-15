@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 
+#include "audio/sound_system.h"
 #include "data/controls.h"
 #include "flow/race_setup.h"
 #include "platform/presenter.h"
@@ -17,6 +18,9 @@ public:
     WindowRaceRunner(Window& window, Presenter& presenter, std::string game_dir, float zoom, bool autopilot);
 
     RaceResult run(const RaceSetup& setup) override;
+
+    // Plays the sounds of the race when set; nullptr = a silent race.
+    audio::SoundSystem* sound = nullptr;
 
     // the random state at the start of the next race; the original takes it from the clock
     std::uint32_t seed;

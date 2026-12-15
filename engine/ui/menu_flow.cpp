@@ -23,6 +23,7 @@ void MenuFlow::open(const std::string& page) {
     menus_.clear();
     menus_.push_back(std::move(menu));
     page_ = page;
+    if (lower(page) == "mainmenu.tbi") resources_.sound.music(10);  // SetupMainMenu: PlayMenuMusic
 }
 
 void MenuFlow::step(const MouseState& state) {
@@ -138,7 +139,34 @@ void MenuFlow::run_race() {
             }
         }
     }
+    play_result_sound();
     open("race_results.tbi");
+}
+
+// SetupRaceResults (0x0042f0d0): the winner gets a cheer and the name of the track, the last places a groan, the others
+// the music of the results
+void MenuFlow::play_result_sound() {
+    audio::SoundLog& sound = resources_.sound;
+    if (session_.mode == 2) return sound.music(11);
+    int place = 0;
+    for (std::size_t i = 0; i < session_.result.order.size() && !place; ++i) {
+        const RacerEntry& e = session_.race.entries[static_cast<std::size_t>(session_.result.order[i].entry)];
+        if (e.human) place = static_cast<int>(i) + 1;
+    }
+    constexpr int kWinSounds[5] = {0xbbd, 0xbbe, 0xbbf, 0xbc0, 0xbc1};  // g_winSounds
+    if (place == 1) {
+        const int cheer = kWinSounds[session_.random() % 5];
+        sound.music(0);
+        sound.start(cheer);
+        sound.start(0xbc3);  // PlayCupSound; the sound that names the cup is not played
+        sound.music_after(11, cheer);
+    } else if (place > 2) {
+        sound.music(0);
+        sound.start(0xbc4);
+        sound.music_after(11, 0xbc4);
+    } else {
+        sound.music(11);
+    }
 }
 
 }  // namespace funk::ui

@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "audio/sound_command.h"
 #include "data/bitmap.h"
 #include "data/resblock.h"
 #include "data/tbanim.h"
@@ -27,6 +28,9 @@ class Anim {
 public:
     AnimData data;
     std::vector<const BitmapTable*> tables;  // by table number, 1-based
+    // Where the sound commands of a frame go (Resources::sound); they run when a different frame is drawn than the
+    // last time, not on every redraw.
+    audio::SoundLog* sound = nullptr;
 
     // TBAnim::Draw, 0x43e090: frame `frame` with its top left at (x, y); flags 1 and 2 mirror the frame.
     bool draw(Canvas& canvas, unsigned frame, int x, int y, int flags) const;
@@ -34,7 +38,9 @@ public:
     bool frame_rect(int frame, int& x, int& y, int& w, int& h) const;
 
 private:
-    void draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flags) const;
+    void draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flags, bool sounds) const;
+
+    mutable unsigned shown_ = ~0u;  // the frame drawn last
 };
 
 class Resources {
@@ -42,6 +48,8 @@ public:
     // Opens `<game_dir>/RCRacers.tbv` and `<game_dir>/Data/main.rbx`.
     bool open(const std::string& game_dir, std::string& error);
     const std::string& game_dir() const { return game_dir_; }
+    // The sounds of the animation frames and of the pages; a SoundSystem plays them, off until somebody listens.
+    audio::SoundLog sound;
 
     // The bytes of a file by name, from the volume first, then main.rbx. Empty if there is none.
     Blob find(const std::string& name) const;

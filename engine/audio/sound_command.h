@@ -18,6 +18,7 @@ struct SoundCommand {
         device_stop,  // StopDeviceSound (0x440a60)
         stop_all,     // StopAllSounds (0x40c9d0): every sound and the queue of the announcer
         music,        // PlayMusicTrack (0x40c8c0): `sound` is the track, 0 stops the music (StopMusicTrack)
+        music_after,  // the results page: the track `sound` starts when the sound `priority` is over (OnRaceResults)
     };
 
     Kind kind = Kind::start;
@@ -71,6 +72,16 @@ public:
             start(sound, loop, volume);
         }
     }
+    // PlayDeviceSound / StopDeviceSound of an animation frame
+    void device_play(int sound, int priority, int flags) {
+        SoundCommand& c = add(SoundCommand::Kind::device_play, sound);
+        c.priority = priority;
+        c.flags = flags;
+    }
+    void device_stop(int sound) { add(SoundCommand::Kind::device_stop, sound); }
+    // PlayMusicTrack(track), 0 = StopMusicTrack; the menus ask for it, the simulation never does
+    void music(int track) { add(SoundCommand::Kind::music, track); }
+    void music_after(int track, int sound) { add(SoundCommand::Kind::music_after, track).priority = sound; }
     // UpdateSound with SoundParams {loop, volume}
     void update(int sound, bool loop, int volume) {
         SoundCommand& c = add(SoundCommand::Kind::update, sound);

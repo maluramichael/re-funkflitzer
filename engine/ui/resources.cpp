@@ -38,12 +38,14 @@ bool Anim::draw(Canvas& canvas, unsigned frame, int x, int y, int flags) const {
     const AnimFrame& f = data.frames[index];
     const int fx = (flags & 1) ? data.width - f.width - f.x : f.x;
     const int fy = (flags & 2) ? data.height - f.height - f.y : f.y;
-    draw_frame(canvas, f, fx + x, fy + y, flags);
+    const bool changed = frame != shown_;
+    shown_ = frame;
+    draw_frame(canvas, f, fx + x, fy + y, flags, changed);
     return true;
 }
 
 // 0x0043e3c0 (the scaled variants of the original are not needed: the factors are always 1)
-void Anim::draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flags) const {
+void Anim::draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flags, bool sounds) const {
     for (std::size_t at = f.commands;
          at < data.words.size() && data.words[at] != kAnimEnd && data.words[at] != kAnimStop;) {
         const unsigned command = data.words[at];
@@ -83,7 +85,16 @@ void Anim::draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flag
                 canvas.draw_line(x0 + x, y0 + y, x1 + x, y1 + y, s(5));
                 break;
             }
-            default:  // sounds
+            case kAnimSound:  // PlaySound(id, 1, 0)
+                if (sounds && sound) sound->device_play(a[1], 1, 0);
+                break;
+            case kAnimSound2:  // PlaySound(id, priority, flags)
+                if (sounds && sound) sound->device_play(a[1], s(2), s(3));
+                break;
+            case kAnimStopSound:
+                if (sounds && sound) sound->device_stop(a[1]);
+                break;
+            default:
                 break;
         }
         at += static_cast<std::size_t>(n);
@@ -158,6 +169,7 @@ const Anim* Resources::anim(const std::string& name) {
     auto it = anims_.find(key);
     if (it == anims_.end()) {
         auto anim = std::make_unique<Anim>();
+        anim->sound = &sound;
         const Blob file = find(name);
         if (!file || !read_anim(file, anim->data, error_)) {
             if (!file) error_ = name + " is not in the volume";

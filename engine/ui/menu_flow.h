@@ -34,6 +34,7 @@ private:
     void start_game(int mode, int players);  // Unk0x00430350
     void go_on(int stage);                   // GoOn, 0x430550
     void go_back(int stage);                 // GoBack, 0x4304c0
+    void play_result_sound();                // SetupRaceResults, the sounds
     void run_race();                         // ShowTrackSelection (0x430030) and ShowRaceResults (0x42f720)
 
     Resources& resources_;

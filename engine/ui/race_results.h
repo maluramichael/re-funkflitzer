@@ -20,6 +20,7 @@ private:
     int on_command(int id, int input) override;
     void draw_results(Control& control, Canvas& canvas);
 
+    Resources& resources_;
     Session& session_;
     const TbFont* title_font_ = nullptr;
     const TbFont* font_ = nullptr;

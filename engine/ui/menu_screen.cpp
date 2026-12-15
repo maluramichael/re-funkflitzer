@@ -17,6 +17,17 @@ MenuScreen::MenuScreen(const std::string& game_dir, const std::string& save_dir,
     flow_->start();
 }
 
+void MenuScreen::set_sound(audio::SoundSystem* sound) {
+    sound_ = sound;
+    resources_.sound.enabled = sound != nullptr;
+    resources_.sound.commands.clear();
+    if (sound_ && flow_) sound_->play_menu_music();  // the flow started before anyone listened
+}
+
+void MenuScreen::flush_sound() {
+    if (!resources_.sound.commands.empty() && sound_) sound_->apply(resources_.sound.take());
+}
+
 bool MenuScreen::ok(std::string& error) const {
     error = error_;
     return flow_ != nullptr;
@@ -38,6 +49,7 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
         flow_->step(mouse);
         mouse.buttons = 0;
     }
+    flush_sound();
 }
 
 bool MenuScreen::to_page(int wx, int wy, int& px, int& py) const {
@@ -52,6 +64,7 @@ Image MenuScreen::frame(int width, int height) {
     Menu& menu = flow_->current();
     Canvas canvas(menu.width(), menu.height());
     menu.draw(canvas);
+    flush_sound();
     const Image page = canvas.to_image(menu.palette());
     page_w_ = page.width;
     page_h_ = page.height;

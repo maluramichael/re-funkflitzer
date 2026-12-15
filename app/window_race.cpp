@@ -36,6 +36,11 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     }
     sim::RacePicture picture(race, track, game_dir_ + "/Data");
     picture.settle();
+    if (sound) {
+        race.sound.enabled = true;
+        race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
+        sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
+    }
     IndexedImage frame;
     frame.width = picture.view_width;
     frame.height = picture.view_height;
@@ -69,6 +74,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             race.step();
             picture.follow();
             owed -= 16;
+            if (sound) sound->apply(race.sound.take());
         }
         if (race.is_over() && !over_at) over_at = now;
         if (over_at && now - over_at > 2000) break;  // the finish stays on screen for a moment
@@ -82,6 +88,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         }
         Sleep(drawn ? 1 : 15);
     }
+    if (sound) sound->end_race(false);
     window_.take_input();  // the keys of the race are not for the menus
 
     result = sim::result_of(race, !left);
