@@ -13,13 +13,19 @@ namespace funk {
 struct IndexedImage {
     int width = 0;
     int height = 0;
-    std::vector<std::uint8_t> pixels;  // one palette index per pixel, rows top to bottom
+    int packing = 0;  // how the frame is stored: 0 plain, 0x6 LZO, 0xd runs, 0x6d runs in LZO (Bitmap::m_packed)
+    // One palette index per pixel, rows top to bottom. Index 0 is transparent when the frame is drawn as a sprite
+    // (Surface::DrawPlain and DrawRuns skip it); run-length frames leave the gaps at 0, so there is no separate mask.
+    std::vector<std::uint8_t> pixels;
 };
 
 // 256 colours as 0xAARRGGBB.
 using Palette = std::array<std::uint32_t, 256>;
 
-// Frame `index` of a bitmap set. Plain and LZO-packed frames; run-length frames (sprites) are not read yet.
+// Number of frames, -1 if `set` is too short for its header.
+int frame_count(Blob set);
+
+// Frame `index` of a bitmap set. Plain, LZO-packed (0x6), run-length (0xd) and LZO-packed run-length (0x6d) frames.
 bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error);
 
 // A palette file: 256 PALETTEENTRY (red, green, blue, flags), 8 bits per channel.

@@ -19,6 +19,9 @@ public:
     // The data of an entry, empty if there is none. Names match without regard to case, like the original.
     Blob find(const std::string& name) const;
     std::size_t count() const { return entries_.size(); }
+    // Entry `index` in table order (sorted by name), for walking the whole archive.
+    const std::string& name(std::size_t index) const { return entries_.at(index).name; }
+    Blob data(std::size_t index) const;
     const std::string& error() const { return error_; }
 
 private:

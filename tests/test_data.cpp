@@ -87,3 +87,46 @@ RE_TEST(view_is_clamped_to_the_backdrop) {
     check(v.at(0, 0) == 0xFF000000u && v.at(1, 1) == (0xFF000000u | 0) && v.at(4, 2) == (0xFF000000u | 7),
           "centred with border");
 }
+
+namespace {
+
+// A bitmap set with one frame of the given packing and data.
+std::vector<std::uint8_t> one_frame_set(int width, int height, int packed, const std::vector<std::uint8_t>& data) {
+    std::vector<std::uint8_t> b;
+    put32(b, 1);
+    put32(b, static_cast<std::uint32_t>(width));
+    put32(b, static_cast<std::uint32_t>(height));
+    put32(b, 0x10);  // data right behind the frame header
+    put32(b, 0);     // origin
+    put32(b, static_cast<std::uint32_t>(width) | (static_cast<std::uint32_t>(height) << 16));
+    put32(b, static_cast<std::uint32_t>(packed) << 16);
+    b.insert(b.end(), data.begin(), data.end());
+    return b;
+}
+
+}  // namespace
+
+RE_TEST(bitmap_run_length_frame) {
+    // line 1: 2 transparent (colour 0 repeated), literal 7 8, a run of 3 x 9 ends the line; line 2: 1 literal, end
+    const auto runs = bytes({0x82, 0x00, 0x02, 7, 8, 0x83, 9, 0x00, 0x01, 5, 0x00});
+    const auto set = one_frame_set(7, 2, 0xd, runs);
+    funk::IndexedImage image;
+    std::string error;
+    check(funk::decode_frame({set.data(), set.size()}, 0, image, error), "decode: " + error);
+    check(image.width == 7 && image.height == 2 && image.packing == 0xd, "size and packing");
+    const std::vector<std::uint8_t> expected = {0, 0, 7, 8, 9, 9, 9, 5, 0, 0, 0, 0, 0, 0};
+    check(image.pixels == expected, "line 1 is 0 0 7 8 9 9 9, line 2 is 5 then transparent");
+}
+
+RE_TEST(bitmap_run_length_frame_rejects_bad_runs) {
+    funk::IndexedImage image;
+    std::string error;
+    auto decode = [&](int width, const std::vector<std::uint8_t>& runs) {
+        const auto set = one_frame_set(width, 1, 0xd, runs);
+        return funk::decode_frame({set.data(), set.size()}, 0, image, error);
+    };
+    check(!decode(2, bytes({0x83, 1, 0x00})), "run past the width");
+    check(!decode(4, bytes({0x03, 1, 2})), "literals cut short");
+    check(!decode(4, bytes({0x82})), "colour byte missing");
+    check(!decode(4, bytes({0x82, 1})), "line end missing");
+}

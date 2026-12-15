@@ -66,6 +66,11 @@ bool ResBlock::parse(std::vector<std::uint8_t> bytes) {
     return true;
 }
 
+Blob ResBlock::data(std::size_t index) const {
+    const Entry& e = entries_.at(index);
+    return {bytes_.data() + e.offset, e.size};
+}
+
 Blob ResBlock::find(const std::string& name) const {
     const std::string key = upper(name);
     const auto it = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& e) { return e.name == key; });
