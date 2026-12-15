@@ -82,6 +82,7 @@ struct Options {
     bool quit = false;
     // values given on the command line, they win over the ini
     std::string renderer, mode, size, zoom, borders;
+    std::string sound_volume, engine_volume, announcer_volume, music_volume;  // 0 to 100
 };
 
 std::string narrow(const wchar_t* s) {
@@ -174,25 +175,29 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
             o.seed_given = true;
             continue;
         }
-        std::string* target = a == L"-game"       ? &o.game
-                              : a == L"-track"    ? &o.track
-                              : a == L"-simdump"  ? &o.simdump
-                              : a == L"-frames"   ? &o.frames
-                              : a == L"-resync"   ? &o.resync
-                              : a == L"-fncheck"  ? &o.fncheck
-                              : a == L"-fn"       ? &o.fn
-                              : a == L"-out"      ? &o.out
-                              : a == L"-shot"     ? &o.shot
-                              : a == L"-renderer" ? &o.renderer
-                              : a == L"-mode"     ? &o.mode
-                              : a == L"-size"     ? &o.size
-                              : a == L"-zoom"     ? &o.zoom
-                              : a == L"-borders"  ? &o.borders
-                              : a == L"-scene"    ? &o.scene
-                              : a == L"-oracle"   ? &o.oracle
-                              : a == L"-menushot" ? &o.menushot
-                              : a == L"-save"     ? &o.save
-                                                  : nullptr;
+        std::string* target = a == L"-game"               ? &o.game
+                              : a == L"-track"            ? &o.track
+                              : a == L"-simdump"          ? &o.simdump
+                              : a == L"-frames"           ? &o.frames
+                              : a == L"-resync"           ? &o.resync
+                              : a == L"-fncheck"          ? &o.fncheck
+                              : a == L"-fn"               ? &o.fn
+                              : a == L"-out"              ? &o.out
+                              : a == L"-shot"             ? &o.shot
+                              : a == L"-renderer"         ? &o.renderer
+                              : a == L"-mode"             ? &o.mode
+                              : a == L"-size"             ? &o.size
+                              : a == L"-zoom"             ? &o.zoom
+                              : a == L"-borders"          ? &o.borders
+                              : a == L"-sound-volume"     ? &o.sound_volume
+                              : a == L"-engine-volume"    ? &o.engine_volume
+                              : a == L"-announcer-volume" ? &o.announcer_volume
+                              : a == L"-music-volume"     ? &o.music_volume
+                              : a == L"-scene"            ? &o.scene
+                              : a == L"-oracle"           ? &o.oracle
+                              : a == L"-menushot"         ? &o.menushot
+                              : a == L"-save"             ? &o.save
+                                                          : nullptr;
         if (a == L"-view" && i + 1 < argc) {
             if (std::swscanf(argv[++i], L"%d,%d", &o.view_x, &o.view_y) != 2) {
                 error = "-view wants <x>,<y>";
@@ -206,6 +211,26 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         }
     }
     return true;
+}
+
+// One volume of the command line over the setting; false with a reason when it is no number from 0 to 100.
+bool apply_volume(const std::string& text, const char* name, int& value, std::string& error) {
+    if (text.empty()) return true;
+    char* end = nullptr;
+    const long v = std::strtol(text.c_str(), &end, 10);
+    if (*end != '\0' || text.empty() || v < 0 || v > 100) {
+        error = std::string(name) + " wants a number from 0 to 100";
+        return false;
+    }
+    value = static_cast<int>(v);
+    return true;
+}
+
+bool apply(const Options& o, funk::SoundSettings& s, std::string& error) {
+    return apply_volume(o.sound_volume, "-sound-volume", s.sound, error) &&
+           apply_volume(o.engine_volume, "-engine-volume", s.engine, error) &&
+           apply_volume(o.announcer_volume, "-announcer-volume", s.announcer, error) &&
+           apply_volume(o.music_volume, "-music-volume", s.music, error);
 }
 
 // Command line values over the settings; false with a reason for a bad value.
@@ -487,7 +512,7 @@ int run_menu(const Options& o) {
     const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
     const std::string ini = exe_dir() + "funkflitzer.ini";
     funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
-    if (!apply(o, settings.display, error)) return fail(error);
+    if (!apply(o, settings.display, error) || !apply(o, settings.sound, error)) return fail(error);
     if (o.skipintro) settings.skip_intro = true;
     // the publisher logo and the films of the original are not part of the engine yet: the menus start at once
     if (!settings.skip_intro) re::log_line("intro films are not available, skipped");

@@ -17,8 +17,19 @@ struct DisplaySettings {
     bool blur_borders = true;  // borders = blur|black: around the menus
 };
 
+// Percent, 0 to 100, as the sliders of the options menu (g_prefs.m_soundVolume and the others). The original starts
+// with music 50 and the rest 100. Music is 70 here: the music files are played by the engine's own mixer next to the
+// effects, not by the CD drive with its own volume, so it needs the room (reasoning, not measured).
+struct SoundSettings {
+    int sound = 100;      // menu effects; in a race the effects always play at full device volume (PlayEffect)
+    int engine = 100;     // engine sounds in a race
+    int announcer = 100;  // the voice lines in a race
+    int music = 70;
+};
+
 struct Settings {
     DisplaySettings display;
+    SoundSettings sound;
     // "skip the intro films": the menus start without the publisher logo and the films. On by default; the films
     // are not part of the engine yet, so it makes no difference today.
     bool skip_intro = true;

@@ -137,3 +137,23 @@ RE_TEST(settings_keep_unknown_lines) {
     const funk::Settings missing = funk::load_settings(path);
     check(missing.display.width == 1920 && missing.display.renderer == "auto", "missing file: defaults");
 }
+
+RE_TEST(settings_sound_volumes) {
+    const std::string path = temp_file("funkflitzer_test_sound.ini");
+    {
+        std::ofstream f(path, std::ios::trunc);
+        f << "[display]\nwidth = 1280\n[sound]\nsound_volume = 40\nmusic_volume = 200\nengine_volume = x\n";
+    }
+    funk::Settings s = funk::load_settings(path);
+    check(s.sound.sound == 40, "sound volume read");
+    check(s.sound.music == 70 && s.sound.engine == 100 && s.sound.announcer == 100, "bad values keep the defaults");
+    s.sound.music = 20;
+    check(funk::save_settings(path, s), "save");
+    const std::string text = read_all(path);
+    check(text.find("[sound]\nsound_volume = 40\nmusic_volume = 20\nengine_volume = 100\nannouncer_volume = 100") !=
+              std::string::npos,
+          "the keys of the section are rewritten in place, the missing one appended");
+    const funk::Settings again = funk::load_settings(path);
+    check(again.sound.music == 20 && again.display.width == 1280, "read back with the display section");
+    std::remove(path.c_str());
+}
