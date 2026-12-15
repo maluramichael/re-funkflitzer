@@ -227,7 +227,13 @@ RE_TEST_DATA(every_file_of_the_installation) {
     for (const auto& [path, why] : kKnownFailures)
         check(report.known_seen.count(path) != 0,
               "known failure " + path + " still happens (else remove it from the list)");
-    for (const auto& [path, why] : kNotRead)
+    for (const auto& [path, why] : kNotRead) {
+#ifndef _WIN32
+        // the Mac install has the game data only, not the Windows program, its symbols, backup and uninstaller
+        const std::string kind = extension(path);
+        if (kind == ".exe" || kind == ".pdb" || kind == ".bak" || kind == ".isu") continue;
+#endif
         if (kOptional.count(path) == 0)
             check(report.not_read.count(path) != 0, "not-read file " + path + " exists in the installation");
+    }
 }

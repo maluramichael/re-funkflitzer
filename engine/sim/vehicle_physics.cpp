@@ -94,10 +94,6 @@ inline float limit_to(float value, float min, float max) {
     return value >= max ? max : (value <= min ? min : value);
 }
 
-inline int limit_steps(int value, int min, int max) {
-    return value >= max ? max : (value <= min ? min : value);
-}
-
 // how far p_value moves to the end of -1 to 1 that p_amount points to
 inline float toward(float value, float amount) {
     return F((amount >= 0.0f ? (1.0 - D(value)) * amount : -((-1.0 - D(value)) * amount)) + value);

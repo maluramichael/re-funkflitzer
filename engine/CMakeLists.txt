@@ -5,8 +5,6 @@ add_library(funk_engine STATIC
   core/background.h core/settings.cpp core/settings.h
   flow/cup.cpp flow/cup.h flow/field.cpp flow/field.h flow/players.cpp flow/players.h flow/race_setup.cpp flow/prefs.cpp flow/prefs.h flow/race_setup.h flow/session.h flow/tracks.cpp flow/tracks.h
   data/tbanim.cpp data/tbanim.h data/tbfont.cpp data/tbfont.h data/tbpage.cpp data/tbpage.h
-  ui/canvas.cpp ui/cup_screens.cpp ui/cup_screens.h ui/enter_name.cpp ui/enter_name.h ui/canvas.h ui/intro.cpp ui/intro.h ui/main_menu.cpp ui/main_menu.h ui/options.cpp ui/options.h ui/menu.cpp ui/menu.h ui/menu_flow.cpp ui/menu_flow.h ui/menu_screen.cpp ui/menu_screen.h ui/page.cpp ui/page.h ui/race_results.cpp ui/race_results.h
-  ui/resources.cpp ui/resources.h ui/screens.cpp ui/screens.h ui/scroll_bar.cpp ui/scroll_bar.h ui/shot.cpp ui/shot.h ui/text.cpp ui/text.h ui/track_select.cpp ui/track_select.h ui/vehicle_select.cpp ui/vehicle_select.h ui/widgets.cpp ui/widgets.h
   data/avi.cpp data/avi.h
   data/blob.h
   data/lzo.cpp data/lzo.h
@@ -24,6 +22,7 @@ add_library(funk_engine STATIC
   data/volume.cpp data/volume.h
   data/wave.cpp data/wave.h
   gfx/camera.cpp gfx/camera.h
+  gfx/hud.cpp gfx/hud.h
   gfx/image.cpp gfx/image.h
   gfx/model_draw.cpp gfx/model_draw.h
   gfx/race_scene.cpp gfx/race_scene.h
@@ -51,8 +50,22 @@ add_library(funk_engine STATIC
   sim/vehicle_collision.cpp sim/vehicle_draw.cpp sim/vehicle_draw.h sim/vehicle_physics.cpp sim/vehicle_script.cpp
   sim/weapons.cpp sim/weapons.h
   sim/x87.cpp sim/x87.h
-  platform/audio_device.cpp platform/audio_device.h platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
-  platform/gamepad.cpp platform/gamepad.h platform/window.cpp platform/window.h
 )
+# The Win32 window, the Direct3D 9 / GDI presenters, sound device, game pad and the menus drawn on that window; on
+# the Mac anvil::sdl has the window (app/main_sdl.cpp).
+if(WIN32)
+  target_sources(funk_engine PRIVATE
+    ui/canvas.cpp ui/cup_screens.cpp ui/cup_screens.h ui/enter_name.cpp ui/enter_name.h ui/canvas.h ui/intro.cpp
+    ui/intro.h ui/main_menu.cpp ui/main_menu.h ui/options.cpp ui/options.h ui/menu.cpp ui/menu.h ui/menu_flow.cpp
+    ui/menu_flow.h ui/menu_screen.cpp ui/menu_screen.h ui/page.cpp ui/page.h ui/race_results.cpp ui/race_results.h
+    ui/resources.cpp ui/resources.h ui/screens.cpp ui/screens.h ui/scroll_bar.cpp ui/scroll_bar.h ui/shot.cpp
+    ui/shot.h ui/text.cpp ui/text.h ui/track_select.cpp ui/track_select.h ui/vehicle_select.cpp ui/vehicle_select.h
+    ui/widgets.cpp ui/widgets.h platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
+    platform/window.cpp platform/window.h platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp
+    platform/gamepad.h)
+endif()
 target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis winmm)
+target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis)
+if(WIN32)
+  target_link_libraries(funk_engine PUBLIC winmm)
+endif()

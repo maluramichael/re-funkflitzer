@@ -35,7 +35,7 @@ app            command line, settings, main loop
 | `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, audio (the command list only), core |
 | `engine/flow` | the menu session: player list and files (`players`), tracks (`tracks`), the preferences read from `RCRacers.ini` (`prefs`), the race description and result with the interface to the race (`race_setup`), the field of a race (`field`), the rules of a cup (`cup`) | data |
 | `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results, the cup pages in `cup_screens`) and `MenuFlow`, the way from the main menu to a race and back; `intro` the logos before the main menu when the intro is not skipped, after which `MenuScreen` plays `Intro.avi` (`data/avi`) | flow, data, platform, audio |
-| `app` | `funkflitzer.exe` | everything |
+| `app` | `funkflitzer.exe` (Windows, `main.cpp`) and `funkflitzer` (macOS arm64, `main_sdl.cpp`) | everything |
 | `launcher` | `funkflitzer-launcher.exe`, the start dialog (below) | core (settings, background mode), gfx (image output) |
 | `setup` | `re-funkflitzer-setup.exe`, the installer (below) | launcher (ini format), anvil (background mode) |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
@@ -83,16 +83,23 @@ Pages are compared with the original pixel by pixel: `funkflitzer -menushot <pag
 ## Rules
 
 - File data is untrusted input: every reader checks offsets and sizes against the bytes it has.
-- Only `platform` and `app` include `windows.h` for windows and devices.
+- Only `platform` and `app` include `windows.h` for windows and devices. `platform` is built on Windows only; on the Mac the window, the keys and the picture output come from `anvil::sdl` (SDL2) in `app/main_sdl.cpp`, and everything below `app` is the same code on both systems.
 - `d3d9.dll` is loaded at run time, the exe starts without DirectX 9 and falls back to GDI.
 - Background mode (`FUNKFLITZER_BACKGROUND=1` or `-background`): window off all screens, never activated, no borderless mode, no settings file. The test program always runs in it.
 - Format, lint, AddressSanitizer and the leak check: `pwsh -File tools/check.ps1`.
+
+## macOS (Apple Silicon, native arm64)
+
+`cmake -S . -B .local/build-mac && cmake --build .local/build-mac` with Apple clang and SDL2 (Homebrew `sdl2`); anvil comes with `ANVIL_SDL=ON`. The Windows build (Visual Studio 2022, v141_xp, Win32) is unchanged. `.local/build-mac/app/funkflitzer` drives one race on a track: vehicle 0 is yours (arrow keys or W A S D, Esc quits, Option+Enter full screen), the computer drives the others (`-cars 1..4`, `-laps n`, `-track <name>`, `-aionly` to watch, `-size <w>x<h>`). The window shows the 800 x 600 race picture of the simulation scaled to the window, the lap, place and time over it and the start lights. `-shot <file.bmp> -steps <n> [-throttle <v> -wheel <v>]` runs without a window and writes one picture. The game folder is the current folder if it has `Data/main.rbx`, else `~/Games/funk-flitzer`, or `-game <dir>`; the Mac holds the data files only (no `RCRacers.exe`). The log is `~/Library/Logs/funkflitzer.log`. Tests: `.local/build-mac/tests/funkflitzer_test <game folder>` (without the window tests of Windows).
+
+What the Mac race lacks, like the Windows engine today: sound and music, menus and profiles, weapons and pickups, track scripts, collisions between vehicles, the second (direction) control mode, resetting a stuck vehicle.
 
 ## Where things are
 
 | I want to | Look at |
 |---|---|
-| add a command line switch | `app/main.cpp`, `parse` and `apply` |
+| add a command line switch | `app/main.cpp`, `parse` and `apply` (Windows), `app/main_sdl.cpp`, `parse` (Mac) |
+| change the keys of the Mac race | `app/main_sdl.cpp`, `run_window` (`Vehicle::set_input` takes the two axes) |
 | add a setting | `engine/core/settings.h`, then `known_values` and `apply` in `settings.cpp` |
 | read another file format | `engine/data/` |
 | change window modes | `engine/platform/window.cpp` |
