@@ -10,6 +10,8 @@ Dependencies point downwards only. No cycles.
 
 ```
 app            command line, settings, main loop
+  ui           menu pages, controls, text, the way through the menus (uses flow, platform input types, data)
+  flow         what the menus decide: players, tracks, the race field, the race and its result
   platform     window, presenters (Direct3D 9, GDI)
   sim          the race simulation (uses world, gfx, data, core; nothing below includes it)
   world        a track as the game sees it
@@ -29,6 +31,8 @@ app            command line, settings, main loop
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
 | `engine/platform` | window (windowed, borderless, Alt+Enter), presenters | gfx, core |
 | `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, core |
+| `engine/flow` | the menu session: player list and files (`players`), tracks (`tracks`), the preferences read from `RCRacers.ini` (`prefs`), the race description and result with the interface to the race (`race_setup`), the field of a race (`field`) | data |
+| `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results) and `MenuFlow`, the way from the main menu to a race and back | flow, data, platform |
 | `app` | `funkflitzer.exe` | everything |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
 
@@ -41,6 +45,14 @@ The race picture is drawn in 8 bit like the original: `gfx/race_scene` copies th
 The simulation (`engine/sim`) reads `RCRacers.ini`, `<track>.rbx` (`track.mod`, `track.grd`), `<track>.cs` and `main.rbx` once in `RaceSim::load` and then only runs `RaceSim::step`. Names, formulas and the order of every update follow `src/` with the address of the original function in a comment. It computes bit for bit like the original, which runs the x87 with control word 0x27f: a value the machine code keeps in a register is a `double` here, a value it stores is rounded to float (`F()`), float-to-int conversions round to nearest (`x87::ftol`, the original `__ftol` is a bare `fistp`), and `fsin`, `fcos` and `fpatan` run as x87 instructions (`sim/x87.cpp`). A step is 16 ms of race time, as in the original (62.5 steps a second). It moves the clock, updates the vehicles in index order (vehicle i sees the already updated vehicles below it, vehicle collisions included), runs the start sign and ranks the vehicles. Random numbers are stepped at every place the original steps them, the sounds of a human driver included, so the random state stays the same. Vehicle 0 can be a human driver (`-human`, keys from `control1.ini` through `data/controls`, applied once per frame before the steps like the original's message 0x1001) or the computer driver in the human car (`-autopilot`); the race ends when every vehicle has finished and the end delay has run out (`RaceSim::is_over`). The track script (`sim/script_vm`, `script_objects`, `script_functions`, `vehicle_script`) runs the start code in `RaceSim::load`, the tasks of the parts the vehicles touch and the values of vehicles, parts, props, sprites and sounds in the same order as the original, one frame later than the vehicles of the same step because a recorded frame already holds its script. Props and sprites only keep their values, pickups and weapons are not built: `AddPickup` and the sound calls are noted once and otherwise ignored, a script that leaves the known instructions stops (`ScriptVm::fault`). `sim/race_picture` follows vehicle 0 like the original (`SetView`) and builds the draw calls of the vehicles from their state for the same race scene as above. Left out: weapons, pickups, mouse control, sound. Switches: `-race FROGPOND -aionly` shows a race in a window, `-count <n>` sets the number of vehicles, `-laps <n>` the laps, `-simdump <file> -steps <n>` writes the state of every step as text, `-frames <dir> -every <n>` saves the race picture, `-record <file.mp4>` renders the race offscreen in 1920x1080 into a video, `-resync <trace>` replays a recorded run step by step from the recorded state (`-tol`, default 0.001; `-free [-from <n>]` loads the state once and runs freely), `-fncheck <calls> -fn <hex>` checks one function against its recorded calls, `-seed <hex>` sets the random state at the start.
 
 A draw list is plain text (format in `gfx/race_scene.h`). `funkflitzer -scene <list>` shows one, `-oracle <dir>` compares the engine's picture with a dump of the original game's screen and depth taken at the same moment, pixel by pixel.
+
+## Menus
+
+The menus follow the original's GUI. A page (`.tbi` in `RCRacers.tbv`) is a list of controls with a rectangle and a run of frames of an animation (`.tba`, bitmaps in `.tbb`, palette `.pal`); `data/tbpage` and `data/tbanim` read them, `ui/page` runs them like `TBIButton` (draw in id order, input in descending id order, flags and control types as in `src/chaos/gui`). Pages draw into an 8-bit `Canvas` at the page's own size (800 x 600 for the main menu); `ui/menu_screen` shows it scaled by whole numbers and centred in the window, with the pointer mapped back. Each screen is one `Menu` subclass in its own file with the handlers of the original (`OnMainMenu`, `OnTrackSelect`, ...), named with the address of the original function. Fonts are the 1-bit `.tbf` files (`data/tbfont`, `ui/text`).
+
+`MenuFlow` is the original's `GoOn` and `GoBack`: a screen puts a `Request` and the flow opens the next page. The path of a single race is main menu, name (`enter_name`), track, car, paint, race, results, main menu. A race is described by `RaceSetup` and answered by `RaceResult` (`flow/race_setup.h`); `RaceRunner` is the one interface to the simulation, `StubRaceRunner` returns a plausible result so that the flow runs end to end. `flow/field` puts the cars of a race together like `ShowTrackSelection`. Player files are read and written in the original format (`data/playerfile`, an unchanged file is written back byte for byte); new players are only written into the folder given with `-save`.
+
+Pages are compared with the original pixel by pixel: `funkflitzer -menushot <page>[:<id>=<frame>,...][,steps=<n>] -out <bmp>` renders a page offscreen and writes the 8-bit indices next to the image; `tools/menucmp.py` compares them with the index buffer the original draws, so palette dithering of window screenshots does not matter. Animated controls depend on time in the original, so the frame of those is given in the page argument. `funkflitzer -menu [-skipintro] [-save <dir>]` runs the whole flow in the window. The intro films are not part of the engine, the setting `skip_intro` (on by default) and `-skipintro` only document that.
 
 ## Rules
 
@@ -58,6 +70,8 @@ A draw list is plain text (format in `gfx/race_scene.h`). `funkflitzer -scene <l
 | add a setting | `engine/core/settings.h`, then `known_values` and `apply` in `settings.cpp` |
 | read another file format | `engine/data/` |
 | change window modes | `engine/platform/window.cpp` |
+| add or change a menu screen | `engine/ui/`, one file per screen, then `screens.cpp` and `menu_flow.cpp` |
+| connect the race simulation to the menus | implement `RaceRunner` (`engine/flow/race_setup.h`) and pass it to `MenuScreen` |
 | change how models are drawn | `engine/gfx/model_draw.cpp`, rasterizer in `engine/gfx/surface.cpp` |
 | change how a vehicle drives | `engine/sim/vehicle_physics.cpp`, driving decisions in `vehicle.cpp`, walls in `vehicle_collision.cpp` |
 | change the race rules or start | `engine/sim/race_sim.cpp` |
