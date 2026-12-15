@@ -12,7 +12,8 @@ struct FlowRecordOptions {
     std::string save_dir;  // where a new player is written, empty: nowhere
     std::string out;       // the .mp4
     std::uint32_t seed = 0x00dc046e;
-    int laps = 0;  // 0: the race length of the game's preferences
+    int laps = 0;        // 0: the race length of the game's preferences
+    bool music = false;  // the music files in the video; off, because the videos get published
 };
 
 // 0 when the way ended in the main menu again after the results, else 1 with the reason in the log.

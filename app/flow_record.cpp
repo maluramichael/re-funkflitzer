@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "audio/sound_system.h"
 #include "caption.h"
 #include "data/font.h"
 #include "data/resblock.h"
@@ -13,6 +14,7 @@
 #include "gfx/letterbox.h"
 #include "re/log.h"
 #include "re/video_recorder.h"
+#include "record_sound.h"
 #include "sim/race_picture.h"
 #include "sim/race_runner.h"
 #include "sim/race_sim.h"
@@ -31,7 +33,10 @@ constexpr int kHeight = 1080;
 // The video: a picture for 60 of the 62.5 logic steps of a second, the caption in the upper right corner.
 class Recording {
 public:
-    bool open(const std::string& game_dir, const std::string& out) {
+    bool open(const std::string& game_dir, const std::string& out, audio::SoundSystem* sound,
+              audio::SoundLog* menu_sound) {
+        sound_ = sound;
+        menu_sound_ = menu_sound;
         std::string error;
         ResBlock block;
         if (!block.load(game_dir + "/Data/main.rbx") || !read_font(block.find("font1.fnx"), font_, error)) {
@@ -42,24 +47,42 @@ public:
         format.width = kWidth;
         format.height = kHeight;
         format.fps = 60;
+        format.audio_rate = audio::kMixRate;
         if (!recorder_.open(out, format)) {
             re::log_line("record: %s", recorder_.error().c_str());
             return false;
         }
         return true;
     }
-    // Once per logic step; `draw` makes the 1920x1080 picture when the step is a picture of the video.
+    // What the logic step asked of the sound (the race's own commands).
+    void sound(const audio::SoundCommands& commands) {
+        if (sound_) sound_->apply(commands);
+    }
+    audio::SoundSystem* sound() { return sound_; }
+    // Once per logic step; `draw` makes the 1920x1080 picture when the step is a picture of the video. The sound of the
+    // picture is what has been asked of it until now, the sounds of the menu's animation frames included (they come
+    // with the drawing).
     template <typename Draw>
     bool step(const std::string& caption, Draw draw) {
+        flush_menu_sound();
         if (!pacer_.step()) return true;
         Image image = draw();
+        flush_menu_sound();
         draw_caption(image, font_, caption, kWidth - 24, 16, kHeight / 480);
-        return recorder_.frame(image.pixels.data(), image.pixels.size() * 4, nullptr);
+        std::vector<std::int16_t> pairs;
+        if (sound_) pairs = sound_of_picture(recorder_, *sound_);
+        return recorder_.frame(image.pixels.data(), image.pixels.size() * 4, sound_ ? pairs.data() : nullptr);
     }
     bool finish() { return recorder_.finish(); }
     long long frames() const { return recorder_.frames(); }
 
 private:
+    void flush_menu_sound() {
+        if (sound_ && menu_sound_ && !menu_sound_->commands.empty()) sound_->apply(menu_sound_->take());
+    }
+
+    audio::SoundSystem* sound_ = nullptr;
+    audio::SoundLog* menu_sound_ = nullptr;
     BitmapFont font_;
     re::VideoRecorder recorder_;
     re::VideoPacer pacer_{62.5 / 60.0};
@@ -96,6 +119,11 @@ public:
         }
         sim::RacePicture picture(race, track, game_dir_ + "/Data", kWidth, kHeight);
         picture.settle();
+        if (audio::SoundSystem* sound = recording_.sound()) {
+            race.sound.enabled = true;
+            race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
+            sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
+        }
         const unsigned laps = static_cast<unsigned>(race.race.laps);
         int tail = 0;
         for (int step = 0; step < 63 * 60 * 3 * (static_cast<int>(laps) + 1) && tail < 3 * 63; step++) {
@@ -103,6 +131,7 @@ public:
                 tail++;
             } else {
                 race.step();
+                recording_.sound(race.sound.take());
             }
             if (step % 625 == 0) {
                 for (const sim::Vehicle& v : race.vehicles) {
@@ -133,6 +162,7 @@ public:
             re::log_line("record: %s place %d time %d laps %u", v.view_name.c_str(), v.view_rank, v.view_time,
                          v.view_laps);
         }
+        if (audio::SoundSystem* sound = recording_.sound()) sound->end_race(false);
         return sim::result_of(race, race.is_over());
     }
 
@@ -171,8 +201,11 @@ int run_flow_record(const FlowRecordOptions& options) {
     session.random.seed(options.seed);
     if (options.laps > 0) session.prefs.race_length = options.laps;
 
+    // the effects of the game into the video; the menus' sounds come from the log of the resources
+    audio::SoundSystem sound(options.game_dir, recording_volumes(options.music));
+    resources.sound.enabled = true;
     Recording recording;
-    if (!recording.open(options.game_dir, options.out)) return 1;
+    if (!recording.open(options.game_dir, options.out, &sound, &resources.sound)) return 1;
     RecordRaceRunner runner(recording, options.game_dir, options.seed);
     ui::MenuFlow flow(resources, session, runner);
     flow.start();

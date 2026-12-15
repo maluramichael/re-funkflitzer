@@ -41,6 +41,7 @@
 #include "platform/window.h"
 #include "re/log.h"
 #include "re/video_recorder.h"
+#include "record_sound.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
 #include "sim/resync.h"
@@ -67,14 +68,15 @@ struct Options {
     bool aionly = false;
     std::string simdump, frames, resync, out, fncheck, fn, inject;
     int steps = 1500;
-    std::string record;       // -record <file.mp4>: the race offscreen in 1920x1080 into a video
-    int laps = 0;             // -laps <n>: laps of the race, 0 = raceLength of the game ini
-    unsigned from = 0;        // -from <step> with -resync: the first step compared
-    bool human = false;       // -human: vehicle 0 is a human driver (keys of control1.ini)
-    bool autopilot = false;   // -autopilot: the same car, driven by the computer driver
-    bool free_run = false;    // -free with -resync: load the first state only, then run freely
-    bool no_collect = false;  // -nocollect: no vehicle picks up a box (the first traces of the original were made so)
-    int count = 1;            // -count <n>: vehicles in the race, 1 to 4 (the original's -count:)
+    std::string record;         // -record <file.mp4>: the race offscreen in 1920x1080 into a video
+    bool record_music = false;  // -record-music: the music files in that video (off: the videos get published)
+    int laps = 0;               // -laps <n>: laps of the race, 0 = raceLength of the game ini
+    unsigned from = 0;          // -from <step> with -resync: the first step compared
+    bool human = false;         // -human: vehicle 0 is a human driver (keys of control1.ini)
+    bool autopilot = false;     // -autopilot: the same car, driven by the computer driver
+    bool free_run = false;      // -free with -resync: load the first state only, then run freely
+    bool no_collect = false;    // -nocollect: no vehicle picks up a box (the first traces of the original were made so)
+    int count = 1;              // -count <n>: vehicles in the race, 1 to 4 (the original's -count:)
     int every = 10;
     double tolerance = 1e-3;          // -resync: floats differ when they are further apart than this
     std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5 in the traces
@@ -124,6 +126,10 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         if (a == L"-autopilot") {
             o.human = true;
             o.autopilot = true;
+            continue;
+        }
+        if (a == L"-record-music") {
+            o.record_music = true;
             continue;
         }
         if (a == L"-human") {
@@ -481,6 +487,12 @@ int run_race_record(const Options& o) {
     format.width = kWidth;
     format.height = kHeight;
     format.fps = 60;
+    format.audio_rate = funk::audio::kMixRate;
+    // the effects of the race into the video
+    funk::audio::SoundSystem sound(o.game, funk::recording_volumes(o.record_music));
+    sim.sound.enabled = true;
+    sim.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(funk::Vec3{x, y, z}); };
+    sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
     re::VideoRecorder recorder;
     if (!recorder.open(o.record, format)) return fail(recorder.error());
     re::VideoPacer pacer(62.5 / 60.0);
@@ -492,6 +504,7 @@ int run_race_record(const Options& o) {
             tail++;
         } else {
             sim.step();
+            sound.apply(sim.sound.take());
         }
         picture.follow();
         if (!pacer.step()) continue;
@@ -504,7 +517,8 @@ int run_race_record(const Options& o) {
         std::snprintf(line, sizeof line, "Runde %u/%u  Platz %u", lap, laps,
                       car.is_finished() ? static_cast<unsigned>(car.view_rank) : car.rank);
         funk::draw_caption(image, font, line, kWidth - 24, 16, kHeight / 480);
-        if (!recorder.frame(image.pixels.data(), image.pixels.size() * 4, nullptr)) return fail(recorder.error());
+        const std::vector<std::int16_t> pairs = funk::sound_of_picture(recorder, sound);
+        if (!recorder.frame(image.pixels.data(), image.pixels.size() * 4, pairs.data())) return fail(recorder.error());
     }
     if (!recorder.finish()) return fail(recorder.error());
     re::log_line("record %s: %lld pictures, race %s", o.record.c_str(), recorder.frames(),
@@ -607,6 +621,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         record.out = o.record;
         record.seed = o.seed;
         record.laps = o.laps;
+        record.music = o.record_music;
         return funk::run_flow_record(record);
     }
     if (o.menu) return run_menu(o);
