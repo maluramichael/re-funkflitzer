@@ -13,6 +13,7 @@
 #include "data/grid.h"
 #include "data/model.h"
 #include "data/resblock.h"
+#include "data/wave.h"
 #include "re/test.h"
 
 using re::test::check;
@@ -95,6 +96,12 @@ void read_entry(Report& report, const std::string& archive, const std::string& n
             report.ok(type);
         else
             report.fail(type, what, error);
+    } else if (type == ".wav") {
+        funk::Wave wave;
+        if (funk::read_wave(blob, wave, error) && wave.frames() > 0)
+            report.ok(type);
+        else
+            report.fail(type, what, error.empty() ? "no samples" : error);
     } else {
         ++report.counts["no reader yet"].read;
     }
