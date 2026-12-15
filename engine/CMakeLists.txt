@@ -1,6 +1,7 @@
 # Engine library. Dependencies only downwards: platform -> gfx -> data, world -> data, sim -> data, world, gfx, everything -> core.
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
+  audio/effects.cpp audio/effects.h audio/mixer.cpp audio/mixer.h audio/music.cpp audio/music.h audio/sound_bank.cpp audio/sound_bank.h audio/sound_command.h
   core/background.h core/settings.cpp core/settings.h
   flow/field.cpp flow/field.h flow/players.cpp flow/players.h flow/race_setup.cpp flow/prefs.cpp flow/prefs.h flow/race_setup.h flow/session.h flow/tracks.cpp flow/tracks.h
   data/tbanim.cpp data/tbanim.h data/tbfont.cpp data/tbfont.h data/tbpage.cpp data/tbpage.h
@@ -51,4 +52,4 @@ add_library(funk_engine STATIC
   platform/window.cpp platform/window.h
 )
 target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(funk_engine PUBLIC anvil::core)
+target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis)
