@@ -26,8 +26,7 @@ bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error) {
         return false;
     }
     const auto count = read<std::int32_t>(set.data);
-    if (index < 0 || index >= count ||
-        kSetHeader + (static_cast<std::size_t>(index) + 1) * kFrameHeader > set.size) {
+    if (index < 0 || index >= count || kSetHeader + (static_cast<std::size_t>(index) + 1) * kFrameHeader > set.size) {
         error = "no frame " + std::to_string(index);
         return false;
     }
@@ -85,7 +84,8 @@ bool decode_palette(Blob plx, Palette& out, std::string& error) {
     }
     for (std::size_t i = 0; i < out.size(); ++i) {
         const std::uint8_t* e = plx.data + i * 4;
-        out[i] = 0xFF000000u | (static_cast<std::uint32_t>(e[0]) << 16) | (static_cast<std::uint32_t>(e[1]) << 8) | e[2];
+        out[i] =
+            0xFF000000u | (static_cast<std::uint32_t>(e[0]) << 16) | (static_cast<std::uint32_t>(e[1]) << 8) | e[2];
     }
     return true;
 }

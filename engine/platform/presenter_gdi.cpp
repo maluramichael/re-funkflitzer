@@ -23,9 +23,9 @@ public:
         bi.bmiHeader.biCompression = BI_RGB;
         HDC dc = GetDC(hwnd_);
         if (!dc) return false;
-        const int lines = SetDIBitsToDevice(dc, 0, 0, static_cast<DWORD>(frame.width), static_cast<DWORD>(frame.height),
-                                            0, 0, 0, static_cast<UINT>(frame.height), frame.pixels.data(), &bi,
-                                            DIB_RGB_COLORS);
+        const int lines =
+            SetDIBitsToDevice(dc, 0, 0, static_cast<DWORD>(frame.width), static_cast<DWORD>(frame.height), 0, 0, 0,
+                              static_cast<UINT>(frame.height), frame.pixels.data(), &bi, DIB_RGB_COLORS);
         ReleaseDC(hwnd_, dc);
         return lines > 0;
     }

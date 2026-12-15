@@ -1,7 +1,7 @@
 # Engine library. Dependencies only downwards: platform -> gfx -> data, world -> data, everything -> core.
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
-  core/background.h
+  core/background.h core/settings.cpp core/settings.h
   data/blob.h
   data/lzo.cpp data/lzo.h
   data/resblock.cpp data/resblock.h

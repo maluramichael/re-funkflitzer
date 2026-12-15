@@ -1,34 +1,51 @@
 #include "gfx/view.h"
 
 #include <algorithm>
+#include <cmath>
+#include <vector>
 
 namespace funk {
 namespace {
 
-// First backdrop column (or row) of the window, and the first target column it lands on.
-void place(int target, int source, int center, int& from, int& to) {
-    if (target >= source) {
-        from = 0;
-        to = (target - source) / 2;
+// Backdrop column (or row) for every target column, -1 outside the backdrop.
+std::vector<int> source_index(int target, int source, int center, float zoom) {
+    const double span = target / static_cast<double>(zoom);  // backdrop pixels in view
+    double origin = 0.0;
+    if (span >= source) {
+        origin = (source - span) / 2.0;  // centred, black on both sides
     } else {
-        from = std::clamp(center - target / 2, 0, source - target);
-        to = 0;
+        origin = std::clamp(center - span / 2.0, 0.0, source - span);
     }
+    std::vector<int> index(static_cast<std::size_t>(target));
+    for (int i = 0; i < target; ++i) {
+        const int s = static_cast<int>(std::floor(origin + i / static_cast<double>(zoom)));
+        index[static_cast<std::size_t>(i)] = s >= 0 && s < source ? s : -1;
+    }
+    return index;
 }
 
 }  // namespace
 
-Image render_view(const IndexedImage& backdrop, const Palette& palette, int w, int h, int center_x, int center_y) {
+float fill_zoom(int w, int h, int backdrop_w, int backdrop_h, float zoom) {
+    if (backdrop_w <= 0 || backdrop_h <= 0) return zoom;
+    return std::max({zoom, static_cast<float>(w) / backdrop_w, static_cast<float>(h) / backdrop_h});
+}
+
+Image render_view(const IndexedImage& backdrop, const Palette& palette, int w, int h, int center_x, int center_y,
+                  float zoom) {
     Image out(w, h);
-    int from_x = 0, to_x = 0, from_y = 0, to_y = 0;
-    place(w, backdrop.width, center_x, from_x, to_x);
-    place(h, backdrop.height, center_y, from_y, to_y);
-    const int cols = std::min(w - to_x, backdrop.width - from_x);
-    const int rows = std::min(h - to_y, backdrop.height - from_y);
-    for (int y = 0; y < rows; ++y) {
-        const std::uint8_t* src = &backdrop.pixels[static_cast<std::size_t>(from_y + y) * backdrop.width + from_x];
-        std::uint32_t* dst = &out.pixels[static_cast<std::size_t>(to_y + y) * w + to_x];
-        for (int x = 0; x < cols; ++x) dst[x] = palette[src[x]];
+    if (zoom <= 0.0f) return out;
+    const std::vector<int> xs = source_index(w, backdrop.width, center_x, zoom);
+    const std::vector<int> ys = source_index(h, backdrop.height, center_y, zoom);
+    for (int y = 0; y < h; ++y) {
+        const int sy = ys[static_cast<std::size_t>(y)];
+        if (sy < 0) continue;
+        const std::uint8_t* src = &backdrop.pixels[static_cast<std::size_t>(sy) * backdrop.width];
+        std::uint32_t* dst = &out.pixels[static_cast<std::size_t>(y) * w];
+        for (int x = 0; x < w; ++x) {
+            const int sx = xs[static_cast<std::size_t>(x)];
+            if (sx >= 0) dst[x] = palette[src[sx]];
+        }
     }
     return out;
 }

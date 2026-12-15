@@ -28,9 +28,10 @@ public:
     virtual bool read_back(Image& out) = 0;
 };
 
-// "auto" (Direct3D 9, else GDI; the default), "d3d9" (throws without a device) or "gdi".
-// Throws std::runtime_error for an unknown name.
-std::unique_ptr<Presenter> make_presenter(const std::string& name, HWND hwnd);
+// "auto" (Direct3D 9, else GDI; the default), "d3d9" (throws without a device) or "gdi". hwnd nullptr: offscreen
+// only (tests). vsync: wait for the display refresh (never in background mode). Throws std::runtime_error for an
+// unknown name.
+std::unique_ptr<Presenter> make_presenter(const std::string& name, HWND hwnd, bool vsync = true);
 
 std::unique_ptr<Presenter> make_presenter_gdi(HWND hwnd);
 

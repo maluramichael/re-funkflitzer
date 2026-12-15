@@ -43,6 +43,7 @@ The comparison uses [reccmp](https://github.com/isledecomp/reccmp).
 | `src/chaos` | engine: graphics, resources, text, input, sound |
 | `src/sim` | vehicles, physics, tracks, weapons |
 | `src/menus`, `src/shell` | menus, windows, program frame |
+| `engine`, `app`, `tests` | an own engine in modern C++ that reads the game data, at an early stage ([architecture](docs/architecture.md)) |
 | `tools` | build, comparison and the search for matching spellings |
 | `docs/funktionen.csv` | every function with address, size and origin |
 | `docs/codegen.md` | which spelling makes Visual C++ 6.0 emit which code (in German) |

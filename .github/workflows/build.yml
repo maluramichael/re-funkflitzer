@@ -1,0 +1,73 @@
+# Builds the own engine (engine/, app/, tests/) and runs the checks and tests without game data.
+# The matching decompilation in src/ needs Visual C++ 6.0 and the original executable and is not built here.
+# Based on re-playbook/templates/.github/workflows/build.yml; installer and release follow later.
+name: build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ["docs/**", "**.md", "src/**", "LICENSE", "NOTICE"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # windows-2022 has Visual Studio 2022; windows-latest has no generator "Visual Studio 17 2022" any more.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # check.ps1 compares with the state before the push
+
+      # No runner image has v141_xp and the Windows SDK 7.1A; installing takes a few minutes.
+      - name: Install toolset v141_xp and SDK 7.1A
+        shell: pwsh
+        run: |
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          $vs = & "$installer\vswhere.exe" -latest -products * -version "[17.0,18.0)" -property installationPath
+          if (-not $vs) { throw "Visual Studio 2022 missing on the runner" }
+          $add = "Microsoft.VisualStudio.Component.VC.v141.x86.x64", "Microsoft.VisualStudio.Component.WinXP"
+          $argv = @("/c", "vs_installer.exe", "modify", "--installPath", "`"$vs`"") + ($add | ForEach-Object { "--add", $_ }) + @("--quiet", "--norestart", "--nocache")
+          $p = Start-Process -FilePath cmd.exe -ArgumentList $argv -WorkingDirectory $installer -Wait -PassThru -WindowStyle Hidden
+          Write-Host "vs_installer: exit code $($p.ExitCode)"
+          $toolset = Join-Path $vs "MSBuild\Microsoft\VC\v150\Platforms\Win32\PlatformToolsets\v141_xp"
+          if (-not (Test-Path $toolset)) { throw "v141_xp missing after the installation ($toolset)" }
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows\v7.1A\Include\windows.h")) { throw "SDK 7.1A missing" }
+
+      # Format, lint of the changed files, tests with AddressSanitizer and the leak check.
+      - name: Check code
+        shell: pwsh
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          $base = $env:BEFORE
+          git cat-file -e "$base^{commit}" 2>$null
+          if (-not $base -or $LASTEXITCODE -ne 0) { $base = "HEAD~1" }
+          pwsh -File tools/check.ps1 -Full -Base $base
+          if ($LASTEXITCODE -ne 0) { throw "tools/check.ps1 failed" }
+
+      - name: Build engine, tests without game data
+        shell: pwsh
+        env:
+          FUNKFLITZER_BACKGROUND: "1"
+        run: |
+          cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
+          if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
+          cmake --build .local/build --config Release -- /m /nologo /v:minimal /p:XPDeprecationWarning=false
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          .local/build/tests/Release/funkflitzer_test.exe .local/no-game-data
+          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: funkflitzer
+          path: .local/build/app/Release/funkflitzer.exe
+          if-no-files-found: error

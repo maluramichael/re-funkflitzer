@@ -27,7 +27,7 @@ std::string hr_text(HRESULT hr) {
 
 class PresenterD3D9 final : public Presenter {
 public:
-    explicit PresenterD3D9(HWND hwnd);
+    PresenterD3D9(HWND hwnd, bool vsync);
     ~PresenterD3D9() override;
     PresenterD3D9(const PresenterD3D9&) = delete;
     PresenterD3D9& operator=(const PresenterD3D9&) = delete;
@@ -55,7 +55,7 @@ private:
     int w_ = 0, h_ = 0;
 };
 
-PresenterD3D9::PresenterD3D9(HWND hwnd) {
+PresenterD3D9::PresenterD3D9(HWND hwnd, bool vsync) {
     dll_ = LoadLibraryW(L"d3d9.dll");
     if (!dll_) throw std::runtime_error("d3d9.dll missing (DirectX 9 not installed)");
     using CreateFn = IDirect3D9*(WINAPI*)(UINT);
@@ -79,8 +79,9 @@ PresenterD3D9::PresenterD3D9(HWND hwnd) {
     pp_.BackBufferWidth = static_cast<UINT>(rc.right > 0 ? rc.right : 16);
     pp_.BackBufferHeight = static_cast<UINT>(rc.bottom > 0 ? rc.bottom : 16);
     pp_.hDeviceWindow = hwnd;
-    pp_.PresentationInterval = background_mode() ? D3DPRESENT_INTERVAL_IMMEDIATE : D3DPRESENT_INTERVAL_ONE;
-    // D3DCREATE_FPU_PRESERVE: otherwise Direct3D switches the FPU to single precision and changes the game's float math.
+    pp_.PresentationInterval = background_mode() || !vsync ? D3DPRESENT_INTERVAL_IMMEDIATE : D3DPRESENT_INTERVAL_ONE;
+    // D3DCREATE_FPU_PRESERVE: otherwise Direct3D switches the FPU to single precision and changes the game's float
+    // math.
     const DWORD flags = D3DCREATE_SOFTWARE_VERTEXPROCESSING | D3DCREATE_FPU_PRESERVE;
     const HRESULT hr = d3d_->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, hwnd, flags, &pp_, &dev_);
     IDirect3DSurface9* back = nullptr;
@@ -187,12 +188,12 @@ bool PresenterD3D9::read_back(Image& out) {
 
 }  // namespace
 
-std::unique_ptr<Presenter> make_presenter(const std::string& name, HWND hwnd) {
-    if (name == "d3d9") return std::make_unique<PresenterD3D9>(hwnd);
+std::unique_ptr<Presenter> make_presenter(const std::string& name, HWND hwnd, bool vsync) {
+    if (name == "d3d9") return std::make_unique<PresenterD3D9>(hwnd, vsync);
     if (name == "gdi") return make_presenter_gdi(hwnd);
     if (name == "auto") {
         try {
-            return std::make_unique<PresenterD3D9>(hwnd);
+            return std::make_unique<PresenterD3D9>(hwnd, vsync);
         } catch (const std::exception&) {
             return make_presenter_gdi(hwnd);
         }

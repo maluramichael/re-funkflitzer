@@ -1,13 +1,17 @@
 #pragma once
-// The game window with a client area of a fixed size. In background mode it is created off all screens and never
-// activated (re::kBackgroundPos).
+// The game window. Two modes: windowed and borderless (WS_POPUP over the monitor the window is on, no display mode
+// change). Alt+Enter switches between them and back to the last window placement.
+// Background mode: created off all screens and never activated; a visible window never goes borderless there.
+// An invisible window (tests) switches modes without being shown.
 #include <windows.h>
+
+#include "core/settings.h"
 
 namespace funk {
 
 class Window {
 public:
-    Window(const wchar_t* title, int client_w, int client_h);
+    Window(const wchar_t* title, int client_w, int client_h, WindowMode mode, bool visible = true);
     ~Window();
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
@@ -15,11 +19,25 @@ public:
     Window& operator=(Window&&) = delete;
 
     HWND hwnd() const { return hwnd_; }
+    WindowMode mode() const { return mode_; }
+    // false if refused (background mode with a visible window).
+    bool set_mode(WindowMode mode);
+    int client_width() const;
+    int client_height() const;
     // Handles the waiting messages; false once the window was closed.
     bool pump();
+    // true once after Alt+Enter changed the mode (to save it).
+    bool take_mode_changed();
 
 private:
+    static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+    LRESULT handle(UINT msg, WPARAM wp, LPARAM lp);
+
     HWND hwnd_ = nullptr;
+    bool visible_;
+    WindowMode mode_ = WindowMode::Windowed;
+    WINDOWPLACEMENT placement_ = {};  // of the windowed mode, kept while borderless
+    bool mode_changed_ = false;
 };
 
 }  // namespace funk

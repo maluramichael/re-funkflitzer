@@ -6,7 +6,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(funkflitzer LANGUAGES CXX)
 
-if(NOT MSVC OR NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+# The check builds of tools/check.ps1 (RE_CHECK = asan or leak) run with v143 and Ninja.
+if(NOT MSVC OR (NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)))
   message(FATAL_ERROR "Configure with Visual Studio 2022, -A Win32 -T v141_xp")
 endif()
 
@@ -17,9 +18,20 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 # /Zc:threadSafeInit-: thread-safe static locals need TLS calls that XP does not have.
-add_compile_options(/utf-8 /EHsc /Zc:threadSafeInit- /Zc:__cplusplus /MP4)
+add_compile_options(/utf-8 /EHsc /Zc:threadSafeInit- /Zc:__cplusplus)
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0501 WINVER=0x0501 UNICODE _UNICODE
                         _CRT_SECURE_NO_WARNINGS)
+# /permissive- breaks with SDK 7.1A (objbase.h) and is for the v143 check builds only.
+if(RE_CHECK)
+  add_compile_options(/permissive-)
+endif()
+
+# Check builds (asan, leak) after our own settings, because they replace the runtime.
+include(cmake/ReCheck.cmake)
+# /MP only in the normal build: Ninja spreads the check builds itself, and clang-tidy reports the switch per file.
+if(NOT RE_CHECK)
+  add_compile_options(/MP4)
+endif()
 
 # Shared code of the rebuilds, always on a fixed tag. Local checkout: -DFETCHCONTENT_SOURCE_DIR_ANVIL=<path>.
 include(FetchContent)
