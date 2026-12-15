@@ -12,12 +12,12 @@ This is source code for reading and research. There is no playable build and no 
 
 ## Status
 
-**284,877 of 326,488 bytes of game code match exactly (87.25 %), 1,690 of 1,741 functions.** As of 15 December 2026.
+**256,575 of 326,488 bytes of game code match exactly (78.59 %), 1,498 of 1,741 functions.** As of 16 December 2026.
 
 - Only functions whose instructions are identical count. Almost everything else exists as C++ too, but still compiles to something slightly different.
-- 28,140 of these bytes (8.6 % of the game code) are drawing and sound routines that were written in assembly by hand in the original. They are kept as `__asm`, with a readable C++ version next to them (`RCR_NO_ASM`).
+- 192 drawing and sound routines (28,140 bytes, 8.6 % of the game code) were written in assembly by hand in the original. This repository has them in C++ only, so it contains no machine code of the game. `uv run tools/gen_asm.py <addresses>` writes the assembly back as `__asm` from your own `RCRacers.exe`, byte for byte (`uv run tools/strip_asm.py` removes it again); with it about 87 % of the bytes match.
 - The C runtime and the LZO library inside the executable are not part of these numbers.
-- The result links to an executable that runs with the original game data: main menu, a race against the computer from the menu to the results screen, and saving and loading a cup. Sound effects work; music does not, because the game plays CD audio tracks. LZO decompression is an own implementation of the format, not the original library.
+- The result links to an executable that runs with the original game data, in C++ only: main menu, a race against the computer from the menu to the results screen, and saving and loading a cup. Where the original reads memory it does not own, the code is fixed and no longer matches (`Particles::Add`). Sound effects work; music does not, because the game plays CD audio tracks. LZO decompression is an own implementation of the format, not the original library.
 
 Names of classes, functions and variables are invented, except where the executable gives them away.
 
@@ -43,7 +43,7 @@ The comparison uses [reccmp](https://github.com/isledecomp/reccmp).
 | `src/chaos` | engine: graphics, resources, text, input, sound |
 | `src/sim` | vehicles, physics, tracks, weapons |
 | `src/menus`, `src/shell` | menus, windows, program frame |
-| `engine`, `app`, `tests` | an own engine in modern C++ that reads the game data, at an early stage ([architecture](docs/architecture.md)) |
+| `engine`, `app`, `tests` | an own engine in modern C++ that reads the game data and plays a race from the main menu to the results: menus scaled to any window, four cars, weapons and pickups, sound and music from files; the race simulation computes bit for bit like the original ([architecture](docs/architecture.md)) |
 | `tools` | build, comparison and the search for matching spellings |
 | `docs/funktionen.csv` | every function with address, size and origin |
 | `docs/codegen.md` | which spelling makes Visual C++ 6.0 emit which code (in German) |

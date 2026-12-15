@@ -188,7 +188,9 @@ void Particles::Add(const Vector3& p_position, const Vector3& p_velocity, int p_
             break;
         }
 
-        if (m_particles[i].GetAge() > m_particles[found].GetAge()) {
+        // the original compares with m_particles[-1] on the first live particle; that read faults when the array
+        // starts a page
+        if (found < 0 || m_particles[i].GetAge() > m_particles[found].GetAge()) {
             found = i;
         }
     }
