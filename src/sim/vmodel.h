@@ -13,10 +13,10 @@ struct Face {
     int m_unk0x14;              // 0x14
 };
 
-// the texture corners of a face, in 1/256 of the texture
+// the texture corners of a face, in 1/256 of the texture; DrawPart reads them from +2 on
 struct FaceTexture {
-    unsigned char m_uv[3][2];
-    unsigned char m_unk0x06[2];
+    unsigned char m_unk0x00[2];
+    unsigned char m_uv[3][2]; // 0x02
 };
 
 // the geometry of a part, or of one frame of it; the offsets count from the start of the file
