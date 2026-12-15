@@ -1,4 +1,4 @@
-# Engine library. Dependencies only downwards: platform -> gfx -> data, world -> data, everything -> core.
+# Engine library. Dependencies only downwards: platform -> gfx -> data, world -> data, sim -> data, world, gfx, everything -> core.
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
   core/background.h core/settings.cpp core/settings.h
@@ -23,6 +23,18 @@ add_library(funk_engine STATIC
   gfx/surface.cpp gfx/surface.h
   world/track.cpp world/track.h
   gfx/view.cpp gfx/view.h
+  sim/car_type.cpp sim/car_type.h
+  sim/grid.cpp sim/grid.h
+  sim/race_picture.cpp sim/race_picture.h
+  sim/race_sim.cpp sim/race_sim.h
+  sim/resync.cpp sim/resync.h
+  sim/sim_dump.cpp sim/sim_dump.h
+  sim/random.h
+  sim/route.cpp sim/route.h
+  sim/track_parts.cpp sim/track_parts.h
+  sim/vecmath.h
+  sim/vehicle.cpp sim/vehicle.h
+  sim/vehicle_collision.cpp sim/vehicle_draw.cpp sim/vehicle_draw.h sim/vehicle_physics.cpp
   platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
   platform/window.cpp platform/window.h
 )

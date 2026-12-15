@@ -1,0 +1,44 @@
+#pragma once
+// What the simulation asks of the track grid (Grid, src/sim/grid.h and grid.cpp) on top of the data of data/grid.h.
+// The original reads its tables without any check; cells outside of them answer type 0 (a wall) and the base height
+// here, the file is untrusted.
+#include "data/grid.h"
+#include "sim/vecmath.h"
+
+namespace funk::sim {
+
+class Grid {
+public:
+    explicit Grid(TrackGrid grid = {}) : g_(std::move(grid)) {}
+
+    float scale() const { return g_.scale; }
+    int shift() const { return g_.shift; }
+    int width() const { return g_.width; }
+    int height() const { return g_.height; }
+
+    // 0x00414920 Grid::GetHeight(int)
+    float height_at(long index) const;
+    // 0x00414950 Grid::IsOutside
+    bool is_outside(const Vec3& p) const;
+    // 0x004149b0 Grid::GetHeight: interpolated between the four corners around p
+    float get_height(const Vec3& p) const;
+    // 0x00414aa0 Grid::GetNormal
+    void get_normal(const Vec3& p, Vec3& normal) const;
+    // 0x00414bf0 Grid::GetType
+    int get_type(const Vec3& p) const;
+    // 0x00414c10 Grid::GetIndex
+    long get_index(const Vec3& p) const;
+    // 0x00414c50 Grid::GetCell
+    Cell get_cell(const Vec3& p) const;
+    // 0x00414ca0 Grid::IsInside
+    bool is_inside(const Vec3& p) const;
+    // the type of the cell at a row and column that may lie outside of the grid, like m_types[(y << m_shift) + x]
+    int type_at(int x, int y) const;
+    // the same for the height, like GetHeight((y << m_shift) + x)
+    float height_at_cell(int x, int y) const;
+
+private:
+    TrackGrid g_;
+};
+
+}  // namespace funk::sim

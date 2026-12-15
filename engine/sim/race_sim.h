@@ -1,0 +1,89 @@
+#pragma once
+// The race simulation: the track data a vehicle needs, the vehicles and the clock of the race (Vehicles, Race,
+// Route and the globals around g_vehicles in src/sim). One RaceSim is one race; nothing in it is global.
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "data/inifile.h"
+#include "data/model.h"
+#include "sim/car_type.h"
+#include "sim/grid.h"
+#include "sim/random.h"
+#include "sim/route.h"
+#include "sim/track_parts.h"
+#include "sim/vehicle.h"
+
+namespace funk::sim {
+
+// Race (src/sim/race.h): what the game ini says about the kind of race
+struct RaceRules {
+    int mode = 0;  // m_mode, 2 = race against friends
+    int type = 1;  // m_unk0x04, 0 = open end, 1 = laps, 3 = score
+    int time = 0;  // m_time
+    int laps = 1;  // m_laps
+};
+
+// Where the pictures of a vehicle come from (the archives and entries the draw calls name)
+struct CarAssets {
+    std::string model_archive;  // file name of the archive in the Data folder
+    std::string model_entry;
+    std::string shadow_entry;     // in the same archive as the model
+    std::string texture_archive;  // the archive of the track
+    std::string texture_entry;
+    std::string shadow_texture_entry;
+};
+
+struct SimOptions {
+    std::string game_dir;  // holds RCRacers.ini and Data/
+    std::string track = "FROGPOND";
+    std::uint32_t seed = 0x00dc046e;  // the state of g_random when the race state 5 starts
+    int vehicle_count = 1;            // computer vehicles, 1 to 4
+};
+
+class RaceSim {
+public:
+    // Loads the track archive, its grid, script table and model, the car models and the game ini, then sets up the
+    // vehicles like Vehicles::Load. false with the reason in `error`.
+    bool load(const SimOptions& options, std::string& error);
+
+    // One logic step: the clock moves on, then Vehicles::OnStep (0x00422df0) runs.
+    void step();
+
+    // the track
+    Model track_model;
+    Grid grid;
+    Route route;
+    TrackPartList track_parts;
+    std::array<CarType, 4> car_types{};
+    std::vector<Model> car_models;      // the model of every vehicle, Vehicle::model_index
+    std::vector<CarAssets> car_assets;  // for drawing
+    Model shadow_model;                 // the model of the shadow of the first vehicle (empty when there is none)
+    IniFile game_ini;
+    std::string track_name;
+    float max_step_height = 6.0f;  // g_maxStepHeight
+    int physics_mode = 1;          // g_prefs.m_physicsMode
+    RaceRules race;
+
+    // the clock (g_raceClock) and the globals of vehicle.cpp
+    std::uint32_t frames = 0;
+    bool running = false;          // g_running
+    bool sign_active = true;       // g_startSign is still there
+    int sign_no = -1;              // g_signNo
+    std::uint32_t step_frame = 0;  // g_stepFrame
+    std::uint32_t race_time = 0;   // g_raceTime
+    int open_end = 0;              // g_openEnd
+    int end_delay = -1;            // g_endDelay
+    Random random;                 // g_random
+    Random effect_random;          // g_effectRandom
+
+    std::vector<Vehicle> vehicles;
+
+    // FrameClock::m_flags: bit n is set when the frame counter is a multiple of n
+    bool frame_flag(int n) const { return frames % static_cast<unsigned>(n) == 0; }
+
+private:
+    void update_ranking();  // 0x004228c0
+};
+
+}  // namespace funk::sim
