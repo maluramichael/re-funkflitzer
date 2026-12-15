@@ -237,18 +237,19 @@ void Vehicle::get_step_normal(const Vec3& where, Vec2* normal) const {
     }
 }
 
-// 0x004108a0: moves back to where it was and then on in steps of half a cell until a wall or a step is in the way
+// 0x004108a0: moves back to where it was and then on in steps of half a cell until a wall or a step is in the way.
+// Written after the machine code: the distance stays in the register, (x x + y y) + z z, and so does x of the point.
 bool Vehicle::sweep_walls(const Vec3& before) {
     const Vec3 target = position;
     position = before;
 
-    const float distance_to_go = distance(before, target);
-    float step = sim->grid.scale() * 0.5f;
-    if (step < distance_to_go) {
-        step = F(D(step) / distance_to_go);
-    } else {
-        step = 1.0f;
-    }
+    const double gone_x = D(target.x) - before.x;
+    const double gone_y = D(target.y) - before.y;
+    const double gone_z = D(target.z) - before.z;
+    const double distance_to_go = std::sqrt((gone_x * gone_x + gone_y * gone_y) + gone_z * gone_z);
+    const double half_cell = D(sim->grid.scale()) * 0.5f;
+    float step = 1.0f;
+    if (half_cell < distance_to_go) step = F(half_cell / distance_to_go);
 
     float part = 0.0f;
     do {
@@ -256,11 +257,9 @@ bool Vehicle::sweep_walls(const Vec3& before) {
         limit_part(part);
 
         Vec3 point;
-        point.x = target.x - before.x;
-        point.y = target.y - before.y;
-        point.z = target.z - before.z;
-        scale_axes(point, part);
-        add(point, before);
+        point.x = F((D(target.x) - before.x) * part + before.x);
+        point.y = F(D(F(D(F(D(target.y) - before.y)) * part)) + before.y);
+        point.z = F(D(F(D(F(D(target.z) - before.z)) * part)) + before.z);
 
         Vec2& normal = wall_normal;
         normal.x = velocity.x;
@@ -384,57 +383,54 @@ bool Vehicle::is_way_blocked(const Vec3& from, const Vec3& to) const {
     return blocked;
 }
 
-// 0x00411990: from the wall to the nearest free place
+// 0x00411990 PushOutOfWall: of eight places around the vehicle the free one nearest to where the wall pushes it.
+// Written after the machine code: x of the push, the sine of a direction times the speed and the distances stay in the
+// register, the cosine and y of the push are stored.
 void Vehicle::push_out_of_wall() {
     if (--wall_frames <= 0) unk0xc4 &= ~2;
 
-    Vec2 push = wall_normal;
-    push.x *= wall_speed;
-    push.y *= wall_speed;
-
-    const auto length_of = [](const Vec2& v) {
-        const double y = v.y;
-        return F(std::sqrt(y * y + static_cast<double>(v.x) * v.x));
-    };
-
-    if (length_of(push) < sim->grid.scale()) {
-        push = wall_normal;
-        const float len = length_of(push);
-        if (len > 0.0f) {
-            const float f = F(D(sim->grid.scale()) / len);
-            push.x *= f;
-            push.y *= f;
+    const double scale = sim->grid.scale();
+    double push_x = D(wall_normal.x) * wall_speed;
+    const double push_y_held = D(wall_normal.y) * wall_speed;
+    float push_y = F(push_y_held);
+    if (std::sqrt(push_x * push_x + push_y_held * push_y_held) < scale) {
+        push_x = wall_normal.x;
+        push_y = wall_normal.y;
+        const double length = std::sqrt(D(wall_normal.x) * wall_normal.x + D(wall_normal.y) * wall_normal.y);
+        if (length > 0.0) {
+            const double f = scale / length;
+            push_x = D(wall_normal.x) * f;
+            push_y = F(D(wall_normal.y) * f);
         }
     }
 
     // from here on the place the vehicle wants to get to
-    push.x += position.x;
-    push.y += position.y;
+    const float target_x = F(push_x + position.x);
+    const float target_y = F(D(push_y) + position.y);
     float nearest = 9999.0f;
     Vec2 best{position.x, position.y};
 
     for (int i = 0; i < 8; i++) {
         const double angle = i * 0.7853981633974483;
-        Vec2 point{F(std::cos(angle)), F(std::sin(angle))};
-        point.x = F(D(point.x) * wall_speed);
-        point.y = F(D(point.y) * wall_speed);
-        point.x += position.x;
-        point.y += position.y;
+        Vec2 point;
+        point.x = F(D(x87::cos_of(angle)) * wall_speed);
+        point.x = F(D(point.x) + position.x);
+        point.y = F(x87::times_sin(angle, wall_speed) + position.y);
 
         if (!check_walls(Vec3{point.x, point.y, 0.0f}, nullptr)) {
-            const float y = push.y - point.y;
-            const float x = push.x - point.x;
-            const float dist = F(std::sqrt(static_cast<double>(x) * x + static_cast<double>(y) * y));
+            const double y = D(target_y) - point.y;
+            const double x = D(target_x) - point.x;
+            const double dist = std::sqrt(x * x + y * y);
             if (dist < nearest) {
                 best = point;
-                nearest = dist;
+                nearest = F(dist);
             }
         }
     }
 
     position.x = best.x;
     position.y = best.y;
-    wall_speed *= 0.75f;
+    wall_speed = F(D(wall_speed) * 0.75f);
 }
 
 // 0x00410830

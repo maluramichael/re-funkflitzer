@@ -22,6 +22,14 @@ public:
         return state;
     }
 
+    // The state that step() turns into `after`: the step shifts right by one and sets the top bit from the other
+    // bits, so the lost bit 0 is the one whose step gives `after` back. Not in the original.
+    static std::uint32_t back(std::uint32_t after) {
+        Random r(after << 1);
+        r.step();
+        return r.state == after ? after << 1 : (after << 1) | 1;
+    }
+
     // 0x0044dfe0 Random::Range
     int range(int min, int max) {
         if (min < max) return static_cast<int>(step() % static_cast<std::uint32_t>(max - min + 1)) + min;

@@ -62,6 +62,7 @@ struct Options {
     int every = 10;
     double tolerance = 1e-3;          // -resync: floats differ when they are further apart than this
     std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5 in the traces
+    bool seed_given = false;          // -seed; else -resync takes the seed of the trace
     int view_x = -1;                  // -1: middle of the backdrop
     int view_y = -1;
     bool quit = false;
@@ -140,6 +141,7 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         }
         if (a == L"-seed" && i + 1 < argc) {
             o.seed = static_cast<std::uint32_t>(std::wcstoul(argv[++i], nullptr, 16));
+            o.seed_given = true;
             continue;
         }
         std::string* target = a == L"-game"       ? &o.game
@@ -273,6 +275,14 @@ int run_race_headless(const Options& o) {
     options.game_dir = o.game;
     options.track = o.track;
     options.seed = o.seed;
+    if (!o.resync.empty() && !o.seed_given) {
+        // the random state of the first record: the start code of the script draws from the state before it
+        std::ifstream trace(o.resync);
+        std::string word;
+        while (trace >> word && word != "random") {
+        }
+        if (trace >> word) options.seed = static_cast<std::uint32_t>(std::stoul(word, nullptr, 16));
+    }
     options.vehicle_count = o.count;
     options.human = o.human;
     options.autopilot = o.autopilot;

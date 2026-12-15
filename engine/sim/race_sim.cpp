@@ -196,11 +196,31 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     // Script::Load runs the start code of the track, and the script runs from the first frame of the race (368) on,
     // after the vehicles of the frame before: the recorded state of a frame already holds the script of that frame, so
     // a step here is the vehicles of frame n and then the script of frame n + 1. The start code uses random numbers
-    // too, but the seed is the state the original had after it, so they are taken from a copy.
+    // too, and the seed is the state the original had after it: a first load counts its draws, the random state goes
+    // back by as many steps, and the second load draws the same numbers as the original. What the start code changed
+    // on the parts and vehicles is undone in between.
     const std::uint32_t seed_state = random.state;
+    const std::vector<TrackPart> parts_before = track_parts.parts;
+    const std::vector<Vehicle> vehicles_before = vehicles;
     if (!script.load(*this, script_data, track_block, error)) {
         error = track_name + ".cs: " + error;
         return false;
+    }
+    Random counter(seed_state);
+    int draws = 0;
+    while (counter.state != random.state && draws < 1000000) {
+        counter.step();
+        draws++;
+    }
+    if (draws > 0 && draws < 1000000) {
+        track_parts.parts = parts_before;
+        vehicles = vehicles_before;
+        random.state = seed_state;
+        for (int i = 0; i < draws; i++) random.state = Random::back(random.state);
+        if (!script.load(*this, script_data, track_block, error)) {
+            error = track_name + ".cs: " + error;
+            return false;
+        }
     }
     script.run_frame(frames + 1);
     random.state = seed_state;

@@ -3,6 +3,7 @@
 
 #include "re/test.h"
 #include "sim/race_sim.h"
+#include "sim/random.h"
 
 using re::test::check;
 
@@ -73,4 +74,14 @@ RE_TEST_DATA(sim_track_script_sets_the_values_of_the_vehicle) {
     check(sim.random.state == 0x28e55589, "random state at step 4025");
     sim.step();
     check(car.velocity.z == 0.256033927f, "velocity at step 4026: z " + std::to_string(car.velocity.z));
+}
+
+RE_TEST(sim_random_steps_back) {
+    funk::sim::Random r(0x40e40d55u);
+    for (int i = 0; i < 100000; i++) {
+        const std::uint32_t before = r.state;
+        r.step();
+        check(funk::sim::Random::back(r.state) == before, "back undoes a step");
+        if (funk::sim::Random::back(r.state) != before) break;
+    }
 }

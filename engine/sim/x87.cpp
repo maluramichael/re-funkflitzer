@@ -26,6 +26,27 @@ float cos_f(float angle) {
     return r;
 }
 
+float cos_of(double angle) {
+    float r;
+    __asm {
+        fld angle
+        fcos
+        fstp r
+    }
+    return r;
+}
+
+double times_sin(double angle, float factor) {
+    double r;
+    __asm {
+        fld angle
+        fsin
+        fmul factor
+        fstp r
+    }
+    return r;
+}
+
 float atan2_f(double y, double x) {
     float r;
     __asm {
@@ -210,6 +231,14 @@ float sin_f(float angle) {
 
 float cos_f(float angle) {
     return static_cast<float>(std::cos(static_cast<double>(angle)));
+}
+
+float cos_of(double angle) {
+    return static_cast<float>(std::cos(angle));
+}
+
+double times_sin(double angle, float factor) {
+    return std::sin(angle) * factor;
 }
 
 float atan2_f(double y, double x) {

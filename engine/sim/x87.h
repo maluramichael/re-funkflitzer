@@ -9,6 +9,8 @@ namespace funk::sim::x87 {
 
 float sin_f(float angle);                          // (float) fsin
 float cos_f(float angle);                          // (float) fcos
+float cos_of(double angle);                        // (float) fcos of an angle held at 53 bits
+double times_sin(double angle, float factor);      // fsin(angle) * factor, the sine at 64 bits, the product at 53
 float atan2_f(double y, double x);                 // (float) fpatan, atan(y / x) in the quadrant of x and y
 double minus_atan2(double a, double y, double x);  // a - fpatan(y, x), the difference rounded once to 53 bits
 
