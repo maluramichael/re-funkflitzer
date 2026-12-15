@@ -100,6 +100,9 @@ unsigned char g_blendTableComplete;
 // SYNTHETIC: RCRACERS 0x004335d0
 // $E3
 
+// GLOBAL: RCRACERS 0x010dae20
+// $S4
+
 // GLOBAL: RCRACERS 0x010dae28
 TBPalette TBFont::s_palette(0, 0);
 
