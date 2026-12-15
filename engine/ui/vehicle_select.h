@@ -16,10 +16,10 @@ public:
 
 private:
     int on_command(int id, int input) override;
-    int title_input(Control& title, int input);   // OnGarageTitle, 0x432460
-    int car_input(Control& car, int input);       // OnGarageCar, 0x432560
-    void draw_title(Control& title, Canvas&);     // DrawGarageTitle, 0x4324c0
-    void choose(int car, int input);              // ChooseCar, 0x4326b0
+    int title_input(Control& title, int input);  // OnGarageTitle, 0x432460
+    int car_input(Control& car, int input);      // OnGarageCar, 0x432560
+    void draw_title(Control& title, Canvas&);    // DrawGarageTitle, 0x4324c0
+    void choose(int car, int input);             // ChooseCar, 0x4326b0
     PlayerFile& profile() { return session_.profile(session_.player); }
 
     Session& session_;

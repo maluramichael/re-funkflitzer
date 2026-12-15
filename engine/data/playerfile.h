@@ -56,7 +56,8 @@ struct PlayerFile {
     std::int32_t won_cup = 0;
     std::int32_t won_place = 0;  // in the finished cup won_cup, 0 = none
     Cup cup;
-    std::vector<std::uint8_t> raw;  // the file as read; writing patches the fields above into it, the cup stays as it was
+    std::vector<std::uint8_t>
+        raw;  // the file as read; writing patches the fields above into it, the cup stays as it was
 };
 
 bool read_player_file(Blob dat, PlayerFile& out, std::string& error);

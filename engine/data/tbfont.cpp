@@ -31,7 +31,8 @@ struct Reader {
 
 int TbFont::text_width(const std::string& text, int length, bool kerning) const {
     if (text.empty() || length == 0) return 0;
-    const std::size_t n = length < 0 ? text.size() : std::min<std::size_t>(text.size(), static_cast<std::size_t>(length));
+    const std::size_t n =
+        length < 0 ? text.size() : std::min<std::size_t>(text.size(), static_cast<std::size_t>(length));
     int width = 0;
     for (std::size_t i = 0; i + 1 < n; ++i) width += glyphs[static_cast<unsigned char>(text[i])].advance;
     const TbGlyph& last = glyphs[static_cast<unsigned char>(text[n - 1])];
@@ -40,8 +41,10 @@ int TbFont::text_width(const std::string& text, int length, bool kerning) const 
 
 int TbFont::text_height(const std::string& text, int length) const {
     int height = 0;
-    const std::size_t n = length < 0 ? text.size() : std::min<std::size_t>(text.size(), static_cast<std::size_t>(length));
-    for (std::size_t i = 0; i < n; ++i) height = std::max(height, glyphs[static_cast<unsigned char>(text[i])].line_height);
+    const std::size_t n =
+        length < 0 ? text.size() : std::min<std::size_t>(text.size(), static_cast<std::size_t>(length));
+    for (std::size_t i = 0; i < n; ++i)
+        height = std::max(height, glyphs[static_cast<unsigned char>(text[i])].line_height);
     return height;
 }
 
@@ -54,8 +57,8 @@ int TbFont::line_height() const {
 std::uint32_t TbFont::word(std::size_t index) const {
     if (index * 4 + 4 > bits.size()) return 0;
     const std::uint8_t* p = &bits[index * 4];
-    return static_cast<std::uint32_t>(p[0]) | static_cast<std::uint32_t>(p[1]) << 8 | static_cast<std::uint32_t>(p[2]) << 16 |
-           static_cast<std::uint32_t>(p[3]) << 24;
+    return static_cast<std::uint32_t>(p[0]) | static_cast<std::uint32_t>(p[1]) << 8 |
+           static_cast<std::uint32_t>(p[2]) << 16 | static_cast<std::uint32_t>(p[3]) << 24;
 }
 
 bool read_tbfont(Blob file, TbFont& out, std::string& error) {

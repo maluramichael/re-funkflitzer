@@ -2,8 +2,8 @@
 #include "data/tbanim.h"
 #include "data/tbpage.h"
 #include "data/volume.h"
-#include "re/test.h"
 #include "flow/session.h"
+#include "re/test.h"
 #include "ui/enter_name.h"
 #include "ui/main_menu.h"
 #include "ui/shot.h"
@@ -58,7 +58,8 @@ RE_TEST_DATA(main_menu_matches_the_original) {
     error = funk::ui::render_menu(resources, "MainMenu.tbi:2110=0,2111=34,2112=28", canvas, palette);
     check(error.empty(), error);
     check(canvas.width == 800 && canvas.height == 600, "800x600");
-    check(hash(canvas.pixels) == 0x790fb82668a99481ull, "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
+    check(hash(canvas.pixels) == 0x790fb82668a99481ull,
+          "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
 }
 
 RE_TEST_DATA(main_menu_choice_opens_the_gate_then_goes_on) {
@@ -70,7 +71,8 @@ RE_TEST_DATA(main_menu_choice_opens_the_gate_then_goes_on) {
     funk::ui::MouseState nowhere;
     nowhere.valid = false;
     menu.step(nowhere);
-    check(menu.page().find(funk::ui::MainMenu::kVsComputer)->flags & funk::ui::kFlagHidden, "choices hide without the mouse");
+    check(menu.page().find(funk::ui::MainMenu::kVsComputer)->flags & funk::ui::kFlagHidden,
+          "choices hide without the mouse");
     // over "Gegen den Computer": it shows
     funk::ui::Control* choice = menu.page().find(funk::ui::MainMenu::kVsComputer);
     funk::ui::MouseState over;
@@ -88,7 +90,8 @@ RE_TEST_DATA(main_menu_choice_opens_the_gate_then_goes_on) {
         menu.step(over);
         request = menu.take_request();
     }
-    check(request.go == funk::ui::Go::kStartGame && request.a == 0 && request.b == 1, "the gate opened and the choice follows");
+    check(request.go == funk::ui::Go::kStartGame && request.a == 0 && request.b == 1,
+          "the gate opened and the choice follows");
 }
 
 // The name page as the original showed it with the player "Michael" in the seat (the first frames of the dial's needle,
@@ -102,7 +105,8 @@ RE_TEST_DATA(enter_name_matches_the_original) {
     error = funk::ui::render_menu(resources, "enter_name.tbi:steps=80", canvas, palette);
     check(error.empty(), error);
     check(canvas.width == 611 && canvas.height == 248, "611x248");
-    check(hash(canvas.pixels) == 0x1cac73318a93b880ull, "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
+    check(hash(canvas.pixels) == 0x1cac73318a93b880ull,
+          "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
 }
 
 RE_TEST_DATA(enter_name_types_and_takes_the_name) {
@@ -144,5 +148,6 @@ RE_TEST_DATA(track_select_matches_the_original) {
     funk::Palette palette{};
     error = funk::ui::render_menu(resources, "track_select.tbi:steps=10", canvas, palette);
     check(error.empty(), error);
-    check(hash(canvas.pixels) == 0x4310d530d1eaa68aull, "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
+    check(hash(canvas.pixels) == 0x4310d530d1eaa68aull,
+          "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
 }

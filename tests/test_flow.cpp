@@ -4,8 +4,8 @@
 #include "ui/menu_flow.h"
 #include "ui/menu_screen.h"
 
-using re::test::check;
 using funk::ui::MouseState;
+using re::test::check;
 
 namespace {
 

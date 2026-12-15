@@ -62,7 +62,8 @@ void Canvas::stipple_rect(int x, int y, int w, int h, int index) {
     const int bottom = clip_set_ ? std::min(clip_.y + clip_.height, height) : height;
     for (int dy = std::max(y, top); dy < std::min(y + h, bottom); ++dy) {
         for (int dx = std::max(x, left); dx < std::min(x + w, right); ++dx) {
-            if (((dx + dy) & 1) == 0) pixels[static_cast<std::size_t>(dy) * width + dx] = static_cast<std::uint8_t>(index);
+            if (((dx + dy) & 1) == 0)
+                pixels[static_cast<std::size_t>(dy) * width + dx] = static_cast<std::uint8_t>(index);
         }
     }
 }

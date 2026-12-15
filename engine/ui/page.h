@@ -14,16 +14,16 @@ namespace funk::ui {
 
 // Bits of TBHotspot::m_flags the menus use.
 enum ControlFlags : std::uint32_t {
-    kFlagTick = 0x1,       // gets input every step, even without the mouse over it (animating buttons)
-    kFlagNew = 0x2,        // just added
-    kFlagHidden = 0x4,     // not drawn
-    kFlagPassive = 0x8,    // takes no input and is drawn behind what is there already
-    kFlagDefault = 0x10,   // the control Return presses
-    kFlagCancel = 0x20,    // the control Escape presses
-    kFlagErase = 0x40,     // erases its last frame before it is drawn again
-    kFlagFocusable = 0x80, // the keys can reach it
+    kFlagTick = 0x1,        // gets input every step, even without the mouse over it (animating buttons)
+    kFlagNew = 0x2,         // just added
+    kFlagHidden = 0x4,      // not drawn
+    kFlagPassive = 0x8,     // takes no input and is drawn behind what is there already
+    kFlagDefault = 0x10,    // the control Return presses
+    kFlagCancel = 0x20,     // the control Escape presses
+    kFlagErase = 0x40,      // erases its last frame before it is drawn again
+    kFlagFocusable = 0x80,  // the keys can reach it
     kFlagFromPage = 0x100,
-    kFlagFollow = 0x200,   // gets input after the control that was clicked
+    kFlagFollow = 0x200,  // gets input after the control that was clicked
     kFlagNoClick = 0x400,
 };
 
@@ -103,7 +103,7 @@ public:
     std::function<int(int id, int input)> on_command;
 
     MouseState mouse;
-    Control* active = nullptr;     // g_activeButton: the button that holds the mouse
+    Control* active = nullptr;       // g_activeButton: the button that holds the mouse
     bool pressed_on_active = false;  // g_unk0x010dfa50
 
 private:

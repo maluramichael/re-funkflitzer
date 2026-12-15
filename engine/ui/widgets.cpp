@@ -20,8 +20,10 @@ int choice_input(Control& button, int event, const std::vector<int>& choices, in
     }
     const unsigned frame = button.frame;
     if (button.id == choices[static_cast<std::size_t>(value)]) {
-        if (!clicked) button.frame = button.first_frame + 3;
-        else if (frame < button.first_frame + 3) button.frame = frame + 1;
+        if (!clicked)
+            button.frame = button.first_frame + 3;
+        else if (frame < button.first_frame + 3)
+            button.frame = frame + 1;
     } else if (event & 1) {
         button.frame = button.first_frame + 1;
     } else {
@@ -76,7 +78,8 @@ void EditField::scroll_to_cursor(const Control& control) {
 void EditField::draw_range(Canvas& canvas, int from, int to, int x, int y, int color) const {
     canvas.color = color;
     if (font != nullptr && to > from) {
-        draw_string(canvas, *font, text.substr(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from)), x, y);
+        draw_string(canvas, *font, text.substr(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from)), x,
+                    y);
     }
 }
 
@@ -90,8 +93,8 @@ void EditField::draw(const Control& control, Canvas& canvas) const {
         const int first = (flags & 0x100) ? first_char_ : 0;
         const int last = [&] {
             int i = first;
-            while (i < static_cast<int>(text.size()) &&
-                   margin_x + width_of(first, i + 1) <= control.width - margin_x) ++i;
+            while (i < static_cast<int>(text.size()) && margin_x + width_of(first, i + 1) <= control.width - margin_x)
+                ++i;
             return i;
         }();
         const int x = control.x + margin_x, y = control.y + margin_y;
@@ -100,7 +103,8 @@ void EditField::draw(const Control& control, Canvas& canvas) const {
             const int from = std::max(std::min(sel_start_, cursor_), first);
             const int to = std::min(std::max(sel_start_, cursor_), last);
             if (sel_back_color >= 0) {
-                canvas.fill_rect(x_of(from) + control.x, y, x_of(to) - x_of(from), font->text_height(text, -1), sel_back_color);
+                canvas.fill_rect(x_of(from) + control.x, y, x_of(to) - x_of(from), font->text_height(text, -1),
+                                 sel_back_color);
             }
             draw_range(canvas, first, from, x, y, text_color);
             draw_range(canvas, from, to, x_of(from) + control.x, y, sel_text_color >= 0 ? sel_text_color : text_color);
@@ -144,8 +148,7 @@ void EditField::key(const Control& control, int vk, int ch, bool shift, bool ctr
         if (length >= max_length - 1 && from >= to) return;
         std::string next = text;
         next.replace(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from), 1, static_cast<char>(ch));
-        if (font != nullptr && !(flags & 0x100) &&
-            control.width - margin_x - font->text_width(next, -1, true) < 0) {
+        if (font != nullptr && !(flags & 0x100) && control.width - margin_x - font->text_width(next, -1, true) < 0) {
             return;  // does not fit
         }
         text = next;
@@ -154,19 +157,36 @@ void EditField::key(const Control& control, int vk, int ch, bool shift, bool ctr
         return;
     }
     switch (vk) {
-    case 0x08:  // back space
-        if (to > from) { text.erase(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from)); collapse(from); }
-        else if (from > 0) { text.erase(static_cast<std::size_t>(from - 1), 1); collapse(from - 1); }
-        break;
-    case 0x2e:  // delete
-        if (to > from) { text.erase(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from)); collapse(from); }
-        else if (from < length) text.erase(static_cast<std::size_t>(from), 1);
-        break;
-    case 0x25: extend(ctrl ? 0 : std::max(cursor_ - 1, 0)); break;
-    case 0x27: extend(std::min(cursor_ + 1, length)); break;
-    case 0x24: extend(0); break;
-    case 0x23: extend(length); break;
-    default: return;
+        case 0x08:  // back space
+            if (to > from) {
+                text.erase(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from));
+                collapse(from);
+            } else if (from > 0) {
+                text.erase(static_cast<std::size_t>(from - 1), 1);
+                collapse(from - 1);
+            }
+            break;
+        case 0x2e:  // delete
+            if (to > from) {
+                text.erase(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from));
+                collapse(from);
+            } else if (from < length)
+                text.erase(static_cast<std::size_t>(from), 1);
+            break;
+        case 0x25:
+            extend(ctrl ? 0 : std::max(cursor_ - 1, 0));
+            break;
+        case 0x27:
+            extend(std::min(cursor_ + 1, length));
+            break;
+        case 0x24:
+            extend(0);
+            break;
+        case 0x23:
+            extend(length);
+            break;
+        default:
+            return;
     }
     scroll_to_cursor(control);
 }

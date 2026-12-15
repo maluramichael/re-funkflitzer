@@ -13,9 +13,10 @@ struct Opponent {
 };
 
 // g_opponents, 0x46a5f8
-const Opponent kOpponents[15] = {{"Servo", 1, 1},     {"Ace", 1, 2},   {"Rayla", 1, 3},     {"Flash", 1, 4},      {"Ski", 2, 1},
-                                 {"Tony", 2, 2},      {"Sarge", 2, 3}, {"Racer XXL", 3, 1}, {"Cameron", 3, 2},    {"Turlo", 3, 3},
-                                 {"CyberFish", 3, 4}, {"Jaz", 4, 1},   {"Herb", 4, 2},      {"Endo", 4, 3},       {"Louie", 4, 4}};
+const Opponent kOpponents[15] = {{"Servo", 1, 1},   {"Ace", 1, 2},   {"Rayla", 1, 3},     {"Flash", 1, 4},
+                                 {"Ski", 2, 1},     {"Tony", 2, 2},  {"Sarge", 2, 3},     {"Racer XXL", 3, 1},
+                                 {"Cameron", 3, 2}, {"Turlo", 3, 3}, {"CyberFish", 3, 4}, {"Jaz", 4, 1},
+                                 {"Herb", 4, 2},    {"Endo", 4, 3},  {"Louie", 4, 4}};
 
 bool in_field(const std::vector<RacerEntry>& entries, const std::string& name) {
     return std::any_of(entries.begin(), entries.end(), [&](const RacerEntry& e) { return e.name == name; });

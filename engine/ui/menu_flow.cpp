@@ -35,27 +35,41 @@ void MenuFlow::step(const MouseState& state) {
 
 void MenuFlow::handle(const Request& request) {
     switch (request.go) {
-    case Go::kNone: break;
-    case Go::kStartGame: start_game(request.a, request.b); break;
-    case Go::kGoOn: go_on(request.a); break;
-    case Go::kGoBack: go_back(request.a); break;
-    case Go::kRace: run_race(); break;
-    case Go::kOpen:
-        if (request.dialog.empty()) {
-            open(request.page);
-        } else {  // the dialog is modal, the page comes back when it closes
-            after_dialog_ = request.page;
-            auto dialog = open_menu(resources_, session_, request.dialog);
-            if (dialog->ok()) menus_.push_back(std::move(dialog));
-            else open(request.page);
-        }
-        break;
-    case Go::kClose:
-        if (menus_.size() > 1) menus_.pop_back();
-        open(after_dialog_);
-        break;
-    case Go::kSettings: break;  // the preferences menus are not ported: the main menu stays
-    case Go::kQuit: quit_ = true; break;
+        case Go::kNone:
+            break;
+        case Go::kStartGame:
+            start_game(request.a, request.b);
+            break;
+        case Go::kGoOn:
+            go_on(request.a);
+            break;
+        case Go::kGoBack:
+            go_back(request.a);
+            break;
+        case Go::kRace:
+            run_race();
+            break;
+        case Go::kOpen:
+            if (request.dialog.empty()) {
+                open(request.page);
+            } else {  // the dialog is modal, the page comes back when it closes
+                after_dialog_ = request.page;
+                auto dialog = open_menu(resources_, session_, request.dialog);
+                if (dialog->ok())
+                    menus_.push_back(std::move(dialog));
+                else
+                    open(request.page);
+            }
+            break;
+        case Go::kClose:
+            if (menus_.size() > 1) menus_.pop_back();
+            open(after_dialog_);
+            break;
+        case Go::kSettings:
+            break;  // the preferences menus are not ported: the main menu stays
+        case Go::kQuit:
+            quit_ = true;
+            break;
     }
 }
 
@@ -72,34 +86,38 @@ void MenuFlow::start_game(int mode, int players) {
 // 0x00430550
 void MenuFlow::go_on(int stage) {
     switch (stage) {
-    case 0:
-        if (session_.mode == 2) {
-            for (int seat = 1; seat <= 2; ++seat) {  // the friends start counting from nothing
-                PlayerFile& profile = session_.profile(seat);
-                profile = session_.players.load(seat);
-                profile.races = 0;
-                profile.wins = 0;
-                session_.players.save(profile);
+        case 0:
+            if (session_.mode == 2) {
+                for (int seat = 1; seat <= 2; ++seat) {  // the friends start counting from nothing
+                    PlayerFile& profile = session_.profile(seat);
+                    profile = session_.players.load(seat);
+                    profile.races = 0;
+                    profile.wins = 0;
+                    session_.players.save(profile);
+                }
             }
-        }
-        open("track_select.tbi");
-        break;
-    case 1:
-    case 2:
-        session_.player = 1;
-        open(garage_page(session_.profile(1).car));
-        break;
-    case 3:
-        // against a friend the original asks for the keys of both players first (race_setup.tbi, not ported)
-        run_race();
-        break;
+            open("track_select.tbi");
+            break;
+        case 1:
+        case 2:
+            session_.player = 1;
+            open(garage_page(session_.profile(1).car));
+            break;
+        case 3:
+            // against a friend the original asks for the keys of both players first (race_setup.tbi, not ported)
+            run_race();
+            break;
+        default:
+            break;
     }
 }
 
 // 0x004304c0
 void MenuFlow::go_back(int stage) {
-    if (stage == 3) open("track_select.tbi");
-    else open("MainMenu.tbi");
+    if (stage == 3)
+        open("track_select.tbi");
+    else
+        open("MainMenu.tbi");
 }
 
 // 0x00430030, 0x0042f720

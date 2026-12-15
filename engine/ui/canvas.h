@@ -37,8 +37,8 @@ public:
     int width;
     int height;
     std::vector<std::uint8_t> pixels;
-    unsigned mode = kKeyed;  // 0x4368e0: SetMode and ClearMode work on this
-    int color = 0;           // SetColor
+    unsigned mode = kKeyed;         // 0x4368e0: SetMode and ClearMode work on this
+    int color = 0;                  // SetColor
     std::uint8_t translation[256];  // g_colorTranslation, identity until set
 
     void clear(int index) { std::fill(pixels.begin(), pixels.end(), static_cast<std::uint8_t>(index)); }

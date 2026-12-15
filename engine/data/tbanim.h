@@ -26,8 +26,17 @@ struct AnimSequence {
 };
 
 // What a command word means.
-enum AnimCommand { kAnimEnd = 0, kAnimStop = 1, kAnimImage = 2, kAnimRect = 3, kAnimLine = 4, kAnimSound = 5,
-                   kAnimStopSound = 6, kAnimCommand7 = 7, kAnimSound2 = 8 };
+enum AnimCommand {
+    kAnimEnd = 0,
+    kAnimStop = 1,
+    kAnimImage = 2,
+    kAnimRect = 3,
+    kAnimLine = 4,
+    kAnimSound = 5,
+    kAnimStopSound = 6,
+    kAnimCommand7 = 7,
+    kAnimSound2 = 8
+};
 
 // Words a command takes, g_commandSizes at 0x0046c1c4. 0 for an unknown command.
 int anim_command_words(unsigned command);

@@ -40,10 +40,10 @@ struct RaceSetup {
 
 // What the race reports per car. Times are in logic ticks of 1/60 s like `View::m_unk0x20` in src/sim/view.h.
 struct RacerResult {
-    int entry = 0;                      // index into RaceSetup::entries
-    int laps_done = 0;                  // laps completed, the field is sorted by this first
-    std::uint32_t time = 0;             // ticks until the car finished (or the race ended)
-    std::vector<std::uint32_t> laps;    // ticks of each completed lap
+    int entry = 0;                    // index into RaceSetup::entries
+    int laps_done = 0;                // laps completed, the field is sorted by this first
+    std::uint32_t time = 0;           // ticks until the car finished (or the race ended)
+    std::vector<std::uint32_t> laps;  // ticks of each completed lap
 };
 
 struct RaceResult {

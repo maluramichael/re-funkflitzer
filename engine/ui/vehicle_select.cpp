@@ -11,7 +11,9 @@ const char* const kVehicleNames[4] = {"BUGGY", "STADION-TRUCK", "MONSTER-TRUCK",
 constexpr int kNextCar[4] = {2, 3, 1, 0};
 
 // the area the picture of the car takes on both pages: a click there counts as one on the car's button
-bool over_car(const MouseState& m) { return m.x >= 0xe2 && m.x < 0x228 && m.y >= 0 && m.y < 0x110; }
+bool over_car(const MouseState& m) {
+    return m.x >= 0xe2 && m.x < 0x228 && m.y >= 0 && m.y < 0x110;
+}
 
 // OpenGarage (0x4322e0) loads the player first: the page depends on the car.
 int load_car(Session& session) {
@@ -31,12 +33,14 @@ std::string garage_page(int car) {
 }
 
 std::string paint_page(int car) {
-    static const char* const pages[4] = {"paint_buggie.tbi", "paint_stadium.tbi", "paint_monster.tbi", "paint_baja.tbi"};
+    static const char* const pages[4] = {"paint_buggie.tbi", "paint_stadium.tbi", "paint_monster.tbi",
+                                         "paint_baja.tbi"};
     return pages[(car - 1) & 3];
 }
 
 // 0x00432370
-Garage::Garage(Resources& resources, Session& session) : Menu(resources, garage_page(load_car(session))), session_(session) {
+Garage::Garage(Resources& resources, Session& session)
+    : Menu(resources, garage_page(load_car(session))), session_(session) {
     if (!ok()) return;
     font_ = resources.font("vselect.tbf");
     if (Control* c = page().find(0xa2a)) {
@@ -81,46 +85,63 @@ void Garage::draw_title(Control& title, Canvas& canvas) {
 void Garage::choose(int car, int input) {
     profile().car = car;
     session_.players.save(profile());
-    if ((input & 1) && (page().mouse.buttons & 4)) request_ = {Go::kOpen, 0, 0, paint_page(profile().car), ""};
-    else request_ = {Go::kOpen, 0, 0, garage_page(profile().car), ""};
+    if ((input & 1) && (page().mouse.buttons & 4))
+        request_ = {Go::kOpen, 0, 0, paint_page(profile().car), ""};
+    else
+        request_ = {Go::kOpen, 0, 0, garage_page(profile().car), ""};
 }
 
 // 0x004325a0
 int Garage::on_command(int id, int input) {
     switch (id) {
-    case -1:
-    case 0xa2d:  // PreviousGaragePlayer
-        session_.players.save(profile());
-        if (session_.player > 1) {
-            --session_.player;
-            request_ = {Go::kOpen, 0, 0, garage_page(session_.profile(session_.player).car), ""};
-        } else {
-            request_ = {Go::kGoBack, 3, 0, "", ""};
-        }
-        break;
-    case 0xa2f:
-        session_.players.save(profile());
-        request_ = {Go::kOpen, 0, 0, paint_page(profile().car), ""};
-        break;
-    case 0xa30: break;  // the page about the cars (about_veh.tbi) is not ported
-    case 0xa31: choose(3, input); break;
-    case 0xa32: choose(2, input); break;
-    case 0xa34: choose(1, input); break;
-    case 0xa33: choose(4, input); break;
-    case 0xa35: choose(kNextCar[(profile().car - 1) & 3] + 1, 0); break;
+        case -1:
+        case 0xa2d:  // PreviousGaragePlayer
+            session_.players.save(profile());
+            if (session_.player > 1) {
+                --session_.player;
+                request_ = {Go::kOpen, 0, 0, garage_page(session_.profile(session_.player).car), ""};
+            } else {
+                request_ = {Go::kGoBack, 3, 0, "", ""};
+            }
+            break;
+        case 0xa2f:
+            session_.players.save(profile());
+            request_ = {Go::kOpen, 0, 0, paint_page(profile().car), ""};
+            break;
+        case 0xa30:
+            break;  // the page about the cars (about_veh.tbi) is not ported
+        case 0xa31:
+            choose(3, input);
+            break;
+        case 0xa32:
+            choose(2, input);
+            break;
+        case 0xa34:
+            choose(1, input);
+            break;
+        case 0xa33:
+            choose(4, input);
+            break;
+        case 0xa35:
+            choose(kNextCar[(profile().car - 1) & 3] + 1, 0);
+            break;
+        default:
+            break;
     }
     return input;
 }
 
 // 0x004327b0
-PaintShop::PaintShop(Resources& resources, Session& session) : Menu(resources, paint_page(load_car(session))), session_(session) {
+PaintShop::PaintShop(Resources& resources, Session& session)
+    : Menu(resources, paint_page(load_car(session))), session_(session) {
     if (!ok()) return;
     font_ = resources.font("paint.tbf");
     if (Control* c = page().find(0xa99)) {
         c->on_draw = [this](Control& b, Canvas& canvas) {
             b.draw(canvas);
             if (font_ == nullptr) return;
-            const std::string text = profile().name + ", LACKIEREN  SIE  IHREN  " + kVehicleNames[(profile().car - 1) & 3];
+            const std::string text =
+                profile().name + ", LACKIEREN  SIE  IHREN  " + kVehicleNames[(profile().car - 1) & 3];
             const int x = (b.width - font_->text_width(text, -1, true)) / 2 + b.x;
             const int y = (b.height - font_->text_height(text, -1)) / 2 + b.y;
             draw_styled_text(canvas, palette(), *font_, text, x, y + 2, session_.player);
@@ -140,8 +161,10 @@ PaintShop::PaintShop(Resources& resources, Session& session) : Menu(resources, p
 // 0x00405150
 void PaintShop::show(int id, bool shown) {
     if (Control* c = page().find(id)) {
-        if (shown) c->flags &= ~static_cast<std::uint32_t>(kFlagHidden);
-        else c->flags |= kFlagHidden;
+        if (shown)
+            c->flags &= ~static_cast<std::uint32_t>(kFlagHidden);
+        else
+            c->flags |= kFlagHidden;
         c->redraw = 1;
     }
 }
@@ -195,17 +218,35 @@ int PaintShop::area_input(Control&, int input) {
 // 0x00432b40
 int PaintShop::on_command(int id, int input) {
     switch (id) {
-    case 0xa93: paint(1, input); break;
-    case 0xa92: paint(2, input); break;
-    case 0xa91: paint(3, input); break;
-    case 0xa94: paint(4, input); break;
-    case 0xa95: paint(5, input); break;
-    case 0xa96: paint(6, input); break;
-    case -1:
-    case 0xa90:
-    case 0xa9a: state_ = 2; break;
-    case 0xa8f:
-    case 0xa98: next_player(); break;
+        case 0xa93:
+            paint(1, input);
+            break;
+        case 0xa92:
+            paint(2, input);
+            break;
+        case 0xa91:
+            paint(3, input);
+            break;
+        case 0xa94:
+            paint(4, input);
+            break;
+        case 0xa95:
+            paint(5, input);
+            break;
+        case 0xa96:
+            paint(6, input);
+            break;
+        case -1:
+        case 0xa90:
+        case 0xa9a:
+            state_ = 2;
+            break;
+        case 0xa8f:
+        case 0xa98:
+            next_player();
+            break;
+        default:
+            break;
     }
     return input;
 }

@@ -10,7 +10,8 @@ void draw_string(Canvas& canvas, const TbFont& font, const std::string& text, in
     if (!canvas.clip_is_set()) clip = {0, 0, canvas.width, canvas.height};
     if (!(y < clip.y + clip.height && font.glyphs[0].line_height + y >= clip.y && x < clip.x + clip.width)) return;
     std::size_t at = 0;
-    const std::size_t end = length < 0 ? text.size() : std::min<std::size_t>(text.size(), static_cast<std::size_t>(length));
+    const std::size_t end =
+        length < 0 ? text.size() : std::min<std::size_t>(text.size(), static_cast<std::size_t>(length));
     // glyphs that end left of the clip only move the pen
     for (; at < end; ++at) {
         const TbGlyph& g = font.glyphs[static_cast<unsigned char>(text[at])];
@@ -41,8 +42,9 @@ void draw_string(Canvas& canvas, const TbFont& font, const std::string& text, in
                 const int c = skip_x + col;
                 const std::uint32_t w = font.word(g.offset + static_cast<std::size_t>(skip_y + row) * words +
                                                   static_cast<std::size_t>(c / 32));
-                if ((w >> (31 - c % 32)) & 1) canvas.pixels[static_cast<std::size_t>(gy + row) * canvas.width + gx + col] =
-                    static_cast<std::uint8_t>(canvas.color);
+                if ((w >> (31 - c % 32)) & 1)
+                    canvas.pixels[static_cast<std::size_t>(gy + row) * canvas.width + gx + col] =
+                        static_cast<std::uint8_t>(canvas.color);
             }
         }
         x += g.advance;
@@ -50,7 +52,8 @@ void draw_string(Canvas& canvas, const TbFont& font, const std::string& text, in
 }
 
 // 0x0042fe70
-void draw_shadowed_text(Canvas& canvas, const TbFont& font, const std::string& text, int x, int y, int color, int shadow) {
+void draw_shadowed_text(Canvas& canvas, const TbFont& font, const std::string& text, int x, int y, int color,
+                        int shadow) {
     canvas.color = shadow;
     draw_string(canvas, font, text, x - 3, y + 3);
     canvas.color = color;
@@ -79,7 +82,8 @@ int find_nearest(const Palette& palette, std::uint32_t rgb, int first, int count
 void draw_rgb_text(Canvas& canvas, const Palette& palette, const TbFont& font, const std::string& text, int x, int y,
                    std::uint32_t colorref) {
     const std::uint32_t rgb = (colorref & 0xff) << 16 | (colorref & 0xff00) | (colorref >> 16 & 0xff);
-    draw_shadowed_text(canvas, font, text, x, y, find_nearest(palette, rgb, 10, 0xec), find_nearest(palette, 0, 10, 0xec));
+    draw_shadowed_text(canvas, font, text, x, y, find_nearest(palette, rgb, 10, 0xec),
+                       find_nearest(palette, 0, 10, 0xec));
 }
 
 // 0x0042ff70
@@ -87,10 +91,20 @@ void draw_styled_text(Canvas& canvas, const Palette& palette, const TbFont& font
                       int style) {
     std::uint32_t color = 0xf8f8f8;
     switch (style) {
-    case 1: color = 0xfef00e; break;
-    case 2: color = 0xffff; break;
-    case 3: color = 0xff00; break;
-    case 4: color = 0x5555ff; break;
+        case 1:
+            color = 0xfef00e;
+            break;
+        case 2:
+            color = 0xffff;
+            break;
+        case 3:
+            color = 0xff00;
+            break;
+        case 4:
+            color = 0x5555ff;
+            break;
+        default:
+            break;
     }
     draw_rgb_text(canvas, palette, font, text, x, y, color);
 }

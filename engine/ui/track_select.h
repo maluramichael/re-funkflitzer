@@ -13,10 +13,10 @@ public:
 
 private:
     int on_command(int id, int input) override;
-    void select(int button);                       // SelectTrackButton, 0x430960
-    int track_input(Control& button, int input);   // OnTrackButton, 0x4309e0
+    void select(int button);                           // SelectTrackButton, 0x430960
+    int track_input(Control& button, int input);       // OnTrackButton, 0x4309e0
     void draw_info(Control& control, Canvas& canvas);  // DrawTrackInfo, 0x430a50
-    void start();                                  // StartChosenTrack, 0x430d40
+    void start();                                      // StartChosenTrack, 0x430d40
 
     Session& session_;
     const TbFont* font_ = nullptr;

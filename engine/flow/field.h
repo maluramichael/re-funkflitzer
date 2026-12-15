@@ -1,11 +1,12 @@
 #pragma once
-// The grid of a race (ShowTrackSelection, 0x430030 in src/menus/signin.cpp, which builds the views of a race): the humans
-// of the session, the computer cars after them, the order on the grid.
+// The grid of a race (ShowTrackSelection, 0x430030 in src/menus/signin.cpp, which builds the views of a race): the
+// humans of the session, the computer cars after them, the order on the grid.
 #include "flow/session.h"
 
 namespace funk {
 
-// Fills session.race.entries from the profiles of the seats 1 to human_count and the opponents table of the game (0x46a5f8).
+// Fills session.race.entries from the profiles of the seats 1 to human_count and the opponents table of the game
+// (0x46a5f8).
 void build_field(Session& session);
 
 }  // namespace funk

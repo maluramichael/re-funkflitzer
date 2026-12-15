@@ -1,7 +1,7 @@
 #include "ui/track_select.h"
 
-#include <cstdio>
 #include <cctype>
+#include <cstdio>
 
 #include "ui/text.h"
 
@@ -23,7 +23,8 @@ std::string upper(std::string s) {
 }  // namespace
 
 // 0x00430860
-TrackSelect::TrackSelect(Resources& resources, Session& session) : Menu(resources, "track_select.tbi"), session_(session) {
+TrackSelect::TrackSelect(Resources& resources, Session& session)
+    : Menu(resources, "track_select.tbi"), session_(session) {
     if (!ok()) return;
     font_ = resources.font("edit.tbf");
     for (const int id : kTrackButtons) {
@@ -51,9 +52,12 @@ int TrackSelect::track_input(Control& button, int input) {
     const unsigned before = button.frame;
     const unsigned count = button.frame_count;
     if (count > 0) {
-        if (button.id == button_) button.frame = button.first_frame + count - 1;
-        else if (input & 1) button.frame = button.first_frame + (count > 1);
-        else button.frame = button.first_frame;
+        if (button.id == button_)
+            button.frame = button.first_frame + count - 1;
+        else if (input & 1)
+            button.frame = button.first_frame + (count > 1);
+        else
+            button.frame = button.first_frame;
     }
     if (before != button.frame) button.redraw = 1;
     return input;
@@ -66,7 +70,9 @@ void TrackSelect::draw_info(Control& control, Canvas& canvas) {
     const Palette& palette = this->palette();
     const int x = control.x + 0x1c;
     int y = control.y + 0x12;
-    auto center = [&](const std::string& text) { return (control.width - font_->text_width(text, -1, true) - 0x38) / 2 + x; };
+    auto center = [&](const std::string& text) {
+        return (control.width - font_->text_width(text, -1, true) - 0x38) / 2 + x;
+    };
     auto line = [&](const std::string& text) {
         draw_rgb_text(canvas, palette, *font_, text, center(text), y, 0xff00);
         y += font_->text_height(text, -1);

@@ -6,8 +6,18 @@ namespace funk::ui {
 
 // 0x0043d2b0
 Control::Control(Page& p, const ButtonData& d)
-    : data(d), type(d.type), id(d.id), x(d.x), y(d.y), width(d.width), height(d.height), flags(d.flags),
-      state(d.state), origin_x(d.origin_x), origin_y(d.origin_y), page(p) {
+    : data(d),
+      type(d.type),
+      id(d.id),
+      x(d.x),
+      y(d.y),
+      width(d.width),
+      height(d.height),
+      flags(d.flags),
+      state(d.state),
+      origin_x(d.origin_x),
+      origin_y(d.origin_y),
+      page(p) {
     const Anim* anim = p.anim();
     first_frame = anim ? static_cast<unsigned>(anim->data.sequence_start(d.sequence)) : 0;
     frame_count = anim ? static_cast<unsigned>(anim->data.sequence_length(d.sequence)) : 0;
@@ -20,7 +30,8 @@ void Control::draw(Canvas& canvas) {
     if ((flags & kFlagHidden) || anim == nullptr) return;
     if (frame || data.sequence) {
         const unsigned saved = canvas.mode;
-        canvas.mode = (flags & kFlagPassive) ? (canvas.mode | kEmptyOnly) : (canvas.mode & ~static_cast<unsigned>(kEmptyOnly));
+        canvas.mode =
+            (flags & kFlagPassive) ? (canvas.mode | kEmptyOnly) : (canvas.mode & ~static_cast<unsigned>(kEmptyOnly));
         anim->draw(canvas, frame, origin_x + x, origin_y + y, 0);
         canvas.mode = saved;
         last_frame = static_cast<int>(frame);
@@ -30,39 +41,39 @@ void Control::draw(Canvas& canvas) {
 int Control::input(int in) {
     MouseState& m = page.mouse;
     switch (type) {
-    case 3:  // toggle button
-    {
-        bool toggled = false;
-        if ((m.buttons & 6) && this != page.active && (in & 1)) {
-            state = !state;
-            toggled = true;
-        }
-        const unsigned target = first_frame + (state ? frame_count - 1 : 0);
-        if (frame < target) {
-            ++frame;
-            redraw = 1;
-        } else if (frame > target) {
-            --frame;
-            redraw = 1;
-        }
-        if (frame == target) {
-            if (page.active == this || toggled) {
-                in |= 0x200;
-                page.active = nullptr;
+        case 3:  // toggle button
+        {
+            bool toggled = false;
+            if ((m.buttons & 6) && this != page.active && (in & 1)) {
+                state = !state;
+                toggled = true;
             }
-        } else {
-            page.active = this;
+            const unsigned target = first_frame + (state ? frame_count - 1 : 0);
+            if (frame < target) {
+                ++frame;
+                redraw = 1;
+            } else if (frame > target) {
+                --frame;
+                redraw = 1;
+            }
+            if (frame == target) {
+                if (page.active == this || toggled) {
+                    in |= 0x200;
+                    page.active = nullptr;
+                }
+            } else {
+                page.active = this;
+            }
+            return in | 0x100;
         }
-        return in | 0x100;
-    }
-    case 1:  // push buttons
-    case 2:
-    case 5:
-    case 6:
-        return input_push(in);
-    default:  // TBHotspot::OnInput
-        if (m.buttons & 2) in |= 0x200;
-        return in;
+        case 1:  // push buttons
+        case 2:
+        case 5:
+        case 6:
+            return input_push(in);
+        default:  // TBHotspot::OnInput
+            if (m.buttons & 2) in |= 0x200;
+            return in;
     }
 }
 
@@ -72,90 +83,92 @@ int Control::input_push(int in) {
     if (in & 4) return 0;
     const unsigned last = first_frame + frame_count - 1;
     switch (type) {
-    case 1: {
-        if (m.buttons) {
-            page.pressed_on_active = false;
-        } else if (in & 1) {
-            if (this == page.active) page.pressed_on_active = true;
-        } else if (this == page.active) {
-            in = in ? in | 1 : 0;
+        case 1: {
+            if (m.buttons) {
+                page.pressed_on_active = false;
+            } else if (in & 1) {
+                if (this == page.active) page.pressed_on_active = true;
+            } else if (this == page.active) {
+                in = in ? in | 1 : 0;
+            }
+            const unsigned before = frame;
+            if ((in & 1) && m.buttons) {
+                if (before < last) frame = before + 1;
+            } else {
+                frame = first_frame;
+            }
+            if (before != frame) redraw = 1;
+            page.active = m.buttons ? this : nullptr;
+            if (m.buttons) return in | 0x100;
+            if (in & 1) return in | 0x200;
+            break;
         }
-        const unsigned before = frame;
-        if ((in & 1) && m.buttons) {
-            if (before < last) frame = before + 1;
-        } else {
-            frame = first_frame;
-        }
-        if (before != frame) redraw = 1;
-        page.active = m.buttons ? this : nullptr;
-        if (m.buttons) return in | 0x100;
-        if (in & 1) return in | 0x200;
-        break;
-    }
-    case 2:
-        if (in & 1) {
-            ++frame;
-            if (frame >= first_frame + frame_count) frame = first_frame + 1;
-            redraw = 1;
-            in |= 0x100;
-            if (m.buttons & 2) return in | 0x200;
-        } else if (frame != first_frame) {
-            redraw = 1;
-            frame = first_frame;
-            return in;
-        }
-        break;
-    case 5:
-        if ((in & 1) || page.active == this) {
-            redraw = 1;
-            ++frame;
-            if (frame >= first_frame + frame_count) {
-                if (m.buttons & 8) {
-                    frame = first_frame + 1;
-                    return in | 0x300;
-                }
-                if (!m.buttons) {
-                    page.active = nullptr;
-                    frame = first_frame;
-                    return in;
-                }
-                --frame;
+        case 2:
+            if (in & 1) {
+                ++frame;
+                if (frame >= first_frame + frame_count) frame = first_frame + 1;
+                redraw = 1;
+                in |= 0x100;
+                if (m.buttons & 2) return in | 0x200;
+            } else if (frame != first_frame) {
+                redraw = 1;
+                frame = first_frame;
                 return in;
             }
-            page.active = this;
-            return in;
-        }
-        break;
-    case 6: {
-        if (m.buttons) {
-            page.pressed_on_active = false;
-        } else if (in) {
-            if (this == page.active) page.pressed_on_active = true;
-        } else if (this == page.active) {
-            in = page.pressed_on_active ? 1 : 0;
-        }
-        const unsigned before = frame;
-        if (!(in & 1)) {
-            frame = first_frame;
-            if (this == page.active && !m.buttons) page.active = nullptr;
-        } else if (this == page.active) {
-            if (before < last) {
-                frame = before + 1;
-            } else if (!m.buttons) {
-                frame = first_frame;
+            break;
+        case 5:
+            if ((in & 1) || page.active == this) {
                 redraw = 1;
-                page.active = nullptr;
-                in |= 0x300;
+                ++frame;
+                if (frame >= first_frame + frame_count) {
+                    if (m.buttons & 8) {
+                        frame = first_frame + 1;
+                        return in | 0x300;
+                    }
+                    if (!m.buttons) {
+                        page.active = nullptr;
+                        frame = first_frame;
+                        return in;
+                    }
+                    --frame;
+                    return in;
+                }
+                page.active = this;
+                return in;
             }
-        } else if (!m.buttons) {
-            frame = (1 < frame_count) + first_frame;
-        } else if (m.buttons & 2) {
-            page.active = this;
+            break;
+        case 6: {
+            if (m.buttons) {
+                page.pressed_on_active = false;
+            } else if (in) {
+                if (this == page.active) page.pressed_on_active = true;
+            } else if (this == page.active) {
+                in = page.pressed_on_active ? 1 : 0;
+            }
+            const unsigned before = frame;
+            if (!(in & 1)) {
+                frame = first_frame;
+                if (this == page.active && !m.buttons) page.active = nullptr;
+            } else if (this == page.active) {
+                if (before < last) {
+                    frame = before + 1;
+                } else if (!m.buttons) {
+                    frame = first_frame;
+                    redraw = 1;
+                    page.active = nullptr;
+                    in |= 0x300;
+                }
+            } else if (!m.buttons) {
+                frame = (1 < frame_count) + first_frame;
+            } else if (m.buttons & 2) {
+                page.active = this;
+            }
+            if (before != frame) redraw = 1;
+            in |= page.active == this ? 0x100 : 0;
+            break;
         }
-        if (before != frame) redraw = 1;
-        in |= page.active == this ? 0x100 : 0;
-        break;
-    }
+        default:
+            break;
     }
     return in;
 }
@@ -173,8 +186,7 @@ Page::Page(Resources& resources, const std::string& name, bool to_origin) : reso
     }
     for (const ButtonData& b : data->buttons) controls_.push_back(std::make_unique<Control>(*this, b));
     // the original keeps the list by page and id; the controls are drawn from the lowest id up
-    std::stable_sort(controls_.begin(), controls_.end(),
-                     [](const auto& a, const auto& b) { return a->id < b->id; });
+    std::stable_sort(controls_.begin(), controls_.end(), [](const auto& a, const auto& b) { return a->id < b->id; });
     // TBInterface::Load: the box around all controls
     int left = 0x1e61, top = 0x1e61, right = 0, bottom = 0;
     for (const auto& c : controls_) {
@@ -206,8 +218,10 @@ Control* Page::find(int id) {
 
 void Page::draw(Canvas& canvas) {
     for (auto& c : controls_) {
-        if (c->on_draw) c->on_draw(*c, canvas);
-        else c->draw(canvas);
+        if (c->on_draw)
+            c->on_draw(*c, canvas);
+        else
+            c->draw(canvas);
     }
 }
 
@@ -217,8 +231,10 @@ int Page::click_control(int id, int input) {
     if (c == nullptr) return 0;
     if (!(c->flags & kFlagNoClick)) input = c->on_change ? c->on_change(*c, input) : c->input(input);
     if (input & 0x200) {
-        if (c->on_release) input = c->on_release(c->id, input);
-        else if (on_command) input = on_command(c->id, input);
+        if (c->on_release)
+            input = c->on_release(c->id, input);
+        else if (on_command)
+            input = on_command(c->id, input);
     }
     return input;
 }

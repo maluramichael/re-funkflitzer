@@ -2,9 +2,9 @@
 
 #include "ui/enter_name.h"
 #include "ui/main_menu.h"
-#include "ui/vehicle_select.h"
 #include "ui/race_results.h"
 #include "ui/track_select.h"
+#include "ui/vehicle_select.h"
 
 namespace funk::ui {
 

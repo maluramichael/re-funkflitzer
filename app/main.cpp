@@ -31,7 +31,6 @@
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
 #include "gfx/view.h"
-#include "ui/menu_screen.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "re/log.h"
@@ -40,6 +39,7 @@
 #include "sim/race_sim.h"
 #include "sim/resync.h"
 #include "sim/sim_dump.h"
+#include "ui/menu_screen.h"
 #include "ui/shot.h"
 #include "world/track.h"
 
@@ -51,10 +51,10 @@ struct Options {
     std::string shot;
     std::string scene;
     std::string oracle;
-    bool menu = false;     // -menu: the menus of the original in the window, up to a race and its results
+    bool menu = false;       // -menu: the menus of the original in the window, up to a race and its results
     bool skipintro = false;  // -skipintro: no intro films (the setting is on by default)
-    std::string save;      // -save <dir>: where new players are written
-    std::string menushot;  // -menushot <screen> -out <bmp>: a menu screen offscreen
+    std::string save;        // -save <dir>: where new players are written
+    std::string menushot;    // -menushot <screen> -out <bmp>: a menu screen offscreen
     // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
     bool race = false;
     bool aionly = false;

@@ -11,7 +11,8 @@ namespace funk {
 
 namespace {
 // g_trackNames (0x46b5e0)
-const char* const kCupTracks[8] = {"FROGPOND", "UNDERCON", "HILLBILLY", "BACKYARD", "EXTREME", "MINIGOLF", "HAUNTED", "ULTIMATE"};
+const char* const kCupTracks[8] = {"FROGPOND", "UNDERCON", "HILLBILLY", "BACKYARD",
+                                   "EXTREME",  "MINIGOLF", "HAUNTED",   "ULTIMATE"};
 
 bool same(const std::string& a, const std::string& b) {
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char l, char r) {
@@ -23,7 +24,8 @@ bool same(const std::string& a, const std::string& b) {
 TrackList::TrackList(const std::string& game_dir) {
     for (const char* name : kCupTracks) {
         std::string lower = name;
-        std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        std::transform(lower.begin(), lower.end(), lower.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         std::ifstream in(game_dir + "/Data/" + lower + ".cs", std::ios::binary);
         const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         ScriptData script;

@@ -23,8 +23,10 @@ public:
     std::string cstring() {
         std::string s;
         while (at_ < b_.size && b_.data[at_] != 0) s.push_back(static_cast<char>(b_.data[at_++]));
-        if (at_ < b_.size) ++at_;
-        else bad_ = true;
+        if (at_ < b_.size)
+            ++at_;
+        else
+            bad_ = true;
         return s;
     }
     Blob rest() const { return {b_.data + at_, b_.size - at_}; }
@@ -90,8 +92,8 @@ bool read_page(Blob file, PageData& out, std::string& error) {
         out.buttons.push_back(b);
     }
     if (static_cast<int>(out.buttons.size()) != count) {
-        error = "INF: announces " + std::to_string(count) + " controls, the file has " +
-                std::to_string(out.buttons.size());
+        error =
+            "INF: announces " + std::to_string(count) + " controls, the file has " + std::to_string(out.buttons.size());
         return false;
     }
     return true;

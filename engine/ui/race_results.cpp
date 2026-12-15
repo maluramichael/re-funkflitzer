@@ -19,13 +19,16 @@ std::string time_text(std::uint32_t time) {
     const unsigned minutes = seconds / 60;
     seconds %= 60;
     char out[32];
-    if (minutes) std::snprintf(out, sizeof(out), "%u:%02u:%02u", minutes, seconds, hundredths);
-    else std::snprintf(out, sizeof(out), "%u:%02u", seconds, hundredths);
+    if (minutes)
+        std::snprintf(out, sizeof(out), "%u:%02u:%02u", minutes, seconds, hundredths);
+    else
+        std::snprintf(out, sizeof(out), "%u:%02u", seconds, hundredths);
     return out;
 }
 }  // namespace
 
-RaceResults::RaceResults(Resources& resources, Session& session) : Menu(resources, "race_results.tbi"), session_(session) {
+RaceResults::RaceResults(Resources& resources, Session& session)
+    : Menu(resources, "race_results.tbi"), session_(session) {
     if (!ok()) return;
     title_font_ = resources.font("race_results1.tbf");
     font_ = resources.font("race_results2.tbf");
@@ -43,7 +46,8 @@ std::vector<RaceResults::Row> RaceResults::rows() const {
         Row row;
         row.place = std::to_string(++place) + ".";
         row.name = e.name;
-        row.value = (session_.prefs.race_type == 0 ? std::to_string(r.laps_done) + " - " : std::string()) + time_text(r.time);
+        row.value =
+            (session_.prefs.race_type == 0 ? std::to_string(r.laps_done) + " - " : std::string()) + time_text(r.time);
         // computer cars grey, the first human cyan, the second yellow
         const bool first = !session_.profiles.empty() && session_.profiles[0].name == e.name;
         row.color = !e.human ? 0xa0a0a0 : (first ? 0xffff00 : 0xffff);
@@ -82,13 +86,19 @@ void RaceResults::draw_results(Control& control, Canvas& canvas) {
 // 0x0042f650
 int RaceResults::on_command(int id, int input) {
     switch (id) {
-    case -1:
-    case kMainMenu: request_ = {Go::kOpen, 0, 0, "MainMenu.tbi", ""}; break;
-    case kNewTrack:  // Unk0x00430300: the track page, the cup goes on elsewhere
-        request_ = session_.mode == 1 ? Request{Go::kOpen, 0, 0, "MainMenu.tbi", ""}
-                                       : Request{Go::kOpen, 0, 0, "track_select.tbi", ""};
-        break;
-    case kAgain: request_ = {Go::kRace, 0, 0, "", ""}; break;
+        case -1:
+        case kMainMenu:
+            request_ = {Go::kOpen, 0, 0, "MainMenu.tbi", ""};
+            break;
+        case kNewTrack:  // Unk0x00430300: the track page, the cup goes on elsewhere
+            request_ = session_.mode == 1 ? Request{Go::kOpen, 0, 0, "MainMenu.tbi", ""}
+                                          : Request{Go::kOpen, 0, 0, "track_select.tbi", ""};
+            break;
+        case kAgain:
+            request_ = {Go::kRace, 0, 0, "", ""};
+            break;
+        default:
+            break;
     }
     return input;
 }

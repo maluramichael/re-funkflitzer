@@ -158,7 +158,7 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
             input_.mouse_y = static_cast<short>(HIWORD(lp));
             const DWORD now = GetTickCount();
             const bool close_by = std::abs(input_.mouse_x - last_press_at_.x) <= GetSystemMetrics(SM_CXDOUBLECLK) / 2 &&
-                              std::abs(input_.mouse_y - last_press_at_.y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
+                                  std::abs(input_.mouse_y - last_press_at_.y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
             input_.pressed = true;
             input_.double_click = close_by && now - last_press_ <= GetDoubleClickTime();
             last_press_ = input_.double_click ? 0 : now;

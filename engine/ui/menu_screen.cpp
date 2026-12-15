@@ -64,7 +64,8 @@ Image MenuScreen::frame(int width, int height) {
         if (oy < 0 || oy >= height) continue;
         for (int x = 0; x < page.width * scale_; ++x) {
             const int ox = origin_x_ + x;
-            if (ox >= 0 && ox < width) out.pixels[static_cast<std::size_t>(oy) * width + ox] = page.at(x / scale_, y / scale_);
+            if (ox >= 0 && ox < width)
+                out.pixels[static_cast<std::size_t>(oy) * width + ox] = page.at(x / scale_, y / scale_);
         }
     }
     return out;

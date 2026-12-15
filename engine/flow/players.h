@@ -28,7 +28,8 @@ public:
     // Profile::Register (0x42e790): trims the name, takes the default one if it is empty and sets the seat to it.
     // false if the name is used by a seat below.
     bool register_player(int seat, PlayerFile& player);
-    // Profile::Save (0x42e630): the player is kept for this run; false if there is no save folder or it cannot be written.
+    // Profile::Save (0x42e630): the player is kept for this run; false if there is no save folder or it cannot be
+    // written.
     bool save(const PlayerFile& player) const;
     // The names of the files in player/, sorted as the file system has them.
     std::vector<std::string> names() const;

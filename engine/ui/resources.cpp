@@ -44,46 +44,47 @@ bool Anim::draw(Canvas& canvas, unsigned frame, int x, int y, int flags) const {
 
 // 0x0043e3c0 (the scaled variants of the original are not needed: the factors are always 1)
 void Anim::draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flags) const {
-    for (std::size_t at = f.commands; at < data.words.size() && data.words[at] != kAnimEnd && data.words[at] != kAnimStop;) {
+    for (std::size_t at = f.commands;
+         at < data.words.size() && data.words[at] != kAnimEnd && data.words[at] != kAnimStop;) {
         const unsigned command = data.words[at];
         const int n = anim_command_words(command);
         if (n == 0 || at + static_cast<std::size_t>(n) > data.words.size()) return;
         const std::uint16_t* a = &data.words[at];
         const auto s = [&](int i) { return static_cast<std::int16_t>(a[i]); };
         switch (command) {
-        case kAnimImage: {
-            const std::size_t table = a[1];
-            if (table < tables.size() && tables[table] != nullptr && a[2] < tables[table]->images.size()) {
-                const IndexedImage& image = tables[table]->images[a[2]];
-                const int dx = (flags & 1) ? f.width - s(3) - image.width : s(3);
-                const int dy = (flags & 2) ? f.height - image.height - s(4) : s(4);
-                canvas.draw_image(image, dx + x, dy + y, a[5] ^ flags);
+            case kAnimImage: {
+                const std::size_t table = a[1];
+                if (table < tables.size() && tables[table] != nullptr && a[2] < tables[table]->images.size()) {
+                    const IndexedImage& image = tables[table]->images[a[2]];
+                    const int dx = (flags & 1) ? f.width - s(3) - image.width : s(3);
+                    const int dy = (flags & 2) ? f.height - image.height - s(4) : s(4);
+                    canvas.draw_image(image, dx + x, dy + y, a[5] ^ flags);
+                }
+                break;
             }
-            break;
-        }
-        case kAnimRect: {
-            const int rx = (flags & 1) ? f.width - s(1) - s(3) : s(1);
-            const int ry = (flags & 2) ? f.height - s(2) - s(3) : s(2);
-            const int fill = is_filled(a[6]) ? (a[6] & 0x7fff) : -1;
-            if (fill >= 0) canvas.stipple_rect(rx + x, ry + y, s(3), s(4), fill);
-            if (fill < 0 || s(5) != fill) canvas.fill_rect(rx + x, ry + y, s(3), s(4), s(5));
-            break;
-        }
-        case kAnimLine: {
-            int x0 = s(1), y0 = s(2), x1 = s(3), y1 = s(4);
-            if (flags & 1) {
-                x0 = f.width - x0;
-                x1 = f.width - x1;
+            case kAnimRect: {
+                const int rx = (flags & 1) ? f.width - s(1) - s(3) : s(1);
+                const int ry = (flags & 2) ? f.height - s(2) - s(3) : s(2);
+                const int fill = is_filled(a[6]) ? (a[6] & 0x7fff) : -1;
+                if (fill >= 0) canvas.stipple_rect(rx + x, ry + y, s(3), s(4), fill);
+                if (fill < 0 || s(5) != fill) canvas.fill_rect(rx + x, ry + y, s(3), s(4), s(5));
+                break;
             }
-            if (flags & 2) {
-                y0 = f.height - y0;
-                y1 = f.height - y1;
+            case kAnimLine: {
+                int x0 = s(1), y0 = s(2), x1 = s(3), y1 = s(4);
+                if (flags & 1) {
+                    x0 = f.width - x0;
+                    x1 = f.width - x1;
+                }
+                if (flags & 2) {
+                    y0 = f.height - y0;
+                    y1 = f.height - y1;
+                }
+                canvas.draw_line(x0 + x, y0 + y, x1 + x, y1 + y, s(5));
+                break;
             }
-            canvas.draw_line(x0 + x, y0 + y, x1 + x, y1 + y, s(5));
-            break;
-        }
-        default:  // sounds
-            break;
+            default:  // sounds
+                break;
         }
         at += static_cast<std::size_t>(n);
     }

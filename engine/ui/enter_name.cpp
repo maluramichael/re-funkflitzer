@@ -39,8 +39,10 @@ EnterName::EnterName(Resources& resources, Session& session) : Menu(resources, "
         edit->on_change = [this](Control& c, int in) {
             const MouseState& mouse = page().mouse;
             if (mouse.buttons & 2) {
-                if (in & 1) edit_.click(c, mouse.x, true);
-                else edit_.active = false;
+                if (in & 1)
+                    edit_.click(c, mouse.x, true);
+                else
+                    edit_.active = false;
             }
             return in;
         };

@@ -44,10 +44,10 @@ public:
     }
 
 private:
-    int char_x(const Control& control, int index) const;      // GetCharX, 0x406e80
-    int last_visible(const Control& control) const;           // GetLastVisibleChar, 0x406ed0
-    int char_at(const Control& control, int x) const;         // GetCharAt, 0x406f10
-    void scroll_to_cursor(const Control& control);            // ScrollToCursor, 0x406f70
+    int char_x(const Control& control, int index) const;                               // GetCharX, 0x406e80
+    int last_visible(const Control& control) const;                                    // GetLastVisibleChar, 0x406ed0
+    int char_at(const Control& control, int x) const;                                  // GetCharAt, 0x406f10
+    void scroll_to_cursor(const Control& control);                                     // ScrollToCursor, 0x406f70
     void draw_range(Canvas& canvas, int from, int to, int x, int y, int color) const;  // 0x406e40
     int width_of(int from, int to) const;
 
