@@ -28,19 +28,18 @@ class Anim {
 public:
     AnimData data;
     std::vector<const BitmapTable*> tables;  // by table number, 1-based
-    // Where the sound commands of a frame go (Resources::sound); they run when a different frame is drawn than the
-    // last time, not on every redraw.
+    // Where the sound commands of a frame go (Resources::sound).
     audio::SoundLog* sound = nullptr;
 
     // TBAnim::Draw, 0x43e090: frame `frame` with its top left at (x, y); flags 1 and 2 mirror the frame.
-    bool draw(Canvas& canvas, unsigned frame, int x, int y, int flags) const;
+    // `sounds`: the sound commands of the frame run (the caller says so when a different frame comes up than the one
+    // it showed before, not at every redraw).
+    bool draw(Canvas& canvas, unsigned frame, int x, int y, int flags, bool sounds = false) const;
     // TBFrameList::GetRect, 0x43e280: the box of a frame.
     bool frame_rect(int frame, int& x, int& y, int& w, int& h) const;
 
 private:
     void draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flags, bool sounds) const;
-
-    mutable unsigned shown_ = ~0u;  // the frame drawn last
 };
 
 class Resources {

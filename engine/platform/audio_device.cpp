@@ -1,11 +1,16 @@
 #include "platform/audio_device.h"
 
 #include "audio/mixer.h"
+#include "core/background.h"
 
 namespace funk {
 
 bool AudioDevice::open(Fill fill) {
     if (wave_) return true;
+    if (background_mode()) {  // unattended runs make no sound
+        error_ = "background mode";
+        return false;
+    }
     WAVEFORMATEX format{};
     format.wFormatTag = WAVE_FORMAT_PCM;
     format.nChannels = 2;

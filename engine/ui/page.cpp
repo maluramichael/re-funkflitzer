@@ -32,7 +32,7 @@ void Control::draw(Canvas& canvas) {
         const unsigned saved = canvas.mode;
         canvas.mode =
             (flags & kFlagPassive) ? (canvas.mode | kEmptyOnly) : (canvas.mode & ~static_cast<unsigned>(kEmptyOnly));
-        anim->draw(canvas, frame, origin_x + x, origin_y + y, 0);
+        anim->draw(canvas, frame, origin_x + x, origin_y + y, 0, static_cast<int>(frame) != last_frame);
         canvas.mode = saved;
         last_frame = static_cast<int>(frame);
     }

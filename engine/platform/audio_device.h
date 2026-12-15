@@ -1,6 +1,6 @@
 #pragma once
 // The sound device: waveOut (winmm, present on Windows XP), fed by a thread that pulls 44100 Hz stereo 16 bit from a
-// function. Without a device (none installed, background mode) `open` fails and nothing plays.
+// function. Without a device (none installed) or in background mode `open` fails and nothing plays.
 #include <windows.h>
 #include <mmsystem.h>
 

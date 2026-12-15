@@ -31,16 +31,14 @@ bool Anim::frame_rect(int frame, int& x, int& y, int& w, int& h) const {
 }
 
 // 0x0043e090
-bool Anim::draw(Canvas& canvas, unsigned frame, int x, int y, int flags) const {
+bool Anim::draw(Canvas& canvas, unsigned frame, int x, int y, int flags, bool sounds) const {
     if (frame >= static_cast<unsigned>(data.count())) return false;
     const unsigned index = data.remap.empty() ? frame : data.remap[frame];
     if (index >= data.frames.size()) return false;
     const AnimFrame& f = data.frames[index];
     const int fx = (flags & 1) ? data.width - f.width - f.x : f.x;
     const int fy = (flags & 2) ? data.height - f.height - f.y : f.y;
-    const bool changed = frame != shown_;
-    shown_ = frame;
-    draw_frame(canvas, f, fx + x, fy + y, flags, changed);
+    draw_frame(canvas, f, fx + x, fy + y, flags, sounds);
     return true;
 }
 

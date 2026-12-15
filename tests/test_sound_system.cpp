@@ -1,11 +1,9 @@
 // The sound as the game plays it, on the game's data and without a device: the places the sounds come from, the sounds
 // of the menus and the results.
-#include <windows.h>
-
 #include <algorithm>
-#include <atomic>
 #include <cstdint>
 #include <cstdlib>
+#include <map>
 #include <vector>
 
 #include "audio/sound_system.h"
@@ -106,6 +104,8 @@ RE_TEST_DATA(menu_flow_asks_for_the_music_and_sounds_of_the_results) {
     const bool music = has(results, SoundCommand::Kind::music, 11);
     check(cheer || groan || music, "the results sound");
     check(cheer == has(results, SoundCommand::Kind::music_after, 11) || groan, "a cheer is followed by the music");
+    // the track of the race is UNDERCON, the second of the cups
+    check(!cheer || has(results, SoundCommand::Kind::start, 0xcd2), "a cheer names the track");
 
     resources.sound.commands.clear();
     check(click(flow, 0x8fd) == "MainMenu.tbi", "back in the main menu");
@@ -149,21 +149,11 @@ RE_TEST_DATA(menu_buttons_play_their_sounds_once_per_frame) {
     check(plays() == once, "and not again while the button stays as it is");
 }
 
-// The device pulls buffer after buffer from its function. Silence goes to it; a machine without a device skips the
-// check.
-RE_TEST(audio_device_pulls_buffers) {
-    std::atomic<int> pulled{0};
+// Background mode (the test program always runs in it) opens no device, whatever the machine has.
+RE_TEST(audio_device_stays_closed_in_background_mode) {
     funk::AudioDevice device;
-    if (!device.open([&pulled](std::int16_t* out, std::size_t frames) {
-            std::fill(out, out + frames * 2, static_cast<std::int16_t>(0));
-            pulled++;
-        })) {
-        check(!device.error().empty() && !device.is_open(), "no device: the reason is given");
-        return;
-    }
-    Sleep(300);
-    device.close();
-    check(!device.is_open(), "closed");
-    // four buffers up front, then one for each of the 23 ms that went by
-    check(pulled >= 4 + 6, "buffers pulled: " + std::to_string(pulled));
+    bool pulled = false;
+    check(!device.open([&pulled](std::int16_t*, std::size_t) { pulled = true; }), "open is refused");
+    check(!device.is_open() && device.error() == "background mode" && !pulled,
+          "with the reason, and nothing was pulled");
 }

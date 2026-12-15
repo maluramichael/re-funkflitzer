@@ -158,7 +158,14 @@ void MenuFlow::play_result_sound() {
         const int cheer = kWinSounds[session_.random() % 5];
         sound.music(0);
         sound.start(cheer);
-        sound.start(0xbc3);  // PlayCupSound; the sound that names the cup is not played
+        sound.start(0xbc3);  // PlayCupSound: then the sound that names the track, g_cupSounds by g_trackNames
+        constexpr const char* kTracks[8] = {"FROGPOND", "UNDERCON", "HILLBILLY", "BACKYARD",
+                                            "EXTREME",  "MINIGOLF", "HAUNTED",   "ULTIMATE"};
+        for (int cup = 0; cup < 8; cup++) {
+            if (lower(session_.race.track) != lower(kTracks[cup])) continue;
+            sound.start(0xcd1 + cup);
+            break;
+        }
         sound.music_after(11, cheer);
     } else if (place > 2) {
         sound.music(0);

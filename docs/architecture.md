@@ -13,10 +13,10 @@ app            command line, settings, main loop
   ui           menu pages, controls, text, the way through the menus (uses flow, platform input types, data)
   flow         what the menus decide: players, tracks, the race field, the race and its result
   platform     window, presenters (Direct3D 9, GDI), the sound device (waveOut)
-  audio        the mixer, the sound rules of the original, the music (no device; sim and ui only write commands)
-  sim          the race simulation (uses world, gfx, data, core; nothing below includes it)
+  sim          the race simulation (uses world, gfx, data, audio for the command list, core; nothing below includes it)
   world        a track as the game sees it
     gfx        images, camera, software rasterizer, the race view
+      audio    the mixer, the sound rules of the original, the music, the sound commands (no device; uses data, core)
       data     readers for the original file formats
         core   settings, background mode
           anvil  shared code of all re projects (log, test frame), fetched on a fixed tag
@@ -31,10 +31,10 @@ app            command line, settings, main loop
 | `engine/gfx` | 32-bit images, BMP output, the track camera, the software rasterizer of the original (triangles, textures, lines, sprites with depth), model drawing, the race picture from a draw list, the view with zoom | data |
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
 | `engine/audio` | the software mixer (44100 Hz stereo, 16 channels like the original's DirectSound device), the volume rules and announcer queue of `soundfx.cpp`, the sound commands the simulation and the menus write, the sound bank (`sx_<n>.wav` from the track archive, `main.rbx`, `RCRacers.tbv`), the music files, `SoundSystem` that holds all of it | data, core, stb_vorbis |
-| `engine/platform` | window (windowed, borderless, Alt+Enter), presenters, the sound device (`audio_device`, waveOut, no XAudio2 or WASAPI so that Windows XP works) | gfx, core |
-| `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, core |
+| `engine/platform` | window (windowed, borderless, Alt+Enter), presenters, the sound device (`audio_device`, waveOut, no XAudio2 or WASAPI so that Windows XP works) | gfx, audio, core |
+| `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, audio (the command list only), core |
 | `engine/flow` | the menu session: player list and files (`players`), tracks (`tracks`), the preferences read from `RCRacers.ini` (`prefs`), the race description and result with the interface to the race (`race_setup`), the field of a race (`field`) | data |
-| `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results) and `MenuFlow`, the way from the main menu to a race and back | flow, data, platform |
+| `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results) and `MenuFlow`, the way from the main menu to a race and back | flow, data, platform, audio |
 | `app` | `funkflitzer.exe` | everything |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
 

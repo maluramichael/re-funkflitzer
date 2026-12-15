@@ -1,4 +1,4 @@
-# Engine library. Dependencies only downwards: platform -> gfx -> data, world -> data, sim -> data, world, gfx, everything -> core.
+# Engine library. Dependencies only downwards: platform -> gfx, audio -> data, world -> data, sim -> data, world, gfx, audio (commands only), ui -> audio, everything -> core.
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
   audio/effects.cpp audio/effects.h audio/mixer.cpp audio/mixer.h audio/music.cpp audio/music.h audio/sound_bank.cpp audio/sound_bank.h audio/sound_command.h audio/sound_system.cpp audio/sound_system.h
