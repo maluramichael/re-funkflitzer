@@ -1,10 +1,12 @@
 // Contact sheets of the image formats for looking at them. Written only when FUNKFLITZER_SHEETS names a folder:
 // FUNKFLITZER_SHEETS=<folder> funkflitzer_test.exe <game dir> contact_sheets
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 
 #include "data/bitmap.h"
+#include "data/depth.h"
 #include "data/resblock.h"
 #include "gfx/image.h"
 #include "re/test.h"
@@ -96,4 +98,65 @@ RE_TEST_DATA(contact_sheets) {
         runs.skip_to_row();
     }
     check(runs.save(out + "/welle2_bmx_runs.bmp"), "write welle2_bmx_runs.bmp");
+}
+
+// Depth as grey, near (small values) dark, between the lowest and the highest value in the data.
+std::uint32_t depth_colour(std::uint16_t depth, std::uint16_t lowest, std::uint16_t highest) {
+    const std::uint32_t v = highest == lowest ? 0 : (depth - lowest) * 255u / (highest - lowest);
+    return 0xFF000000u | (v << 16) | (v << 8) | v;
+}
+
+RE_TEST_DATA(contact_sheets_depth) {
+    const char* folder = std::getenv("FUNKFLITZER_SHEETS");
+    if (folder == nullptr) return;
+    const std::string out = folder;
+    std::string error;
+    funk::ResBlock block;
+    check(block.load(game_dir + "/Data/frogpond.rbx"), "frogpond.rbx: " + block.error());
+
+    // the depth of the whole backdrop, every 4th pixel
+    funk::DepthFrame track;
+    check(funk::decode_depth_frame(block.find("track.zbx"), 0, track, error), "track.zbx: " + error);
+    const auto [lowest, highest] = std::minmax_element(track.depths.begin(), track.depths.end());
+    funk::Image whole(track.width / 4, track.height / 4);
+    for (int y = 0; y < whole.height; ++y) {
+        for (int x = 0; x < whole.width; ++x) {
+            whole.pixels[static_cast<std::size_t>(y) * whole.width + x] =
+                depth_colour(track.depths[static_cast<std::size_t>(y * 4) * track.width + x * 4], *lowest, *highest);
+        }
+    }
+    check(funk::save_bmp(whole, out + "/welle2_zbx.bmp"), "write welle2_zbx.bmp");
+
+    // the masks of some sprites, drawn where the sprite has visible pixels
+    funk::ResBlock yard;
+    check(yard.load(game_dir + "/Data/BackYard.rbx"), "BackYard.rbx: " + yard.error());
+    funk::Image sprites(kColumns * kCell, 3 * kCell, 0xFF303030u);
+    int tile = 0;
+    for (const char* mask : {"FILE0401.ZBX", "FILE0415.ZBX", "FILE0427.ZBX"}) {
+        char sprite[16];
+        std::snprintf(sprite, sizeof(sprite), "FILE%04d.BMX", std::stoi(std::string(mask).substr(4, 4)) - 1);
+        const funk::Blob bmx = yard.find(sprite);
+        const funk::Blob zbx = yard.find(mask);
+        for (int f = 0; f < funk::frame_count(zbx) && tile < kColumns * 3; f += 2, ++tile) {
+            funk::IndexedImage image;
+            funk::DepthFrame depth;
+            check(funk::decode_frame(bmx, f, image, error), std::string(sprite) + ": " + error);
+            check(funk::decode_depth_frame(zbx, f, depth, error), std::string(mask) + ": " + error);
+            if (depth.depths.empty()) continue;
+            const auto [near_depth, far_depth] = std::minmax_element(depth.depths.begin(), depth.depths.end());
+            const int step =
+                std::max(1, std::max((image.width + kCell - 1) / kCell, (image.height + kCell - 1) / kCell));
+            std::size_t next = 0;
+            for (int y = 0; y < image.height; ++y) {
+                for (int x = 0; x < image.width; ++x) {
+                    if (image.pixels[static_cast<std::size_t>(y) * image.width + x] == 0) continue;
+                    const std::uint16_t d = depth.depths[next++];
+                    if (x % step != 0 || y % step != 0 || x / step >= kCell || y / step >= kCell) continue;
+                    sprites.pixels[static_cast<std::size_t>((tile / kColumns) * kCell + y / step) * sprites.width +
+                                   (tile % kColumns) * kCell + x / step] = depth_colour(d, *near_depth, *far_depth);
+                }
+            }
+        }
+    }
+    check(funk::save_bmp(sprites, out + "/welle2_zbx_sprites.bmp"), "write welle2_zbx_sprites.bmp");
 }

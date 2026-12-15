@@ -8,6 +8,7 @@
 #include <string>
 
 #include "data/bitmap.h"
+#include "data/depth.h"
 #include "data/resblock.h"
 #include "re/test.h"
 
@@ -54,6 +55,19 @@ void read_entry(Report& report, const std::string& archive, const std::string& n
         for (int i = 0; good && i < frames; ++i) {
             funk::IndexedImage image;
             good = funk::decode_frame(blob, i, image, error);
+            if (!good) error = "frame " + std::to_string(i) + ": " + error;
+        }
+        if (good)
+            report.ok(type);
+        else
+            report.fail(type, what, error);
+    } else if (type == ".zbx") {
+        const int frames = funk::frame_count(blob);
+        bool good = frames >= 0;
+        if (!good) error = "no header";
+        for (int i = 0; good && i < frames; ++i) {
+            funk::DepthFrame depth;
+            good = funk::decode_depth_frame(blob, i, depth, error);
             if (!good) error = "frame " + std::to_string(i) + ": " + error;
         }
         if (good)

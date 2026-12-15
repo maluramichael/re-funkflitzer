@@ -6,6 +6,7 @@ add_library(funk_engine STATIC
   data/lzo.cpp data/lzo.h
   data/resblock.cpp data/resblock.h
   data/bitmap.cpp data/bitmap.h
+  data/depth.cpp data/depth.h
   gfx/image.cpp gfx/image.h
   world/track.cpp world/track.h
   gfx/view.cpp gfx/view.h

@@ -21,29 +21,6 @@ T read(const std::uint8_t* p) {
 // Runs of at most this many bytes after unpacking: a full line of 16-bit sizes is far below.
 constexpr std::size_t kMaxRunBytes = 16u << 20;
 
-// Reads a PackedData (src/chaos/io/unpack.h): packed size, unpacked size, then the LZO stream. The unpacked size must
-// be at most `limit`.
-bool unpack(Blob in, std::size_t limit, std::vector<std::uint8_t>& out, std::string& error) {
-    if (kPackedHeader > in.size) {
-        error = "packed header beyond the end";
-        return false;
-    }
-    const auto packed_size = read<std::uint32_t>(in.data);
-    const auto unpacked_size = read<std::uint32_t>(in.data + 4);
-    if (unpacked_size > limit || packed_size > in.size - kPackedHeader) {
-        error = "packed frame does not fit";
-        return false;
-    }
-    out.assign(unpacked_size, 0);
-    std::size_t written = 0;
-    const LzoResult result = lzo1x_decompress({in.data + kPackedHeader, packed_size}, out, written);
-    if (result != LzoResult::Ok || written != unpacked_size) {
-        error = std::string("LZO: ") + to_string(result);
-        return false;
-    }
-    return true;
-}
-
 // Run-length lines as Surface::DrawRuns draws them (src/chaos/graph/blit.cpp): per line a series of code bytes, count =
 // code & 0x7f. Count 0 ends the line. With bit 7 set one colour byte follows and is repeated count times, otherwise
 // count colour bytes follow. Colour 0 is transparent and stays 0. A line may end before the width (the rest stays
@@ -87,13 +64,34 @@ bool expand_runs(Blob runs, IndexedImage& out, std::string& error) {
 
 }  // namespace
 
+bool unpack_lzo(Blob in, std::size_t limit, std::vector<std::uint8_t>& out, std::string& error) {
+    if (kPackedHeader > in.size) {
+        error = "packed header beyond the end";
+        return false;
+    }
+    const auto packed_size = read<std::uint32_t>(in.data);
+    const auto unpacked_size = read<std::uint32_t>(in.data + 4);
+    if (unpacked_size > limit || packed_size > in.size - kPackedHeader) {
+        error = "packed frame does not fit";
+        return false;
+    }
+    out.assign(unpacked_size, 0);
+    std::size_t written = 0;
+    const LzoResult result = lzo1x_decompress({in.data + kPackedHeader, packed_size}, out, written);
+    if (result != LzoResult::Ok || written != unpacked_size) {
+        error = std::string("LZO: ") + to_string(result);
+        return false;
+    }
+    return true;
+}
+
 int frame_count(Blob set) {
     if (set.size < kSetHeader) return -1;
     const auto count = read<std::int32_t>(set.data);
     return count;
 }
 
-bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error) {
+bool read_frame_header(Blob set, int index, FrameHeader& out, std::string& error) {
     if (set.size < kSetHeader) {
         error = "bitmap set too short";
         return false;
@@ -106,15 +104,29 @@ bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error) {
     const std::size_t header = kSetHeader + static_cast<std::size_t>(index) * kFrameHeader;
     const std::uint8_t* h = set.data + header;
     const auto offset = read<std::int32_t>(h);  // of the data, from the frame header
-    const auto width = read<std::uint16_t>(h + 8);
-    const auto height = read<std::uint16_t>(h + 10);
-    const auto packed = read<std::uint16_t>(h + 14);
-    const std::size_t size = static_cast<std::size_t>(width) * height;
-    const std::size_t data = header + static_cast<std::size_t>(offset);
-    if (offset < 0 || data > set.size) {
+    out.origin_x = read<std::uint16_t>(h + 4);
+    out.origin_y = read<std::uint16_t>(h + 6);
+    out.width = read<std::uint16_t>(h + 8);
+    out.height = read<std::uint16_t>(h + 10);
+    out.packing = read<std::uint16_t>(h + 14);
+    out.data = header + static_cast<std::size_t>(offset);
+    if (offset < 0 || out.data > set.size) {
         error = "frame data beyond the end";
         return false;
     }
+    return true;
+}
+
+bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error) {
+    FrameHeader frame;
+    if (!read_frame_header(set, index, frame, error)) return false;
+    const int width = frame.width;
+    const int height = frame.height;
+    const int packed = frame.packing;
+    const std::size_t size = static_cast<std::size_t>(width) * height;
+    const std::size_t data = frame.data;
+    out.origin_x = frame.origin_x;
+    out.origin_y = frame.origin_y;
 
     out.width = width;
     out.height = height;
@@ -132,7 +144,7 @@ bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error) {
     if ((packed & 0xf) != 0xd) {
         // Any non-zero type is LZO (Unpack, src/chaos/io/unpack.cpp).
         std::vector<std::uint8_t> plain;
-        if (!unpack(tail, size, plain, error)) return false;
+        if (!unpack_lzo(tail, size, plain, error)) return false;
         if (plain.size() != size) {
             error = "packed frame does not fit";
             return false;
@@ -142,7 +154,7 @@ bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error) {
     }
     if ((packed >> 4) == 0) return expand_runs(tail, out, error);
     std::vector<std::uint8_t> runs;
-    if (!unpack(tail, kMaxRunBytes, runs, error)) return false;
+    if (!unpack_lzo(tail, kMaxRunBytes, runs, error)) return false;
     return expand_runs({runs.data(), runs.size()}, out, error);
 }
 
