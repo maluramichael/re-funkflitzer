@@ -2,6 +2,7 @@
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
   core/background.h core/settings.cpp core/settings.h
+  flow/race_setup.cpp flow/race_setup.h
   data/blob.h
   data/lzo.cpp data/lzo.h
   data/resblock.cpp data/resblock.h

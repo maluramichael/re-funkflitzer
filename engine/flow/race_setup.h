@@ -1,0 +1,69 @@
+#pragma once
+// The contract between the menus and the race. The menus fill a RaceSetup, hand it to a RaceRunner and show the
+// RaceResult it returns on the results screen and the podium. Neither side includes the other: `engine/ui` and
+// `engine/flow` know nothing about `engine/sim`, the app plugs a runner in.
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace funk {
+
+enum class RaceKind {
+    Single,  // "Gegen den Computer" and "Streckenrennen": one track, one human against computer cars
+    Friend,  // "Gegen einen Freund": two humans, computer cars fill up the field
+    Cup,     // a track of a cup (circuit); the points of the cup are kept by the flow
+};
+
+// One car on the grid. Index in RaceSetup::entries is the grid slot and what RacerResult::entry refers to.
+struct RacerEntry {
+    std::string name;
+    bool human = false;
+    int vehicle = 1;  // 1 buggy, 2 stadium truck, 3 monster truck, 4 baja (g_vehicleType in src)
+    int paint = 1;    // 1 to 6
+    // Upgrade levels 0 to 4 of the car (Profile::m_levels of a human, the table of the computer driver otherwise).
+    int tires = 0;
+    int shocks = 0;
+    int motor = 0;
+};
+
+struct RaceSetup {
+    RaceKind kind = RaceKind::Single;
+    std::string track;        // file name without extension, e.g. "FROGPOND"
+    std::string track_title;  // as the menus show it, e.g. "Froschteich"
+    int laps = 5;             // Prefs::m_raceLength
+    bool easy = true;         // difficulty (PlayerFile::difficulty == 0)
+    int cup = 0;              // 1 to 8 when kind is Cup, else 0
+    int cup_track = 0;        // index of the track inside the cup
+    std::vector<RacerEntry> entries;
+};
+
+// What the race reports per car. Times are in logic ticks of 1/60 s like `View::m_unk0x20` in src/sim/view.h.
+struct RacerResult {
+    int entry = 0;                      // index into RaceSetup::entries
+    int laps_done = 0;                  // laps completed, the field is sorted by this first
+    std::uint32_t time = 0;             // ticks until the car finished (or the race ended)
+    std::vector<std::uint32_t> laps;    // ticks of each completed lap
+};
+
+struct RaceResult {
+    bool finished = false;  // false when the human left the race
+    // Best first: more laps done wins, then the shorter time (CompareViews, 0x0042f060).
+    std::vector<RacerResult> order;
+};
+
+// Runs one race. The real race lives in engine/sim, the stub below keeps the menu flow testable without it.
+class RaceRunner {
+public:
+    virtual ~RaceRunner() = default;
+    virtual RaceResult run(const RaceSetup& setup) = 0;
+};
+
+// Returns at once with a plausible result: the human is somewhere in the field, times grow with the place. Same
+// setup, same result.
+class StubRaceRunner : public RaceRunner {
+public:
+    RaceResult run(const RaceSetup& setup) override;
+};
+
+}  // namespace funk
