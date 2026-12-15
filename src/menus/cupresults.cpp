@@ -117,9 +117,9 @@ inline TBBuffer* ScreenBuffer()
 inline int SortPlayers(PlayerEntry** p_entries, CompareEntries p_compare)
 {
     int count = 0;
-    PlayerEntry* entry = g_players.m_entries;
+    PlayerEntry* entry = g_profile.m_cup.m_entries;
 
-    for (int i = 0; i < g_players.m_count; i++, entry++) {
+    for (int i = 0; i < g_profile.m_cup.m_count; i++, entry++) {
         p_entries[count++] = entry;
     }
 
@@ -133,7 +133,7 @@ inline int FindOwnEntry(PlayerEntry** p_entries, int p_count)
     int place = 0;
 
     for (int i = 0; i < p_count; i++) {
-        if (p_entries[i] == &g_players.m_entries[0]) {
+        if (p_entries[i] == &g_profile.m_cup.m_entries[0]) {
             place = i;
             break;
         }
@@ -164,9 +164,9 @@ inline int GetStageState(int p_stage)
 {
     int state = 0;
 
-    if (p_stage > g_players.m_current) {
+    if (p_stage > g_profile.m_cup.m_current) {
         state = 1;
-    } else if (p_stage == g_players.m_current) {
+    } else if (p_stage == g_profile.m_cup.m_current) {
         state = 2;
     }
 
@@ -181,15 +181,15 @@ void __fastcall SetupHeatResults(TBInterface* p_page)
     g_heatTitleFont = LoadFont("heat_results1.tbf");
     g_heatFont = LoadFont("heat_results2.tbf");
     SetHandlers(0x76c, DrawHeatHeader, 0, OnHeatResults);
-    SetButtonFrame(0x76f, g_players.m_mode);
+    SetButtonFrame(0x76f, g_profile.m_cup.m_mode);
     SetHandlers(0x76f, DrawHeatTitle, 0, OnHeatResults);
     SetHandlers(0x770, DrawHeatList, 0, OnHeatResults);
-    g_players.SetupTrack();
+    g_profile.m_cup.SetupTrack();
     SetScrollBarRange(0x771, 0, 0x13, 5);
 
     PlayerEntry* entries[16];
     SortPlayers(entries, CompareHeats);
-    int place = FindOwnEntry(entries, g_players.m_count);
+    int place = FindOwnEntry(entries, g_profile.m_cup.m_count);
 
     if (!place) {
         PlayCupSound();
@@ -266,7 +266,7 @@ void __fastcall DrawHeatList(TBIButton* p_control)
             PlayerEntry* entry = entries[i / 5 * 4 + rank - 1];
             int color = 0xff00;
 
-            if (entry == &g_players.m_entries[0]) {
+            if (entry == &g_profile.m_cup.m_entries[0]) {
                 color = 0xffffff;
             }
 
@@ -303,7 +303,7 @@ int __fastcall OnHeatResults(int p_id, int p_value)
     case 0x76d:
         CloseHeatResults();
 
-        if (g_players.NextTrack()) {
+        if (g_profile.m_cup.NextTrack()) {
             OpenUpgradeShop();
         } else {
             OpenMenu("heat_results.tbi", OnFinalResults, (MenuSetup) SetupFinalResults, &g_unk0x0046ff80);
@@ -330,7 +330,7 @@ void __fastcall SetupRanking(TBInterface* p_page)
     g_rankingPage = p_page->m_unk0x04;
     g_rankingTitleFont = LoadFont("heat_results1.tbf");
     g_rankingFont = LoadFont("heat_results2.tbf");
-    SetButtonFrame(0x8a6, g_players.m_mode);
+    SetButtonFrame(0x8a6, g_profile.m_cup.m_mode);
     SetHandlers(0x8a6, DrawRankingTitle, 0, OnRanking);
     SetHandlers(0x8a5, DrawRankingList, 0, OnRanking);
     ShowCupStages();
@@ -338,7 +338,7 @@ void __fastcall SetupRanking(TBInterface* p_page)
 
     PlayerEntry* entries[16];
     SortPlayers(entries, ComparePoints);
-    int place = FindOwnEntry(entries, g_players.m_count);
+    int place = FindOwnEntry(entries, g_profile.m_cup.m_count);
 
     SetScrollBarValue(0x8a4, place - 2);
     SetScrollBarTarget(0x8a4, 0x8a5);
@@ -350,7 +350,7 @@ void __fastcall DrawRankingTitle(TBIButton* p_control)
     p_control->Draw();
 
     char title[0x50];
-    sprintf(title, "%s %s", GetTrackListName(g_players.m_mode), "RANGLISTE");
+    sprintf(title, "%s %s", GetTrackListName(g_profile.m_cup.m_mode), "RANGLISTE");
     ToUpper(title);
     DrawTitle(g_rankingTitleFont, title, p_control);
 }
@@ -378,7 +378,7 @@ void __fastcall DrawRankingList(TBIButton* p_control)
         PlayerEntry* entry = entries[i];
         int color = 0xff00;
 
-        if (entry == &g_players.m_entries[0]) {
+        if (entry == &g_profile.m_cup.m_entries[0]) {
             color = 0xffffff;
         }
 
@@ -403,13 +403,13 @@ void __fastcall ShowCupStages()
         SetControlFlags(0x400, g_stageButtons[i], 0);
     }
 
-    if (g_players.m_trackCount == 4) {
+    if (g_profile.m_cup.m_trackCount == 4) {
         for (i = 0; i <= 3; i++) {
             SetControlFlags(0xc, g_stageButtons[i], 0);
         }
 
         for (i = 5; i <= 8; i++) {
-            int number = GetTrackNumber(g_players.m_tracks[i - 5].m_name);
+            int number = GetTrackNumber(g_profile.m_cup.m_tracks[i - 5].m_name);
             SetButtonFrame(g_stageButtons[i - 1], number * 3 + GetStageState(i - 5) - 3);
         }
     } else {
@@ -422,7 +422,7 @@ void __fastcall ShowCupStages()
         }
     }
 
-    SetButtonFrame(0x8a3, 8 - GetTrackNumber(g_players.m_tracks[g_players.m_current].m_name));
+    SetButtonFrame(0x8a3, 8 - GetTrackNumber(g_profile.m_cup.m_tracks[g_profile.m_cup.m_current].m_name));
 }
 
 // FUNCTION: RCRACERS 0x0042c830
@@ -437,8 +437,8 @@ int __fastcall OnRanking(int p_id, int p_value)
     case -1:
     case 0x89a:
         CloseRanking();
-        g_players.SetupTrack();
-        g_players.SetupViews();
+        g_profile.m_cup.SetupTrack();
+        g_profile.m_cup.SetupViews();
         g_race.Start();
         break;
     }
@@ -461,15 +461,15 @@ void __fastcall SetupQualifyingResults(TBInterface* p_page)
     g_qualifyingTitleFont = LoadFont("heat_results1.tbf");
     g_qualifyingFont = LoadFont("heat_results2.tbf");
     SetHandlers(0x76c, DrawQualifyingHeader, 0, OnQualifyingResults);
-    SetButtonFrame(0x76f, g_players.m_mode);
+    SetButtonFrame(0x76f, g_profile.m_cup.m_mode);
     SetHandlers(0x76f, DrawQualifyingTitle, 0, OnQualifyingResults);
     SetHandlers(0x770, DrawQualifyingList, 0, OnQualifyingResults);
-    g_players.SetupTrack();
+    g_profile.m_cup.SetupTrack();
     SetScrollBarRange(0x771, 0, 0x13, 5);
 
     PlayerEntry* entries[16];
     SortPlayers(entries, CompareTimes);
-    int place = FindOwnEntry(entries, g_players.m_count);
+    int place = FindOwnEntry(entries, g_profile.m_cup.m_count);
 
     SetScrollBarValue(0x771, place / 4 * 5);
     SetScrollBarTarget(0x771, 0x770);
@@ -540,7 +540,7 @@ void __fastcall DrawQualifyingList(TBIButton* p_control)
             PlayerEntry* entry = entries[i / 5 * 4 + rank - 1];
             int color = 0xff00;
 
-            if (entry == &g_players.m_entries[0]) {
+            if (entry == &g_profile.m_cup.m_entries[0]) {
                 color = 0xffffff;
             }
 
@@ -582,8 +582,8 @@ int __fastcall OnQualifyingResults(int p_id, int p_value)
     case -1:
     case 0x76d:
         CloseQualifyingResults();
-        g_players.SetupTrack();
-        g_players.SetupViews();
+        g_profile.m_cup.SetupTrack();
+        g_profile.m_cup.SetupViews();
         g_race.Start();
         break;
     }
@@ -605,7 +605,7 @@ void __fastcall SetupFinalResults(TBInterface* p_page)
     g_finalTitleFont = LoadFont("heat_results1.tbf");
     g_finalFont = LoadFont("heat_results2.tbf");
     SetHandlers(0x76c, DrawFinalHeader, 0, OnFinalResults);
-    SetButtonFrame(0x76f, g_players.m_mode);
+    SetButtonFrame(0x76f, g_profile.m_cup.m_mode);
     SetHandlers(0x76f, DrawFinalTitle, 0, OnFinalResults);
     SetHandlers(0x770, DrawFinalList, 0, OnFinalResults);
     SetScrollBarRange(0x771, 0, 0xf, 4);
@@ -614,7 +614,7 @@ void __fastcall SetupFinalResults(TBInterface* p_page)
     int count = SortPlayers(entries, ComparePoints);
     int place = FindOwnEntry(entries, count);
 
-    g_profile.m_wonCup = g_players.m_mode;
+    g_profile.m_wonCup = g_profile.m_cup.m_mode;
     g_profile.m_wonPlace = place + 1;
     g_profile.Save(1);
     SetScrollBarValue(0x771, place - 4);
@@ -630,7 +630,7 @@ void __fastcall DrawFinalTitle(TBIButton* p_control)
     p_control->Draw();
 
     char title[0x50];
-    sprintf(title, "%s - %s", GetTrackListName(g_players.m_mode), "ENDERGEBNISSE");
+    sprintf(title, "%s - %s", GetTrackListName(g_profile.m_cup.m_mode), "ENDERGEBNISSE");
     ToUpper(title);
     DrawTitle(g_finalTitleFont, title, p_control);
 }
@@ -673,7 +673,7 @@ void __fastcall DrawFinalList(TBIButton* p_control)
         PlayerEntry* entry = entries[i];
         int color = 0xff00;
 
-        if (entry == &g_players.m_entries[0]) {
+        if (entry == &g_profile.m_cup.m_entries[0]) {
             color = 0xffffff;
         }
 
@@ -685,7 +685,7 @@ void __fastcall DrawFinalList(TBIButton* p_control)
         DrawRgbText(g_finalFont, line, p_control->m_x + 0xd4, y, color);
 
         if (i < 3) {
-            int prize = g_players.GetPrize(-1 - i);
+            int prize = g_profile.m_cup.GetPrize(-1 - i);
             sprintf(line, "$%d,%02d", prize / 100, prize % 100);
             DrawRgbText(g_finalFont, line, p_control->m_x + 0x118, y, color);
         }
@@ -710,14 +710,14 @@ int __fastcall OnFinalResults(int p_id, int p_value)
         if (g_profile.m_wonPlace <= 3) {
             OpenMenu("circuit_results.tbi", OnCupReward, (MenuSetup) SetupCupReward, &g_unk0x0046ff80);
         } else {
-            g_players.Clear();
+            g_profile.m_cup.Clear();
             OpenMenu("MainMenu.tbi", OnMainMenu, (MenuSetup) SetupMainMenu, &g_unk0x0046ff80);
         }
 
         break;
     case 0x76e:
         CloseFinalResults();
-        g_players.Clear();
+        g_profile.m_cup.Clear();
         OpenMenu("MainMenu.tbi", OnMainMenu, (MenuSetup) SetupMainMenu, &g_unk0x0046ff80);
         break;
     }
@@ -737,7 +737,7 @@ void __fastcall SetupCupReward(TBInterface* p_page)
 {
     g_rewardPage = p_page->m_unk0x04;
     g_rewardFont = LoadFont("circuit_reward.tbf");
-    SetButtonFrame(0x44c, g_players.m_mode);
+    SetButtonFrame(0x44c, g_profile.m_cup.m_mode);
     SetHandlers(0x44d, DrawCupReward, 0, OnCupReward);
     SetHandlers(0x44e, DrawCupReward, 0, OnCupReward);
     SetHandlers(0x44f, DrawCupReward, 0, OnCupReward);
@@ -753,7 +753,7 @@ void __fastcall SetupCupReward(TBInterface* p_page)
     }
 
     if (g_profile.m_wonPlace == 1) {
-        StartSound(g_cupWinSounds[g_players.m_mode], 0);
+        StartSound(g_cupWinSounds[g_profile.m_cup.m_mode], 0);
     }
 }
 
@@ -811,7 +811,7 @@ int __fastcall OnCupReward(int p_id, int p_value)
     case 0x44e:
     case 0x44f:
         CloseCupReward();
-        g_players.Clear();
+        g_profile.m_cup.Clear();
         OpenMenu("MainMenu.tbi", OnMainMenu, (MenuSetup) SetupMainMenu, &g_unk0x0046ff80);
         break;
     }

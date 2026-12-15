@@ -291,8 +291,8 @@ void Unk0x010dac60::GoOn(int p_stage)
         case 1:
             g_profile.Load(1);
 
-            if (g_players.m_active && AskContinueCup()) {
-                if (g_players.m_inHeats) {
+            if (g_profile.m_cup.m_active && AskContinueCup()) {
+                if (g_profile.m_cup.m_inHeats) {
                     OpenMenu("heat_results.tbi", OnQualifyingResults, (MenuSetup) SetupQualifyingResults,
                              &g_unk0x0046ff80);
                 } else {
@@ -319,8 +319,8 @@ void Unk0x010dac60::GoOn(int p_stage)
             OpenRaceSetup();
             break;
         case 1:
-            g_players.m_entries[0].m_car = g_profile.m_car;
-            g_players.m_entries[0].m_color = g_profile.m_colors[g_profile.m_car - 1];
+            g_profile.m_cup.m_entries[0].m_car = g_profile.m_car;
+            g_profile.m_cup.m_entries[0].m_color = g_profile.m_colors[g_profile.m_car - 1];
             g_profile.Save(1);
             OpenUpgradeShop();
             break;

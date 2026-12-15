@@ -72,7 +72,7 @@ void __fastcall SetupUpgradeShop(TBInterface* p_page)
     g_upgradePriceFont = LoadFont("heat_results2.tbf");
     g_upgradeMessageFont = LoadFont("tselect.tbf");
     g_profile.Load(1);
-    SetButtonFrame(0xafa, g_players.m_mode);
+    SetButtonFrame(0xafa, g_profile.m_cup.m_mode);
     SetHandlers(0xafa, DrawUpgradeTitle, 0, OnUpgradeShop);
     SetHandlers(0xafb, DrawUpgradePrice, 0, OnUpgradeShop);
     SetHandlers(0xafd, DrawUpgradePrice, 0, OnUpgradeShop);
@@ -129,7 +129,7 @@ void __fastcall DrawCredits(TBIButton* p_control)
     p_control->Draw();
 
     char text[80];
-    sprintf(text, "$%d,%02d", g_players.m_entries[0].m_credits / 100, g_players.m_entries[0].m_credits % 100);
+    sprintf(text, "$%d,%02d", g_profile.m_cup.m_entries[0].m_credits / 100, g_profile.m_cup.m_entries[0].m_credits % 100);
     int x = (p_control->m_width - g_upgradePriceFont->GetWidth(text, -1, 1)) / 2 + p_control->m_x;
     int y = (p_control->m_height - g_upgradePriceFont->GetHeight(text, -1)) / 2 + p_control->m_y;
     DrawRgbText(g_upgradePriceFont, text, x, y, 0xffffff);
@@ -166,10 +166,10 @@ void __fastcall DrawUpgradeMessage(TBIButton* p_control)
 int __fastcall OnUpgradeShop(int p_id, int p_value)
 {
     if ((g_cheats.m_flags & 1) == 1 && _stricmp(g_profile.m_name, "i cheat") == 0) {
-        g_players.m_entries[0].m_credits += 20000;
+        g_profile.m_cup.m_entries[0].m_credits += 20000;
 
-        if (g_players.m_entries[0].m_credits > 99999) {
-            g_players.m_entries[0].m_credits = 99999;
+        if (g_profile.m_cup.m_entries[0].m_credits > 99999) {
+            g_profile.m_cup.m_entries[0].m_credits = 99999;
         }
 
         UpdateMenu(g_upgradePage);
@@ -188,13 +188,13 @@ int __fastcall OnUpgradeShop(int p_id, int p_value)
         break;
     case 0xaf5:
         CloseUpgradeShop();
-        g_profile.m_credits = g_players.m_entries[0].m_credits;
+        g_profile.m_credits = g_profile.m_cup.m_entries[0].m_credits;
         g_profile.Save(1);
         OpenMenu("NextRace.tbi", OnRanking, (MenuSetup) SetupRanking, &g_unk0x0046ff80);
         break;
     case -1:
     case 0xaf4:
-        g_profile.m_credits = g_players.m_entries[0].m_credits;
+        g_profile.m_credits = g_profile.m_cup.m_entries[0].m_credits;
         g_profile.Save(1);
         CloseUpgradeShop();
         OpenMenu("MainMenu.tbi", OnMainMenu, (MenuSetup) SetupMainMenu, &g_unk0x0046ff80);
@@ -216,9 +216,9 @@ void __fastcall CloseUpgradeShop()
 void __fastcall BuyUpgrade(int p_part)
 {
     if (g_profile.m_levels[g_profile.m_car - 1][p_part] < 4) {
-        if (g_partPrices[p_part] <= g_players.m_entries[0].m_credits) {
+        if (g_partPrices[p_part] <= g_profile.m_cup.m_entries[0].m_credits) {
             StartSound(g_unk0x004635f4[p_part], 0);
-            g_players.m_entries[0].m_credits -= g_partPrices[p_part];
+            g_profile.m_cup.m_entries[0].m_credits -= g_partPrices[p_part];
             g_profile.m_levels[g_profile.m_car - 1][p_part]++;
             ShowUpgradeLevels();
             UpdateMenu(g_upgradePage);

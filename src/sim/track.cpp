@@ -28,7 +28,11 @@ struct Players {
     int m_current; // 0x117c
     int m_inHeats; // 0x1180
 };
-extern Players g_players; // 0x10d9218
+struct Profile {
+    char m_unk0x00[0x68];
+    Players m_cup; // 0x68
+};
+extern Profile g_profile; // 0x10d91b0
 #include "sim/race.h"
 
 #include <stdio.h>
@@ -727,7 +731,7 @@ void DrawRaceTitle()
         int y = g_screen.m_first.m_height / 2 - g_font.m_data->m_height * 3 / 2;
         g_messages.Print(g_track.m_info.m_title, 0, y, g_fixedColorIndex[16], &g_font);
         y += g_font.m_data->m_height + 1;
-        const char* name = g_players.GetName();
+        const char* name = g_profile.m_cup.GetName();
         g_messages.Print(name, 0, y, g_fixedColorIndex[16], &g_font);
         y += g_font.m_data->m_height + 1;
 
@@ -742,8 +746,8 @@ void DrawRaceTitle()
 
         g_messages.Print(text, 0, y, g_fixedColorIndex[16], &g_font);
 
-        if (g_race.m_mode == 1 && !g_players.m_inHeats) {
-            if (g_players.m_current == 0 || g_players.m_current == 3) {
+        if (g_race.m_mode == 1 && !g_profile.m_cup.m_inHeats) {
+            if (g_profile.m_cup.m_current == 0 || g_profile.m_cup.m_current == 3) {
                 StartSound(g_titleSounds[g_random.Step() & 3], 0);
             }
 

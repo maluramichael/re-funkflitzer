@@ -97,12 +97,12 @@ inline int CollectPlayers(Profile& p_profile, char p_names[][11])
     int count = 0;
 
     if (FindFirstPlayer(&p_profile)) {
-        if (p_profile.m_cupActive || p_profile.m_wonPlace) {
+        if (p_profile.m_cup.m_active || p_profile.m_wonPlace) {
             memcpy(p_names[count++], p_profile.m_name, 11);
         }
 
         while (FindNextPlayer(&p_profile)) {
-            if (p_profile.m_cupActive || p_profile.m_wonPlace) {
+            if (p_profile.m_cup.m_active || p_profile.m_wonPlace) {
                 memcpy(p_names[count++], p_profile.m_name, 11);
             }
         }
@@ -308,8 +308,8 @@ void __fastcall OnDrawPlayerList(TBIButton* p_button)
 
             DrawRgbText(g_signInListFont, profile.m_name, 0x5a, y, 0xff00);
 
-            if (profile.m_cupActive) {
-                const char* list = GetTrackListName(profile.m_cupMode);
+            if (profile.m_cup.m_active) {
+                const char* list = GetTrackListName(profile.m_cup.m_mode);
                 DrawRgbText(g_signInListFont, list, 0xd5, y, 0xff00);
                 DrawRgbText(g_signInListFont, "L\xe4uft", 0x1c2, y, 0xff00);
             } else if (profile.m_wonPlace) {
@@ -369,12 +369,12 @@ void __fastcall UpdatePlayerScroll()
     int count = 0;
 
     if (FindFirstPlayer(&profile)) {
-        if (profile.m_cupActive || profile.m_wonPlace) {
+        if (profile.m_cup.m_active || profile.m_wonPlace) {
             count++;
         }
 
         while (FindNextPlayer(&profile)) {
-            if (profile.m_cupActive || profile.m_wonPlace) {
+            if (profile.m_cup.m_active || profile.m_wonPlace) {
                 count++;
             }
         }
@@ -405,7 +405,7 @@ void __fastcall OnDrawPlayerStats(TBIButton* p_button)
 
     Profile profile;
 
-    if (profile.Read(g_selectedName) && (profile.m_cupActive || profile.m_wonPlace)) {
+    if (profile.Read(g_selectedName) && (profile.m_cup.m_active || profile.m_wonPlace)) {
         g_vehicleDisplay.Begin();
 
         int x = p_button->m_x;
@@ -414,7 +414,7 @@ void __fastcall OnDrawPlayerStats(TBIButton* p_button)
             int car = g_signInCars[n];
             x += p_button->m_width / 5;
 
-            if (profile.m_cupActive && profile.m_cupCar == car + 1) {
+            if (profile.m_cup.m_active && profile.m_cup.m_entries[0].m_car == car + 1) {
                 Rect frame;
                 frame.x = x - 0x30;
                 frame.y = 0xbc;
@@ -486,7 +486,7 @@ int __fastcall OnSignInDialog(int p_id, int p_value)
     {
         Profile profile;
 
-        if (profile.Read(g_selectedName) && (profile.m_cupActive || profile.m_wonPlace) && AskDeletePlayer()) {
+        if (profile.Read(g_selectedName) && (profile.m_cup.m_active || profile.m_wonPlace) && AskDeletePlayer()) {
             DeletePlayer(g_selectedName);
             UpdatePlayerScroll();
             g_selectedPlayer = -1;

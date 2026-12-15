@@ -299,7 +299,7 @@ void __fastcall ShowRaceResults()
     }
 
     if (g_race.m_mode == 1) {
-        g_players.Evaluate();
+        g_profile.m_cup.Evaluate();
         return;
     }
 

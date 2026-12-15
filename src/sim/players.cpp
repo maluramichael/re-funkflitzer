@@ -45,9 +45,6 @@ char* g_trackListNames[4] = {"Amateurstrecken", "Profistrecken", "Super-Strecke"
 // defined in stubs.cpp
 extern char* g_trackListTexts[4]; // 0x46a734
 
-// GLOBAL: RCRACERS 0x010d9218
-Players g_players;
-
 // GLOBAL: RCRACERS 0x010d91b0
 Profile g_profile;
 

@@ -44,7 +44,7 @@ void Race::Start()
         }
 
         if (m_mode == 1) {
-            m_laps = g_players.GetLaps();
+            m_laps = g_profile.m_cup.GetLaps();
         } else {
             m_laps = g_prefs.m_raceLength;
         }

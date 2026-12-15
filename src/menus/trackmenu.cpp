@@ -333,7 +333,7 @@ int __fastcall OnTrackKindDialog(int p_id, int p_value)
     case -1:
     case 0x6a5:
         g_cupFont->Release();
-        g_players.Clear();
+        g_profile.m_cup.Clear();
         g_unk0x010dac60.GoBack(2);
         break;
     case 0x6a6:
@@ -375,7 +375,7 @@ void __fastcall StartCup()
         break;
     }
 
-    if (g_players.Begin(mode, list)) {
+    if (g_profile.m_cup.Begin(mode, list)) {
         g_cupFont->Release();
         g_unk0x010dac60.GoOn(2);
     }
@@ -385,6 +385,6 @@ void __fastcall StartCup()
 void __fastcall ShowCupScreen()
 {
     g_profile.Load(1);
-    g_players.Clear();
+    g_profile.m_cup.Clear();
     OpenMenu("circuit_sel.tbi", OnTrackKindDialog, (MenuSetup) SetupCupScreen, &g_unk0x0046ff80);
 }
