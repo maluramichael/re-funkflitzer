@@ -13,6 +13,7 @@
 #include "data/grid.h"
 #include "data/model.h"
 #include "data/resblock.h"
+#include "data/script.h"
 #include "data/wave.h"
 #include "re/test.h"
 
