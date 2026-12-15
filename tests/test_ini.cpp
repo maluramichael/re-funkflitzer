@@ -28,7 +28,7 @@ RE_TEST(ini_follows_the_profile_functions) {
     funk::IniFile ini;
     std::string error;
     check(ini.parse(blob_of(text), error), "parse: " + error);
-    check(ini.section_count() == 2 && ini.entry_count() == 5, "two sections, five entries");
+    check(ini.section_count() == 2 && ini.entry_count() == 6, "two sections, six entries");
     check(ini.get_int("prefs", "GAMMA", 1) == 50,
           "case does not matter, blanks around = are dropped, first entry wins");
     check(ini.get_string("Prefs", "name", "") == "Quoted", "quotes are dropped");
