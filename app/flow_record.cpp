@@ -20,6 +20,7 @@
 #include "sim/race_sim.h"
 #include "ui/canvas.h"
 #include "ui/menu_flow.h"
+#include "ui/menu_screen.h"
 #include "ui/resources.h"
 #include "world/track.h"
 
@@ -298,11 +299,9 @@ int run_flow_record(const FlowRecordOptions& options) {
             caption = way[waiting ? next : std::min(next, way.size()) - 1].caption;
         }
         const bool ok = recording.step(caption, [&] {
-            ui::Menu& menu = flow.current();
-            ui::Canvas canvas(menu.width(), menu.height());
-            menu.draw(canvas);
-            Image page_image = canvas.to_image(menu.palette());
-            draw_pointer(page_image, mouse.x, mouse.y);
+            int dx = 0, dy = 0;
+            Image page_image = ui::flow_picture(flow, &dx, &dy);
+            draw_pointer(page_image, mouse.x + dx, mouse.y + dy);  // the pointer is in the pixels of a dialog
             return letterbox(page_image, kWidth, kHeight, place(kWidth, kHeight, page_image.width, page_image.height),
                              true);
         });

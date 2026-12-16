@@ -9,6 +9,34 @@ constexpr std::uint32_t kStepMs = 16;  // the original's logic step
 constexpr int kMaxSteps = 10;
 }  // namespace
 
+Image flow_picture(MenuFlow& flow, int* dialog_x, int* dialog_y) {
+    Menu& menu = flow.page_menu();
+    Canvas canvas(menu.width(), menu.height());
+    menu.draw(canvas);
+    Image page = canvas.to_image(menu.palette());
+    if (!flow.dialog_open()) return page;
+    // RunDialog (-7777, -7777): the dialog in the middle of the page, each in its own palette
+    Menu& d = flow.current();
+    Canvas over(d.width(), d.height());
+    d.draw(over);
+    const Image dialog = over.to_image(d.palette());
+    const int dx = (page.width - dialog.width) / 2;
+    const int dy = (page.height - dialog.height) / 2;
+    for (int y = 0; y < dialog.height; ++y) {
+        const int ty = dy + y;
+        if (ty < 0 || ty >= page.height) continue;
+        for (int x = 0; x < dialog.width; ++x) {
+            const int tx = dx + x;
+            if (tx < 0 || tx >= page.width) continue;
+            page.pixels[static_cast<std::size_t>(ty) * page.width + tx] =
+                dialog.pixels[static_cast<std::size_t>(y) * dialog.width + x];
+        }
+    }
+    if (dialog_x) *dialog_x = dx;
+    if (dialog_y) *dialog_y = dy;
+    return page;
+}
+
 MenuScreen::MenuScreen(const std::string& game_dir, const std::string& save_dir, RaceRunner* runner, bool intro)
     : runner_(runner != nullptr ? runner : &stub_) {
     if (!resources_.open(game_dir, error_)) return;
@@ -68,30 +96,8 @@ bool MenuScreen::to_page(int wx, int wy, int& px, int& py) const {
 
 Image MenuScreen::frame(int width, int height) {
     if (!flow_ || width <= 0 || height <= 0) return Image(std::max(width, 0), std::max(height, 0), 0xFF000000u);
-    Menu& menu = flow_->page_menu();
-    Canvas canvas(menu.width(), menu.height());
-    menu.draw(canvas);
+    Image page = flow_picture(*flow_, &dialog_x_, &dialog_y_);
     flush_sound();
-    Image page = canvas.to_image(menu.palette());
-    if (flow_->dialog_open()) {
-        // RunDialog (-7777, -7777): the dialog in the middle of the page, each in its own palette
-        Menu& d = flow_->current();
-        Canvas over(d.width(), d.height());
-        d.draw(over);
-        const Image dialog = over.to_image(d.palette());
-        dialog_x_ = (page.width - dialog.width) / 2;
-        dialog_y_ = (page.height - dialog.height) / 2;
-        for (int y = 0; y < dialog.height; ++y) {
-            const int ty = dialog_y_ + y;
-            if (ty < 0 || ty >= page.height) continue;
-            for (int x = 0; x < dialog.width; ++x) {
-                const int tx = dialog_x_ + x;
-                if (tx < 0 || tx >= page.width) continue;
-                page.pixels[static_cast<std::size_t>(ty) * page.width + tx] =
-                    dialog.pixels[static_cast<std::size_t>(y) * dialog.width + x];
-            }
-        }
-    }
     page_w_ = page.width;
     page_h_ = page.height;
     at_ = place(width, height, page.width, page.height);

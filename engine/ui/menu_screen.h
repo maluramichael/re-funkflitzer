@@ -14,6 +14,10 @@
 
 namespace funk::ui {
 
+// The page of the flow with an open dialog in its middle (RunDialog); `dialog_x`, `dialog_y` get where the dialog
+// sits.
+Image flow_picture(MenuFlow& flow, int* dialog_x = nullptr, int* dialog_y = nullptr);
+
 class MenuScreen {
 public:
     // `save_dir` is where new players are written (empty: they are kept for this run only).
