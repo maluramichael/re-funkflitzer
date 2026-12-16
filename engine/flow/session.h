@@ -38,6 +38,7 @@ struct Session {
     std::mt19937 random{std::random_device{}()};  // the grid and the computer cars; tests seed it
     CupRules cup() { return CupRules(game_ini, random); }
     int cup_kind = 0x6a7;              // g_trackKind: the button of the cup kind chosen last
+    std::string delete_name;           // g_selectedName: the player delete_player.tbi asks about
     int cup_stage = 0;                 // the list heat_results.tbi shows: 0 qualifying, 1 heats, 2 the end of the cup
     int mode = 0;                      // 0 against the computer, 1 circuit, 2 against a friend, 4 the attract mode
     int human_count = 1;               // m_players: the humans of the race

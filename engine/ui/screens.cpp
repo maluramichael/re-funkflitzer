@@ -26,6 +26,7 @@ std::unique_ptr<Menu> open_menu(Resources& resources, Session& session, const st
     if (name == "prefs_sounds.tbi") return std::make_unique<SoundPrefs>(resources, session);
     if (name == "prefs_graphics.tbi") return std::make_unique<GraphicsPrefs>(resources, session);
     if (name == "circ_signin.tbi") return std::make_unique<CupSignIn>(resources, session);
+    if (name == "delete_player.tbi") return std::make_unique<DeletePlayer>(resources, session);
     if (name == "cont_circuit.tbi") return std::make_unique<ContinueCup>(resources, session);
     if (name == "circuit_sel.tbi") return std::make_unique<CupSelect>(resources, session);
     if (name == "upgrade.tbi") return std::make_unique<UpgradeShop>(resources, session);

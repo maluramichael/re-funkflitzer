@@ -409,3 +409,47 @@ RE_TEST_DATA(controls_page_shows_held_keys) {
     check(idle != held && held == 0xa9,
           "the bar shows the held brake: " + std::to_string(idle) + " " + std::to_string(held));
 }
+
+// "Spieler löschen" of the cup sign-in: the question of delete_player.tbi, "no" keeps the player, "yes" removes its
+// file from the save folder.
+RE_TEST_DATA(cup_sign_in_deletes_a_player) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_delete").string();
+    std::filesystem::remove_all(save_dir);
+    funk::Session session(game_dir, save_dir);
+    funk::PlayerFile p;
+    p.name = "Alpha";
+    p.won_cup = 1;
+    p.won_place = 3;
+    check(session.players.save(p), "save Alpha");
+    const std::string file = save_dir + "/" + funk::player_file_name("Alpha");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x838) == "circ_signin.tbi", "the sign-in");
+    const auto first_row = [&] {  // Alpha, sorted before Michael of the game folder
+        funk::ui::Control* list = flow.current().page().find(0x2715);
+        if (list == nullptr) return;
+        MouseState at;
+        at.x = list->x + list->width / 2;
+        at.y = list->y + 12;
+        flow.step(at);
+        at.buttons = 2;
+        flow.step(at);
+        at.buttons = 0;
+        flow.step(at);
+    };
+    first_row();
+    click(flow, 0x2711);
+    check(flow.current().page().find(0xc1e) != nullptr, "the question");
+    click(flow, 0xc1d);
+    check(flow.current().page().find(0x2715) != nullptr && std::filesystem::exists(file), "no keeps the player");
+    first_row();
+    click(flow, 0x2711);
+    check(flow.current().page().find(0xc1e) != nullptr, "asked again");
+    check(session.delete_name == "Alpha", "asks about Alpha: " + session.delete_name);
+    check(click(flow, 0xc1e) == "circ_signin.tbi" && !std::filesystem::exists(file), "yes removes the file");
+    std::filesystem::remove_all(save_dir);
+}

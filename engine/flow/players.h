@@ -31,6 +31,9 @@ public:
     // Profile::Save (0x42e630): the player is kept for this run; false if there is no save folder or it cannot be
     // written.
     bool save(const PlayerFile& player) const;
+    // DeletePlayer (0x42e260): the file of `name` in the save folder goes. A file of the game folder stays, the engine
+    // never writes there; false if one is left.
+    bool remove(const std::string& name) const;
     // The names of the files in player/, sorted as the file system has them.
     std::vector<std::string> names() const;
 

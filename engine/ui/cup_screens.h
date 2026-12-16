@@ -34,6 +34,16 @@ private:
     const TbFont* list_font_ = nullptr;
 };
 
+// delete_player.tbi: "delete the player?", the answer closes it (AskDeletePlayer, 0x429040)
+class DeletePlayer : public Menu {
+public:
+    DeletePlayer(Resources& resources, Session& session);
+
+private:
+    int on_command(int id, int input) override;
+    Session& session_;
+};
+
 class ContinueCup : public Menu {
 public:
     ContinueCup(Resources& resources, Session& session);

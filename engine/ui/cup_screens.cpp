@@ -236,7 +236,42 @@ int CupSignIn::on_command(int id, int input) {
             request_ = {Go::kGoOn, 0, 0, "", ""};
         }
     }
-    // 0x2711 deletes a player after the question of delete_player.tbi; not ported, a player stays
+    if (id == 0x2711) {  // a player of the list goes after the question of delete_player.tbi
+        const PlayerFile p = session_.players.read(edit_.text);
+        if (p.cup.active || p.won_place) {
+            session_.delete_name = p.name;
+            request_ = {Go::kOpen, 0, 0, "circ_signin.tbi", "delete_player.tbi"};
+        }
+    }
+    return input;
+}
+
+// ---- delete_player.tbi
+
+// SetupDeleteDialog (0x428f80), OnDeleteBar (0x428fc0): the bar runs out, a button closes the dialog
+DeletePlayer::DeletePlayer(Resources& resources, Session& session)
+    : Menu(resources, "delete_player.tbi"), session_(session) {
+    if (!ok()) return;
+    if (Control* bar = page().find(0xc1f)) {
+        bar->flags |= kFlagTick | kFlagFollow;
+        bar->on_change = [this](Control& b, int in) {
+            if (b.frame < b.first_frame + b.frame_count - 1) {
+                ++b.frame;
+                ++b.redraw;
+                if (Control* c = page().find(0xc1c)) c->redraw = 1;
+            }
+            return in;
+        };
+    }
+    open();
+}
+
+// OnDeleteDialog (0x429010) and the end of AskDeletePlayer: the answer closes the dialog, "yes" deletes
+int DeletePlayer::on_command(int id, int input) {
+    if (id != 0xc1e && id != 0xc1d) return input;
+    if (id == 0xc1e) session_.players.remove(session_.delete_name);
+    session_.delete_name.clear();
+    request_ = {Go::kClose, 0, 0, "", ""};
     return input;
 }
 

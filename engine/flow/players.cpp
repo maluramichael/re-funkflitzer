@@ -99,6 +99,14 @@ bool PlayerBook::save(const PlayerFile& player) const {
     return static_cast<bool>(out);
 }
 
+bool PlayerBook::remove(const std::string& name) const {
+    const std::string file = player_file_name(name);
+    saved_.erase(file);
+    std::error_code ignored;
+    if (!save_dir_.empty()) std::filesystem::remove(save_dir_ + "/" + file, ignored);
+    return !std::filesystem::exists(game_dir_ + "/player/" + file, ignored);
+}
+
 std::vector<std::string> PlayerBook::names() const {
     std::vector<std::string> out;
     std::error_code ignored;
