@@ -30,6 +30,16 @@ void press(funk::ui::MenuFlow& flow, int id) {
     flow.step(over);
 }
 
+// With FUNKFLITZER_SHEETS=<folder>: the page as it is now into <folder>/<name>.bmp, for looking at it.
+void shot(funk::ui::MenuFlow& flow, const std::string& name) {
+    const char* folder = std::getenv("FUNKFLITZER_SHEETS");
+    if (folder == nullptr) return;
+    funk::ui::Canvas canvas(flow.current().width(), flow.current().height());
+    flow.current().draw(canvas);
+    check(funk::save_bmp(canvas.to_image(flow.current().palette()), std::string(folder) + "/" + name + ".bmp"),
+          "write " + name);
+}
+
 std::string click(funk::ui::MenuFlow& flow, int id) {
     const std::string before = flow.page();
     const int races = flow.races();
@@ -269,6 +279,7 @@ RE_TEST_DATA(menu_flow_option_pages_save) {
     check(session.prefs.power_ups == 1, "the second box choice");
     click(flow, 0x57e);
     check(session.prefs.power_ups == 0, "the first box choice: no boxes");
+    shot(flow, "prefs_race");
     check(click(flow, 0x59d) == "prefs_sounds.tbi", "the sound tab");
     funk::ui::Control* music = flow.current().page().find(0x5e8);
     check(music != nullptr, "the music slider");
@@ -281,7 +292,9 @@ RE_TEST_DATA(menu_flow_option_pages_save) {
         check(session.prefs.music_volume > 15 && session.prefs.music_volume < 35,
               "a click at a quarter: " + std::to_string(session.prefs.music_volume));
     }
+    shot(flow, "prefs_sounds");
     check(click(flow, 0x5df) == "prefs_graphics.tbi", "the graphics tab");
+    shot(flow, "prefs_graphics");
     check(click(flow, 0x524) == "MainMenu.tbi" && told == 1, "saved, back in the main menu");
     const funk::Prefs back = funk::Prefs::load(game_dir, save_dir);
     check(back.race_length == 3 && back.power_ups == 0 && back.music_volume == session.prefs.music_volume,
