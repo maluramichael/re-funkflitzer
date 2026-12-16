@@ -29,7 +29,7 @@ What works today:
 
 - The whole circuit mode: sign in, pick a cup, paint the buggy, qualifying, heats and the final on every track of the cup, upgrades between the races, rankings and the winners' podium. The race simulation computes bit for bit like the original.
 - Races against the computer and the menus of the original, scaled to any window size.
-- The option pages for controls, race, sound and graphics. Keys can be bound freely; an XInput gamepad drives as well.
+- The option pages for controls, race, sound and graphics. Keys can be bound freely for both players; XInput gamepads drive as well, also two against each other.
 - A launcher with tabs for game folder, graphics, sound and developer switches.
 - Videos straight from the engine: `funkflitzer -menu -cup -record cup.mp4 -game <game folder>` plays a whole amateur cup on autopilot into a video.
 
@@ -43,7 +43,7 @@ cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
 cmake --build .local/build --config Release
 ```
 
-Then start `.local/build/app/Release/funkflitzer-launcher.exe` and point it at your game folder (the one with `RCRacers.exe` and `Data`). Settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder of the launcher), never into the game folder. The music of the original comes from the game CD; the engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder if you put the tracks there. Not there yet: the intro films, the mouse and joysticks of the original controls page and a second player at the keyboard.
+Then start `.local/build/app/Release/funkflitzer-launcher.exe` and point it at your game folder (the one with `RCRacers.exe` and `Data`). Settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder of the launcher), never into the game folder. The music of the original comes from the game CD; the engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder if you put the tracks there. Not there yet: the intro films and the mouse and joysticks of the original controls page.
 
 ## Building the matching code
 
