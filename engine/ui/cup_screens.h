@@ -29,6 +29,7 @@ private:
     Session& session_;
     EditField edit_;
     int difficulty_ = 0;  // g_signInDifficulty
+    int first_ = 0;       // the value of the scroll bar 0x2714: the first row of the list
     const TbFont* title_font_ = nullptr;
     const TbFont* list_font_ = nullptr;
 };

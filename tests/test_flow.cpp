@@ -344,3 +344,39 @@ RE_TEST_DATA(menu_flow_controls_page_binds_a_key) {
           "control1.ini of the save folder");
     std::filesystem::remove_all(save_dir);
 }
+
+// The list of the cup sign-in shows three players; its scroll bar brings the fourth into view.
+RE_TEST_DATA(cup_sign_in_list_scrolls) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_signin").string();
+    std::filesystem::remove_all(save_dir);
+    funk::Session session(game_dir, save_dir);
+    for (const char* name : {"Alpha", "Bravo", "Charlie", "Delta"}) {
+        funk::PlayerFile p;
+        p.name = name;
+        p.won_cup = 1;
+        p.won_place = 2;
+        check(session.players.save(p), std::string("save ") + name);
+    }
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x838) == "circ_signin.tbi", "the sign-in: " + flow.page());
+    funk::ui::Control* bar = flow.current().page().find(0x2714);
+    check(bar != nullptr, "the scroll bar");
+    if (bar != nullptr) {
+        MouseState down;
+        down.x = bar->x + bar->width / 2;
+        down.y = bar->y + bar->height - 5;
+        down.buttons = 2;
+        flow.step(down);
+        down.buttons = 0;
+        flow.step(down);
+    }
+    press(flow, 0x2715);  // the middle of the list: the second row shown
+    click(flow, 0x2712);
+    check(session.profile(1).name == "Charlie", "the second row after one step down: " + session.profile(1).name);
+    std::filesystem::remove_all(save_dir);
+}

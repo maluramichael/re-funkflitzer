@@ -143,6 +143,11 @@ CupSignIn::CupSignIn(Resources& resources, Session& session) : Menu(resources, "
         list->on_draw = [this](Control& c, Canvas& canvas) { draw_list(c, canvas); };
         list->on_change = [this](Control& c, int in) { return list_input(c, in); };
     }
+    // UpdatePlayerScroll, 0x4299b0: one row per step
+    const int count = static_cast<int>(listed().size());
+    attach_scroll_bar(page(), 0x2714, {0, count - 1, 1}, first_, [this] {
+        if (Control* list = page().find(0x2715)) list->redraw = 1;
+    });
     for (const int id : kSignInDifficulty) {
         if (Control* c = page().find(id)) {
             c->on_change = [this](Control& b, int in) {
@@ -187,7 +192,8 @@ void CupSignIn::draw_list(Control& c, Canvas& canvas) {
     if (list_font_ == nullptr) return;
     const std::vector<PlayerFile> players = listed();
     int y = c.y + 7;
-    for (std::size_t row = 0; row < players.size() && row < 3; ++row, y += 0x1c) {
+    const std::size_t last = std::min(static_cast<std::size_t>(first_) + 3, players.size());
+    for (std::size_t row = static_cast<std::size_t>(first_); row < last; ++row, y += 0x1c) {
         const PlayerFile& p = players[row];
         if (p.name == edit_.text) canvas.fill_rect(c.x, y, c.width, 0x19, find_nearest(palette(), 0x003000, 10, 0xec));
         draw_rgb_text(canvas, palette(), *list_font_, p.name, 0x5a, y, 0xff00);
@@ -208,7 +214,7 @@ int CupSignIn::list_input(Control& c, int input) {
     if ((input & 1) && (page().mouse.buttons & 6)) {
         const std::vector<PlayerFile> players = listed();
         if (players.empty()) return input;
-        const int row = std::clamp((page().mouse.y - c.y - 7) / 28, 0, static_cast<int>(players.size()) - 1);
+        const int row = std::clamp((page().mouse.y - c.y - 7) / 28 + first_, 0, static_cast<int>(players.size()) - 1);
         const PlayerFile& p = players[static_cast<std::size_t>(row)];
         edit_.text = p.name;
         difficulty_ = p.difficulty;
