@@ -1,6 +1,6 @@
 # funkflitzer_test.exe [game dir] [filter]: all test cases. Cases with game data (RE_TEST_DATA) run only when the game
 # dir holds Data/frogpond.rbx, otherwise they count as skipped.
-add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_flow.cpp test_camera.cpp test_display.cpp test_driver.cpp test_font.cpp test_grid.cpp test_ini.cpp test_launcher.cpp test_install.cpp test_menu.cpp test_model.cpp test_playerfile.cpp test_script.cpp test_setup.cpp test_sheets.cpp test_sim.cpp test_surface.cpp test_tbfile.cpp test_track.cpp test_volume.cpp test_wave.cpp test_audio.cpp test_sim_sound.cpp test_sound_system.cpp)
+add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_flow.cpp test_camera.cpp test_display.cpp test_driver.cpp test_font.cpp test_grid.cpp test_ini.cpp test_launcher.cpp test_install.cpp test_menu.cpp test_model.cpp test_playerfile.cpp test_script.cpp test_setup.cpp test_sheets.cpp test_sim.cpp test_surface.cpp test_tbfile.cpp test_track.cpp test_volume.cpp test_wave.cpp test_audio.cpp test_avi.cpp test_sim_sound.cpp test_sound_system.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_engine funk_launcher_options funk_setup_check anvil::core)
 # test_launcher.cpp checks the switches of the launcher against the ones app/main.cpp reads.
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_MAIN_CPP="${CMAKE_SOURCE_DIR}/app/main.cpp")

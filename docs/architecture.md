@@ -27,7 +27,7 @@ app            command line, settings, main loop
 | Folder | Responsibility | Depends on |
 |---|---|---|
 | `engine/core` | settings file, background mode | anvil |
-| `engine/data` | resource blocks (`.rbx`), LZO1X, bitmap sets (`.bmx`), palettes (`.plx`) | core |
+| `engine/data` | resource blocks (`.rbx`), LZO1X, bitmap sets (`.bmx`), palettes (`.plx`), the intro film (`avi`: RIFF AVI, Cinepak decoder, PCM sound; fills a `gfx/image.h` Image, header only) | core |
 | `engine/gfx` | 32-bit images, BMP output, the track camera, the software rasterizer of the original (triangles, textures, lines, sprites with depth), model drawing, the race picture from a draw list, the view with zoom | data |
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
 | `engine/audio` | the software mixer (44100 Hz stereo, 16 channels like the original's DirectSound device), the volume rules and announcer queue of `soundfx.cpp`, the sound commands the simulation and the menus write, the sound bank (`sx_<n>.wav` from the track archive, `main.rbx`, `RCRacers.tbv`), the music files, `SoundSystem` that holds all of it | data, core, stb_vorbis |
