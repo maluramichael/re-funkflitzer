@@ -645,3 +645,26 @@ RE_TEST_DATA(menu_flow_tab_and_arrows) {
     run(400);
     check(flow.page() == "circ_signin.tbi", "Return takes it: " + flow.page());
 }
+
+// The close box of the window asks over the page that is open; no leaves that page as it was (the list scrolled,
+// the name typed), yes quits.
+RE_TEST_DATA(menu_flow_close_box_asks) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x837) == "enter_name.tbi", "the name page");
+    funk::ui::Menu* page = &flow.current();
+    flow.ask_quit();
+    check(flow.dialog_open(), "the question");
+    for (int i = 0; i < 40; ++i) flow.step(MouseState{});
+    click(flow, 0x200a);
+    check(!flow.dialog_open() && &flow.current() == page && flow.page() == "enter_name.tbi", "no: the same page");
+    flow.ask_quit();
+    click(flow, 0x2009);
+    for (int i = 0; i < 60 && !flow.quit(); ++i) flow.step(MouseState{});
+    check(flow.quit(), "yes quits");
+}

@@ -591,6 +591,12 @@ int run_menu(const Options& o) {
         std::string shown_page;
         int shown_w = 0, shown_h = 0;
         DWORD last_tick = GetTickCount();
+        // the close box asks like the original (WM_CLOSE -> ShowExitDialog); during a race it leaves at once
+        window.on_close = [&] {
+            if (runner.racing() || screen.quit()) return true;
+            screen.flow().ask_quit();
+            return false;
+        };
         const funk::Gamepad pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
         funk::PadButtons pad_before;
         while (window.pump() && !screen.quit()) {
@@ -626,6 +632,7 @@ int run_menu(const Options& o) {
             if (o.quit && shot_done) break;
             Sleep(drawn ? 1 : 15);
         }
+        window.on_close = nullptr;  // screen and runner go before the window
     } catch (const std::exception& e) {
         return fail(e.what());
     }

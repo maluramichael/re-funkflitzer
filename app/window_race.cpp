@@ -27,6 +27,11 @@ WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::st
 }
 
 RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
+    struct Racing {
+        bool& flag;
+        explicit Racing(bool& f) : flag(f) { flag = true; }
+        ~Racing() { flag = false; }
+    } racing(racing_);
     RaceResult result;
     std::string error;
     Track track;

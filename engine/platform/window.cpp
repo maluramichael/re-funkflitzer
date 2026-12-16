@@ -169,6 +169,7 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
             if (wp >= 0x20) input_.keys.push_back({0, static_cast<int>(wp), false, false});
             break;
         case WM_CLOSE:
+            if (on_close && !on_close()) return 0;
             DestroyWindow(hwnd_);
             return 0;
         case WM_DESTROY:

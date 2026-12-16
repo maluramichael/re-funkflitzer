@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include <array>
+#include <functional>
 #include <vector>
 
 #include "core/settings.h"
@@ -45,6 +46,8 @@ public:
     int client_height() const;
     // Handles the waiting messages; false once the window was closed.
     bool pump();
+    // Asked when the window is to close (WM_CLOSE); false keeps it open. Empty: it closes.
+    std::function<bool()> on_close;
     // The input since the last call; the pointer position stays, the presses and keys are taken.
     WindowInput take_input();
     // true once after Alt+Enter changed the mode (to save it).

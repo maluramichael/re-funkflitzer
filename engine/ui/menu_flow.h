@@ -30,6 +30,9 @@ public:
     // 0x409660).
     void key(int vk, int ch, bool shift, bool ctrl);
     bool quit() const { return quit_; }
+    // WM_CLOSE of the window (src/shell/window.cpp): ShowExitDialog over whatever page is open; "no" leaves the page as
+    // it was.
+    void ask_quit();
     Session& session() { return session_; }
     // Called when the option pages are left with "save", with the settings as they are now.
     std::function<void(const Prefs&)> on_prefs;

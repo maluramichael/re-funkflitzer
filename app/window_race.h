@@ -23,6 +23,7 @@ public:
 
     // Plays the sounds of the race when set; nullptr = a silent race.
     audio::SoundSystem* sound = nullptr;
+    bool racing() const { return racing_; }  // inside run()
 
     // the random state at the start of the next race; the original takes it from the clock
     std::uint32_t seed;
@@ -32,6 +33,7 @@ public:
     std::array<KeyBindings, 2> keys;
 
 private:
+    bool racing_ = false;
     Window& window_;
     Presenter& presenter_;
     std::string game_dir_;

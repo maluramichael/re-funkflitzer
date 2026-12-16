@@ -164,6 +164,17 @@ void MenuFlow::key(int vk, int ch, bool shift, bool ctrl) {
     key_press_steps_ = 3;  // over it, pressed, let go over it
 }
 
+void MenuFlow::ask_quit() {
+    if (menus_.empty() || dialog_open()) return;
+    auto dialog = open_menu(resources_, session_, "exit_rc.tbi");
+    if (!dialog->ok()) {
+        quit_ = true;
+        return;
+    }
+    after_dialog_.clear();
+    menus_.push_back(std::move(dialog));
+}
+
 void MenuFlow::step(const MouseState& state) {
     if (menus_.empty()) return;
     // the pointer the keys put on a control holds until the mouse moves
@@ -216,7 +227,7 @@ void MenuFlow::handle(const Request& request) {
             break;
         case Go::kClose:
             if (menus_.size() > 1) menus_.pop_back();
-            open(after_dialog_);
+            if (!after_dialog_.empty()) open(after_dialog_);  // ask_quit leaves the page as it is
             break;
         case Go::kSettings:  // OpenControlPrefs, 0x42aeb0
             prefs_before_ = session_.prefs;
