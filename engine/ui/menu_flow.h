@@ -26,7 +26,9 @@ public:
     const std::string& page() const { return page_; }
     // One step of input for the current menu; carries out what it asked for.
     void step(const MouseState& state);
-    void key(int vk, int ch, bool shift, bool ctrl) { current().key(vk, ch, shift, ctrl); }
+    // A key for the current menu; Return and Escape then press its default or cancel control (HandleMenuKeys,
+    // 0x409660).
+    void key(int vk, int ch, bool shift, bool ctrl);
     bool quit() const { return quit_; }
     Session& session() { return session_; }
     // Called when the option pages are left with "save", with the settings as they are now.
@@ -55,6 +57,9 @@ private:
         keys_before_;  // the settings when the option pages were opened, what "cancel" goes back to
     bool quit_ = false;
     int races_ = 0;
+    int key_press_ = 0;        // the control Return or Escape presses: the pointer goes over it, then a click
+    int key_press_steps_ = 0;  // steps of that left
+    MouseState mouse_;         // the pointer of the last step
 };
 
 }  // namespace funk::ui

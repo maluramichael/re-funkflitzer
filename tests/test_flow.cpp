@@ -555,3 +555,32 @@ RE_TEST_DATA(menu_screen_dialog_over_the_page) {
     for (int i = 0; i < 60 && flow.dialog_open(); ++i) screen.update(in, 16);
     check(!flow.dialog_open() && flow.page() == "MainMenu.tbi" && !screen.quit(), "no closes it");
 }
+
+// Return presses the default control, Escape the cancel one: Escape in the main menu asks to quit, Escape in the
+// question says no, Return in the name page goes on.
+RE_TEST_DATA(menu_flow_return_and_escape) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    const auto run = [&flow](int steps) {
+        for (int i = 0; i < steps; ++i) flow.step(MouseState{});
+    };
+    flow.key(0x1b, 0, false, false);
+    run(10);
+    check(flow.dialog_open() && flow.current().page().find(0x2009) != nullptr, "Escape: the question");
+    run(30);
+    flow.key(0x1b, 0, false, false);
+    run(10);
+    check(!flow.dialog_open() && !flow.quit(), "Escape again: no");
+    flow.key(0x0d, 0, false, false);  // the first choice, against the computer
+    run(400);
+    check(flow.page() == "enter_name.tbi", "Return: the first choice: " + flow.page());
+    run(60);
+    flow.key(0x0d, 0, false, false);
+    run(400);
+    check(flow.page() != "enter_name.tbi", "Return goes on from the name: " + flow.page());
+}

@@ -45,7 +45,8 @@ private:
     void finish();
 
     const TbFont* font_ = nullptr;
-    int player_ = 0;              // g_bindingPlayer
+    int player_ = 0;  // g_bindingPlayer
+    bool wants_all_keys() const override { return capture_ != nullptr; }
     Control* capture_ = nullptr;  // BindingCapture::m_button: the field waiting for a key
     int control_ = 0;             // BindingCapture::m_control: 1 accelerate, 2 brake, 3 left, 4 right, 9 fire
     int steps_left_ = 0;          // m_timeout: five seconds

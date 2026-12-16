@@ -26,9 +26,48 @@ void MenuFlow::open(const std::string& page) {
     if (lower(page) == "mainmenu.tbi") resources_.sound.music(10);  // SetupMainMenu: PlayMenuMusic
 }
 
+// HandleMenuKeys (0x409660) with FindKeyControl (0x43bed0) for Return and Escape: Return presses the focusable control
+// under the pointer, else the first one marked default (0x10); Escape the first one marked cancel (0x20)
+// (FindControls, which asks for nothing else). Tab and the arrows, which move a focus frame, are not ported.
+void MenuFlow::key(int vk, int ch, bool shift, bool ctrl) {
+    if (menus_.empty()) return;
+    const bool all = current().wants_all_keys();
+    current().key(vk, ch, shift, ctrl);
+    if (all || (vk != 0x0d && vk != 0x1b)) return;
+    auto& controls = current().page().controls();
+    const Control* found = nullptr;
+    if (vk == 0x0d && mouse_.valid) {
+        for (const auto& c : controls) {
+            if ((c->flags & (kFlagFocusable | kFlagHidden | kFlagPassive)) == kFlagFocusable && mouse_.x >= c->x &&
+                mouse_.y >= c->y && mouse_.x < c->x + c->width && mouse_.y < c->y + c->height) {
+                found = c.get();
+                break;
+            }
+        }
+    }
+    const int mark = vk == 0x0d ? kFlagDefault : kFlagCancel;
+    for (const auto& c : controls) {
+        if (found == nullptr && (c->flags & mark)) found = c.get();
+    }
+    if (found == nullptr) return;
+    key_press_ = found->id;
+    key_press_steps_ = 3;  // over it, pressed, let go over it
+}
+
 void MenuFlow::step(const MouseState& state) {
     if (menus_.empty()) return;
-    current().step(state);
+    mouse_ = state;
+    MouseState s = state;
+    if (key_press_steps_ > 0) {
+        if (Control* c = current().page().find(key_press_)) {
+            s.x = c->x + c->width / 2;
+            s.y = c->y + c->height / 2;
+            s.valid = true;
+            s.buttons = key_press_steps_ == 2 ? 2 : 0;
+        }
+        --key_press_steps_;
+    }
+    current().step(s);
     if (menus_.empty()) return;
     const Request request = current().take_request();
     if (request.go != Go::kNone) handle(request);
