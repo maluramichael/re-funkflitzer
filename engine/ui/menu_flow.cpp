@@ -74,14 +74,14 @@ void MenuFlow::handle(const Request& request) {
     }
 }
 
-// 0x00430350. The circuit (mode 1) needs the cup screens, which are not ported: it plays as a single race.
+// 0x00430350
 void MenuFlow::start_game(int mode, int players) {
-    session_.mode = mode == 1 ? 0 : mode;
+    session_.mode = mode;
     session_.player = 1;
-    session_.human_count = players;
+    session_.human_count = mode == 1 ? 1 : players;
     session_.race = {};
-    session_.race.kind = session_.mode == 2 ? RaceKind::Friend : RaceKind::Single;
-    open("enter_name.tbi");
+    session_.race.kind = mode == 2 ? RaceKind::Friend : (mode == 1 ? RaceKind::Cup : RaceKind::Single);
+    open(mode == 1 ? "circ_signin.tbi" : "enter_name.tbi");  // OpenCircuitSignIn, 0x429e10
 }
 
 // 0x00430550
@@ -97,6 +97,14 @@ void MenuFlow::go_on(int stage) {
                     session_.players.save(profile);
                 }
             }
+            if (session_.mode == 1) {  // a cup under way goes on if the player wants (AskContinueCup, 0x4288e0)
+                session_.profile(1) = session_.players.load(1);
+                if (session_.profile(1).cup.active)
+                    handle({Go::kOpen, 0, 0, page_, "cont_circuit.tbi"});
+                else
+                    open("circuit_sel.tbi");
+                break;
+            }
             open("track_select.tbi");
             break;
         case 1:
@@ -105,6 +113,16 @@ void MenuFlow::go_on(int stage) {
             open(garage_page(session_.profile(1).car));
             break;
         case 3:
+            if (session_.mode == 1) {  // the car of the cup is the one just chosen, then the upgrades
+                PlayerFile& profile = session_.profile(1);
+                if (!profile.cup.players.empty()) {
+                    profile.cup.players[0].car = profile.car;
+                    profile.cup.players[0].color = profile.colors[static_cast<std::size_t>(profile.car - 1)];
+                }
+                session_.players.save(profile);
+                open("upgrade.tbi");
+                break;
+            }
             // against a friend the original asks for the keys of both players first (race_setup.tbi, not ported)
             run_race();
             break;
@@ -116,13 +134,14 @@ void MenuFlow::go_on(int stage) {
 // 0x004304c0
 void MenuFlow::go_back(int stage) {
     if (stage == 3)
-        open("track_select.tbi");
+        open(session_.mode == 1 ? "circuit_sel.tbi" : "track_select.tbi");
     else
         open("MainMenu.tbi");
 }
 
 // 0x00430030, 0x0042f720
 void MenuFlow::run_race() {
+    if (session_.mode == 1) return run_cup_race();
     build_field(session_);
     session_.result = runner_.run(session_.race);
     ++races_;
@@ -141,6 +160,22 @@ void MenuFlow::run_race() {
     }
     play_result_sound();
     open("race_results.tbi");
+}
+
+// OnRanking and OnQualifyingResults start the race of the player's group (SetupViews, 0x427d30), ShowRaceResults
+// (0x42f720) evaluates it (Players::Evaluate, 0x428270) and shows the list of the qualifying or the heats.
+void MenuFlow::run_cup_race() {
+    PlayerFile& profile = session_.profile(1);
+    session_.race = session_.cup().race(profile, session_.tracks, session_.prefs.race_length);
+    if (session_.race.entries.empty()) return open("MainMenu.tbi");
+    session_.result = runner_.run(session_.race);
+    ++races_;
+    if (!session_.result.finished) return open("MainMenu.tbi");
+    const bool heats = profile.cup.in_heats != 0;
+    session_.cup().evaluate(profile, session_.race, session_.result, session_.prefs.race_type == 0);
+    session_.players.save(profile);
+    session_.cup_stage = heats ? 1 : 0;
+    open("heat_results.tbi");
 }
 
 // SetupRaceResults (0x0042f0d0): the winner gets a cheer and the name of the track, the last places a groan, the others

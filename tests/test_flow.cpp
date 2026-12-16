@@ -168,3 +168,62 @@ RE_TEST(letterbox_scale_of_the_menus) {
     check(black.at(10, 500) == 0xFF000000u, "black border");
     check(blurred.at(960, 540) == 0xFFFFFFFFu, "the page itself");
 }
+
+// A whole cup of the amateur tracks: sign-in, a new cup instead of the one under way, car and paint, then on every
+// track the upgrade shop, the ranking, the qualifying and the heat; at the end the final list and the rostrum.
+RE_TEST_DATA(menu_flow_plays_a_whole_cup) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    session.random.seed(3);
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x838) == "circ_signin.tbi", "Streckenrennen asks for the player of the cup");
+    click(flow, 0x2712);
+    if (session.profile(1).cup.active) {  // the player has a cup under way: the dialog asks, a new one is wanted
+        check(click(flow, 0x1fa6) == "circuit_sel.tbi", "a new cup: the cup kinds");
+    }
+    check(flow.page() == "circuit_sel.tbi", "the cup kinds: " + flow.page());
+    check(!session.profile(1).cup.active, "the old cup is gone");
+    check(click(flow, 0x6a6).rfind("main_", 0) == 0, "the cup starts with the garage");
+    const funk::Cup& cup = session.profile(1).cup;
+    check(cup.active && cup.tracks.size() == 4 && cup.players.size() == 16, "four tracks, sixteen players");
+    check(cup.tracks[0].name == "FROGPOND" && cup.tracks[3].name == "BACKYARD", "the amateur tracks");
+    check(click(flow, 0xa2f).rfind("paint_", 0) == 0, "paint shop");
+    const int credits = session.profile(1).credits;
+    for (int track = 0; track < 4; ++track) {
+        check(click(flow, 0xa98 * (track == 0) + 0xaf5 * (track != 0)) == (track == 0 ? "upgrade.tbi" : "NextRace.tbi"),
+              "track " + std::to_string(track) + ": " + flow.page());
+        if (track == 0) check(click(flow, 0xaf5) == "NextRace.tbi", "the ranking before the first track");
+        check(cup.current == track && cup.in_heats == 0, "the qualifying of track " + std::to_string(track));
+        check(click(flow, 0x89a) == "heat_results.tbi" && session.cup_stage == 0, "the qualifying ran");
+        check(session.race.laps == std::max(1, session.prefs.race_length * 6 / 10) && session.race.entries.size() == 4,
+              "a group of four, 6/10 of the laps");
+        check(cup.in_heats == 1, "the heats are drawn");
+        check(click(flow, 0x76d) == "heat_results.tbi" && session.cup_stage == 1, "the heat ran");
+        check(session.race.laps == session.prefs.race_length, "the heat has the full laps");
+        const std::string next = click(flow, 0x76d);
+        check(next == (track < 3 ? "upgrade.tbi" : "heat_results.tbi"), "after the heat: " + next);
+    }
+    check(flow.races() == 8, "eight races: " + std::to_string(flow.races()));
+    check(session.cup_stage == 2 && session.profile(1).won_place >= 1, "the end of the cup and the player's place");
+    check(session.profile(1).credits > credits, "prize money");
+    int points = 0;
+    for (const funk::CupPlayer& p : cup.players) points += p.points;
+    check(points == 4 * (20 + 17 + 15 + 13 + 12 + 11 + 10 + 9 + 8 + 7 + 6 + 5 + 4 + 3 + 2 + 1) + 4 * 3, "the points");
+
+    // the cup as the file keeps it
+    const auto bytes = funk::write_player_file(session.profile(1));
+    funk::PlayerFile back;
+    check(funk::read_player_file({bytes.data(), bytes.size()}, back, error), error);
+    check(back.cup.players.size() == 16 && back.cup.tracks.size() == 4 &&
+              back.cup.players[5].points == cup.players[5].points && back.cup.tracks[2].title == cup.tracks[2].title &&
+              back.won_place == session.profile(1).won_place,
+          "the file has the cup");
+
+    const std::string after = click(flow, 0x76d);
+    if (after == "circuit_results.tbi") check(click(flow, 0x44d) == "MainMenu.tbi", "the rostrum, then the main menu");
+    check(flow.page() == "MainMenu.tbi" && !session.profile(1).cup.active, "the cup is over: " + flow.page());
+}

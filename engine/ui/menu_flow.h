@@ -36,6 +36,7 @@ private:
     void go_back(int stage);                 // GoBack, 0x4304c0
     void play_result_sound();                // SetupRaceResults, the sounds
     void run_race();                         // ShowTrackSelection (0x430030) and ShowRaceResults (0x42f720)
+    void run_cup_race();                     // a race of a cup
 
     Resources& resources_;
     Session& session_;

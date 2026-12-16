@@ -125,7 +125,52 @@ std::vector<std::uint8_t> write_player_file(const PlayerFile& player) {
     put(p + 0x5c, player.wins);
     put(p + 0x60, player.won_cup);
     put(p + 0x64, player.won_place);
+
+    // the cup: a text field keeps the bytes behind its end when the text is the same, as the name above
+    auto put_text = [&](std::size_t at, std::size_t size, const std::string& s) {
+        if (text(Blob{out.data(), out.size()}, at, size) == s) return;
+        std::memset(out.data() + at, 0, size);
+        std::memcpy(out.data() + at, s.data(), std::min(s.size(), size - 1));
+    };
+    const Cup& cup = player.cup;
+    const int track_count = std::min<int>(static_cast<int>(cup.tracks.size()), kMaxTracks);
+    const int player_count = std::min<int>(static_cast<int>(cup.players.size()), kMaxPlayers);
+    if ((out[kCupAt] != 0) != cup.active) out[kCupAt] = cup.active ? 1 : 0;
+    put(kCupAt + 4, cup.mode);
+    for (int i = 0; i < track_count; ++i) {
+        const std::size_t t = kCupAt + 8 + static_cast<std::size_t>(i) * kTrackSize;
+        const CupTrack& track = cup.tracks[static_cast<std::size_t>(i)];
+        put_text(t, 0x0c, track.name);
+        put_text(t + 0x0c, 0x20, track.title);
+        put_text(t + 0x2c, 0xc8, track.description);
+        put(t + 0xf4, track.unknown);
+    }
+    put(kCupAt + 0x1178, track_count);
+    put(kCupAt + 0x117c, cup.current);
+    put(kCupAt + 0x1180, cup.in_heats);
+    for (int i = 0; i < player_count; ++i) {
+        const std::size_t e = kCupAt + 0x1184 + static_cast<std::size_t>(i) * kEntrySize;
+        const CupPlayer& entry = cup.players[static_cast<std::size_t>(i)];
+        put_text(e, 0x0c, entry.name);
+        put(e + 0x0c, entry.car);
+        put(e + 0x10, entry.color);
+        put(e + 0x14, entry.credits);
+        put(e + 0x18, entry.points);
+        put(e + 0x1c, entry.heat);
+        put(e + 0x20, entry.position);
+        put(e + 0x24, entry.time);
+        put(e + 0x28, entry.laps);
+        put(e + 0x2c, entry.prize);
+        put(e + 0x30, entry.gain);
+    }
+    put(kCupAt + 0x14c4, player_count);
     return out;
+}
+
+void clear_cup(PlayerFile& player) {
+    player.cup = {};
+    if (player.raw.size() == 4 + kProfileSize)
+        std::fill(player.raw.begin() + static_cast<std::ptrdiff_t>(kCupAt), player.raw.end(), std::uint8_t{0});
 }
 
 std::string player_file_name(const std::string& name) {

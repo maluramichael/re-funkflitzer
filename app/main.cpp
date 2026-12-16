@@ -60,6 +60,7 @@ struct Options {
     std::string scene;
     std::string oracle;
     bool menu = false;       // -menu: the menus of the original in the window, up to a race and its results
+    bool cup = false;        // -menu -record <mp4> -cup: the video plays a whole cup instead of one race
     bool skipintro = false;  // -skipintro: no intro films (the setting is on by default)
     std::string save;        // -save <dir>: where new players are written
     std::string menushot;    // -menushot <screen> -out <bmp>: a menu screen offscreen
@@ -126,6 +127,10 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         if (a == L"-autopilot") {
             o.human = true;
             o.autopilot = true;
+            continue;
+        }
+        if (a == L"-cup") {
+            o.cup = true;
             continue;
         }
         if (a == L"-record-music") {
@@ -622,6 +627,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         record.seed = o.seed;
         record.laps = o.laps;
         record.music = o.record_music;
+        record.cup = o.cup;
         return funk::run_flow_record(record);
     }
     if (o.menu) return run_menu(o);

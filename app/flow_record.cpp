@@ -180,13 +180,37 @@ struct Click {
     int control;
     int read;
     const char* caption;
+    bool optional = false;  // skipped when the page or the control is not there (a dialog that may not come)
 };
 
-constexpr Click kWay[] = {
+const std::vector<Click> kWay = {
     {"MainMenu.tbi", 0x837, 110, "Hauptmenü"},   {"enter_name.tbi", 0x70c, 110, "Name"},
     {"track_select.tbi", 0x9ce, 150, "Strecke"}, {"main_", 0xa2f, 110, "Auto"},
     {"paint_", 0xa98, 110, "Lackiererei"},       {"race_results.tbi", 0x8fd, 320, "Ergebnis"},
 };
+
+// A cup of the four amateur tracks: a new cup if one is under way, tires and shocks bought on the way.
+std::vector<Click> cup_way() {
+    std::vector<Click> way = {
+        {"MainMenu.tbi", 0x838, 110, "Hauptmenü"},
+        {"circ_signin.tbi", 0x2712, 150, "Anmeldung"},
+        {"circ_signin.tbi", 0x1fa6, 90, "Cup fortsetzen?", true},
+        {"circuit_sel.tbi", 0x6a6, 200, "Cup wählen"},
+        {"main_", 0xa2f, 110, "Auto"},
+        {"paint_", 0xa98, 110, "Lackiererei"},
+    };
+    constexpr int kParts[4] = {0xaf3, 0xaf2, 0xaf3, 0xaf1};  // tires, shocks, tires, motor
+    for (int track = 0; track < 4; ++track) {
+        way.push_back({"upgrade.tbi", kParts[track], 120, "Werkstatt"});
+        way.push_back({"upgrade.tbi", 0xaf5, 60, "Werkstatt"});
+        way.push_back({"NextRace.tbi", 0x89a, 200, "Rangliste"});
+        way.push_back({"heat_results.tbi", 0x76d, 260, "Qualifizierung"});
+        way.push_back({"heat_results.tbi", 0x76d, 320, "Hauptrennen"});
+    }
+    way.push_back({"heat_results.tbi", 0x76d, 400, "Endergebnis"});
+    way.push_back({"circuit_results.tbi", 0x44d, 400, "Siegerehrung", true});
+    return way;
+}
 
 }  // namespace
 
@@ -211,6 +235,7 @@ int run_flow_record(const FlowRecordOptions& options) {
     flow.start();
 
     // per page: a moment to read it, the pointer moves over the control, a press, then wait for the next page
+    const std::vector<Click> way = options.cup ? cup_way() : kWay;
     constexpr int kHover = 30;
     std::size_t next = 0;
     int on_page = 0;
@@ -227,15 +252,20 @@ int run_flow_record(const FlowRecordOptions& options) {
         }
         on_page++;
         mouse.buttons = 0;
-        if (next < std::size(kWay) && page.rfind(kWay[next].page, 0) == 0) {
-            ui::Control* c = flow.current().page().find(kWay[next].control);
-            if (c == nullptr) {
-                re::log_line("record: no control %x on %s", kWay[next].control, page.c_str());
+        while (next < way.size() && way[next].optional &&
+               (page.rfind(way[next].page, 0) != 0 ||
+                (on_page > 60 && flow.current().page().find(way[next].control) == nullptr))) {
+            next++;  // the dialog did not come
+        }
+        if (next < way.size() && page.rfind(way[next].page, 0) == 0) {
+            ui::Control* c = flow.current().page().find(way[next].control);
+            if (c == nullptr && !way[next].optional) {
+                re::log_line("record: no control %x on %s", way[next].control, page.c_str());
                 return 1;
             }
-            const int tx = c->x + c->width / 2;
-            const int ty = c->y + c->height / 2;
-            const int read = kWay[next].read;
+            const int tx = c ? c->x + c->width / 2 : mouse.x;  // no control yet: the dialog is still to come
+            const int ty = c ? c->y + c->height / 2 : mouse.y;
+            const int read = c ? way[next].read : on_page + 1;
             if (on_page > read) {
                 const int left = std::max(1, read + kHover - on_page);
                 mouse.x += (tx - mouse.x) / left;
@@ -243,10 +273,11 @@ int run_flow_record(const FlowRecordOptions& options) {
             }
             if (on_page == read + kHover + 10) {
                 mouse.buttons = 2;
-                re::log_line("record: %s, click %x at step %d", page.c_str(), kWay[next].control, step);
+                re::log_line("record: %s, click %x at step %d", page.c_str(), way[next].control, step);
                 next++;
+                on_page = -1;  // the next click may be on the same page (a dialog, or the list after a race)
             }
-        } else if (next == std::size(kWay) && page == "MainMenu.tbi" && ending < 0) {
+        } else if (next == way.size() && page == "MainMenu.tbi" && ending < 0) {
             ending = 3 * 63;
         } else if (on_page > 600) {
             re::log_line("record: stuck on %s", page.c_str());
@@ -263,8 +294,8 @@ int run_flow_record(const FlowRecordOptions& options) {
         // the page the player is on; after the way the main menu again
         const char* caption = "Hauptmenü";
         if (ending < 0) {
-            const bool waiting = next < std::size(kWay) && page.rfind(kWay[next].page, 0) == 0;
-            caption = kWay[waiting ? next : std::min(next, std::size(kWay)) - 1].caption;
+            const bool waiting = next < way.size() && page.rfind(way[next].page, 0) == 0;
+            caption = way[waiting ? next : std::min(next, way.size()) - 1].caption;
         }
         const bool ok = recording.step(caption, [&] {
             ui::Menu& menu = flow.current();

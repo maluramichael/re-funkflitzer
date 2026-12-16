@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "data/playerfile.h"
+#include "flow/cup.h"
 #include "flow/players.h"
 #include "flow/prefs.h"
 #include "flow/race_setup.h"
@@ -15,12 +16,19 @@ namespace funk {
 
 struct Session {
     Session(const std::string& game_dir, std::string save_dir)
-        : players(game_dir, std::move(save_dir)), tracks(game_dir), prefs(Prefs::load(game_dir)) {}
+        : players(game_dir, std::move(save_dir)),
+          tracks(game_dir),
+          prefs(Prefs::load(game_dir)),
+          game_ini(read_game_ini(game_dir)) {}
 
     PlayerBook players;
     TrackList tracks;
     Prefs prefs;
+    IniFile game_ini;                             // RCRacers.ini: the tracks of the cups, lap times of the computer
     std::mt19937 random{std::random_device{}()};  // the grid and the computer cars; tests seed it
+    CupRules cup() { return CupRules(game_ini, random); }
+    int cup_kind = 0x6a7;              // g_trackKind: the button of the cup kind chosen last
+    int cup_stage = 0;                 // the list heat_results.tbi shows: 0 qualifying, 1 heats, 2 the end of the cup
     int mode = 0;                      // 0 against the computer, 1 circuit, 2 against a friend, 4 the attract mode
     int human_count = 1;               // m_players: the humans of the race
     int player = 1;                    // m_player: the seat that is choosing, from 1

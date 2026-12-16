@@ -12,6 +12,7 @@ SimOptions options_for(const RaceSetup& setup, const std::string& game_dir, std:
     options.track = setup.track;
     options.seed = seed;
     options.laps = setup.laps;
+    options.mode = setup.kind == RaceKind::Cup ? 1 : (setup.kind == RaceKind::Friend ? 2 : 0);
     options.autopilot = autopilot;
     options.drivers.reserve(setup.entries.size());
     for (const RacerEntry& entry : setup.entries) {

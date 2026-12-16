@@ -64,6 +64,7 @@ struct SimOptions {
     // the computer driver steers the human car (control 2, as the key Trick2 sets it), with the settings of the AI
     bool autopilot = false;
     int laps = 0;  // laps of the race, 0 = raceLength of [Prefs]
+    int mode = 0;  // Race::m_mode: 0 against the computer, 1 a cup, 2 against a friend
     // false: no vehicle picks up a box (PickupSlot::Collect returns at once). The first traces of the original were
     // recorded with Collect cut out by a breakpoint; they only match with this set.
     bool collect_pickups = true;
