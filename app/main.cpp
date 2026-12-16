@@ -567,6 +567,18 @@ int run_menu(const Options& o) {
         if (o.seed_given) runner.seed = o.seed;
         funk::ui::MenuScreen screen(o.game, o.save, &runner);
         screen.set_sound(sound.get());
+        // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
+        // them
+        funk::Prefs& prefs = screen.flow().session().prefs;
+        prefs.sound_volume = settings.sound.sound;
+        prefs.engine_volume = settings.sound.engine;
+        prefs.announcer_volume = settings.sound.announcer;
+        prefs.music_volume = settings.sound.music;
+        screen.flow().on_prefs = [&](const funk::Prefs& p) {
+            settings.sound = {p.sound_volume, p.engine_volume, p.announcer_volume, p.music_volume};
+            if (sound) sound->set_volumes(volumes_of(settings.sound));
+            if (!unattended) funk::save_settings(ini, settings);
+        };
         screen.blur_borders = d.blur_borders;
         if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
         bool shot_done = o.shot.empty();

@@ -66,8 +66,19 @@ void MenuFlow::handle(const Request& request) {
             if (menus_.size() > 1) menus_.pop_back();
             open(after_dialog_);
             break;
-        case Go::kSettings:
-            break;  // the preferences menus are not ported: the main menu stays
+        case Go::kSettings:  // the page of the controls is not ported: the options start with the race
+            prefs_before_ = session_.prefs;
+            open("prefs_race.tbi");
+            break;
+        case Go::kPrefsDone:
+            if (request.a) {
+                session_.prefs.save(session_.save_dir);
+                if (on_prefs) on_prefs(session_.prefs);
+            } else {
+                session_.prefs = prefs_before_;
+            }
+            open("MainMenu.tbi");
+            break;
         case Go::kQuit:
             quit_ = true;
             break;
@@ -167,12 +178,14 @@ void MenuFlow::run_race() {
 void MenuFlow::run_cup_race() {
     PlayerFile& profile = session_.profile(1);
     session_.race = session_.cup().race(profile, session_.tracks, session_.prefs.race_length);
+    session_.race.power_ups = session_.prefs.power_ups != 0;
+    session_.race.fixed_laps = session_.prefs.race_type == 0;
     if (session_.race.entries.empty()) return open("MainMenu.tbi");
     session_.result = runner_.run(session_.race);
     ++races_;
     if (!session_.result.finished) return open("MainMenu.tbi");
     const bool heats = profile.cup.in_heats != 0;
-    session_.cup().evaluate(profile, session_.race, session_.result, session_.prefs.race_type == 0);
+    session_.cup().evaluate(profile, session_.race, session_.result, session_.race.fixed_laps);
     session_.players.save(profile);
     session_.cup_stage = heats ? 1 : 0;
     open("heat_results.tbi");

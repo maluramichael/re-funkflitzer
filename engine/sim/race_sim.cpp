@@ -66,11 +66,11 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     track_parts.load(script_data);
 
     track_assets.load(track_block);
-    power_ups = game_ini.get_int("Prefs", "powerUps", 1) != 0;
+    power_ups = (options.power_ups >= 0 ? options.power_ups : game_ini.get_int("Prefs", "powerUps", 1)) != 0;
     collect_pickups = options.collect_pickups;
     physics_mode = game_ini.get_int("Prefs", "physicsMode", 1);
     race.mode = options.mode;
-    race.type = game_ini.get_int("Prefs", "raceType", 0) ? 0 : 1;
+    race.type = (options.race_type >= 0 ? options.race_type : game_ini.get_int("Prefs", "raceType", 0)) ? 0 : 1;
     race.laps = options.laps > 0 ? options.laps : game_ini.get_int("Prefs", "raceLength", 1);
     race.time = race.laps * 3600;
 

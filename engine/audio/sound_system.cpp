@@ -28,6 +28,12 @@ void SoundSystem::stop_all_sounds() {
     player_.apply(stop);
 }
 
+void SoundSystem::set_volumes(const Volumes& volumes) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    player_.set_volumes(volumes);
+    music_.set_volume(volumes.music);
+}
+
 void SoundSystem::apply(const SoundCommands& commands) {
     const std::lock_guard<std::mutex> lock(mutex_);
     for (const SoundCommand& c : commands) {

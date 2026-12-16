@@ -1,26 +1,61 @@
 #include "flow/prefs.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <utility>
 #include <vector>
 
 #include "data/inifile.h"
 
 namespace funk {
 
-Prefs Prefs::load(const std::string& game_dir) {
-    Prefs prefs;
-    std::ifstream in(game_dir + "/RCRacers.ini", std::ios::binary);
+namespace {
+
+// the keys of [Prefs] as LoadSettings (0x42e830) reads them
+std::vector<std::pair<const char*, int Prefs::*>> keys() {
+    return {{"EngineVolume", &Prefs::engine_volume},
+            {"SoundVolume", &Prefs::sound_volume},
+            {"MusicVolume", &Prefs::music_volume},
+            {"AnnVolume", &Prefs::announcer_volume},
+            {"Ambient", &Prefs::ambient},
+            {"Gamma", &Prefs::gamma},
+            {"ddmode", &Prefs::resolution},
+            {"powerUps", &Prefs::power_ups},
+            {"raceType", &Prefs::race_type},
+            {"raceLength", &Prefs::race_length},
+            {"computerVehicle", &Prefs::computer_vehicle},
+            {"computerOpponents", &Prefs::computer_opponents},
+            {"computerOpponentsM", &Prefs::computer_opponents_m},
+            {"showNames", &Prefs::show_names}};
+}
+
+void read_into(Prefs& prefs, const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     IniFile ini;
     std::string error;
-    if (bytes.empty() || !ini.parse({bytes.data(), bytes.size()}, error)) return prefs;
-    prefs.race_type = ini.get_int("Prefs", "raceType", prefs.race_type);
-    prefs.race_length = ini.get_int("Prefs", "raceLength", prefs.race_length);
-    prefs.computer_vehicle = ini.get_int("Prefs", "computerVehicle", prefs.computer_vehicle);
-    prefs.computer_opponents = ini.get_int("Prefs", "computerOpponents", prefs.computer_opponents);
-    prefs.computer_opponents_m = ini.get_int("Prefs", "computerOpponentsM", prefs.computer_opponents_m);
+    if (bytes.empty() || !ini.parse({bytes.data(), bytes.size()}, error)) return;
+    for (const auto& [key, field] : keys()) prefs.*field = ini.get_int("Prefs", key, prefs.*field);
+}
+
+}  // namespace
+
+Prefs Prefs::load(const std::string& game_dir, const std::string& save_dir) {
+    Prefs prefs;
+    read_into(prefs, game_dir + "/RCRacers.ini");
+    if (!save_dir.empty()) read_into(prefs, save_dir + "/RCRacers.ini");
     return prefs;
+}
+
+bool Prefs::save(const std::string& save_dir) const {
+    if (save_dir.empty()) return false;
+    std::error_code ignored;
+    std::filesystem::create_directories(save_dir, ignored);
+    std::ofstream out(save_dir + "/RCRacers.ini", std::ios::binary);
+    out << "[Prefs]\r\n";
+    for (const auto& [key, field] : keys()) out << key << '=' << this->*field << "\r\n";
+    return static_cast<bool>(out);
 }
 
 }  // namespace funk

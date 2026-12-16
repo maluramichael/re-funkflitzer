@@ -1,4 +1,6 @@
 // The way through the menus with clicks: main menu, name, track, car, paint, race, results, main menu.
+#include <filesystem>
+
 #include "flow/race_setup.h"
 #include "gfx/letterbox.h"
 #include "re/test.h"
@@ -226,4 +228,65 @@ RE_TEST_DATA(menu_flow_plays_a_whole_cup) {
     const std::string after = click(flow, 0x76d);
     if (after == "circuit_results.tbi") check(click(flow, 0x44d) == "MainMenu.tbi", "the rostrum, then the main menu");
     check(flow.page() == "MainMenu.tbi" && !session.profile(1).cup.active, "the cup is over: " + flow.page());
+}
+
+// The option pages: the race page from the main menu, a choice and a tab, a slider on the sound page, saving writes the
+// settings that the next start reads.
+RE_TEST_DATA(menu_flow_option_pages_save) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_prefs").string();
+    std::filesystem::remove_all(save_dir);
+    funk::Session session(game_dir, save_dir);
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    int told = 0;
+    flow.on_prefs = [&](const funk::Prefs&) { ++told; };
+    flow.start();
+    check(click(flow, 0x83a) == "prefs_race.tbi", "Optionen opens the race page: " + flow.page());
+    click(flow, 0x587);
+    check(session.prefs.race_length == 3,
+          "the third lap choice is 3 laps: " + std::to_string(session.prefs.race_length));
+    click(flow, 0x57f);
+    check(session.prefs.power_ups == 1, "the second box choice");
+    click(flow, 0x57e);
+    check(session.prefs.power_ups == 0, "the first box choice: no boxes");
+    check(click(flow, 0x59d) == "prefs_sounds.tbi", "the sound tab");
+    funk::ui::Control* music = flow.current().page().find(0x5e8);
+    check(music != nullptr, "the music slider");
+    if (music != nullptr) {
+        funk::ui::MouseState at;
+        at.x = music->x + music->width / 4;
+        at.y = music->y + music->height / 2;
+        at.buttons = 2;
+        flow.step(at);
+        check(session.prefs.music_volume > 15 && session.prefs.music_volume < 35,
+              "a click at a quarter: " + std::to_string(session.prefs.music_volume));
+    }
+    check(click(flow, 0x5df) == "prefs_graphics.tbi", "the graphics tab");
+    check(click(flow, 0x524) == "MainMenu.tbi" && told == 1, "saved, back in the main menu");
+    const funk::Prefs back = funk::Prefs::load(game_dir, save_dir);
+    check(back.race_length == 3 && back.power_ups == 0 && back.music_volume == session.prefs.music_volume,
+          "the next start reads them");
+    std::filesystem::remove_all(save_dir);
+}
+
+// "Cancel" on an option page takes back what was changed since the options were opened.
+RE_TEST_DATA(menu_flow_option_pages_cancel) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    int told = 0;
+    flow.on_prefs = [&](const funk::Prefs&) { ++told; };
+    flow.start();
+    const int laps = session.prefs.race_length;
+    check(click(flow, 0x83a) == "prefs_race.tbi", "the race page");
+    click(flow, laps == 9 ? 0x585 : 0x58d);
+    check(session.prefs.race_length != laps, "changed");
+    check(click(flow, 0x59b) == "MainMenu.tbi", "cancel goes to the main menu");
+    check(session.prefs.race_length == laps && told == 0, "and takes the change back");
 }

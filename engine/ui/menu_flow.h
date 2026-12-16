@@ -2,6 +2,7 @@
 // The way through the menus: from the main menu over the player's name, the track and the car to a race, and from the
 // race over the results back to the main menu. This is what the original's Unk0x010dac60 (GoOn, GoBack, the start of a
 // race, src/menus/signin.cpp) and the Open... functions of the screens do.
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -25,6 +26,9 @@ public:
     void step(const MouseState& state);
     void key(int vk, int ch, bool shift, bool ctrl) { current().key(vk, ch, shift, ctrl); }
     bool quit() const { return quit_; }
+    Session& session() { return session_; }
+    // Called when the option pages are left with "save", with the settings as they are now.
+    std::function<void(const Prefs&)> on_prefs;
     // Races that were played, for the tests.
     int races() const { return races_; }
 
@@ -44,6 +48,7 @@ private:
     std::vector<std::unique_ptr<Menu>> menus_;  // the page, a dialog above it
     std::string page_;
     std::string after_dialog_;
+    Prefs prefs_before_;  // the settings when the option pages were opened, what "cancel" goes back to
     bool quit_ = false;
     int races_ = 0;
 };

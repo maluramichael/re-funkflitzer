@@ -16,14 +16,18 @@ namespace funk {
 
 struct Session {
     Session(const std::string& game_dir, std::string save_dir)
-        : players(game_dir, std::move(save_dir)),
+        : players(game_dir, save_dir),
           tracks(game_dir),
-          prefs(Prefs::load(game_dir)),
+          prefs(Prefs::load(game_dir, save_dir)),
+          game_dir(game_dir),
+          save_dir(save_dir),
           game_ini(read_game_ini(game_dir)) {}
 
     PlayerBook players;
     TrackList tracks;
     Prefs prefs;
+    std::string game_dir;
+    std::string save_dir;                         // where players and preferences are written, empty: nowhere
     IniFile game_ini;                             // RCRacers.ini: the tracks of the cups, lap times of the computer
     std::mt19937 random{std::random_device{}()};  // the grid and the computer cars; tests seed it
     CupRules cup() { return CupRules(game_ini, random); }

@@ -22,6 +22,8 @@ public:
     SoundSystem(const std::string& game_dir, const Volumes& volumes);
 
     void apply(const SoundCommands& commands);
+    // The sliders of the option page changed: the next sounds and the music play at these volumes.
+    void set_volumes(const Volumes& volumes);
     // UpdateAnnouncements, then the next `frames` of the mix
     void mix(std::int16_t* out, std::size_t frames);
 

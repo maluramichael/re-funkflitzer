@@ -19,6 +19,7 @@ enum class Go {
     kOpen,       // opens the page `page` (OpenMenu), after the dialog `dialog` if there is one
     kClose,      // a dialog is done
     kSettings,   // the preferences menu (0x42aeb0)
+    kPrefsDone,  // the option pages are left, `a` 1 saved, 0 cancelled: the main menu
     kQuit,       // ShowQuit (0x42bc80)
 };
 

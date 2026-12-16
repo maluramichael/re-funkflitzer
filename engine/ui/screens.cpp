@@ -3,6 +3,7 @@
 #include "ui/cup_screens.h"
 #include "ui/enter_name.h"
 #include "ui/main_menu.h"
+#include "ui/options.h"
 #include "ui/race_results.h"
 #include "ui/track_select.h"
 #include "ui/vehicle_select.h"
@@ -20,6 +21,9 @@ std::unique_ptr<Menu> open_menu(Resources& resources, Session& session, const st
     }
     if (lower(page_name) == "enter_name.tbi") return std::make_unique<EnterName>(resources, session);
     if (lower(page_name) == "name_taken.tbi") return std::make_unique<NameTaken>(resources);
+    if (name == "prefs_race.tbi") return std::make_unique<RacePrefs>(resources, session);
+    if (name == "prefs_sounds.tbi") return std::make_unique<SoundPrefs>(resources, session);
+    if (name == "prefs_graphics.tbi") return std::make_unique<GraphicsPrefs>(resources, session);
     if (name == "circ_signin.tbi") return std::make_unique<CupSignIn>(resources, session);
     if (name == "cont_circuit.tbi") return std::make_unique<ContinueCup>(resources, session);
     if (name == "circuit_sel.tbi") return std::make_unique<CupSelect>(resources, session);

@@ -1,6 +1,6 @@
 #pragma once
-// The settings of the original's [Prefs] section the menus need to put a race together (Settings in
-// src/menus/settings.h; defaults from the function that sets them, 0x42b2d0).
+// The settings of the original's [Prefs] section (Settings in src/menus/settings.h): what the option pages change and
+// the race and the menus read. Defaults are SetDefaultSettings (0x42ef50).
 #include <string>
 
 namespace funk {
@@ -11,9 +11,22 @@ struct Prefs {
     int computer_vehicle = 4;      // 0 to 3 one car type, 4 all
     int computer_opponents = 3;    // 0 to 3
     int computer_opponents_m = 0;  // computer cars in a race of two humans
+    int power_ups = 1;             // boxes on the track
+    int show_names = 1;            // the names over the cars
+    int ambient = 0;               // the second choice of the graphics page (m_ambient)
+    int resolution = 0x2580320;    // ddmode: width in the low, height in the high word; the engine has its own size
+    int gamma = 50;
+    int engine_volume = 100;
+    int sound_volume = 100;
+    int music_volume = 50;
+    int announcer_volume = 100;
 
-    // Reads <game_dir>/RCRacers.ini; what is not there keeps its default.
-    static Prefs load(const std::string& game_dir);
+    // Reads <game_dir>/RCRacers.ini, then what the option pages saved into <save_dir>/RCRacers.ini; what is not there
+    // keeps its default.
+    static Prefs load(const std::string& game_dir, const std::string& save_dir = "");
+    // SaveSettings (0x42ebf0): the [Prefs] section of <save_dir>/RCRacers.ini. The game's own file stays as it is.
+    // false without a save folder or on a write error.
+    bool save(const std::string& save_dir) const;
 };
 
 }  // namespace funk
