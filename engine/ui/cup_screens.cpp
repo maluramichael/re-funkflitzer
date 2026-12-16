@@ -10,6 +10,7 @@
 namespace funk::ui {
 
 namespace {
+constexpr int kStepMs = 16;  // MenuScreen steps the flow every 16 ms
 
 const char* const kVehicleNames[4] = {"BUGGY", "STADION-TRUCK", "MONSTER-TRUCK", "BAJA-BUG"};  // GetVehicleName
 const char* const kPartNames[3] = {"Reifen",
@@ -170,7 +171,7 @@ CupSignIn::CupSignIn(Resources& resources, Session& session) : Menu(resources, "
 void CupSignIn::step(const MouseState& state) {
     Menu::step(state);
     edit_.tick();
-    cars_.turn();
+    cars_.advance(kStepMs);
     if (++stats_age_ >= 30) stats_valid_ = false;  // the file may have changed (a player was deleted); read it again
 }
 

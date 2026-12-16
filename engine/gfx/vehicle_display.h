@@ -30,6 +30,7 @@ public:
     static constexpr int kSlots = 4;
     // The angle the models turn by in one step (the constant of VehicleDisplay::Draw, 2 pi / 60)
     static constexpr float kTurn = 0.10471976f;
+    static constexpr int kTurnMs = 50;  // how often the page is drawn: one turn
 
     // Where the models are looked for by name (g_resources, the volume and main.rbx); an empty Blob if there is none.
     using ModelFinder = std::function<Blob(const std::string&)>;
@@ -51,6 +52,13 @@ public:
     VehicleSprite draw(int slot);
     // The turn of Draw for slot 0, one step: all models turn by kTurn.
     void turn() { angle_ += kTurn; }
+    // Lets `ms` milliseconds of menu time pass. The original draws these controls in the idle pass of the dialog
+    // (message 0x2403, WM_ENTERIDLE in src/shell/windowlib.cpp), which runs at most every 50 ms
+    // (g_nextDialogIdle), so the models turn once per kTurnMs.
+    void advance(int ms) {
+        waited_ms_ += ms;
+        for (; waited_ms_ >= kTurnMs; waited_ms_ -= kTurnMs) turn();
+    }
     float angle() const { return angle_; }
 
     // Puts the sprite on the page with its middle at (x, y), the box starting at (x - 50, y - 50). Only the pixels
@@ -74,6 +82,7 @@ private:
     Camera camera_;
     std::array<Slot, kSlots> slots_;
     float angle_ = 0;
+    int waited_ms_ = 0;
 };
 
 }  // namespace funk

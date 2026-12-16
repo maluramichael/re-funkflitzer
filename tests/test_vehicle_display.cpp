@@ -96,10 +96,20 @@ RE_TEST_DATA(vehicle_display_draws_a_turning_car) {
 
     // one step later the car has turned
     check(display.draw(0).image.pixels == first.image.pixels, "drawing again without a step changes nothing");
-    display.turn();
+    display.advance(30);  // less than 50 ms: the page is not drawn again yet
+    check(display.draw(0).image.pixels == first.image.pixels, "no turn before 50 ms");
+    display.advance(20);  // 50 ms
     const funk::VehicleSprite second = display.draw(0);
     check(second.image.pixels != first.image.pixels, "the car turns with a step");
     check(display.draw(1).image.pixels != second.image.pixels, "another car looks different");
+
+    // a full turn is 60 times 50 ms: the car looks as it did
+    display.advance(50 * 59);
+    const funk::VehicleSprite round = display.draw(0);
+    int differ = 0;
+    for (std::size_t i = 0; i < round.image.pixels.size(); ++i)
+        differ += round.image.pixels[i] != first.image.pixels[i];
+    check(differ < 40, "after 3 s the car is back where it was: " + std::to_string(differ));
 
     // composed: only the covered pixels change
     funk::Image page(300, 200, 0xff102030u);
@@ -153,18 +163,20 @@ RE_TEST_DATA(race_results_page_shows_a_car_per_place) {
         check(before.at(0x84 - 50, y - 50) == plain.at(0x84 - 50, y - 50), "the corner of the box is the page");
     }
     save(before, "race_results_cars");
-    // a step turns all of them
-    flow.step(MouseState{});
+    // the page turns the cars once per 50 ms: four steps of 16 ms always do, one step may not
+    for (int i = 0; i < 4; ++i) flow.step(MouseState{});
     const funk::Image after = funk::ui::flow_picture(flow);
     for (int place = 0; place < 4; ++place) {
         check(differing(before, after, 0x84, 0x10a + place * 0x34 + 0x1a) > 0,
               "the car of place " + std::to_string(place + 1) + " has turned");
     }
     save(after, "race_results_cars_next");
-    // a full turn is 60 steps
-    for (int i = 0; i < 59; ++i) flow.step(MouseState{});
-    const funk::Image turned = funk::ui::flow_picture(flow);
-    check(differing(before, turned, 0x84, 0x10a + 0x1a) < 40, "after 60 steps the first car is back where it was");
+    // 30 steps of 16 ms are 9 or 10 turns: neither the same picture nor a different place
+    const funk::Image later = [&] {
+        for (int i = 0; i < 30; ++i) flow.step(MouseState{});
+        return funk::ui::flow_picture(flow);
+    }();
+    check(differing(after, later, 0x84, 0x10a + 0x1a) > 0, "the car keeps turning");
 }
 
 RE_TEST_DATA(cup_sign_in_shows_the_cars_of_the_selected_player) {
@@ -220,7 +232,7 @@ RE_TEST_DATA(cup_sign_in_shows_the_cars_of_the_selected_player) {
     // the cup car has a frame and every car its levels: the 8-bit page differs from the page of the player without
     check(differing(page, none, car_x(0), 0x100) > 100, "the levels are drawn under the cars");
     save(first, "cup_sign_in_cars");
-    flow.step(MouseState{});
+    for (int i = 0; i < 4; ++i) flow.step(MouseState{});  // 64 ms: at least one turn
     const funk::Image next = funk::ui::flow_picture(flow);
     for (int n = 0; n < 4; ++n) check(differing(first, next, car_x(n), 0xe8) > 0, "the car turned");
     save(next, "cup_sign_in_cars_next");

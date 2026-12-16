@@ -7,6 +7,7 @@
 namespace funk::ui {
 
 namespace {
+constexpr int kStepMs = 16;  // MenuScreen steps the flow every 16 ms
 constexpr int kMainMenu = 0x8fd;
 constexpr int kAgain = 0x8fe;
 constexpr int kNewTrack = 0x8ff;
@@ -88,7 +89,7 @@ void RaceResults::draw_results(Control& control, Canvas& canvas) {
 
 void RaceResults::step(const MouseState& state) {
     Menu::step(state);
-    cars_.turn();
+    cars_.advance(kStepMs);
 }
 
 // 0x0042f220 (the Load and Draw calls)
