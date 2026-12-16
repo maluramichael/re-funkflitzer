@@ -643,6 +643,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     Options o;
     std::string error;
     if (!parse(__argc, __wargv, o, error)) return fail(error);
+    if (__argc <= 1) {
+        // started without switches (a double click): the main menu of the original, the game next to the engine
+        o.menu = true;
+        if (GetFileAttributesA((exe_dir() + "Data").c_str()) != INVALID_FILE_ATTRIBUTES) o.game = exe_dir();
+    }
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
     if (!o.menushot.empty()) {
