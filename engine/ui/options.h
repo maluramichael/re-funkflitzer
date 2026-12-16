@@ -1,8 +1,8 @@
 #pragma once
-// The option pages of the original (src/menus/options.cpp, raceprefs.cpp, settings.cpp): the race (prefs_race.tbi),
-// the sound (prefs_sounds.tbi) and the graphics (prefs_graphics.tbi). Each has tabs to the others, "save" writes the
-// settings and goes to the main menu, "cancel" reads them again, "defaults" takes SetDefaultSettings. The page of the
-// controls (prefs_controls.tbi) is not ported: its tab does nothing yet.
+// The option pages of the original (src/menus/options.cpp, raceprefs.cpp, settings.cpp, controlprefs.cpp): the
+// controls (prefs_controls.tbi), the race (prefs_race.tbi), the sound (prefs_sounds.tbi) and the graphics
+// (prefs_graphics.tbi). Each has tabs to the others, "save" writes the settings and goes to the main menu, "cancel"
+// takes back what changed, "defaults" takes SetDefaultSettings.
 #include <vector>
 
 #include "flow/session.h"
@@ -28,6 +28,29 @@ protected:
 
     Session& session_;
     Buttons buttons_;
+};
+
+// SetupControlPrefs (0x42a870): the keys of player 1 and 2. A click on a field waits five seconds for a key
+// (BindingCapture); that key is the control's and no other control's. Only the keyboard: the mouse and the joysticks
+// of the original are not part of the engine, their buttons stay on the keyboard.
+class ControlPrefs : public PrefsPage {
+public:
+    ControlPrefs(Resources& resources, Session& session);
+    void step(const MouseState& state) override;
+    void key(int vk, int ch, bool shift, bool ctrl) override;
+
+private:
+    int on_command(int id, int input) override;
+    std::vector<int>& keys_of(int control);
+    void finish();
+
+    const TbFont* font_ = nullptr;
+    int player_ = 0;              // g_bindingPlayer
+    Control* capture_ = nullptr;  // BindingCapture::m_button: the field waiting for a key
+    int control_ = 0;             // BindingCapture::m_control: 1 accelerate, 2 brake, 3 left, 4 right, 9 fire
+    int steps_left_ = 0;          // m_timeout: five seconds
+    int blink_steps_ = 0;         // m_blinkTime: a third of a second
+    bool blink_ = false;
 };
 
 class RacePrefs : public PrefsPage {

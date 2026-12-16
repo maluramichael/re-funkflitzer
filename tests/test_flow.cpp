@@ -1,7 +1,9 @@
 // The way through the menus with clicks: main menu, name, track, car, paint, race, results, main menu.
+#include <cstdlib>
 #include <filesystem>
 
 #include "flow/race_setup.h"
+#include "gfx/image.h"
 #include "gfx/letterbox.h"
 #include "re/test.h"
 #include "sim/race_runner.h"
@@ -14,6 +16,20 @@ using re::test::check;
 namespace {
 
 // Moves the pointer over the control, presses and releases, then lets the page run until it goes on (or 400 steps).
+// A press and release on the control, three steps.
+void press(funk::ui::MenuFlow& flow, int id) {
+    funk::ui::Control* c = flow.current().page().find(id);
+    if (c == nullptr) return;
+    MouseState over;
+    over.x = c->x + c->width / 2;
+    over.y = c->y + c->height / 2;
+    flow.step(over);
+    over.buttons = 2;
+    flow.step(over);
+    over.buttons = 0;
+    flow.step(over);
+}
+
 std::string click(funk::ui::MenuFlow& flow, int id) {
     const std::string before = flow.page();
     const int races = flow.races();
@@ -244,7 +260,8 @@ RE_TEST_DATA(menu_flow_option_pages_save) {
     int told = 0;
     flow.on_prefs = [&](const funk::Prefs&) { ++told; };
     flow.start();
-    check(click(flow, 0x83a) == "prefs_race.tbi", "Optionen opens the race page: " + flow.page());
+    check(click(flow, 0x83a) == "prefs_controls.tbi", "Optionen opens the controls: " + flow.page());
+    check(click(flow, 0x4b4) == "prefs_race.tbi", "the race tab");
     click(flow, 0x587);
     check(session.prefs.race_length == 3,
           "the third lap choice is 3 laps: " + std::to_string(session.prefs.race_length));
@@ -284,9 +301,46 @@ RE_TEST_DATA(menu_flow_option_pages_cancel) {
     flow.on_prefs = [&](const funk::Prefs&) { ++told; };
     flow.start();
     const int laps = session.prefs.race_length;
-    check(click(flow, 0x83a) == "prefs_race.tbi", "the race page");
+    check(click(flow, 0x83a) == "prefs_controls.tbi" && click(flow, 0x4b4) == "prefs_race.tbi", "the race page");
     click(flow, laps == 9 ? 0x585 : 0x58d);
     check(session.prefs.race_length != laps, "changed");
     check(click(flow, 0x59b) == "MainMenu.tbi", "cancel goes to the main menu");
     check(session.prefs.race_length == laps && told == 0, "and takes the change back");
+}
+
+// The controls page: the main menu opens it, a click on the field of the brake and a key bind the key, which leaves the
+// control that had it; saving writes control1.ini of the save folder, which the next start reads.
+RE_TEST_DATA(menu_flow_controls_page_binds_a_key) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_keys").string();
+    std::filesystem::remove_all(save_dir);
+    funk::Session session(game_dir, save_dir);
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x83a) == "prefs_controls.tbi", "Optionen opens the controls: " + flow.page());
+    const std::vector<int> w = {'W'};
+    check(session.keys[0].accelerate == w, "W accelerates (control1.ini of the game)");
+    press(flow, 0x4c4);
+    flow.key('W', 0, false, false);
+    check(session.keys[0].brake == w && session.keys[0].accelerate.empty(), "W brakes now, accelerate is free");
+    press(flow, 0x4c1);
+    flow.key(0x1b, 0, false, false);  // Escape is never bound
+    flow.key(0x26, 0, false, false);
+    check(session.keys[0].accelerate == std::vector<int>{0x26}, "Up accelerates");
+    check(funk::german_binding_text(funk::binding_text(session.keys[0].accelerate)) == "Aufw\xe4rts", "German name");
+    check(click(flow, 0x4b4) == "prefs_race.tbi" && click(flow, 0x57b) == "prefs_controls.tbi", "the tabs");
+    if (const char* folder = std::getenv("FUNKFLITZER_SHEETS")) {  // a picture of the page for looking at it
+        funk::ui::Canvas canvas(flow.current().width(), flow.current().height());
+        flow.current().draw(canvas);
+        check(funk::save_bmp(canvas.to_image(flow.current().palette()), std::string(folder) + "/prefs_controls.bmp"),
+              "write prefs_controls.bmp");
+    }
+    check(click(flow, 0x4bf) == "MainMenu.tbi", "save");
+    const funk::KeyBindings back = funk::load_player_keys(game_dir, save_dir, 1);
+    check(back.brake == w && back.accelerate == std::vector<int>{0x26} && back.fire == session.keys[0].fire,
+          "control1.ini of the save folder");
+    std::filesystem::remove_all(save_dir);
 }

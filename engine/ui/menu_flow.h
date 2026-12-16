@@ -48,7 +48,9 @@ private:
     std::vector<std::unique_ptr<Menu>> menus_;  // the page, a dialog above it
     std::string page_;
     std::string after_dialog_;
-    Prefs prefs_before_;  // the settings when the option pages were opened, what "cancel" goes back to
+    Prefs prefs_before_;
+    std::array<KeyBindings, 2>
+        keys_before_;  // the settings when the option pages were opened, what "cancel" goes back to
     bool quit_ = false;
     int races_ = 0;
 };

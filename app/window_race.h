@@ -25,13 +25,15 @@ public:
     // the random state at the start of the next race; the original takes it from the clock
     std::uint32_t seed;
 
+    // the keys of the human car: control1.ini of the game until the menus set those of the controls page
+    KeyBindings keys;
+
 private:
     Window& window_;
     Presenter& presenter_;
     std::string game_dir_;
     float zoom_;
     bool autopilot_;
-    KeyBindings keys_;
 };
 
 }  // namespace funk

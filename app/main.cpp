@@ -569,7 +569,9 @@ int run_menu(const Options& o) {
         screen.set_sound(sound.get());
         // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
         // them
-        funk::Prefs& prefs = screen.flow().session().prefs;
+        funk::Session& session = screen.flow().session();
+        runner.keys = session.keys[0];
+        funk::Prefs& prefs = session.prefs;
         prefs.sound_volume = settings.sound.sound;
         prefs.engine_volume = settings.sound.engine;
         prefs.announcer_volume = settings.sound.announcer;
@@ -577,6 +579,7 @@ int run_menu(const Options& o) {
         screen.flow().on_prefs = [&](const funk::Prefs& p) {
             settings.sound = {p.sound_volume, p.engine_volume, p.announcer_volume, p.music_volume};
             if (sound) sound->set_volumes(volumes_of(settings.sound));
+            runner.keys = session.keys[0];
             if (!unattended) funk::save_settings(ini, settings);
         };
         screen.blur_borders = d.blur_borders;

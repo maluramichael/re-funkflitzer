@@ -3,9 +3,11 @@
 #include <array>
 #include <cctype>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <utility>
 
 namespace funk {
 
@@ -84,7 +86,87 @@ std::vector<int> parse_keys(const std::string& value) {
     return keys;
 }
 
+// the German words of g_germanWords (0x0046ac0c) where they differ from the English ones, Latin-1
+constexpr std::pair<const char*, const char*> kGermanWords[] = {
+    {"Backspace",
+     "R\xfc"
+     "ckw\xe4"
+     "rts-l\xf6"
+     "schen"},
+    {"Tab", "Tabulatortaste"},
+    {"Enter", "Eingabetaste"},
+    {"Control", "Strg"},
+    {"CapsLock", "Feststelltaste"},
+    {"Escape", "Escape-Taste"},
+    {"Space", "Leertaste"},
+    {"PgUp",
+     "Bild-aufw\xe4"
+     "rts"},
+    {"PgDn",
+     "Bild-abw\xe4"
+     "rts"},
+    {"End", "Ende"},
+    {"Home", "Pos1-Taste"},
+    {"Left", "Links"},
+    {"Up",
+     "Aufw\xe4"
+     "rts"},
+    {"Right", "Rechts"},
+    {"Down",
+     "Abw\xe4"
+     "rts"},
+    {"Insert", "Einfg"},
+    {"Delete", "Entf"},
+    {"Numpad*", "Ziffernblock *"},
+    {"Numpad+", "Ziffernblock +"},
+    {"Numpad-", "Ziffernblock -"},
+    {"Numpad/", "Ziffernblock /"},
+    {"Scroll", "Rollen"},
+};
+
+std::vector<std::uint8_t> read_file(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+std::string control_file(const std::string& dir, int player) {
+    return dir + "/control" + std::to_string(player) + ".ini";
+}
+
 }  // namespace
+
+std::string key_name(int code) {
+    return code > 0 && code < 256 && kKeyNames[static_cast<std::size_t>(code)]
+               ? kKeyNames[static_cast<std::size_t>(code)]
+               : "";
+}
+
+std::string binding_text(const std::vector<int>& keys) {
+    std::string text;
+    for (const int key : keys) {
+        const std::string name = key_name(key);
+        if (name.empty()) continue;
+        if (!text.empty()) text += ' ';
+        text += name;
+    }
+    return text;
+}
+
+std::string german_binding_text(const std::string& text) {
+    std::istringstream words(text);
+    std::string word, out;
+    while (words >> word) {
+        for (const auto& [english, german] : kGermanWords) {
+            if (equal_ignoring_case(word, english)) {
+                word = german;
+                break;
+            }
+        }
+        if (!out.empty()) out += ' ';
+        out += word;
+    }
+    return out;
+}
 
 int key_code(const std::string& name) {
     for (std::size_t key = 0; key < kKeyNames.size(); key++) {
@@ -119,12 +201,31 @@ KeyBindings load_key_bindings(const IniFile& ini) {
 }
 
 KeyBindings load_key_bindings_file(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    const std::vector<std::uint8_t> bytes = read_file(path);
     IniFile ini;
     std::string error;
     if (bytes.empty() || !ini.parse(Blob{bytes.data(), bytes.size()}, error)) return {};
     return load_key_bindings(ini);
+}
+
+KeyBindings load_player_keys(const std::string& game_dir, const std::string& save_dir, int player) {
+    if (!save_dir.empty() && !read_file(control_file(save_dir, player)).empty())
+        return load_key_bindings_file(control_file(save_dir, player));
+    return load_key_bindings_file(control_file(game_dir, player));
+}
+
+bool save_player_keys(const std::string& save_dir, int player, const KeyBindings& keys) {
+    if (save_dir.empty()) return false;
+    std::error_code ignored;
+    std::filesystem::create_directories(save_dir, ignored);
+    std::ofstream out(control_file(save_dir, player), std::ios::binary);
+    out << "[Keyboard]\r\nactive=true\r\n";
+    out << "Accelerate=" << binding_text(keys.accelerate) << "\r\n";
+    out << "Brake=" << binding_text(keys.brake) << "\r\n";
+    out << "TurnLeft=" << binding_text(keys.turn_left) << "\r\n";
+    out << "TurnRight=" << binding_text(keys.turn_right) << "\r\n";
+    out << "Fire=" << binding_text(keys.fire) << "\r\n";
+    return static_cast<bool>(out);
 }
 
 }  // namespace funk

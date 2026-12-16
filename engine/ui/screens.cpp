@@ -21,6 +21,7 @@ std::unique_ptr<Menu> open_menu(Resources& resources, Session& session, const st
     }
     if (lower(page_name) == "enter_name.tbi") return std::make_unique<EnterName>(resources, session);
     if (lower(page_name) == "name_taken.tbi") return std::make_unique<NameTaken>(resources);
+    if (name == "prefs_controls.tbi") return std::make_unique<ControlPrefs>(resources, session);
     if (name == "prefs_race.tbi") return std::make_unique<RacePrefs>(resources, session);
     if (name == "prefs_sounds.tbi") return std::make_unique<SoundPrefs>(resources, session);
     if (name == "prefs_graphics.tbi") return std::make_unique<GraphicsPrefs>(resources, session);

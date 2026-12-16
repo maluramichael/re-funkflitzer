@@ -66,16 +66,19 @@ void MenuFlow::handle(const Request& request) {
             if (menus_.size() > 1) menus_.pop_back();
             open(after_dialog_);
             break;
-        case Go::kSettings:  // the page of the controls is not ported: the options start with the race
+        case Go::kSettings:  // OpenControlPrefs, 0x42aeb0
             prefs_before_ = session_.prefs;
-            open("prefs_race.tbi");
+            keys_before_ = session_.keys;
+            open("prefs_controls.tbi");
             break;
         case Go::kPrefsDone:
             if (request.a) {
                 session_.prefs.save(session_.save_dir);
+                for (int i = 0; i < 2; i++) save_player_keys(session_.save_dir, i + 1, session_.keys[i]);
                 if (on_prefs) on_prefs(session_.prefs);
             } else {
                 session_.prefs = prefs_before_;
+                session_.keys = keys_before_;
             }
             open("MainMenu.tbi");
             break;

@@ -21,8 +21,9 @@ WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::st
       presenter_(presenter),
       game_dir_(std::move(game_dir)),
       zoom_(zoom),
-      autopilot_(autopilot),
-      keys_(load_key_bindings_file(game_dir_ + "/control1.ini")) {}
+      autopilot_(autopilot) {
+    keys = load_key_bindings_file(game_dir_ + "/control1.ini");  // after game_dir_, which is declared later
+}
 
 RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     RaceResult result;
@@ -63,11 +64,11 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         if (car.is_human() && car.control != 2) {
             const auto down = [this](int key) { return window_.key_down(key); };
             sim::DriverKeys driver;
-            driver.accelerate = KeyBindings::down(keys_.accelerate, down);
-            driver.brake = KeyBindings::down(keys_.brake, down);
-            driver.left = KeyBindings::down(keys_.turn_left, down);
-            driver.right = KeyBindings::down(keys_.turn_right, down);
-            driver.fire = KeyBindings::down(keys_.fire, down);
+            driver.accelerate = KeyBindings::down(keys.accelerate, down);
+            driver.brake = KeyBindings::down(keys.brake, down);
+            driver.left = KeyBindings::down(keys.turn_left, down);
+            driver.right = KeyBindings::down(keys.turn_right, down);
+            driver.fire = KeyBindings::down(keys.fire, down);
             car.on_input(driver);
         }
         while (owed >= 16 && !race.is_over()) {

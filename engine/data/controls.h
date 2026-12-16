@@ -24,11 +24,22 @@ struct KeyBindings {
 
 // The virtual key code of a key name of the original ("W", "Space", "Left"), 0 if there is none.
 int key_code(const std::string& name);
+// The name of a virtual key code as control<n>.ini has it, empty if the key cannot be bound.
+std::string key_name(int code);
+// ControlMap::GetBindingText: the names of the keys of a control, "Control 1" for a chord, empty if it is not bound.
+std::string binding_text(const std::vector<int>& keys);
+// TranslateText (0x42b1c0): the words of a binding text in German ("Strg 1", "Leertaste"), Latin-1.
+std::string german_binding_text(const std::string& text);
 
 // The bindings of [Keyboard]; nothing if another device is the active one (a section with active=true), as
 // ControlMap::Load chooses m_device: the keyboard unless a section says otherwise.
 KeyBindings load_key_bindings(const IniFile& ini);
 // The same from a file; no keys if it cannot be read.
 KeyBindings load_key_bindings_file(const std::string& path);
+// The keys of player 1 or 2: control<n>.ini of the save folder (what the controls page saved), else of the game.
+KeyBindings load_player_keys(const std::string& game_dir, const std::string& save_dir, int player);
+// VehicleControls::Save for the keyboard: [Keyboard] with active=true and the five controls into control<n>.ini of the
+// save folder. The game's own file stays as it is. false without a save folder or on a write error.
+bool save_player_keys(const std::string& save_dir, int player, const KeyBindings& keys);
 
 }  // namespace funk
