@@ -24,6 +24,7 @@ public:
     // Plays the sounds of the race when set; nullptr = a silent race.
     audio::SoundSystem* sound = nullptr;
     bool racing() const { return racing_; }  // inside run()
+    bool gamepad = true;                     // off in original mode
 
     // the random state at the start of the next race; the original takes it from the clock
     std::uint32_t seed;

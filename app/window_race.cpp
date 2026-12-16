@@ -81,7 +81,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             driver.left = KeyBindings::down(k.turn_left, down);
             driver.right = KeyBindings::down(k.turn_right, down);
             driver.fire = KeyBindings::down(k.fire, down);
-            const PadButtons pad = pad_.read(window_.hwnd(), pad_index);
+            const PadButtons pad = gamepad ? pad_.read(window_.hwnd(), pad_index) : PadButtons{};
             driver.accelerate |= pad.accelerate;
             driver.brake |= pad.brake;
             driver.left |= pad.left;

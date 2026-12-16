@@ -167,6 +167,7 @@ void show_volume(HWND dlg, int i) {
 // Controls to values. false with the reason in `error` when a field holds no usable value.
 bool read_controls(HWND dlg, Settings& st, Options& o, std::wstring& error) {
     st.skip_intro = checked(dlg, IDC_SKIP);
+    st.original = checked(dlg, IDC_ORIGINAL);
     DisplaySettings& d = st.display;
     d.mode = selected(dlg, IDC_MODE) == 1 ? WindowMode::Borderless : WindowMode::Windowed;
     d.renderer = kRenderers[std::clamp(selected(dlg, IDC_RENDERER), 0, 2)];
@@ -206,6 +207,7 @@ void fill_controls(HWND dlg, const LauncherState& ls) {
     SetDlgItemTextW(dlg, IDC_GAME, o.game_dir.c_str());
     SetDlgItemTextW(dlg, IDC_SAVE, o.save_dir.c_str());
     check(dlg, IDC_SKIP, st.skip_intro);
+    check(dlg, IDC_ORIGINAL, st.original);
     const DisplaySettings& d = st.display;
     fill_combo(dlg, IDC_MODE, {L"Windowed", L"Borderless fullscreen"}, d.mode == WindowMode::Borderless ? 1 : 0);
     fill_sizes(dlg);
@@ -236,13 +238,13 @@ struct PageItem {
 };
 constexpr const wchar_t* kTabNames[] = {L"Game", L"Graphics", L"Sound", L"Developer"};
 constexpr PageItem kPages[] = {
-    {IDC_L_GAME, 0},      {IDC_GAME, 0},         {IDC_GAME_BROWSE, 0}, {IDC_L_SAVE, 0},    {IDC_SAVE, 0},
-    {IDC_SAVE_BROWSE, 0}, {IDC_SKIP, 0},         {IDC_L_MODE, 1},      {IDC_MODE, 1},      {IDC_L_SIZE, 1},
-    {IDC_WINDOW_SIZE, 1}, {IDC_L_RENDERER, 1},   {IDC_RENDERER, 1},    {IDC_L_ZOOM, 1},    {IDC_ZOOM, 1},
-    {IDC_L_BORDERS, 1},   {IDC_BORDERS, 1},      {IDC_VSYNC, 1},       {IDC_AUTOPILOT, 3}, {IDC_L_RECORD, 3},
-    {IDC_RECORD, 3},      {IDC_L_LAPS, 3},       {IDC_LAPS, 3},        {IDC_L_SEED, 3},    {IDC_SEED, 3},
-    {IDC_CUP, 3},         {IDC_RECORD_MUSIC, 3}, {IDC_L_SHOT, 3},      {IDC_SHOT, 3},      {IDC_QUIT, 3},
-    {IDC_BACKGROUND, 3},  {IDC_L_NOTE, 3},
+    {IDC_L_GAME, 0},      {IDC_GAME, 0},        {IDC_GAME_BROWSE, 0},  {IDC_L_SAVE, 0},   {IDC_SAVE, 0},
+    {IDC_SAVE_BROWSE, 0}, {IDC_SKIP, 0},        {IDC_ORIGINAL, 0},     {IDC_L_MODE, 1},   {IDC_MODE, 1},
+    {IDC_L_SIZE, 1},      {IDC_WINDOW_SIZE, 1}, {IDC_L_RENDERER, 1},   {IDC_RENDERER, 1}, {IDC_L_ZOOM, 1},
+    {IDC_ZOOM, 1},        {IDC_L_BORDERS, 1},   {IDC_BORDERS, 1},      {IDC_VSYNC, 1},    {IDC_AUTOPILOT, 3},
+    {IDC_L_RECORD, 3},    {IDC_RECORD, 3},      {IDC_L_LAPS, 3},       {IDC_LAPS, 3},     {IDC_L_SEED, 3},
+    {IDC_SEED, 3},        {IDC_CUP, 3},         {IDC_RECORD_MUSIC, 3}, {IDC_L_SHOT, 3},   {IDC_SHOT, 3},
+    {IDC_QUIT, 3},        {IDC_BACKGROUND, 3},  {IDC_L_NOTE, 3},
 };
 
 void show_page(HWND dlg, int page) {

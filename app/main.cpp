@@ -2,7 +2,7 @@
 //   funkflitzer [-game <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>] [-borders
 //   blur|black]
 //               [-view <x>,<y>] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-quit] [-background]
-//               [-menu [-skipintro] [-save <dir>]]
+//               [-menu [-skipintro] [-original] [-save <dir>]]
 //               [-scene <draw list>] [-oracle <dir>]
 // -menu runs the menus and the flow to a race and its results (see ui/menu_flow.h) instead of the track.
 // -game is the installed game (with the Data folder), default the current directory.
@@ -63,6 +63,7 @@ struct Options {
     bool menu = false;       // -menu: the menus of the original in the window, up to a race and its results
     bool cup = false;        // -menu -record <mp4> -cup: the video plays a whole cup instead of one race
     bool skipintro = false;  // -skipintro: no intro films (the setting is on by default)
+    bool original = false;   // -original: original mode, nothing the engine adds
     std::string save;        // -save <dir>: where new players are written
     std::string menushot;    // -menushot <screen> -out <bmp>: a menu screen offscreen
     // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
@@ -111,6 +112,10 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         }
         if (a == L"-skipintro") {
             o.skipintro = true;
+            continue;
+        }
+        if (a == L"-original") {
+            o.original = true;
             continue;
         }
         if (a == L"-background") {
@@ -544,6 +549,8 @@ int run_menu(const Options& o) {
     const std::string ini = exe_dir() + "funkflitzer.ini";
     funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
     if (!apply(o, settings.display, error) || !apply(o, settings.sound, error)) return fail(error);
+    if (o.original) settings.original = true;
+    if (settings.original) settings.skip_intro = false;  // the films play as in the original; -skipintro still skips
     if (o.skipintro) settings.skip_intro = true;
     try {
         const funk::DisplaySettings& d = settings.display;
@@ -563,6 +570,7 @@ int run_menu(const Options& o) {
         // the races of the menus run on the simulation in this window
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
         runner.sound = sound.get();
+        runner.gamepad = !settings.original;
         if (o.seed_given) runner.seed = o.seed;
         // players, settings of the option pages and bound keys: -save, else a folder next to the exe; never the game
         // folder. Unattended runs write nothing unless -save asks for it.
@@ -602,7 +610,7 @@ int run_menu(const Options& o) {
         while (window.pump() && !screen.quit()) {
             const DWORD now = GetTickCount();
             funk::WindowInput input = window.take_input();
-            const funk::PadButtons pad_now = pad.read(window.hwnd());
+            const funk::PadButtons pad_now = settings.original ? funk::PadButtons{} : pad.read(window.hwnd());
             for (const int vk : funk::pad_menu_keys(pad_before, pad_now)) input.keys.push_back({vk, 0, false, false});
             pad_before = pad_now;
             screen.update(input, now - last_tick);

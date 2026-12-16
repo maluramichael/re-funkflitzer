@@ -98,7 +98,7 @@ const std::map<std::string, std::string> kNoControl = {
 // Switches that live in funkflitzer.ini, edited on Graphics, Sound and Game: the launcher writes the ini instead.
 const std::set<std::string> kInIni = {"-renderer",     "-mode",         "-size",          "-zoom",
                                       "-borders",      "-sound-volume", "-engine-volume", "-announcer-volume",
-                                      "-music-volume", "-skipintro"};
+                                      "-music-volume", "-skipintro",    "-original"};
 
 // Switches of `source` that neither the launcher passes nor the ini holds nor kNoControl excuses.
 std::vector<std::string> uncovered(const std::string& source, const std::vector<std::wstring>& passed) {

@@ -30,9 +30,10 @@ struct SoundSettings {
 struct Settings {
     DisplaySettings display;
     SoundSettings sound;
-    // "skip the intro films": the menus start without the publisher logo and the films. On by default; the films
-    // are not part of the engine yet, so it makes no difference today.
+    // "skip the intro films": the menus start without the logos and Intro.avi. On by default.
     bool skip_intro = true;
+    // original mode: everything the engine adds is off (the films play, no gamepad); the picture still scales.
+    bool original = false;
 };
 
 // Missing file or keys keep the defaults; unreadable values too.

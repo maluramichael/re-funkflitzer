@@ -20,6 +20,7 @@ BEGIN
     EDITTEXT        IDC_SAVE, 20, 77, 204, 13, ES_AUTOHSCROLL
     PUSHBUTTON      "Browse...", IDC_SAVE_BROWSE, 230, 76, 50, 15
     AUTOCHECKBOX    "Skip the intro films", IDC_SKIP, 20, 102, 260, 10
+    AUTOCHECKBOX    "Original mode (intro films, no gamepad, nothing the engine adds)", IDC_ORIGINAL, 20, 118, 260, 10
     // Graphics
     LTEXT           "Window mode:", IDC_L_MODE, 20, 32, 120, 9
     COMBOBOX        IDC_MODE, 20, 43, 120, 60, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP

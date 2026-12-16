@@ -41,4 +41,5 @@
 #define IDC_SHOT 1080
 #define IDC_QUIT 1081
 #define IDC_BACKGROUND 1082
+#define IDC_ORIGINAL 1084
 #define IDC_L_NOTE 1083

@@ -123,17 +123,19 @@ RE_TEST(settings_keep_unknown_lines) {
     funk::Settings s = funk::load_settings(path);
     check(s.display.width == 1280 && s.display.height == 1080, "width read, height default");
     check(s.display.mode == funk::WindowMode::Borderless && s.display.zoom == 1.5f, "mode and zoom read");
+    check(!s.original, "original mode is off by default");
     s.display.mode = funk::WindowMode::Windowed;
     s.display.height = 720;
+    s.original = true;
     check(funk::save_settings(path, s), "save");
     const std::string text = read_all(path);
     check(text.find("; comment") != std::string::npos && text.find("foo = bar") != std::string::npos &&
               text.find("[mods]\nlist = a") != std::string::npos,
           "unknown lines kept");
     const funk::Settings again = funk::load_settings(path);
-    check(
-        again.display.mode == funk::WindowMode::Windowed && again.display.height == 720 && again.display.width == 1280,
-        "written values read back");
+    check(again.display.mode == funk::WindowMode::Windowed && again.display.height == 720 &&
+              again.display.width == 1280 && again.original,
+          "written values read back");
     std::remove(path.c_str());
     const funk::Settings missing = funk::load_settings(path);
     check(missing.display.width == 1920 && missing.display.renderer == "auto", "missing file: defaults");

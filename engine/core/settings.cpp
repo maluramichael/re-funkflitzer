@@ -53,7 +53,8 @@ Values known_values(const Settings& s) {
             {"vsync", s.display.vsync ? "1" : "0"},
             {"zoom", zoom},
             {"borders", s.display.blur_borders ? "blur" : "black"},
-            {"skip_intro", s.skip_intro ? "1" : "0"}};
+            {"skip_intro", s.skip_intro ? "1" : "0"},
+            {"original", s.original ? "1" : "0"}};
 }
 
 void apply_sound(SoundSettings& s, const std::string& key, const std::string& value) {
@@ -77,6 +78,8 @@ void apply(Settings& s, const std::string& key, const std::string& value) {
     char* end = nullptr;
     if (key == "skip_intro") {
         s.skip_intro = value != "0";
+    } else if (key == "original") {
+        s.original = value != "0";
     } else if (key == "window") {
         parse_window_mode(value, d.mode);
     } else if (key == "width" || key == "height") {
