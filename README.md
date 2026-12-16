@@ -28,13 +28,14 @@ Names of classes, functions and variables are invented, except where the executa
 What works today:
 
 - The whole circuit mode: sign in, pick a cup, paint the buggy, qualifying, heats and the final on every track of the cup, upgrades between the races, rankings and the winners' podium. The race simulation computes bit for bit like the original.
-- Races against the computer and the menus of the original, scaled to any window size.
+- Races against the computer and the menus of the original, scaled to any window size, with the turning cars on the results and sign-in pages and the intro films.
 - The option pages for controls, race, sound and graphics. Keys can be bound freely for both players; XInput gamepads drive as well, also two against each other, and work the menus (stick or pad to move, A to choose, B to go back). The menus also take Tab, the arrows, Return and Escape like the original.
 - A launcher with tabs for game folder, graphics, sound and developer switches.
 - Videos straight from the engine: `funkflitzer -menu -cup -record cup.mp4 -game <game folder>` plays a whole amateur cup on autopilot into a video.
 
 ![Upgrades between two races of a cup](docs/images/engine-cup-shop.jpg)
 ![The controls page](docs/images/engine-controls.jpg)
+![Race results with the turning cars](docs/images/engine-results.jpg)
 
 Building needs Visual Studio 2022 with the v141_xp toolset and CMake:
 
