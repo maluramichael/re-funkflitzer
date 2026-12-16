@@ -497,3 +497,61 @@ RE_TEST_DATA(menu_flow_intro_logos) {
               "a key skips to the main menu: " + flow.page());
     }
 }
+
+// Beenden in the main menu asks with exit_rc.tbi: no goes back to the main menu, yes runs the picture out and quits.
+RE_TEST_DATA(menu_flow_quit_asks) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    click(flow, 0x83c);
+    check(flow.current().page().find(0x2009) != nullptr && !flow.quit(), "the question");
+    for (int i = 0; i < 40; ++i) flow.step(MouseState{});  // the picture runs in
+    click(flow, 0x200a);
+    check(flow.page() == "MainMenu.tbi" && flow.current().page().find(0x2009) == nullptr && !flow.quit(), "no");
+    click(flow, 0x83c);
+    click(flow, 0x2009);
+    for (int i = 0; i < 60 && !flow.quit(); ++i) flow.step(MouseState{});
+    check(flow.quit(), "yes quits");
+}
+
+// A dialog sits in the middle of its page, the page stays visible around it, and the pointer reaches it in window
+// pixels: exit_rc.tbi over the main menu, "no" clicked where the window shows it.
+RE_TEST_DATA(menu_screen_dialog_over_the_page) {
+    funk::ui::MenuScreen screen(game_dir, "");
+    std::string error;
+    check(screen.ok(error), "open: " + error);
+    screen.frame(800, 600);
+    funk::ui::MenuFlow& flow = screen.flow();
+    click(flow, 0x83c);
+    check(flow.dialog_open(), "the question is open");
+    for (int i = 0; i < 40; ++i) screen.update(funk::WindowInput{}, 16);
+    const funk::Image shown = screen.frame(800, 600);
+    // the corner of the window is still the main menu, the middle the dialog
+    const funk::Image menu_only = [&] {
+        funk::ui::Canvas canvas(800, 600);
+        flow.page_menu().draw(canvas);
+        return canvas.to_image(flow.page_menu().palette());
+    }();
+    check(shown.pixels[10 * 800 + 10] == menu_only.pixels[10 * 800 + 10], "the page around the dialog");
+    check(shown.pixels[300 * 800 + 400] != menu_only.pixels[300 * 800 + 400] ||
+              shown.pixels[310 * 800 + 380] != menu_only.pixels[310 * 800 + 380],
+          "the dialog in the middle");
+    if (const char* folder = std::getenv("FUNKFLITZER_SHEETS"))
+        funk::save_bmp(shown, std::string(folder) + "/exit_dialog.bmp");
+    funk::ui::Control* no = flow.current().page().find(0x200a);
+    check(no != nullptr, "the no button");
+    if (no == nullptr) return;
+    funk::WindowInput in;
+    in.mouse_x = (800 - flow.current().width()) / 2 + no->x + no->width / 2;
+    in.mouse_y = (600 - flow.current().height()) / 2 + no->y + no->height / 2;
+    screen.update(in, 16);
+    in.pressed = true;
+    screen.update(in, 16);
+    in.pressed = false;
+    for (int i = 0; i < 60 && flow.dialog_open(); ++i) screen.update(in, 16);
+    check(!flow.dialog_open() && flow.page() == "MainMenu.tbi" && !screen.quit(), "no closes it");
+}

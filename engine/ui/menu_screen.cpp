@@ -39,6 +39,12 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
     for (const WindowInput::Key& k : input.keys) flow_->key(k.vk, k.ch, k.shift, k.ctrl);
     MouseState mouse;
     mouse.valid = to_page(input.mouse_x, input.mouse_y, mouse.x, mouse.y);
+    if (mouse.valid && flow_->dialog_open()) {  // a dialog takes the pointer in its own pixels, nothing outside it
+        Menu& d = flow_->current();
+        mouse.x -= dialog_x_;
+        mouse.y -= dialog_y_;
+        mouse.valid = mouse.x >= 0 && mouse.y >= 0 && mouse.x < d.width() && mouse.y < d.height();
+    }
     if (!mouse.valid) mouse.x = mouse.y = 0;
     if (mouse.valid && input.pressed) mouse.buttons = input.double_click ? 6 : 2;
     owed_ = std::min(owed_ + elapsed_ms, kStepMs * kMaxSteps);
@@ -62,11 +68,30 @@ bool MenuScreen::to_page(int wx, int wy, int& px, int& py) const {
 
 Image MenuScreen::frame(int width, int height) {
     if (!flow_ || width <= 0 || height <= 0) return Image(std::max(width, 0), std::max(height, 0), 0xFF000000u);
-    Menu& menu = flow_->current();
+    Menu& menu = flow_->page_menu();
     Canvas canvas(menu.width(), menu.height());
     menu.draw(canvas);
     flush_sound();
-    const Image page = canvas.to_image(menu.palette());
+    Image page = canvas.to_image(menu.palette());
+    if (flow_->dialog_open()) {
+        // RunDialog (-7777, -7777): the dialog in the middle of the page, each in its own palette
+        Menu& d = flow_->current();
+        Canvas over(d.width(), d.height());
+        d.draw(over);
+        const Image dialog = over.to_image(d.palette());
+        dialog_x_ = (page.width - dialog.width) / 2;
+        dialog_y_ = (page.height - dialog.height) / 2;
+        for (int y = 0; y < dialog.height; ++y) {
+            const int ty = dialog_y_ + y;
+            if (ty < 0 || ty >= page.height) continue;
+            for (int x = 0; x < dialog.width; ++x) {
+                const int tx = dialog_x_ + x;
+                if (tx < 0 || tx >= page.width) continue;
+                page.pixels[static_cast<std::size_t>(ty) * page.width + tx] =
+                    dialog.pixels[static_cast<std::size_t>(y) * dialog.width + x];
+            }
+        }
+    }
     page_w_ = page.width;
     page_h_ = page.height;
     at_ = place(width, height, page.width, page.height);

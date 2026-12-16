@@ -28,4 +28,18 @@ private:
     int chosen_ = 0;                                // DAT_0046ff54, the choice the gate opens for
 };
 
+// exit_rc.tbi, "really leave?" (src/menus/exitmenu.cpp): the picture runs in while it is open; yes runs it back out
+// and ends the game, no closes it.
+class ExitDialog : public Menu {
+public:
+    explicit ExitDialog(Resources& resources);
+
+protected:
+    int on_command(int id, int input) override;  // OnExitDialog, 0x42bc50
+
+private:
+    int animate(Control& bar, int input);  // AnimateExitDialog, 0x42bbf0
+    int choice_ = 0;                       // g_exitChoice: 1 yes, 2 no
+};
+
 }  // namespace funk::ui

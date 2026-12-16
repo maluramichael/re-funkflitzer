@@ -56,6 +56,7 @@ private:
     // where the last frame put the page
     Placement at_;
     int page_w_ = 0, page_h_ = 0;
+    int dialog_x_ = 0, dialog_y_ = 0;  // where an open dialog sits on the page
 };
 
 }  // namespace funk::ui

@@ -21,6 +21,8 @@ public:
     void start(const std::string& page = "MainMenu.tbi");
     // The menu that gets the input and is on screen: a dialog if one is open.
     Menu& current() { return *menus_.back(); }
+    Menu& page_menu() { return *menus_.front(); }  // the page under an open dialog
+    bool dialog_open() const { return menus_.size() > 1; }
     const std::string& page() const { return page_; }
     // One step of input for the current menu; carries out what it asked for.
     void step(const MouseState& state);

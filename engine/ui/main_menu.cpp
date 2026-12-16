@@ -73,8 +73,8 @@ int MainMenu::gate_input(Control& control, int input) {
 
 // 0x00405470
 int MainMenu::on_command(int id, int input) {
-    if (id == kQuit || id == -1) {
-        request_ = {Go::kQuit, 0, 0};
+    if (id == kQuit || id == -1) {  // ShowExitDialog
+        request_ = {Go::kOpen, 0, 0, "MainMenu.tbi", "exit_rc.tbi"};
         return input;
     }
     if (id >= kFirstChoice && id < kQuit) {
@@ -82,6 +82,44 @@ int MainMenu::on_command(int id, int input) {
         return input;
     }
     if (id >= kGate && id <= 0x840) return input & ~0x100;
+    return input;
+}
+
+// SetupExitDialog, 0x42bbb0
+ExitDialog::ExitDialog(Resources& resources) : Menu(resources, "exit_rc.tbi") {
+    if (!ok()) return;
+    if (Control* bar = page().find(0x200b)) {
+        bar->flags |= kFlagTick | kFlagFollow;
+        bar->on_change = [this](Control& c, int in) { return animate(c, in); };
+    }
+    open();
+}
+
+int ExitDialog::animate(Control& bar, int input) {
+    const auto redraw_back = [this] {
+        if (Control* c = page().find(0x2008)) c->redraw = 1;
+    };
+    if (choice_ == 1) {
+        if (bar.frame > bar.first_frame) {
+            --bar.frame;
+            ++bar.redraw;
+            redraw_back();
+        } else {
+            request_ = {Go::kQuit, 0, 0, "", ""};  // ExitWithoutStart
+        }
+    } else if (choice_ == 2) {
+        request_ = {Go::kClose, 0, 0, "", ""};
+    } else if (bar.frame < bar.first_frame + bar.frame_count - 1) {
+        ++bar.frame;
+        ++bar.redraw;
+        redraw_back();
+    }
+    return input;
+}
+
+int ExitDialog::on_command(int id, int input) {
+    if (id == 0x2009) choice_ = 1;
+    if (id == 0x200a) choice_ = 2;
     return input;
 }
 
