@@ -31,6 +31,12 @@ std::wstring widen(const std::string& s) {
     return std::wstring(s.begin(), s.end());  // ASCII paths of the temp folder
 }
 
+std::string narrow(const std::wstring& s) {  // the switches are ASCII
+    std::string out;
+    for (const wchar_t c : s) out += static_cast<char>(c);
+    return out;
+}
+
 std::string slurp(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -97,11 +103,7 @@ const std::set<std::string> kInIni = {"-renderer",     "-mode",         "-size",
 // Switches of `source` that neither the launcher passes nor the ini holds nor kNoControl excuses.
 std::vector<std::string> uncovered(const std::string& source, const std::vector<std::wstring>& passed) {
     std::set<std::string> known = kInIni;
-    for (const std::wstring& a : passed) {
-        std::string narrow;  // the switches are ASCII
-        for (const wchar_t c : a) narrow += static_cast<char>(c);
-        known.insert(narrow);
-    }
+    for (const std::wstring& a : passed) known.insert(narrow(a));
     std::vector<std::string> missing;
     for (const std::string& name : switches_of(source))
         if (!known.count(name) && !kNoControl.count(name)) missing.push_back(name);
@@ -133,7 +135,7 @@ RE_TEST(launcher_builds_the_command_line_and_shares_the_ini) {
     check(!source.empty(), "app/main.cpp is readable");
     for (const std::wstring& a : args) {
         if (a.size() < 2 || a[0] != L'-') continue;
-        const std::string name(a.begin(), a.end());
+        const std::string name = narrow(a);
         check(source.find("L\"" + name + "\"") != std::string::npos, "main.cpp reads " + name);
     }
 
