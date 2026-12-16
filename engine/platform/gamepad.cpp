@@ -47,11 +47,11 @@ Gamepad::~Gamepad() {
     if (library_) FreeLibrary(library_);
 }
 
-PadButtons Gamepad::read(HWND window) const {
+PadButtons Gamepad::read(HWND window, int index) const {
     if (!get_state_ || GetForegroundWindow() != window) return {};
     for (DWORD pad = 0; pad < 4; pad++) {
         XState x{};
-        if (get_state_(pad, &x) != ERROR_SUCCESS) continue;
+        if (get_state_(pad, &x) != ERROR_SUCCESS || index-- > 0) continue;
         PadState s;
         s.buttons = x.buttons;
         s.left_trigger = x.left_trigger;

@@ -22,7 +22,8 @@ WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::st
       game_dir_(std::move(game_dir)),
       zoom_(zoom),
       autopilot_(autopilot) {
-    keys = load_key_bindings_file(game_dir_ + "/control1.ini");  // after game_dir_, which is declared later
+    // after game_dir_, which is declared later
+    keys = {load_key_bindings_file(game_dir_ + "/control1.ini"), load_key_bindings_file(game_dir_ + "/control2.ini")};
 }
 
 RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
@@ -60,16 +61,22 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         const DWORD now = GetTickCount();
         owed = std::min<DWORD>(owed + (now - last_tick), 160);
         last_tick = now;
-        sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(race.player())];
-        if (car.is_human() && car.control != 2) {
+        // every human car: the first with the keys of player 1 and the first pad, the second (against a friend) with
+        // those of player 2 and the second pad
+        std::size_t human = 0;
+        for (sim::Vehicle& car : race.vehicles) {
+            if (!car.is_human() || human >= keys.size()) continue;
+            const KeyBindings& k = keys[human];
+            const int pad_index = static_cast<int>(human++);
+            if (car.control == 2) continue;  // the autopilot drives it
             const auto down = [this](int key) { return window_.key_down(key); };
             sim::DriverKeys driver;
-            driver.accelerate = KeyBindings::down(keys.accelerate, down);
-            driver.brake = KeyBindings::down(keys.brake, down);
-            driver.left = KeyBindings::down(keys.turn_left, down);
-            driver.right = KeyBindings::down(keys.turn_right, down);
-            driver.fire = KeyBindings::down(keys.fire, down);
-            const PadButtons pad = pad_.read(window_.hwnd());
+            driver.accelerate = KeyBindings::down(k.accelerate, down);
+            driver.brake = KeyBindings::down(k.brake, down);
+            driver.left = KeyBindings::down(k.turn_left, down);
+            driver.right = KeyBindings::down(k.turn_right, down);
+            driver.fire = KeyBindings::down(k.fire, down);
+            const PadButtons pad = pad_.read(window_.hwnd(), pad_index);
             driver.accelerate |= pad.accelerate;
             driver.brake |= pad.brake;
             driver.left |= pad.left;

@@ -1,6 +1,7 @@
 #pragma once
 // The race of the menu flow in the window: the field of the RaceSetup on the simulation, the keys of control1.ini for
 // the human car, the race picture scaled into the window. Returns when the race is over or the player leaves it.
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -26,8 +27,9 @@ public:
     // the random state at the start of the next race; the original takes it from the clock
     std::uint32_t seed;
 
-    // the keys of the human car: control1.ini of the game until the menus set those of the controls page
-    KeyBindings keys;
+    // the keys of the human cars, player 1 and 2: control<n>.ini of the game until the menus set those of the controls
+    // page
+    std::array<KeyBindings, 2> keys;
 
 private:
     Window& window_;

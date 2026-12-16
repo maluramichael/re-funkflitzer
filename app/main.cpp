@@ -574,7 +574,7 @@ int run_menu(const Options& o) {
         // them
         funk::Session& session = screen.flow().session();
         session.key_down = [&window](int vk) { return window.key_down(vk); };
-        runner.keys = session.keys[0];
+        runner.keys = session.keys;
         funk::Prefs& prefs = session.prefs;
         prefs.sound_volume = settings.sound.sound;
         prefs.engine_volume = settings.sound.engine;
@@ -583,7 +583,7 @@ int run_menu(const Options& o) {
         screen.flow().on_prefs = [&](const funk::Prefs& p) {
             settings.sound = {p.sound_volume, p.engine_volume, p.announcer_volume, p.music_volume};
             if (sound) sound->set_volumes(volumes_of(settings.sound));
-            runner.keys = session.keys[0];
+            runner.keys = session.keys;
             if (!unattended) funk::save_settings(ini, settings);
         };
         screen.blur_borders = d.blur_borders;

@@ -33,8 +33,9 @@ public:
     Gamepad(const Gamepad&) = delete;
     Gamepad& operator=(const Gamepad&) = delete;
 
-    // The first connected pad, all false if there is none, no XInput or `window` does not have the focus.
-    PadButtons read(HWND window) const;
+    // The pad `index` among the connected ones (0 the first), all false if there is none, no XInput or `window` does
+    // not have the focus.
+    PadButtons read(HWND window, int index = 0) const;
 
 private:
     HMODULE library_ = nullptr;
