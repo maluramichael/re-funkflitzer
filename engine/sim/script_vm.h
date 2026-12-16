@@ -72,7 +72,7 @@ public:
 private:
     static constexpr std::size_t kEnd = static_cast<std::size_t>(-1);  // the null pointer of the code
 
-    // a 16-bit word of the file at the word position `at` (0 and a fault beyond the end)
+    // a 16-bit word at the word position `at` of words_ (0 and a fault beyond the end)
     std::uint32_t word(std::size_t at);
     // a 32-bit value of the file at a byte position
     std::int32_t int_at(std::size_t at);
@@ -118,8 +118,9 @@ private:
     void set_start_part(int part);
 
     RaceSim* sim_ = nullptr;
-    ScriptData data_;        // the file, its code and tables do not change
-    std::size_t start_ = 0;  // word positions in the file
+    ScriptData data_;                  // the file, its code and tables do not change
+    std::vector<std::uint8_t> words_;  // the code tables from their start, each at an even byte (load)
+    std::size_t start_ = 0;            // word positions in words_
     std::size_t code_ = 0;
     std::size_t expressions_ = 0;
     std::size_t members_ = 0;  // byte positions in the file

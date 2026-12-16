@@ -1,6 +1,7 @@
 // The race simulation on FROGPOND: one computer buggy from the start line over the first waypoints and into lap 1.
 #include <cmath>
 
+#include "flow/tracks.h"
 #include "re/test.h"
 #include "sim/race_sim.h"
 #include "sim/random.h"
@@ -137,4 +138,23 @@ RE_TEST_DATA(sim_pickup_slot_starts_a_weapon) {
     check(used == 1, "one oil weapon");
     sim.step();
     check(sim.weapons.items[0].state == 3, "the oil is a splash after one step");
+}
+
+// Every track loads and its script runs the first seconds of the race without a fault (BACKYARD.cs has a code table at
+// an odd byte, which the original reads through a pointer).
+RE_TEST_DATA(sim_every_track_loads_and_runs_its_script) {
+    const funk::TrackList tracks(game_dir);
+    check(tracks.all().size() == 8, "eight tracks");
+    for (const funk::TrackInfo& track : tracks.all()) {
+        funk::sim::SimOptions options;
+        options.game_dir = game_dir;
+        options.track = track.name;
+        funk::sim::RaceSim sim;
+        std::string error;
+        const bool loaded = sim.load(options, error);
+        check(loaded, track.name + ": " + error);
+        if (!loaded) continue;
+        while (sim.frames < 300 && !sim.script.faulted()) sim.step();
+        check(!sim.script.faulted(), track.name + " script: " + sim.script.fault());
+    }
 }

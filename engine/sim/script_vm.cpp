@@ -30,11 +30,11 @@ inline int wrap_mul(int a, int b) {
 }  // namespace
 
 std::uint32_t ScriptVm::word(std::size_t at) {
-    if (at > data_.bytes.size() / 2 - 1 || data_.bytes.size() < 2) {
+    if (words_.size() < 2 || at > words_.size() / 2 - 1) {
         set_fault("code beyond the end of the file");
         return 0;
     }
-    return static_cast<std::uint32_t>(data_.bytes[at * 2]) | (static_cast<std::uint32_t>(data_.bytes[at * 2 + 1]) << 8);
+    return static_cast<std::uint32_t>(words_[at * 2]) | (static_cast<std::uint32_t>(words_[at * 2 + 1]) << 8);
 }
 
 std::int32_t ScriptVm::int_at(std::size_t at) {
@@ -68,13 +68,22 @@ bool ScriptVm::load(RaceSim& sim, const ScriptData& data, const ResBlock& track,
     const std::size_t start = data.table_begin(kStart);
     const std::size_t code = data.table_begin(kCode);
     const std::size_t expressions = data.table_begin(kExpressions);
-    if ((start | code | expressions) % 2 != 0) {
-        error = "code tables not aligned";
+    if (std::max({start, code, expressions}) > data.bytes.size()) {
+        error = "a code table beyond the end of the file";
         return false;
     }
-    start_ = start / 2;
-    code_ = code / 2;
-    expressions_ = expressions / 2;
+    // The original reads the words of the code through pointers into the file, at any byte. Here each of the three
+    // tables (BACKYARD.cs has one at an odd byte) goes from its start to the end of the file into one buffer of words;
+    // the positions of the code are word numbers in that buffer.
+    const auto add = [&](std::size_t from) {
+        const std::size_t at = words_.size() / 2;
+        words_.insert(words_.end(), data.bytes.begin() + static_cast<std::ptrdiff_t>(from), data.bytes.end());
+        if (words_.size() % 2) words_.push_back(0);
+        return at;
+    };
+    start_ = add(start);
+    code_ = add(code);
+    expressions_ = add(expressions);
     members_ = data.table_begin(kMembers);
     collections_ = data.table_begin(kCollections);
 
