@@ -1,0 +1,67 @@
+// Dialog and manifest of funkflitzer-launcher.exe (plain ASCII).
+#include <windows.h>
+#include <commctrl.h>
+#include "launcher_resource.h"
+
+1 RT_MANIFEST "launcher.manifest"
+
+// The controls of the four tabs lie on top of each other; launcher.cpp (kPages) shows the ones of the chosen tab.
+IDD_LAUNCHER DIALOGEX 0, 0, 300, 256
+STYLE DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "Funk-Flitzer"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    CONTROL         "", IDC_TABS, "SysTabControl32", WS_TABSTOP, 10, 8, 280, 206
+    // Game
+    LTEXT           "Game folder (the original game, with its Data folder):", IDC_L_GAME, 20, 32, 260, 9
+    EDITTEXT        IDC_GAME, 20, 43, 204, 13, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_GAME_BROWSE, 230, 42, 50, 15
+    LTEXT           "Save folder (optional, where new players are written):", IDC_L_SAVE, 20, 66, 260, 9
+    EDITTEXT        IDC_SAVE, 20, 77, 204, 13, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", IDC_SAVE_BROWSE, 230, 76, 50, 15
+    AUTOCHECKBOX    "Skip the intro films", IDC_SKIP, 20, 102, 260, 10
+    // Graphics
+    LTEXT           "Window mode:", IDC_L_MODE, 20, 32, 120, 9
+    COMBOBOX        IDC_MODE, 20, 43, 120, 60, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Window size, windowed (width x height):", IDC_L_SIZE, 150, 32, 130, 9
+    COMBOBOX        IDC_WINDOW_SIZE, 150, 43, 120, 120, CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Renderer:", IDC_L_RENDERER, 20, 66, 120, 9
+    COMBOBOX        IDC_RENDERER, 20, 77, 120, 60, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Zoom (0.25 to 8):", IDC_L_ZOOM, 150, 66, 130, 9
+    COMBOBOX        IDC_ZOOM, 150, 77, 120, 100, CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Borders around the menus:", IDC_L_BORDERS, 20, 100, 120, 9
+    COMBOBOX        IDC_BORDERS, 20, 111, 120, 60, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "Wait for the screen (VSync)", IDC_VSYNC, 150, 113, 130, 10
+    // Sound
+    LTEXT           "Sound effects (menus)", IDC_L_VOLUME, 20, 32, 130, 9
+    CONTROL         "", IDC_VOLUME + 0, "msctls_trackbar32", TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP, 20, 42, 210, 16
+    LTEXT           "", IDC_V_VOLUME + 0, 238, 46, 42, 9
+    LTEXT           "Engine sounds", IDC_L_VOLUME + 1, 20, 68, 130, 9
+    CONTROL         "", IDC_VOLUME + 1, "msctls_trackbar32", TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP, 20, 78, 210, 16
+    LTEXT           "", IDC_V_VOLUME + 1, 238, 82, 42, 9
+    LTEXT           "Announcer", IDC_L_VOLUME + 2, 20, 104, 130, 9
+    CONTROL         "", IDC_VOLUME + 2, "msctls_trackbar32", TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP, 20, 114, 210, 16
+    LTEXT           "", IDC_V_VOLUME + 2, 238, 118, 42, 9
+    LTEXT           "Music", IDC_L_VOLUME + 3, 20, 140, 130, 9
+    CONTROL         "", IDC_VOLUME + 3, "msctls_trackbar32", TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP, 20, 150, 210, 16
+    LTEXT           "", IDC_V_VOLUME + 3, 238, 154, 42, 9
+    // Developer
+    AUTOCHECKBOX    "Autopilot: the computer drives your car (-autopilot)", IDC_AUTOPILOT, 20, 32, 260, 10
+    LTEXT           "Record a video of a whole play-through, .mp4 (-record):", IDC_L_RECORD, 20, 48, 260, 9
+    EDITTEXT        IDC_RECORD, 20, 59, 260, 13, ES_AUTOHSCROLL
+    LTEXT           "Laps (-laps, 0 = game setting):", IDC_L_LAPS, 20, 80, 125, 9
+    EDITTEXT        IDC_LAPS, 20, 91, 60, 13, ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "Seed, hex (-seed):", IDC_L_SEED, 150, 80, 130, 9
+    EDITTEXT        IDC_SEED, 150, 91, 80, 13, ES_AUTOHSCROLL
+    AUTOCHECKBOX    "A whole cup (-cup)", IDC_CUP, 20, 110, 125, 10
+    AUTOCHECKBOX    "Music in the video (-record-music)", IDC_RECORD_MUSIC, 150, 110, 130, 10
+    LTEXT           "Screenshot of the menu, .bmp (-shot):", IDC_L_SHOT, 20, 128, 260, 9
+    EDITTEXT        IDC_SHOT, 20, 139, 260, 13, ES_AUTOHSCROLL
+    AUTOCHECKBOX    "Close after the screenshot (-quit)", IDC_QUIT, 20, 158, 125, 10
+    AUTOCHECKBOX    "Run in the background (-background)", IDC_BACKGROUND, 150, 158, 130, 10
+    LTEXT           "Laps, cup and music count with a video only. Videos, screenshots and background runs read no ini: Graphics and Sound do not apply to them.", IDC_L_NOTE, 20, 176, 260, 18
+    // below the tabs
+    LTEXT           "", IDC_STATUS, 10, 218, 280, 18
+    DEFPUSHBUTTON   "Play", IDOK, 172, 238, 56, 14
+    PUSHBUTTON      "Exit", IDCANCEL, 232, 238, 58, 14
+END

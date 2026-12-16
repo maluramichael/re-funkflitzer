@@ -47,4 +47,5 @@ add_compile_options(/W4 /WX)
 
 add_subdirectory(engine)
 add_subdirectory(app)
+add_subdirectory(launcher)
 add_subdirectory(tests)
