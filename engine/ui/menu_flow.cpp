@@ -1,5 +1,7 @@
 #include "ui/menu_flow.h"
 
+#include <algorithm>
+
 #include "flow/field.h"
 #include "ui/vehicle_select.h"
 
@@ -26,27 +28,135 @@ void MenuFlow::open(const std::string& page) {
     if (lower(page) == "mainmenu.tbi") resources_.sound.music(10);  // SetupMainMenu: PlayMenuMusic
 }
 
-// HandleMenuKeys (0x409660) with FindKeyControl (0x43bed0) for Return and Escape: Return presses the focusable control
-// under the pointer, else the first one marked default (0x10); Escape the first one marked cancel (0x20)
-// (FindControls, which asks for nothing else). Tab and the arrows, which move a focus frame, are not ported.
+namespace {
+
+bool focusable(const Control& c) {
+    return (c.flags & (kFlagFocusable | kFlagHidden | kFlagPassive)) == kFlagFocusable;
+}
+
+// NextControl (0x43c2e0) with the flags of HandleMenuKeys (0x400: round the end): the focusable controls in the order
+// of FindFirstControl (0x43c260), by the field at 0x38 and then id; the one after `focus`, before it with `back`.
+int next_control(Page& page, int focus, bool back) {
+    std::vector<const Control*> order;
+    for (const auto& c : page.controls()) {
+        if (c->flags & kFlagFocusable) order.push_back(c.get());
+    }
+    std::stable_sort(order.begin(), order.end(), [](const Control* a, const Control* b) {
+        const auto ka = static_cast<unsigned>(a->data.unknown38), kb = static_cast<unsigned>(b->data.unknown38);
+        return ka != kb ? ka < kb : static_cast<unsigned>(a->id) < static_cast<unsigned>(b->id);
+    });
+    if (order.empty()) return 0;
+    if (order.size() == 1) return order[0]->id;
+    const int n = static_cast<int>(order.size());
+    int at = -1;
+    for (int k = 0; k < n; ++k) {
+        if (order[static_cast<std::size_t>(k)]->id == focus) at = k;
+    }
+    if (at < 0 && back) at = 0;  // no focus: forward starts at the first, backward wraps from the first to the last
+    for (int step = 1; step <= n; ++step) {
+        const int k = at < 0 ? step - 1 : ((at + (back ? -step : step)) % n + n) % n;
+        if (k == at) return 0;
+        const Control* c = order[static_cast<std::size_t>(k)];
+        if (!(c->flags & kFlagPassive)) return c->id;
+    }
+    return 0;
+}
+
+// FindControlInDirection (0x43c410): the focusable control nearest to the focus that way, along the axis first and
+// across it as a penalty when it does not overlap.
+int control_in_direction(Page& page, int focus_id, int dx, int dy) {
+    const Control* focus = page.find(focus_id);
+    if (focus == nullptr) return 0;
+    const int fx = focus->x + focus->width / 2, fy = focus->y + focus->height / 2;
+    const Control* best = nullptr;
+    unsigned best_distance = 0xffffffffu;
+    for (const auto& c : page.controls()) {
+        if (c.get() == focus || !(c->flags & kFlagFocusable)) continue;
+        const int cx = c->x + c->width / 2, cy = c->y + c->height / 2;
+        int distance = dx ? (cx - fx) * dx : (cy - fy) * dy;
+        if (!distance) distance = dx ? (cy - fy) * dx : (cx - fx) * dy;
+        if (distance < 0) continue;
+        if (dy && (c->x > fx || c->x + c->width < fx)) {
+            distance += (cx - fx) * (cx - fx);
+        } else if (dx && (c->y > fy || c->y + c->height < fy)) {
+            distance += (cy - fy) * (cy - fy);
+        }
+        if (static_cast<unsigned>(distance) < best_distance) {
+            best_distance = static_cast<unsigned>(distance);
+            best = c.get();
+        }
+    }
+    return best ? best->id : 0;
+}
+
+}  // namespace
+
+MouseState MenuFlow::pointer() const {
+    MouseState s = mouse_;
+    if (pointer_set_ && pointer_menu_ == menus_.back().get()) {  // a new page or dialog has its own pointer
+        s.x = pointer_x_;
+        s.y = pointer_y_;
+        s.valid = true;
+    }
+    return s;
+}
+
+// HandleMenuKeys (0x409660) with FindKeyControl (0x43bed0). Return presses the focusable control under the pointer,
+// else the first one marked default (0x10); Escape the first one marked cancel (0x20) (FindControls, which asks for
+// nothing else). Tab and the arrows take the focus on (NextControl, FindControlInDirection) and ShowControl puts the
+// pointer over it, which shows the control the way the mouse would.
 void MenuFlow::key(int vk, int ch, bool shift, bool ctrl) {
     if (menus_.empty()) return;
     const bool all = current().wants_all_keys();
     current().key(vk, ch, shift, ctrl);
-    if (all || (vk != 0x0d && vk != 0x1b)) return;
-    auto& controls = current().page().controls();
+    if (all) return;
+    Page& page = current().page();
+    bool edit = false;  // left and right belong to a text field
+    for (const auto& c : page.controls()) edit = edit || c->type == 4 || c->type == 0x41;
+    if (page.find(focus_) == nullptr) focus_ = 0;
+    int to = 0;
+    switch (vk) {
+        case 0x09:
+            to = next_control(page, focus_, shift);  // Shift+Tab backwards (flag 4), a guess at g_keyModifiers
+            break;
+        case 0x26:
+            to = control_in_direction(page, focus_, 0, -1);
+            break;
+        case 0x28:
+            to = control_in_direction(page, focus_, 0, 1);
+            break;
+        case 0x25:
+            if (!edit) to = control_in_direction(page, focus_, -1, 0);
+            break;
+        case 0x27:
+            if (!edit) to = control_in_direction(page, focus_, 1, 0);
+            break;
+        default:
+            break;
+    }
+    if (to != 0) {
+        if (const Control* c = page.find(to)) {
+            focus_ = to;
+            pointer_set_ = true;
+            pointer_menu_ = &current();
+            pointer_x_ = c->x + c->width / 2;
+            pointer_y_ = c->y + c->height / 2;
+        }
+        return;
+    }
+    if (vk != 0x0d && vk != 0x1b) return;
+    const MouseState at = pointer();
     const Control* found = nullptr;
-    if (vk == 0x0d && mouse_.valid) {
-        for (const auto& c : controls) {
-            if ((c->flags & (kFlagFocusable | kFlagHidden | kFlagPassive)) == kFlagFocusable && mouse_.x >= c->x &&
-                mouse_.y >= c->y && mouse_.x < c->x + c->width && mouse_.y < c->y + c->height) {
+    if (vk == 0x0d && at.valid) {
+        for (const auto& c : page.controls()) {
+            if (focusable(*c) && c->contains(at.x, at.y)) {
                 found = c.get();
                 break;
             }
         }
     }
     const int mark = vk == 0x0d ? kFlagDefault : kFlagCancel;
-    for (const auto& c : controls) {
+    for (const auto& c : page.controls()) {
         if (found == nullptr && (c->flags & mark)) found = c.get();
     }
     if (found == nullptr) return;
@@ -56,8 +166,11 @@ void MenuFlow::key(int vk, int ch, bool shift, bool ctrl) {
 
 void MenuFlow::step(const MouseState& state) {
     if (menus_.empty()) return;
+    // the pointer the keys put on a control holds until the mouse moves
+    if (pointer_set_ && (state.x != mouse_.x || state.y != mouse_.y || state.buttons)) pointer_set_ = false;
     mouse_ = state;
-    MouseState s = state;
+    MouseState s = pointer();
+    s.buttons = state.buttons;
     if (key_press_steps_ > 0) {
         if (Control* c = current().page().find(key_press_)) {
             s.x = c->x + c->width / 2;

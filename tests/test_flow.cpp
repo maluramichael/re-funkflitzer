@@ -618,3 +618,30 @@ RE_TEST_DATA(menu_screen_plays_the_intro_film) {
     screen.update(key, 16);
     check(!screen.film_playing() && screen.flow().page() == "MainMenu.tbi", "a key ends it");
 }
+
+// Tab and the arrows put the pointer on a control like ShowControl, Return then takes that one; moving the mouse
+// takes the pointer back.
+RE_TEST_DATA(menu_flow_tab_and_arrows) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    const auto run = [&flow](int steps) {
+        for (int i = 0; i < steps; ++i) flow.step(MouseState{});
+    };
+    run(5);
+    flow.key(0x09, 0, false, false);  // the first in the order: Gegen den Computer
+    run(5);
+    funk::ui::Control* vs_computer = flow.current().page().find(0x837);
+    check(vs_computer != nullptr && !(vs_computer->flags & funk::ui::kFlagHidden), "Tab shows Gegen den Computer");
+    flow.key(0x28, 0, false, false);  // down: Streckenrennen
+    run(5);
+    funk::ui::Control* time_trial = flow.current().page().find(0x838);
+    check(time_trial != nullptr && !(time_trial->flags & funk::ui::kFlagHidden), "down shows Streckenrennen");
+    flow.key(0x0d, 0, false, false);
+    run(400);
+    check(flow.page() == "circ_signin.tbi", "Return takes it: " + flow.page());
+}

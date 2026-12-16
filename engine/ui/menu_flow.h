@@ -57,9 +57,14 @@ private:
         keys_before_;  // the settings when the option pages were opened, what "cancel" goes back to
     bool quit_ = false;
     int races_ = 0;
-    int key_press_ = 0;        // the control Return or Escape presses: the pointer goes over it, then a click
-    int key_press_steps_ = 0;  // steps of that left
-    MouseState mouse_;         // the pointer of the last step
+    int key_press_ = 0;          // the control Return or Escape presses: the pointer goes over it, then a click
+    int key_press_steps_ = 0;    // steps of that left
+    MouseState mouse_;           // the pointer of the last step
+    MouseState pointer() const;  // where the pointer counts: the mouse, or the control the keys went to
+    int focus_ = 0;              // g_focusControl
+    bool pointer_set_ = false;   // ShowControl moved the pointer onto focus_
+    int pointer_x_ = 0, pointer_y_ = 0;
+    const Menu* pointer_menu_ = nullptr;  // the menu the pointer was put on
 };
 
 }  // namespace funk::ui
