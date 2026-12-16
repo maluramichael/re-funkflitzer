@@ -17,7 +17,7 @@
 namespace funk {
 
 struct Session {
-    Session(const std::string& game_dir, std::string save_dir)
+    Session(const std::string& game_dir, const std::string& save_dir)
         : players(game_dir, save_dir),
           tracks(game_dir),
           prefs(Prefs::load(game_dir, save_dir)),

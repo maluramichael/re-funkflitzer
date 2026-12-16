@@ -1,11 +1,15 @@
 // The interface pages (.tba, .tbi), the controls and the main menu.
+#include <cstdlib>
+
 #include "data/tbanim.h"
 #include "data/tbpage.h"
 #include "data/volume.h"
 #include "flow/session.h"
+#include "gfx/image.h"
 #include "re/test.h"
 #include "ui/enter_name.h"
 #include "ui/main_menu.h"
+#include "ui/scroll_bar.h"
 #include "ui/shot.h"
 
 using re::test::check;
@@ -150,4 +154,43 @@ RE_TEST_DATA(track_select_matches_the_original) {
     check(error.empty(), error);
     check(hash(canvas.pixels) == 0x4310d530d1eaa68aull,
           "pixels differ from the original: " + std::to_string(hash(canvas.pixels)));
+}
+
+// The scroll bar of the results (heat_results.tbi, 0x771): the arrows move by one, the track by a page, the value
+// stays in its range, and the list is told.
+RE_TEST_DATA(scroll_bar_arrows_and_track) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::ui::Page page(resources, "heat_results.tbi");
+    funk::ui::Control* bar = page.find(0x771);
+    check(bar != nullptr, "the scroll bar");
+    if (bar == nullptr) return;
+    int value = 30;  // beyond the end: clamped
+    int told = 0;
+    funk::ui::attach_scroll_bar(page, 0x771, {0, 0x13, 5}, value, [&] { ++told; });
+    check(value == 0x13, "clamped to the range");
+    const auto press = [&](int x, int y) {
+        funk::ui::MouseState m;
+        m.x = x;
+        m.y = y;
+        m.buttons = 2;
+        page.step(m);
+        m.buttons = 0;
+        page.step(m);
+    };
+    const int mid = bar->x + bar->width / 2;
+    press(mid, bar->y + 5);  // the arrow up
+    check(value == 0x12 && told == 1, "up by one: " + std::to_string(value));
+    press(mid, bar->y + 40);  // the track above the thumb near the end
+    check(value == 0x12 - 5 && told == 2, "a page up: " + std::to_string(value));
+    press(mid, bar->y + bar->height - 5);  // the arrow down
+    check(value == 0x12 - 4, "down by one: " + std::to_string(value));
+    if (const char* folder = std::getenv("FUNKFLITZER_SHEETS")) {  // a picture of the bar for looking at it
+        funk::ui::Canvas canvas(page.width(), page.height());
+        page.draw(canvas);
+        check(funk::save_bmp(canvas.to_image(*resources.palette("heat_results.pal")),
+                             std::string(folder) + "/scroll_bar.bmp"),
+              "write scroll_bar.bmp");
+    }
 }

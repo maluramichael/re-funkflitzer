@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstdio>
 
+#include "ui/scroll_bar.h"
 #include "ui/text.h"
 
 namespace funk::ui {
@@ -521,7 +522,11 @@ CupRanking::CupRanking(Resources& resources, Session& session) : Menu(resources,
         };
     }
     show_stages();
-    first_ = std::clamp(own_place(sort_cup(cup, compare_points)) - 2, 0, 0xf - 4);
+    first_ = own_place(sort_cup(cup, compare_points)) - 2;
+    attach_scroll_bar(page(), 0x8a4, {0, 0xf, 5}, first_, [this] {
+        if (Control* list = page().find(0x8a5)) list->redraw = 1;
+    });
+    first_ = std::clamp(first_, 0, 0xf);
     open();
 }
 
@@ -617,11 +622,16 @@ HeatResults::HeatResults(Resources& resources, Session& session)
         profile.won_cup = cup.mode;
         profile.won_place = place + 1;
         session_.players.save(profile);
-        first_ = std::clamp(place - 4, 0, 0xf);
+        first_ = place - 4;
         resources.sound.music(0);
         resources.sound.start(0xbbc);
         resources.sound.music_after(kResultMusic, 0xbbc);
     }
+    const ScrollRange range = stage_ == 2 ? ScrollRange{0, 0xf, 4} : ScrollRange{0, 0x13, 5};
+    attach_scroll_bar(page(), 0x771, range, first_, [this] {
+        if (Control* list = page().find(0x770)) list->redraw = 1;
+    });
+    first_ = std::clamp(first_, range.min, range.max);
     open();
 }
 

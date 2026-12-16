@@ -3,8 +3,8 @@
 // cup under way goes on (cont_circuit.tbi) and the choice of the cup kind (circuit_sel.tbi, src/menus/trackmenu.cpp),
 // the upgrade shop (upgrade.tbi, src/menus/upgradeshop.cpp), the ranking before a track (NextRace.tbi), the lists of
 // qualifying, heats and the end of the cup (heat_results.tbi) and the winners rostrum (circuit_results.tbi,
-// src/menus/cupresults.cpp). The turning car models and the scroll bars of the original are left out: the lists start
-// where the original puts their scroll bar.
+// src/menus/cupresults.cpp). The turning car models of the original are left out; the lists start
+// where the original puts their scroll bar, which moves them.
 #include <vector>
 
 #include "flow/session.h"
