@@ -109,7 +109,7 @@ std::vector<std::string> uncovered(const std::string& source, const std::vector<
 RE_TEST(launcher_builds_the_command_line_and_shares_the_ini) {
     // all switches at once, with values that need quotes: spaces, quotes, a trailing backslash
     launcher::Options all;
-    all.game_dir = L"C:\\Games\\Funk Flitzer\\";
+    all.game_dir = L"E:\\Games\\Funk Flitzer\\";
     all.save_dir = L"E:\\saves \"x\"";
     all.autopilot = true;
     all.seed = L"0xdc046e";
@@ -122,7 +122,7 @@ RE_TEST(launcher_builds_the_command_line_and_shares_the_ini) {
     all.background = true;
     check(launcher::validate(all).empty(), "all values are valid");
     const std::vector<std::wstring> args = launcher::engine_args(all);
-    check(split(launcher::command_line(L"C:\\Program Files\\funkflitzer.exe", args)) == args,
+    check(split(launcher::command_line(L"E:\\Program Files\\funkflitzer.exe", args)) == args,
           "the command line splits back into the same arguments");
     check(args.front() == L"-menu" && args.size() == 18, "-menu first, 18 arguments in all");
     const std::string source = main_source();
@@ -176,7 +176,7 @@ RE_TEST(launcher_builds_the_command_line_and_shares_the_ini) {
     settings.sound.music = 33;
     check(funk::save_settings(path, settings), "engine settings written");
     launcher::Options remembered;
-    remembered.game_dir = L"C:\\Games\\Funk Flitzer";
+    remembered.game_dir = L"E:\\Games\\Funk Flitzer";
     remembered.laps = L"2";
     remembered.cup = true;
     remembered.autopilot = true;  // once-only: must not be remembered
