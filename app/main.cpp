@@ -565,7 +565,10 @@ int run_menu(const Options& o) {
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
         runner.sound = sound.get();
         if (o.seed_given) runner.seed = o.seed;
-        funk::ui::MenuScreen screen(o.game, o.save, &runner);
+        // players, settings of the option pages and bound keys: -save, else a folder next to the exe; never the game
+        // folder. Unattended runs write nothing unless -save asks for it.
+        const std::string save = !o.save.empty() || unattended ? o.save : exe_dir() + "save";
+        funk::ui::MenuScreen screen(o.game, save, &runner);
         screen.set_sound(sound.get());
         // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
         // them

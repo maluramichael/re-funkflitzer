@@ -16,7 +16,7 @@ BEGIN
     LTEXT           "Game folder (the original game, with its Data folder):", IDC_L_GAME, 20, 32, 260, 9
     EDITTEXT        IDC_GAME, 20, 43, 204, 13, ES_AUTOHSCROLL
     PUSHBUTTON      "Browse...", IDC_GAME_BROWSE, 230, 42, 50, 15
-    LTEXT           "Save folder (optional, where new players are written):", IDC_L_SAVE, 20, 66, 260, 9
+    LTEXT           "Save folder for players and keys (empty: save next to the engine):", IDC_L_SAVE, 20, 66, 260, 9
     EDITTEXT        IDC_SAVE, 20, 77, 204, 13, ES_AUTOHSCROLL
     PUSHBUTTON      "Browse...", IDC_SAVE_BROWSE, 230, 76, 50, 15
     AUTOCHECKBOX    "Skip the intro films", IDC_SKIP, 20, 102, 260, 10

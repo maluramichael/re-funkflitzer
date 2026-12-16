@@ -8,7 +8,7 @@
 
 A matching decompilation of **Big Fun Funk-Flitzer** (Dynamix / Sierra, 1999), the German version of 3-D Ultra Radio Control Racers. The goal is readable C++ that compiles to the same machine code as the original `RCRacers.exe`, function by function, with the compiler of that time (Visual C++ 6.0).
 
-This is source code for reading and research. There is no playable build and no download yet. The repository contains no game files and no original executable, you need your own copy of the game.
+Next to it grows an own engine in modern C++ that plays the game with the original data. There is no download yet: you build it yourself and need your own copy of the game. The repository contains no game files and no original executable.
 
 ## Status
 
@@ -21,7 +21,31 @@ This is source code for reading and research. There is no playable build and no 
 
 Names of classes, functions and variables are invented, except where the executable gives them away.
 
-## Building
+## Playing with the own engine
+
+![A race on Froschteich](docs/images/engine-race.jpg)
+
+What works today:
+
+- The whole circuit mode: sign in, pick a cup, paint the buggy, qualifying, heats and the final on every track of the cup, upgrades between the races, rankings and the winners' podium. The race simulation computes bit for bit like the original.
+- Races against the computer and the menus of the original, scaled to any window size.
+- The option pages for controls, race, sound and graphics. Keys can be bound freely; an XInput gamepad drives as well.
+- A launcher with tabs for game folder, graphics, sound and developer switches.
+- Videos straight from the engine: `funkflitzer -menu -cup -record cup.mp4 -game <game folder>` plays a whole amateur cup on autopilot into a video.
+
+![Upgrades between two races of a cup](docs/images/engine-cup-shop.jpg)
+![The controls page](docs/images/engine-controls.jpg)
+
+Building needs Visual Studio 2022 with the v141_xp toolset and CMake:
+
+```
+cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
+cmake --build .local/build --config Release
+```
+
+Then start `.local/build/app/Release/funkflitzer-launcher.exe` and point it at your game folder (the one with `RCRacers.exe` and `Data`). Settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder of the launcher), never into the game folder. The music of the original comes from the game CD; the engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder if you put the tracks there. Not there yet: the intro films, the mouse and joysticks of the original controls page and a second player at the keyboard.
+
+## Building the matching code
 
 You need Windows, [uv](https://docs.astral.sh/uv/), Visual C++ 6.0 with Service Pack 3 and your own `RCRacers.exe` (SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`).
 
@@ -43,7 +67,7 @@ The comparison uses [reccmp](https://github.com/isledecomp/reccmp).
 | `src/chaos` | engine: graphics, resources, text, input, sound |
 | `src/sim` | vehicles, physics, tracks, weapons |
 | `src/menus`, `src/shell` | menus, windows, program frame |
-| `engine`, `app`, `tests` | an own engine in modern C++ that reads the game data and plays a race from the main menu to the results: menus scaled to any window, four cars, weapons and pickups, sound and music from files; the race simulation computes bit for bit like the original ([architecture](docs/architecture.md)) |
+| `engine`, `app`, `launcher`, `tests` | the own engine in modern C++ that plays the game with the original data, the launcher and the tests ([architecture](docs/architecture.md)) |
 | `tools` | build, comparison and the search for matching spellings |
 | `docs/funktionen.csv` | every function with address, size and origin |
 | `docs/codegen.md` | which spelling makes Visual C++ 6.0 emit which code (in German) |
