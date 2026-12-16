@@ -3,11 +3,12 @@
 // cup under way goes on (cont_circuit.tbi) and the choice of the cup kind (circuit_sel.tbi, src/menus/trackmenu.cpp),
 // the upgrade shop (upgrade.tbi, src/menus/upgradeshop.cpp), the ranking before a track (NextRace.tbi), the lists of
 // qualifying, heats and the end of the cup (heat_results.tbi) and the winners rostrum (circuit_results.tbi,
-// src/menus/cupresults.cpp). The turning car models of the original are left out; the lists start
-// where the original puts their scroll bar, which moves them.
+// src/menus/cupresults.cpp). The sign-in shows the turning car models of the player; the other pages leave
+// them out. The lists start where the original puts their scroll bar, which moves them.
 #include <vector>
 
 #include "flow/session.h"
+#include "gfx/vehicle_display.h"
 #include "ui/menu.h"
 #include "ui/widgets.h"
 
@@ -18,13 +19,18 @@ public:
     CupSignIn(Resources& resources, Session& session);
     void step(const MouseState& state) override;
     void key(int vk, int ch, bool shift, bool ctrl) override;
+    // OnDrawPlayerStats (0x429a70): the four cars of the selected player, turning, over the page.
+    void overlay(Image& page) override;
     // CollectPlayers: the players with a cup under way or finished, sorted by name
     std::vector<PlayerFile> listed() const;
 
 private:
     int on_command(int id, int input) override;
-    void draw_list(Control& control, Canvas& canvas);  // OnDrawPlayerList, 0x429340
-    int list_input(Control& control, int input);       // OnPlayerListClick, 0x4297f0
+    void draw_list(Control& control, Canvas& canvas);   // OnDrawPlayerList, 0x429340
+    int list_input(Control& control, int input);        // OnPlayerListClick, 0x4297f0
+    void draw_stats(Control& control, Canvas& canvas);  // OnDrawPlayerStats, 0x429a70, without the cars
+    // The selected player when a cup is under way or finished, else null (the file is read once per name).
+    const PlayerFile* stats_player();
 
     Session& session_;
     EditField edit_;
@@ -32,6 +38,12 @@ private:
     int first_ = 0;       // the value of the scroll bar 0x2714: the first row of the list
     const TbFont* title_font_ = nullptr;
     const TbFont* list_font_ = nullptr;
+    const TbFont* stat_font_ = nullptr;  // g_signInStatFont, chat.tbf
+    VehicleDisplay cars_;
+    std::string stats_name_;
+    PlayerFile stats_;
+    bool stats_valid_ = false;
+    int stats_age_ = 0;  // steps since it was read
 };
 
 // delete_player.tbi: "delete the player?", the answer closes it (AskDeletePlayer, 0x429040)

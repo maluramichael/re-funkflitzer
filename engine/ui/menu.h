@@ -51,6 +51,9 @@ public:
     // The menu takes every key itself (a field waiting for a key to bind): Return and Escape press nothing.
     virtual bool wants_all_keys() const { return false; }
     void draw(Canvas& canvas) { page_->draw(canvas); }
+    // What the page shows besides its controls, put on the page picture once it is in colours: the turning car models
+    // (VehicleDisplay) have their own palette, so they cannot be drawn into the 8-bit canvas. Called by flow_picture.
+    virtual void overlay(Image& /*page*/) {}
 
     // Set by the handlers, taken by the flow.
     Request take_request() {

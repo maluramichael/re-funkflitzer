@@ -33,6 +33,9 @@ RaceResults::RaceResults(Resources& resources, Session& session)
     title_font_ = resources.font("race_results1.tbf");
     font_ = resources.font("race_results2.tbf");
     friend_font_ = resources.font("friend_results.tbf");
+    if (const ResBlock* block = resources.block("results.rbx")) {
+        cars_.open(*block, [&resources](const std::string& name) { return resources.find(name); });
+    }
     if (Control* c = page().find(kTable)) c->on_draw = [this](Control& b, Canvas& canvas) { draw_results(b, canvas); };
     open();
 }
@@ -81,6 +84,24 @@ void RaceResults::draw_results(Control& control, Canvas& canvas) {
         y += 0x34;
     }
     control.redraw++;
+}
+
+void RaceResults::step(const MouseState& state) {
+    Menu::step(state);
+    cars_.turn();
+}
+
+// 0x0042f220 (the Load and Draw calls)
+void RaceResults::overlay(Image& page) {
+    if (!cars_.is_open()) return;
+    const RaceSetup& race = session_.race;
+    const std::vector<RacerResult>& order = session_.result.order;
+    int y = 0x10a;
+    for (int place = 0; place < static_cast<int>(order.size()) && place < VehicleDisplay::kSlots; ++place, y += 0x34) {
+        const RacerEntry& e = race.entries[static_cast<std::size_t>(order[static_cast<std::size_t>(place)].entry)];
+        if (!cars_.load(place, (e.vehicle - 1) & 3, e.paint, !e.human)) continue;
+        VehicleDisplay::compose(page, cars_.draw(place), session_.mode == 2 ? 0x5a : 0x84, y + 0x1a);
+    }
 }
 
 // 0x0042f650

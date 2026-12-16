@@ -22,6 +22,7 @@ constexpr int kCupWinSounds[4] = {0xcda, 0xcdb, 0xcd9, 0xcdc};  // g_cupWinSound
 constexpr int kRewardColors[3] = {0xe, 0xf, 0xd};               // g_rewardColors, 0x4634a0
 constexpr int kStageButtons[8] = {0x89b, 0x89c, 0x89d, 0x89e, 0x89f, 0x8a0, 0x8a1, 0x8a2};
 constexpr int kCupButtons[8] = {0x6ab, 0x6ac, 0x6ad, 0x6ae, 0x6af, 0x6b0, 0x6b1, 0x6b2};
+constexpr int kSignInCars[4] = {2, 1, 3, 0};                  // g_signInCars: the order the four cars stand in
 const std::vector<int> kSignInDifficulty = {0x2719, 0x271a};  // g_difficultyChoices, 0x463414
 constexpr int kMainMenuMusic = 10;
 constexpr int kResultMusic = 11;  // PlayResultMusic
@@ -118,6 +119,13 @@ CupSignIn::CupSignIn(Resources& resources, Session& session) : Menu(resources, "
     edit_.font = resources.font("edit.tbf");
     title_font_ = resources.font("heat_results1.tbf");
     list_font_ = resources.font("circuit_signin.tbf");
+    stat_font_ = resources.font("chat.tbf");
+    if (const ResBlock* block = resources.block("c_signin.rbx")) {
+        cars_.open(*block, [&resources](const std::string& name) { return resources.find(name); });
+    }
+    if (Control* stats = page().find(0x2718)) {
+        stats->on_draw = [this](Control& c, Canvas& canvas) { draw_stats(c, canvas); };
+    }
     if (Control* edit = page().find(0x2716)) {
         edit->on_draw = [this](Control& c, Canvas& canvas) {
             c.draw(canvas);
@@ -162,6 +170,74 @@ CupSignIn::CupSignIn(Resources& resources, Session& session) : Menu(resources, "
 void CupSignIn::step(const MouseState& state) {
     Menu::step(state);
     edit_.tick();
+    cars_.turn();
+    if (++stats_age_ >= 30) stats_valid_ = false;  // the file may have changed (a player was deleted); read it again
+}
+
+const PlayerFile* CupSignIn::stats_player() {
+    if (!stats_valid_ || stats_name_ != edit_.text) {
+        stats_name_ = edit_.text;
+        stats_age_ = 0;
+        stats_ = session_.players.read(stats_name_);
+        stats_valid_ = true;
+    }
+    return stats_.cup.active || stats_.won_place ? &stats_ : nullptr;
+}
+
+// 0x00429a70: the frame round the car of the cup under way and the upgrade levels under each car
+void CupSignIn::draw_stats(Control& c, Canvas& canvas) {
+    c.draw(canvas);
+    c.redraw++;
+    const PlayerFile* p = stats_player();
+    if (p == nullptr || stat_font_ == nullptr) return;
+    const Palette& pal = palette();
+    const int black = find_nearest(pal, 0x000000, 10, 0xec);
+    const int white = find_nearest(pal, 0xffffff, 10, 0xec);
+    const int grey = find_nearest(pal, 0x555555, 10, 0xec);
+    const int red = find_nearest(pal, 0xa80000, 10, 0xec);
+    // DrawFrame: the outline of the rectangle, right and bottom included
+    const auto frame = [&canvas](int x, int y, int right, int bottom, int color) {
+        canvas.fill_rect(x, y, right - x + 1, 1, color);
+        canvas.fill_rect(x, bottom, right - x + 1, 1, color);
+        canvas.fill_rect(x, y, 1, bottom - y + 1, color);
+        canvas.fill_rect(right, y, 1, bottom - y + 1, color);
+    };
+    int x = c.x;
+    for (int n = 0; n < 4; ++n) {
+        const int car = kSignInCars[n];
+        x += c.width / 5;
+        if (p->cup.active && !p->cup.players.empty() && p->cup.players[0].car == car + 1) {
+            frame(x - 0x30, 0xbc, x - 0x30 + 0x5e, 0x103, black);
+            frame(x - 0x30 + 1, 0xbc - 1, x - 0x30 + 0x5e + 1, 0x103 - 1, white);
+        }
+        int y = 0x106;
+        for (int part = 2; part >= 0; --part) {
+            canvas.color = black;
+            draw_string(canvas, *stat_font_, kPartNames[part], x - stat_font_->text_width(kPartNames[part]) - 10, y);
+            for (int level = 0; level < 4; ++level) {
+                const int bx = x - 4 + level * 13;
+                frame(bx, y + 3, bx + 10, y + 3 + 10, grey);
+                if (level < p->levels[static_cast<std::size_t>(car)][static_cast<std::size_t>(part)]) {
+                    canvas.fill_rect(bx + 1, y + 2, 10, 10, red);
+                }
+            }
+            y += stat_font_->text_height(kPartNames[part]) + 1;
+        }
+    }
+}
+
+// 0x00429a70 (the Load and Draw calls): the cars stand over the frames and levels drawn above
+void CupSignIn::overlay(Image& page) {
+    const Control* stats = this->page().find(0x2718);
+    const PlayerFile* p = stats_player();
+    if (stats == nullptr || p == nullptr || !cars_.is_open()) return;
+    int x = stats->x;
+    for (int n = 0; n < 4; ++n) {
+        const int car = kSignInCars[n];
+        x += stats->width / 5;
+        if (!cars_.load(car, car, p->colors[static_cast<std::size_t>(car)], false)) continue;
+        VehicleDisplay::compose(page, cars_.draw(car), x, 0xe8);
+    }
 }
 
 void CupSignIn::key(int vk, int ch, bool shift, bool ctrl) {

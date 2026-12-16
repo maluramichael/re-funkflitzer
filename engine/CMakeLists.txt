@@ -30,6 +30,7 @@ add_library(funk_engine STATIC
   gfx/surface.cpp gfx/surface.h
   world/track.cpp world/track.h
   gfx/letterbox.cpp gfx/letterbox.h
+  gfx/vehicle_display.cpp gfx/vehicle_display.h
   gfx/view.cpp gfx/view.h
   sim/car_type.cpp sim/car_type.h
   sim/engine_sound.cpp

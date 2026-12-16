@@ -44,9 +44,15 @@ std::uint16_t to_depth(float distance) {
 }
 
 void Camera::set_model(const Model& track_model, int backdrop_width, int backdrop_height) {
-    position = track_model.camera_position;
-    target = track_model.camera_target;
-    fov = track_model.camera_fov;
+    set(track_model.camera_position, track_model.camera_target, track_model.camera_fov, backdrop_width,
+        backdrop_height);
+}
+
+void Camera::set(const Vec3& new_position, const Vec3& new_target, float new_fov, int backdrop_width,
+                 int backdrop_height) {
+    position = new_position;
+    target = new_target;
+    fov = new_fov;
 
     Vec3 forward{target.x - position.x, target.y - position.y, target.z - position.z};
     // forward x (0, 0, 1)

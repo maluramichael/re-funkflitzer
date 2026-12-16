@@ -14,12 +14,14 @@ Image flow_picture(MenuFlow& flow, int* dialog_x, int* dialog_y) {
     Canvas canvas(menu.width(), menu.height());
     menu.draw(canvas);
     Image page = canvas.to_image(menu.palette());
+    menu.overlay(page);
     if (!flow.dialog_open()) return page;
     // RunDialog (-7777, -7777): the dialog in the middle of the page, each in its own palette
     Menu& d = flow.current();
     Canvas over(d.width(), d.height());
     d.draw(over);
-    const Image dialog = over.to_image(d.palette());
+    Image dialog = over.to_image(d.palette());
+    d.overlay(dialog);
     const int dx = (page.width - dialog.width) / 2;
     const int dy = (page.height - dialog.height) / 2;
     for (int y = 0; y < dialog.height; ++y) {

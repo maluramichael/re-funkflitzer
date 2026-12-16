@@ -29,6 +29,9 @@ public:
     // Camera::SetModel, 0x00410450. The backdrop size sets the zoom (half its width over tan of half the field of
     // view) and the centre of the projection.
     void set_model(const Model& track_model, int backdrop_width, int backdrop_height);
+    // The same from the numbers directly: the fixed camera of the menu pages sets them in VehicleDisplay::Begin
+    // (0x00431d30) and hands the camera to SetModel.
+    void set(const Vec3& position, const Vec3& target, float fov, int backdrop_width, int backdrop_height);
 
     // Camera::ProjectPoint, 0x00410230: false behind the camera. scroll_x/y is the backdrop pixel at the top left
     // of the view (g_scrollX, g_scrollY).
