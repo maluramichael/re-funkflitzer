@@ -81,7 +81,8 @@ private:
     int white_ = 0;  // g_fixedColorIndex[16]: the colour of a part without faces
     Camera camera_;
     std::array<Slot, kSlots> slots_;
-    float angle_ = 0;
+    // the static DisplayAngles of VehicleDisplay::Draw: one angle for every display, kept from page to page
+    inline static float angle_ = 0;
     int waited_ms_ = 0;
 };
 
