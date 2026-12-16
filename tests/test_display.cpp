@@ -11,6 +11,7 @@
 #include "core/background.h"
 #include "core/settings.h"
 #include "gfx/view.h"
+#include "platform/gamepad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "re/test.h"
@@ -156,4 +157,22 @@ RE_TEST(settings_sound_volumes) {
     const funk::Settings again = funk::load_settings(path);
     check(again.sound.music == 20 && again.display.width == 1280, "read back with the display section");
     std::remove(path.c_str());
+}
+
+// The layout of the gamepad: buttons, triggers and the stick past a third of their way.
+RE_TEST(gamepad_layout) {
+    funk::PadState s;
+    funk::PadButtons b = funk::pad_buttons(s);
+    check(!b.accelerate && !b.brake && !b.left && !b.right && !b.fire, "a pad at rest");
+    s.right_trigger = 200;
+    s.stick_x = -20000;
+    s.buttons = 0x0200;
+    b = funk::pad_buttons(s);
+    check(b.accelerate && !b.brake && b.left && !b.right && b.fire, "trigger, stick left, shoulder");
+    s = {};
+    s.left_trigger = 80;  // less than a third
+    s.stick_x = 10000;
+    s.buttons = 0x2000 | 0x0008;
+    b = funk::pad_buttons(s);
+    check(!b.accelerate && b.brake && b.right && !b.fire, "B brakes, the pad steers, a light touch does nothing");
 }

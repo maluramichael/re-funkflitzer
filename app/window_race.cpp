@@ -69,6 +69,12 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             driver.left = KeyBindings::down(keys.turn_left, down);
             driver.right = KeyBindings::down(keys.turn_right, down);
             driver.fire = KeyBindings::down(keys.fire, down);
+            const PadButtons pad = pad_.read(window_.hwnd());
+            driver.accelerate |= pad.accelerate;
+            driver.brake |= pad.brake;
+            driver.left |= pad.left;
+            driver.right |= pad.right;
+            driver.fire |= pad.fire;
             car.on_input(driver);
         }
         while (owed >= 16 && !race.is_over()) {

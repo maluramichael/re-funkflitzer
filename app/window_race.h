@@ -7,6 +7,7 @@
 #include "audio/sound_system.h"
 #include "data/controls.h"
 #include "flow/race_setup.h"
+#include "platform/gamepad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 
@@ -34,6 +35,7 @@ private:
     std::string game_dir_;
     float zoom_;
     bool autopilot_;
+    Gamepad pad_;
 };
 
 }  // namespace funk

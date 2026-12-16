@@ -50,7 +50,7 @@ add_library(funk_engine STATIC
   sim/weapons.cpp sim/weapons.h
   sim/x87.cpp sim/x87.h
   platform/audio_device.cpp platform/audio_device.h platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
-  platform/window.cpp platform/window.h
+  platform/gamepad.cpp platform/gamepad.h platform/window.cpp platform/window.h
 )
 target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis winmm)
