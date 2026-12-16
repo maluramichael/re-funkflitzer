@@ -206,10 +206,13 @@ RE_TEST(avi_rejects_bad_files) {
     check(film.open(funk::Blob{good.data(), good.size()}, error), "good: " + error);
 
     // every cut: the lists and chunks are longer than what is left, or there is nothing to open
-    for (std::size_t cut = 0; cut < good.size(); ++cut) {
-        check(!film.open(funk::Blob{good.data(), cut}, error) && !error.empty(), "cut at " + std::to_string(cut));
-        check(film.frame_count() == 0, "a failed open leaves no film");
+    std::size_t bad_cut = good.size();
+    for (std::size_t cut = 0; cut < good.size() && bad_cut == good.size(); ++cut) {
+        const bool refused = !film.open(funk::Blob{good.data(), cut}, error) && !error.empty();
+        if (!refused || film.frame_count() != 0) bad_cut = cut;  // opened, or a failed open left a film behind
     }
+    check(bad_cut == good.size(),
+          "every cut is refused and leaves no film, first wrong cut " + std::to_string(bad_cut));
 
     Bytes other = good;
     other[8] = 'W';
