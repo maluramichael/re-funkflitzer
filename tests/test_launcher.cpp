@@ -97,7 +97,11 @@ const std::set<std::string> kInIni = {"-renderer",     "-mode",         "-size",
 // Switches of `source` that neither the launcher passes nor the ini holds nor kNoControl excuses.
 std::vector<std::string> uncovered(const std::string& source, const std::vector<std::wstring>& passed) {
     std::set<std::string> known = kInIni;
-    for (const std::wstring& a : passed) known.insert(std::string(a.begin(), a.end()));
+    for (const std::wstring& a : passed) {
+        std::string narrow;  // the switches are ASCII
+        for (const wchar_t c : a) narrow += static_cast<char>(c);
+        known.insert(narrow);
+    }
     std::vector<std::string> missing;
     for (const std::string& name : switches_of(source))
         if (!known.count(name) && !kNoControl.count(name)) missing.push_back(name);

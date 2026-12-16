@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace funk::ui {
 
@@ -60,7 +61,7 @@ void attach_scroll_bar(Page& page, int id, const ScrollRange& r, int& value, std
     const bool arrows = !(style & 0x10);
     bar->flags |= kFlagTick;
 
-    bar->on_change = [&page, &value, range, step, arrows, changed](Control& b, int in) {
+    bar->on_change = [&page, &value, range, step, arrows, changed = std::move(changed)](Control& b, int in) {
         if (!(in & 1) || !(page.mouse.buttons & 2)) return in;
         const Parts p = measure(b);
         const int mx = page.mouse.x, my = page.mouse.y;
