@@ -37,6 +37,7 @@ app            command line, settings, main loop
 | `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results, the cup pages in `cup_screens`) and `MenuFlow`, the way from the main menu to a race and back | flow, data, platform, audio |
 | `app` | `funkflitzer.exe` | everything |
 | `launcher` | `funkflitzer-launcher.exe`, the start dialog (below) | core (settings, background mode), gfx (image output) |
+| `setup` | `re-funkflitzer-setup.exe`, the installer (below) | launcher (ini format), anvil (background mode) |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
 
 ## Data flow
@@ -72,6 +73,10 @@ Pages are compared with the original pixel by pixel: `funkflitzer -menushot <pag
 ## Launcher
 
 `funkflitzer-launcher.exe` (`launcher/`) is a Win32 dialog with the tabs Game, Graphics, Sound and Developer, so the player ticks boxes instead of typing switches. It must sit in the folder of `funkflitzer.exe`; Play starts `funkflitzer.exe -menu` from there. Window mode, size, renderer, vsync, zoom, borders, the four volumes and the intro setting are the engine's `Settings`: the launcher reads and writes them with the engine's own `load_settings` and `save_settings` and does not pass them as switches. Values only the launcher keeps (game folder `-game`, save folder `-save`, laps, cup, music in the video, seed) live in `[launcher]` of the same `funkflitzer.ini`, which the engine leaves alone when it saves; once-only switches (`-autopilot`, `-record`, `-shot`, `-quit`, `-background`) are never remembered. The command line, the checks of the fields and the `[launcher]` section are in `launcher/launcher_options.*` without any window code, and `tests/test_launcher.cpp` runs them, including a check that every switch it can build is one that `app/main.cpp` reads. Test switches of the launcher: `-background`, `-quit <s>`, `-play` (starts the engine in background mode, waits and returns its exit code), `-shot <file.bmp>`, `-tab <n>`, `-game <dir>`.
+
+## Setup
+
+`re-funkflitzer-setup.exe` (`setup/`, target `re-funkflitzer-setup`) is a small Win32 installer built like the engine (v141_xp, static runtime, no admin rights). It carries `funkflitzer.exe`, `funkflitzer-launcher.exe`, `LICENSE` and `NOTICE` as `RCDATA` and no game files, installs them per user to `%LOCALAPPDATA%\Programs\re-funkflitzer` with a Start menu shortcut to the launcher and an Apps entry, and writes the chosen game folder into `[launcher]` of `funkflitzer.ini` with the launcher's own `save_options`, so the launcher starts ready to play. The check of the game folder (`setup/game_check.*`, three non-empty files, no hash of the exe because the engine only reads data) is a static library that `tests/test_setup.cpp` runs too. The silent modes, exit codes and test switches are in [installer.md](installer.md).
 
 ## Rules
 

@@ -45,6 +45,8 @@ cmake --build .local/build --config Release
 
 Then start `.local/build/app/Release/funkflitzer-launcher.exe` and point it at your game folder (the one with `RCRacers.exe` and `Data`). Settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder of the launcher), never into the game folder. The music of the original comes from the game CD; the engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder if you put the tracks there. Not there yet: the intro films and the mouse and joysticks of the original controls page.
 
+Or build the target `re-funkflitzer-setup` (`cmake --build .local/build --config Release --target re-funkflitzer-setup`) and run `.local/build/setup/Release/re-funkflitzer-setup.exe`: it installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. The setup is not signed, so SmartScreen may warn when you start it. Details: [installer](docs/installer.md).
+
 ## Building the matching code
 
 You need Windows, [uv](https://docs.astral.sh/uv/), Visual C++ 6.0 with Service Pack 3 and your own `RCRacers.exe` (SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`).
@@ -67,7 +69,7 @@ The comparison uses [reccmp](https://github.com/isledecomp/reccmp).
 | `src/chaos` | engine: graphics, resources, text, input, sound |
 | `src/sim` | vehicles, physics, tracks, weapons |
 | `src/menus`, `src/shell` | menus, windows, program frame |
-| `engine`, `app`, `launcher`, `tests` | the own engine in modern C++ that plays the game with the original data, the launcher and the tests ([architecture](docs/architecture.md)) |
+| `engine`, `app`, `launcher`, `setup`, `tests` | the own engine in modern C++ that plays the game with the original data, the launcher, the installer and the tests ([architecture](docs/architecture.md)) |
 | `tools` | build, comparison and the search for matching spellings |
 | `docs/funktionen.csv` | every function with address, size and origin |
 | `docs/codegen.md` | which spelling makes Visual C++ 6.0 emit which code (in German) |
