@@ -380,3 +380,32 @@ RE_TEST_DATA(cup_sign_in_list_scrolls) {
     check(session.profile(1).name == "Charlie", "the second row after one step down: " + session.profile(1).name);
     std::filesystem::remove_all(save_dir);
 }
+
+// The controls page shows the keys as they are held: the brake bar fills when its key is down.
+RE_TEST_DATA(controls_page_shows_held_keys) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    bool brake = false;
+    session.key_down = [&](int vk) { return brake && vk == 'S'; };
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x83a) == "prefs_controls.tbi", "the controls page");
+    funk::ui::Control* bar = flow.current().page().find(0x4c6);
+    check(bar != nullptr, "the brake bar");
+    if (bar == nullptr) return;
+    const auto middle = [&] {
+        funk::ui::Canvas canvas(flow.current().width(), flow.current().height());
+        flow.current().draw(canvas);
+        const int y = bar->y + bar->height / 2;
+        const int x = bar->x + bar->width / 2 + ((bar->x + bar->width / 2 + y) & 1);  // a pixel of the stipple
+        return static_cast<int>(canvas.at(x, y));
+    };
+    const int idle = middle();
+    brake = true;
+    const int held = middle();
+    check(idle != held && held == 0xa9,
+          "the bar shows the held brake: " + std::to_string(idle) + " " + std::to_string(held));
+}

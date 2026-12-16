@@ -573,6 +573,7 @@ int run_menu(const Options& o) {
         // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
         // them
         funk::Session& session = screen.flow().session();
+        session.key_down = [&window](int vk) { return window.key_down(vk); };
         runner.keys = session.keys[0];
         funk::Prefs& prefs = session.prefs;
         prefs.sound_volume = settings.sound.sound;

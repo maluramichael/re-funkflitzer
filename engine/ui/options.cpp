@@ -1,6 +1,7 @@
 #include "ui/options.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "ui/text.h"
 #include "ui/widgets.h"
@@ -146,9 +147,41 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
     for (const int id : {0x4bb, 0x4bc, 0x4ba}) {
         if (Control* c = page().find(id)) c->flags |= kFlagHidden | kFlagPassive;
     }
-    // DrawSteering (0x42a720) and the bars show the keys as they are pressed; the menus know only key presses, so they
-    // stay at rest: the steering in the middle
-    if (Control* steering = page().find(0x4c0)) steering->frame = steering->first_frame + steering->frame_count / 2;
+    // the keys as they are held: DrawSteering (0x42a720), DrawAccelerateBar and DrawBrakeBar (0x42a6e0, DrawControlBar
+    // 0x42a320), DrawActionLamp (0x42a820); the keyboard is digital, a control is 0 or 1
+    const auto held = [this](int control) {
+        return session_.key_down && KeyBindings::down(keys_of(control), session_.key_down) ? 1 : 0;
+    };
+    if (Control* steering = page().find(0x4c0)) {
+        steering->on_draw = [held](Control& b, Canvas& canvas) {
+            int value = held(4);
+            if (held(3) > value) value = -held(3);
+            const int half = static_cast<int>(b.frame_count) / 2;
+            b.frame = b.first_frame +
+                      static_cast<unsigned>(std::clamp(half * value + half, 0, static_cast<int>(b.frame_count) - 1));
+            b.draw(canvas);
+        };
+    }
+    for (const auto& [id, control] : {std::pair<int, int>{0x4c6, 2}, {0x4c7, 1}}) {
+        if (Control* bar = page().find(id)) {
+            bar->on_draw = [held, control = control](Control& b, Canvas& canvas) {
+                const int level = std::clamp(b.height * held(control), 0, b.height - 1);
+                const int rest = b.height - level - 1;
+                canvas.stipple_rect(b.x, b.y, b.width, b.height, 0x1d);
+                canvas.stipple_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
+                canvas.draw_line(b.x, b.y, b.x + b.width - 1, b.y, 0xb9);
+                canvas.draw_line(b.x + b.width - 1, b.y, b.x + b.width - 1, b.y + b.height - 1, 0xb9);
+                canvas.draw_line(b.x, b.y + b.height - 1, b.x + b.width - 1, b.y + b.height - 1, 0xb9);
+                canvas.draw_line(b.x, b.y, b.x, b.y + b.height - 1, 0xb9);
+            };
+        }
+    }
+    if (Control* lamp = page().find(0x4c8)) {
+        lamp->on_draw = [held](Control& b, Canvas& canvas) {
+            b.frame = b.first_frame + static_cast<unsigned>(held(9));
+            b.draw(canvas);
+        };
+    }
     page().set_frame(0x4c9, 0);
     page().set_frame(0x4b3, 3);
     if (Control* tab = page().find(0x4b3)) tab->flags |= kFlagNoClick;

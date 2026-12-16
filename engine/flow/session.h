@@ -2,6 +2,7 @@
 // What the menus know while the program goes from the main menu to a race and back (g_unk0x010dac60 and g_profile in
 // the original, src/menus/signin.h).
 #include <array>
+#include <functional>
 #include <random>
 #include <string>
 #include <vector>
@@ -33,6 +34,7 @@ struct Session {
     std::string save_dir;                         // where players and preferences are written, empty: nowhere
     IniFile game_ini;                             // RCRacers.ini: the tracks of the cups, lap times of the computer
     std::array<KeyBindings, 2> keys;              // of player 1 and 2, what the controls page changes
+    std::function<bool(int)> key_down;            // whether a virtual key is held, set by the window; none: no key
     std::mt19937 random{std::random_device{}()};  // the grid and the computer cars; tests seed it
     CupRules cup() { return CupRules(game_ini, random); }
     int cup_kind = 0x6a7;              // g_trackKind: the button of the cup kind chosen last
