@@ -30,8 +30,9 @@ void Control::draw(Canvas& canvas) {
     if ((flags & kFlagHidden) || anim == nullptr) return;
     if (frame || data.sequence) {
         const unsigned saved = canvas.mode;
+        // a passive control is drawn stippled, every second pixel
         canvas.mode =
-            (flags & kFlagPassive) ? (canvas.mode | kEmptyOnly) : (canvas.mode & ~static_cast<unsigned>(kEmptyOnly));
+            (flags & kFlagPassive) ? (canvas.mode | kStipple) : (canvas.mode & ~static_cast<unsigned>(kStipple));
         anim->draw(canvas, frame, origin_x + x, origin_y + y, 0, static_cast<int>(frame) != last_frame);
         canvas.mode = saved;
         last_frame = static_cast<int>(frame);

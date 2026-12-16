@@ -7,6 +7,7 @@
 #include "flow/session.h"
 #include "gfx/image.h"
 #include "re/test.h"
+#include "ui/canvas.h"
 #include "ui/enter_name.h"
 #include "ui/main_menu.h"
 #include "ui/scroll_bar.h"
@@ -193,4 +194,27 @@ RE_TEST_DATA(scroll_bar_arrows_and_track) {
                              std::string(folder) + "/scroll_bar.bmp"),
               "write scroll_bar.bmp");
     }
+}
+
+// DrawRect with SetMode(8) fills, without it draws the frame; mode 4 (a passive control) puts only the pixels where
+// x + y is odd (FillPixels and BlitPixels with the parity (x + y) & 1 of the clipped corner).
+RE_TEST(canvas_fill_frame_and_stipple) {
+    funk::ui::Canvas canvas(6, 4);
+    canvas.fill_rect(0, 0, 6, 4, 5);
+    check(canvas.at(0, 0) == 5 && canvas.at(5, 3) == 5, "filled");
+    canvas.clear(0);
+    canvas.frame_rect(1, 1, 4, 3, 7);
+    check(canvas.at(1, 1) == 7 && canvas.at(4, 3) == 7 && canvas.at(2, 2) == 0, "the frame, the inside stays");
+    canvas.clear(0);
+    canvas.mode |= funk::ui::kStipple;
+    canvas.fill_rect(0, 0, 6, 4, 9);
+    check(canvas.at(0, 0) == 0 && canvas.at(1, 0) == 9 && canvas.at(0, 1) == 9 && canvas.at(1, 1) == 0,
+          "stippled where x + y is odd");
+    funk::IndexedImage dot;
+    dot.width = 2;
+    dot.height = 1;
+    dot.pixels = {3, 3};
+    canvas.clear(0);
+    canvas.draw_image(dot, 2, 1);
+    check(canvas.at(2, 1) == 3 && canvas.at(3, 1) == 0, "pictures too");
 }

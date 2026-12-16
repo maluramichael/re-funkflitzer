@@ -66,8 +66,10 @@ void Anim::draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flag
                 const int rx = (flags & 1) ? f.width - s(1) - s(3) : s(1);
                 const int ry = (flags & 2) ? f.height - s(2) - s(3) : s(2);
                 const int fill = is_filled(a[6]) ? (a[6] & 0x7fff) : -1;
-                if (fill >= 0) canvas.stipple_rect(rx + x, ry + y, s(3), s(4), fill);
-                if (fill < 0 || s(5) != fill) canvas.fill_rect(rx + x, ry + y, s(3), s(4), s(5));
+                // filled with the colour of the command, then framed in args[5] if that differs; unfilled only the
+                // frame
+                if (fill >= 0) canvas.fill_rect(rx + x, ry + y, s(3), s(4), fill);
+                if (fill < 0 || s(5) != fill) canvas.frame_rect(rx + x, ry + y, s(3), s(4), s(5));
                 break;
             }
             case kAnimLine: {

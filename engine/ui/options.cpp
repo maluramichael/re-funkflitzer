@@ -95,7 +95,7 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
         if (c == nullptr) continue;
         // DrawBindingField, 0x42a4b0: a stippled box, its frame and the name of the key in the middle
         c->on_draw = [this, control = control](Control& b, Canvas& canvas) {
-            canvas.stipple_rect(b.x, b.y, b.width, b.height, 0x1d);
+            canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
             canvas.draw_line(b.x, b.y, b.x + b.width - 1, b.y, 0xb9);
             canvas.draw_line(b.x, b.y + b.height - 1, b.x + b.width - 1, b.y + b.height - 1, 0xb9);
             canvas.draw_line(b.x, b.y, b.x, b.y + b.height - 1, 0xb9);
@@ -167,12 +167,9 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
             bar->on_draw = [held, control = control](Control& b, Canvas& canvas) {
                 const int level = std::clamp(b.height * held(control), 0, b.height - 1);
                 const int rest = b.height - level - 1;
-                canvas.stipple_rect(b.x, b.y, b.width, b.height, 0x1d);
-                canvas.stipple_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
-                canvas.draw_line(b.x, b.y, b.x + b.width - 1, b.y, 0xb9);
-                canvas.draw_line(b.x + b.width - 1, b.y, b.x + b.width - 1, b.y + b.height - 1, 0xb9);
-                canvas.draw_line(b.x, b.y + b.height - 1, b.x + b.width - 1, b.y + b.height - 1, 0xb9);
-                canvas.draw_line(b.x, b.y, b.x, b.y + b.height - 1, 0xb9);
+                canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
+                canvas.fill_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
+                canvas.frame_rect(b.x, b.y, b.width, b.height, 0xb9);
             };
         }
     }

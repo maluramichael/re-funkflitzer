@@ -12,6 +12,7 @@ void Canvas::set_clip(const ClipBox& c) {
 }
 
 void Canvas::put(int x, int y, std::uint8_t source) {
+    if ((mode & kStipple) && ((x + y) & 1) == 0) return;
     std::uint8_t& target = pixels[static_cast<std::size_t>(y) * width + x];
     if ((mode & kEmptyOnly) && target) return;
     std::uint8_t c = source;
@@ -48,24 +49,26 @@ void Canvas::fill_rect(int x, int y, int w, int h, int index) {
     const int top = clip_set_ ? std::max(clip_.y, 0) : 0;
     const int right = clip_set_ ? std::min(clip_.x + clip_.width, width) : width;
     const int bottom = clip_set_ ? std::min(clip_.y + clip_.height, height) : height;
+    // FillPixels of the g_fill8 routines: the colour is translated first, keying does not apply to a fill
+    std::uint8_t c = static_cast<std::uint8_t>(index);
+    if (mode & kTranslated) c = translation[c];
     for (int dy = std::max(y, top); dy < std::min(y + h, bottom); ++dy) {
         for (int dx = std::max(x, left); dx < std::min(x + w, right); ++dx) {
-            pixels[static_cast<std::size_t>(dy) * width + dx] = static_cast<std::uint8_t>(index);
+            if ((mode & kStipple) && ((dx + dy) & 1) == 0) continue;
+            std::uint8_t& target = pixels[static_cast<std::size_t>(dy) * width + dx];
+            if ((mode & kEmptyOnly) && target) continue;
+            target = (mode & kXor) ? static_cast<std::uint8_t>(target ^ c) : c;
         }
     }
 }
 
-void Canvas::stipple_rect(int x, int y, int w, int h, int index) {
-    const int left = clip_set_ ? std::max(clip_.x, 0) : 0;
-    const int top = clip_set_ ? std::max(clip_.y, 0) : 0;
-    const int right = clip_set_ ? std::min(clip_.x + clip_.width, width) : width;
-    const int bottom = clip_set_ ? std::min(clip_.y + clip_.height, height) : height;
-    for (int dy = std::max(y, top); dy < std::min(y + h, bottom); ++dy) {
-        for (int dx = std::max(x, left); dx < std::min(x + w, right); ++dx) {
-            if (((dx + dy) & 1) == 0)
-                pixels[static_cast<std::size_t>(dy) * width + dx] = static_cast<std::uint8_t>(index);
-        }
-    }
+void Canvas::frame_rect(int x, int y, int w, int h, int index) {
+    if (w <= 0 || h <= 0) return;
+    const int right = x + w - 1, bottom = y + h - 1;
+    draw_line(x, y, right, y, index);
+    draw_line(right, y, right, bottom, index);
+    draw_line(x, bottom, right, bottom, index);
+    draw_line(x, y, x, bottom, index);
 }
 
 void Canvas::draw_line(int x0, int y0, int x1, int y1, int index) {

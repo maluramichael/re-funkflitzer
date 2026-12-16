@@ -12,11 +12,12 @@
 
 namespace funk::ui {
 
-// Bits of TBBuffer::m_mode that change how pixels are put (BlitIndex, 0x435060).
+// Bits of TBBuffer::m_mode that change how pixels are put (BlitIndex, 0x435060: 4 picks the stipple routines of
+// g_blit8 and g_fill8, 0x80 the "empty" ones).
 enum BlitMode : unsigned {
     kKeyed = 0x001,       // colour 0 of the source is transparent (the default of a buffer)
-    kEmptyOnly = 0x004,   // only where the target is 0
-    kStipple = 0x080,     // every second pixel, like a chess board
+    kStipple = 0x004,     // every second pixel, those where x + y is odd (TBIButton::Draw sets it for passive controls)
+    kEmptyOnly = 0x080,   // only where the target is 0
     kTranslated = 0x100,  // the source goes through the colour translation first
     kXor = 0x200,         // the pixel is xor-ed into the target
 };
@@ -49,10 +50,10 @@ public:
 
     // TBBuffer::DrawImage, 0x435060 (without the 90 degree turns of the flags 4 and 8).
     void draw_image(const IndexedImage& image, int x, int y, int flags = 0);
-    // The rectangle of TBBuffer::DrawRect with the current colour, filled with mode & 8 clear.
+    // TBBuffer::DrawRect (0x4360a0) with SetMode(8): filled, the pixels put as `mode` says (g_fill8).
     void fill_rect(int x, int y, int w, int h, int index);
-    // A stippled (every second pixel) fill, what SetMode(8) before DrawRect does.
-    void stipple_rect(int x, int y, int w, int h, int index);
+    // TBBuffer::DrawRect without mode 8: the frame, four lines.
+    void frame_rect(int x, int y, int w, int h, int index);
     // Bresenham line of TBBuffer::DrawLine with the current colour.
     void draw_line(int x0, int y0, int x1, int y1, int index);
 
