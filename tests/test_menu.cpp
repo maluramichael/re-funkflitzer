@@ -171,14 +171,15 @@ RE_TEST_DATA(scroll_bar_arrows_and_track) {
     int told = 0;
     funk::ui::attach_scroll_bar(page, 0x771, {0, 0x13, 5}, value, [&] { ++told; });
     check(value == 0x13, "clamped to the range");
-    const auto press = [&](int x, int y) {
+    const auto press = [&](int x, int y) {  // over it, pressed, let go, and a few steps for the frames of the part
         funk::ui::MouseState m;
         m.x = x;
         m.y = y;
+        page.step(m);
         m.buttons = 2;
         page.step(m);
         m.buttons = 0;
-        page.step(m);
+        for (int i = 0; i < 4; ++i) page.step(m);
     };
     const int mid = bar->x + bar->width / 2;
     press(mid, bar->y + 5);  // the arrow up
@@ -187,6 +188,34 @@ RE_TEST_DATA(scroll_bar_arrows_and_track) {
     check(value == 0x12 - 5 && told == 2, "a page up: " + std::to_string(value));
     press(mid, bar->y + bar->height - 5);  // the arrow down
     check(value == 0x12 - 4, "down by one: " + std::to_string(value));
+    // held: once at once, again after 500 ms, then every 125 ms (2 s: 1 + 1 + 12)
+    funk::ui::MouseState held;
+    held.x = mid;
+    held.y = bar->y + bar->height - 5;
+    page.step(held);
+    held.buttons = 2;
+    for (int i = 0; i < 2000 / 16; ++i) page.step(held);
+    check(value == 0x13, "held down: to the end of the range: " + std::to_string(value));
+    held.buttons = 0;
+    for (int i = 0; i < 4; ++i) page.step(held);
+    // the thumb, at the end of the track now, dragged to the top
+    const int count = static_cast<int>(bar->frame_count);
+    int tx = 0, ty = 0, tw = 0, th = 0, kx = 0, ky = 0, kw = 0, kh = 0;
+    page.anim()->frame_rect(static_cast<unsigned>(static_cast<int>(bar->first_frame) + count), tx, ty, tw, th);
+    page.anim()->frame_rect(static_cast<unsigned>(static_cast<int>(bar->first_frame) + 1 + count * 2), kx, ky, kw, kh);
+    funk::ui::MouseState drag;
+    drag.x = mid;
+    drag.y = bar->origin_y + bar->y + ty + th - kh + 1;  // the top of the thumb (the arrow below comes first)
+    page.step(drag);
+    drag.buttons = 2;
+    page.step(drag);
+    page.step(drag);
+    drag.y = bar->origin_y + bar->y + ty + 1;  // the top of the track (over the arrow, the arrow takes the press)
+    page.step(drag);
+    page.step(drag);
+    check(value == 0, "the thumb dragged to the top: " + std::to_string(value));
+    drag.buttons = 0;
+    page.step(drag);
     if (const char* folder = std::getenv("FUNKFLITZER_SHEETS")) {  // a picture of the bar for looking at it
         funk::ui::Canvas canvas(page.width(), page.height());
         page.draw(canvas);

@@ -380,13 +380,14 @@ RE_TEST_DATA(cup_sign_in_list_scrolls) {
     funk::ui::Control* bar = flow.current().page().find(0x2714);
     check(bar != nullptr, "the scroll bar");
     if (bar != nullptr) {
-        MouseState down;
+        MouseState down;  // over the arrow, pressed, let go; the arrow runs through its frames and fires
         down.x = bar->x + bar->width / 2;
         down.y = bar->y + bar->height - 5;
+        flow.step(down);
         down.buttons = 2;
         flow.step(down);
         down.buttons = 0;
-        flow.step(down);
+        for (int i = 0; i < 4; ++i) flow.step(down);
     }
     press(flow, 0x2715);  // the middle of the list: the second row shown
     click(flow, 0x2712);
