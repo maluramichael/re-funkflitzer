@@ -544,8 +544,6 @@ int run_menu(const Options& o) {
     funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
     if (!apply(o, settings.display, error) || !apply(o, settings.sound, error)) return fail(error);
     if (o.skipintro) settings.skip_intro = true;
-    // the publisher logo and the films of the original are not part of the engine yet: the menus start at once
-    if (!settings.skip_intro) re::log_line("intro films are not available, skipped");
     try {
         const funk::DisplaySettings& d = settings.display;
         funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
@@ -568,7 +566,7 @@ int run_menu(const Options& o) {
         // players, settings of the option pages and bound keys: -save, else a folder next to the exe; never the game
         // folder. Unattended runs write nothing unless -save asks for it.
         const std::string save = !o.save.empty() || unattended ? o.save : exe_dir() + "save";
-        funk::ui::MenuScreen screen(o.game, save, &runner);
+        funk::ui::MenuScreen screen(o.game, save, &runner, !settings.skip_intro);
         screen.set_sound(sound.get());
         // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
         // them

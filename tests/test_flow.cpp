@@ -466,3 +466,34 @@ RE_TEST_DATA(cup_sign_in_deletes_a_player) {
     check(click(flow, 0xc1e) == "circ_signin.tbi" && !std::filesystem::exists(file), "yes removes the file");
     std::filesystem::remove_all(save_dir);
 }
+
+// The logos before the main menu: sierra.tbi runs its 50 frames at 50 ms, waits three seconds, then tp_anm.tbi does
+// the same and the film is asked for; a key skips the rest and goes to the main menu without the film.
+RE_TEST_DATA(menu_flow_intro_logos) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::StubRaceRunner runner;
+    {
+        funk::Session session(game_dir, "");
+        funk::ui::MenuFlow flow(resources, session, runner);
+        flow.start("sierra.tbi");
+        int steps = 0;
+        for (; steps < 1000 && flow.page() == "sierra.tbi"; ++steps) flow.step(MouseState{});
+        // 50 frames at 50 ms (about 160 steps of 16 ms) and 188 steps of waiting
+        check(flow.page() == "tp_anm.tbi" && steps > 300 && steps < 500,
+              "sierra.tbi ends after " + std::to_string(steps) + " steps: " + flow.page());
+        for (steps = 0; steps < 2000 && flow.page() == "tp_anm.tbi"; ++steps) flow.step(MouseState{});
+        check(flow.page() == "MainMenu.tbi" && session.play_intro_film, "then the main menu and the film");
+    }
+    {
+        funk::Session session(game_dir, "");
+        funk::ui::MenuFlow flow(resources, session, runner);
+        flow.start("sierra.tbi");
+        flow.step(MouseState{});
+        flow.key(0x20, ' ', false, false);
+        flow.step(MouseState{});
+        check(flow.page() == "MainMenu.tbi" && !session.play_intro_film,
+              "a key skips to the main menu: " + flow.page());
+    }
+}

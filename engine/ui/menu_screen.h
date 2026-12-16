@@ -17,8 +17,10 @@ namespace funk::ui {
 class MenuScreen {
 public:
     // `save_dir` is where new players are written (empty: they are kept for this run only).
-    // `runner` plays the races; the stub is used if it is null.
-    MenuScreen(const std::string& game_dir, const std::string& save_dir, RaceRunner* runner = nullptr);
+    // `runner` plays the races; the stub is used if it is null. `intro`: the logos and the film come first (PlayIntro,
+    // 0x404f30), else the main menu.
+    MenuScreen(const std::string& game_dir, const std::string& save_dir, RaceRunner* runner = nullptr,
+               bool intro = false);
 
     // false with a reason if the game data cannot be read.
     bool ok(std::string& error) const;

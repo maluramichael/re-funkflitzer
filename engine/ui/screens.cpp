@@ -2,6 +2,7 @@
 
 #include "ui/cup_screens.h"
 #include "ui/enter_name.h"
+#include "ui/intro.h"
 #include "ui/main_menu.h"
 #include "ui/options.h"
 #include "ui/race_results.h"
@@ -19,6 +20,8 @@ std::unique_ptr<Menu> open_menu(Resources& resources, Session& session, const st
         if (name == lower(garage_page(car))) return std::make_unique<Garage>(resources, session);
         if (name == lower(paint_page(car))) return std::make_unique<PaintShop>(resources, session);
     }
+    if (name == "sierra.tbi") return std::make_unique<IntroLogo>(resources, session, page_name, "tp_anm.tbi");
+    if (name == "tp_anm.tbi") return std::make_unique<IntroLogo>(resources, session, page_name, "Intro.avi");
     if (lower(page_name) == "enter_name.tbi") return std::make_unique<EnterName>(resources, session);
     if (lower(page_name) == "name_taken.tbi") return std::make_unique<NameTaken>(resources);
     if (name == "prefs_controls.tbi") return std::make_unique<ControlPrefs>(resources, session);

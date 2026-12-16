@@ -9,19 +9,20 @@ constexpr std::uint32_t kStepMs = 16;  // the original's logic step
 constexpr int kMaxSteps = 10;
 }  // namespace
 
-MenuScreen::MenuScreen(const std::string& game_dir, const std::string& save_dir, RaceRunner* runner)
+MenuScreen::MenuScreen(const std::string& game_dir, const std::string& save_dir, RaceRunner* runner, bool intro)
     : runner_(runner != nullptr ? runner : &stub_) {
     if (!resources_.open(game_dir, error_)) return;
     session_ = std::make_unique<Session>(game_dir, save_dir);
     flow_ = std::make_unique<MenuFlow>(resources_, *session_, *runner_);
-    flow_->start();
+    flow_->start(intro ? "sierra.tbi" : "MainMenu.tbi");
 }
 
 void MenuScreen::set_sound(audio::SoundSystem* sound) {
     sound_ = sound;
     resources_.sound.enabled = sound != nullptr;
     resources_.sound.commands.clear();
-    if (sound_ && flow_) sound_->play_menu_music();  // the flow started before anyone listened
+    // the flow started before anyone listened; during the logos there is no music
+    if (sound_ && flow_ && lower(flow_->page()) == "mainmenu.tbi") sound_->play_menu_music();
 }
 
 void MenuScreen::flush_sound() {
