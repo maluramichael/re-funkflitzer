@@ -576,6 +576,17 @@ RE_TEST_DATA(menu_flow_return_and_escape) {
     flow.key(0x1b, 0, false, false);
     run(10);
     check(!flow.dialog_open() && !flow.quit(), "Escape again: no");
+    {  // the pointer over Streckenrennen: Return takes that one, not the default
+        funk::ui::Control* c = flow.current().page().find(0x838);
+        MouseState over;
+        over.x = c ? c->x + c->width / 2 : 0;
+        over.y = c ? c->y + c->height / 2 : 0;
+        for (int i = 0; i < 3; ++i) flow.step(over);
+        flow.key(0x0d, 0, false, false);
+        for (int i = 0; i < 400 && flow.page() == "MainMenu.tbi"; ++i) flow.step(over);
+        check(flow.page() == "circ_signin.tbi", "Return over Streckenrennen: " + flow.page());
+        flow.start();
+    }
     flow.key(0x0d, 0, false, false);  // the first choice, against the computer
     run(400);
     check(flow.page() == "enter_name.tbi", "Return: the first choice: " + flow.page());
