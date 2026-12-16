@@ -101,6 +101,25 @@ void SoundSystem::play_result_music() {
     music_.play_result();
 }
 
+namespace {
+constexpr int kFilmSound = 0x7fff;  // a sound number of its own for the film, above the game's numbers
+}
+
+void SoundSystem::play_film(const std::shared_ptr<const Pcm>& pcm) {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    mixer_.play(pcm, kFilmSound, 0, 0x7fffffff, player_.volumes().sound);
+}
+
+void SoundSystem::stop_film() {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    mixer_.stop(kFilmSound);
+}
+
+bool SoundSystem::film_playing() {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    return mixer_.playing(kFilmSound);
+}
+
 void SoundSystem::stop_all() {
     const std::lock_guard<std::mutex> lock(mutex_);
     stop_all_sounds();

@@ -43,7 +43,7 @@ cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
 cmake --build .local/build --config Release
 ```
 
-Then start `.local/build/app/Release/funkflitzer-launcher.exe` and point it at your game folder (the one with `RCRacers.exe` and `Data`). Settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder of the launcher), never into the game folder. The music of the original comes from the game CD; the engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder if you put the tracks there. Not there yet: the intro films and the mouse and joysticks of the original controls page.
+Then start `.local/build/app/Release/funkflitzer-launcher.exe` and point it at your game folder (the one with `RCRacers.exe` and `Data`). Settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder of the launcher), never into the game folder. The music of the original comes from the game CD; the engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder if you put the tracks there. With "Skip the intro films" off, the Sierra and Big Fun logos and `Intro.avi` play first; a key or a click skips them. Not there yet: the mouse and joysticks of the original controls page.
 
 Or build the target `re-funkflitzer-setup` (`cmake --build .local/build --config Release --target re-funkflitzer-setup`) and run `.local/build/setup/Release/re-funkflitzer-setup.exe`: it installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. The setup is not signed, so SmartScreen may warn when you start it. Details: [installer](docs/installer.md).
 

@@ -33,6 +33,11 @@ public:
     // CloseRace and StopAllSounds: nothing plays on, the menu music comes back if `menu_music`.
     void end_race(bool menu_music);
 
+    // The sound of a film (the intro) at the volume of the sounds, until it ends or `stop_film`.
+    void play_film(const std::shared_ptr<const Pcm>& pcm);
+    void stop_film();
+    bool film_playing();
+
     void play_menu_music();
     void play_result_music();
     void stop_all();

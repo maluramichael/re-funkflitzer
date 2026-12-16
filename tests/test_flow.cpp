@@ -595,3 +595,26 @@ RE_TEST_DATA(menu_flow_return_and_escape) {
     run(400);
     check(flow.page() != "enter_name.tbi", "Return goes on from the name: " + flow.page());
 }
+
+// Without "skip intro" the window shows the logos, then Intro.avi in the middle of the screen; a key ends the film and
+// the main menu is there.
+RE_TEST_DATA(menu_screen_plays_the_intro_film) {
+    if (!std::filesystem::exists(game_dir + "/Intro.avi")) return;
+    funk::ui::MenuScreen screen(game_dir, "", nullptr, true);
+    std::string error;
+    check(screen.ok(error), "open: " + error);
+    check(screen.flow().page() == "sierra.tbi", "the first logo");
+    for (int i = 0; i < 2000 && !screen.film_playing(); ++i) screen.update(funk::WindowInput{}, 16);
+    check(screen.film_playing(), "the film after the logos");
+    for (int i = 0; i < 125; ++i) screen.update(funk::WindowInput{}, 16);  // two seconds
+    const funk::Image shown = screen.frame(800, 600);
+    bool black_border = shown.at(40, 300) == 0xFF000000u, picture = false;
+    for (int x = 200; x < 600 && !picture; x += 7) picture = shown.at(x, 300) != 0xFF000000u;
+    check(black_border && picture, "the film in the middle, black around it");
+    if (const char* folder = std::getenv("FUNKFLITZER_SHEETS"))
+        funk::save_bmp(shown, std::string(folder) + "/intro_film.bmp");
+    funk::WindowInput key;
+    key.keys.push_back({0x20, ' ', false, false});
+    screen.update(key, 16);
+    check(!screen.film_playing() && screen.flow().page() == "MainMenu.tbi", "a key ends it");
+}

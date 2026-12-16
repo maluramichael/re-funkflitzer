@@ -6,6 +6,7 @@
 #include <string>
 
 #include "audio/sound_system.h"
+#include "data/avi.h"
 #include "flow/race_setup.h"
 #include "gfx/image.h"
 #include "gfx/letterbox.h"
@@ -41,11 +42,16 @@ public:
         wy = at_.y + static_cast<int>((static_cast<float>(py) + 0.5f) * at_.scale);
     }
     MenuFlow& flow() { return *flow_; }
+    // Intro.avi after the logos (PlayIntroVideo, 0x405080): runs at its own speed, a key or a click ends it.
+    bool film_playing() const { return film_ != nullptr; }
     // Plays the sounds and the music of the menus on `sound` (nullptr = silent, the default); starts the menu music.
     void set_sound(audio::SoundSystem* sound);
 
 private:
     void flush_sound();
+    void start_film();
+    void film_step(const WindowInput& input, std::uint32_t elapsed_ms);
+    void end_film();
     // The window pixel in page pixels; false outside the page.
     bool to_page(int wx, int wy, int& px, int& py) const;
 
@@ -61,6 +67,11 @@ private:
     Placement at_;
     int page_w_ = 0, page_h_ = 0;
     int dialog_x_ = 0, dialog_y_ = 0;  // where an open dialog sits on the page
+    std::string game_dir_;
+    std::unique_ptr<AviFilm> film_;
+    Image film_frame_;
+    double film_ms_ = 0;  // since the film started
+    int film_shown_ = 0;  // pictures decoded so far
 };
 
 }  // namespace funk::ui

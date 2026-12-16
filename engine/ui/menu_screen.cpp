@@ -38,7 +38,7 @@ Image flow_picture(MenuFlow& flow, int* dialog_x, int* dialog_y) {
 }
 
 MenuScreen::MenuScreen(const std::string& game_dir, const std::string& save_dir, RaceRunner* runner, bool intro)
-    : runner_(runner != nullptr ? runner : &stub_) {
+    : runner_(runner != nullptr ? runner : &stub_), game_dir_(game_dir) {
     if (!resources_.open(game_dir, error_)) return;
     session_ = std::make_unique<Session>(game_dir, save_dir);
     flow_ = std::make_unique<MenuFlow>(resources_, *session_, *runner_);
@@ -64,6 +64,7 @@ bool MenuScreen::ok(std::string& error) const {
 
 void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
     if (!flow_) return;
+    if (film_) return film_step(input, elapsed_ms);
     for (const WindowInput::Key& k : input.keys) flow_->key(k.vk, k.ch, k.shift, k.ctrl);
     MouseState mouse;
     mouse.valid = to_page(input.mouse_x, input.mouse_y, mouse.x, mouse.y);
@@ -84,7 +85,50 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
         flow_->step(mouse);
         mouse.buttons = 0;
     }
+    if (session_->play_intro_film) start_film();
     flush_sound();
+}
+
+// PlayIntro (0x404f30): the music stops, the film plays with its own sound, then the menu music comes
+void MenuScreen::start_film() {
+    session_->play_intro_film = false;
+    film_ = std::make_unique<AviFilm>();
+    std::string error;
+    if (!film_->load(game_dir_ + "/Intro.avi", error)) {  // PlayVideoFile: no file, no film
+        film_.reset();
+        return;
+    }
+    film_ms_ = 0;
+    film_shown_ = 0;
+    film_frame_ = Image(film_->width(), film_->height(), 0xFF000000u);
+    resources_.sound.commands.clear();  // the music of the main menu waits for the film
+    if (sound_) {
+        sound_->stop_all();
+        auto pcm = std::make_shared<audio::Pcm>();
+        pcm->channels = film_->audio_channels();
+        pcm->rate = film_->audio_rate();
+        pcm->samples = film_->audio();
+        if (pcm->channels > 0 && pcm->rate > 0 && !pcm->samples.empty()) sound_->play_film(pcm);
+    }
+}
+
+// HandleVideoMessage (0x404ec0): a typed key or a click ends the film, so does its end
+void MenuScreen::film_step(const WindowInput& input, std::uint32_t elapsed_ms) {
+    if (input.pressed || !input.keys.empty()) return end_film();
+    film_ms_ += elapsed_ms;
+    const int due = static_cast<int>(film_ms_ * film_->fps() / 1000.0) + 1;
+    while (film_shown_ < due) {
+        if (!film_->next_frame(film_frame_)) return end_film();
+        ++film_shown_;
+    }
+}
+
+void MenuScreen::end_film() {
+    film_.reset();
+    if (sound_) {
+        sound_->stop_film();
+        sound_->play_menu_music();
+    }
 }
 
 bool MenuScreen::to_page(int wx, int wy, int& px, int& py) const {
@@ -96,6 +140,19 @@ bool MenuScreen::to_page(int wx, int wy, int& px, int& py) const {
 
 Image MenuScreen::frame(int width, int height) {
     if (!flow_ || width <= 0 || height <= 0) return Image(std::max(width, 0), std::max(height, 0), 0xFF000000u);
+    if (film_) {  // the film in its own size in the middle of the 800x600 screen (flag 4), black around it
+        Image screen(800, 600, 0xFF000000u);
+        const int fx = (screen.width - film_frame_.width) / 2, fy = (screen.height - film_frame_.height) / 2;
+        for (int y = 0; y < film_frame_.height; ++y) {
+            if (fy + y < 0 || fy + y >= screen.height) continue;
+            for (int x = 0; x < film_frame_.width; ++x) {
+                if (fx + x < 0 || fx + x >= screen.width) continue;
+                screen.pixels[static_cast<std::size_t>(fy + y) * screen.width + fx + x] =
+                    film_frame_.pixels[static_cast<std::size_t>(y) * film_frame_.width + x];
+            }
+        }
+        return letterbox(screen, width, height, place(width, height, screen.width, screen.height), false);
+    }
     Image page = flow_picture(*flow_, &dialog_x_, &dialog_y_);
     flush_sound();
     page_w_ = page.width;
