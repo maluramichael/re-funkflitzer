@@ -18,7 +18,7 @@ struct XState {
     std::int16_t thumb_lx, thumb_ly, thumb_rx, thumb_ry;
 };
 
-constexpr unsigned kPadLeft = 0x0004, kPadRight = 0x0008, kShoulderRight = 0x0200;
+constexpr unsigned kPadUp = 0x0001, kPadDown = 0x0002, kPadLeft = 0x0004, kPadRight = 0x0008, kShoulderRight = 0x0200;
 constexpr unsigned kA = 0x1000, kB = 0x2000, kX = 0x4000;
 
 }  // namespace
@@ -31,7 +31,25 @@ PadButtons pad_buttons(const PadState& s) {
     b.left = (s.buttons & kPadLeft) || s.stick_x < -kStick;
     b.right = (s.buttons & kPadRight) || s.stick_x > kStick;
     b.fire = (s.buttons & (kX | kShoulderRight)) != 0;
+    b.up = (s.buttons & kPadUp) || s.stick_y > kStick;
+    b.down = (s.buttons & kPadDown) || s.stick_y < -kStick;
+    b.confirm = (s.buttons & kA) != 0;
+    b.back = (s.buttons & kB) != 0;
     return b;
+}
+
+std::vector<int> pad_menu_keys(const PadButtons& before, const PadButtons& now) {
+    std::vector<int> keys;
+    const auto edge = [&keys](bool was, bool is, int vk) {
+        if (is && !was) keys.push_back(vk);
+    };
+    edge(before.up, now.up, VK_UP);
+    edge(before.down, now.down, VK_DOWN);
+    edge(before.left, now.left, VK_LEFT);
+    edge(before.right, now.right, VK_RIGHT);
+    edge(before.confirm, now.confirm, VK_RETURN);
+    edge(before.back, now.back, VK_ESCAPE);
+    return keys;
 }
 
 Gamepad::Gamepad() {
@@ -57,6 +75,7 @@ PadButtons Gamepad::read(HWND window, int index) const {
         s.left_trigger = x.left_trigger;
         s.right_trigger = x.right_trigger;
         s.stick_x = x.thumb_lx;
+        s.stick_y = x.thumb_ly;
         return pad_buttons(s);
     }
     return {};

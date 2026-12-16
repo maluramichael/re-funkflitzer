@@ -37,6 +37,7 @@
 #include "gfx/race_scene.h"
 #include "gfx/view.h"
 #include "platform/audio_device.h"
+#include "platform/gamepad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "re/log.h"
@@ -590,9 +591,15 @@ int run_menu(const Options& o) {
         std::string shown_page;
         int shown_w = 0, shown_h = 0;
         DWORD last_tick = GetTickCount();
+        const funk::Gamepad pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
+        funk::PadButtons pad_before;
         while (window.pump() && !screen.quit()) {
             const DWORD now = GetTickCount();
-            screen.update(window.take_input(), now - last_tick);
+            funk::WindowInput input = window.take_input();
+            const funk::PadButtons pad_now = pad.read(window.hwnd());
+            for (const int vk : funk::pad_menu_keys(pad_before, pad_now)) input.keys.push_back({vk, 0, false, false});
+            pad_before = pad_now;
+            screen.update(input, now - last_tick);
             last_tick = now;
             const int w = window.client_width(), h = window.client_height();
             const bool drawn = w > 0 && h > 0 && presenter->draw(screen.frame(w, h));

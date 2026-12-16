@@ -175,4 +175,12 @@ RE_TEST(gamepad_layout) {
     s.buttons = 0x2000 | 0x0008;
     b = funk::pad_buttons(s);
     check(!b.accelerate && b.brake && b.right && !b.fire, "B brakes, the pad steers, a light touch does nothing");
+    // in the menus: the stick down and A, once each when they go down
+    funk::PadState m;
+    m.stick_y = -30000;
+    m.buttons = 0x1000;
+    const funk::PadButtons pressed = funk::pad_buttons(m);
+    const std::vector<int> keys = funk::pad_menu_keys(funk::PadButtons{}, pressed);
+    check(keys == std::vector<int>{VK_DOWN, VK_RETURN}, "down and Return");
+    check(funk::pad_menu_keys(pressed, pressed).empty(), "held: nothing more");
 }

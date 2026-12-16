@@ -29,7 +29,7 @@ What works today:
 
 - The whole circuit mode: sign in, pick a cup, paint the buggy, qualifying, heats and the final on every track of the cup, upgrades between the races, rankings and the winners' podium. The race simulation computes bit for bit like the original.
 - Races against the computer and the menus of the original, scaled to any window size.
-- The option pages for controls, race, sound and graphics. Keys can be bound freely for both players; XInput gamepads drive as well, also two against each other.
+- The option pages for controls, race, sound and graphics. Keys can be bound freely for both players; XInput gamepads drive as well, also two against each other, and work the menus (stick or pad to move, A to choose, B to go back). The menus also take Tab, the arrows, Return and Escape like the original.
 - A launcher with tabs for game folder, graphics, sound and developer switches.
 - Videos straight from the engine: `funkflitzer -menu -cup -record cup.mp4 -game <game folder>` plays a whole amateur cup on autopilot into a video.
 
