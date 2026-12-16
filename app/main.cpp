@@ -570,7 +570,7 @@ int run_menu(const Options& o) {
         // the races of the menus run on the simulation in this window
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
         runner.sound = sound.get();
-        runner.gamepad = !settings.original;
+        runner.original = settings.original;
         if (o.seed_given) runner.seed = o.seed;
         // players, settings of the option pages and bound keys: -save, else a folder next to the exe; never the game
         // folder. Unattended runs write nothing unless -save asks for it.

@@ -19,6 +19,11 @@ struct PadButtons {
     bool down = false;
     bool confirm = false;  // A
     bool back = false;     // B
+    // how far, 0 to 1, for driving: a button 1, a trigger or the stick past its dead zone in between
+    float accelerate_value = 0.0f;
+    float brake_value = 0.0f;
+    float left_value = 0.0f;
+    float right_value = 0.0f;
 };
 
 // XINPUT_GAMEPAD as numbers: buttons, triggers 0..255, stick -32768..32767

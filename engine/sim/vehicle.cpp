@@ -261,10 +261,10 @@ void Vehicle::on_input(const DriverKeys& keys) {
     unk0x134 &= ~0x10;
 
     if (keys.accelerate) {
-        throttle = 1.0f;
+        throttle = keys.accelerate_value;
         throttle_key = 1;
     } else if (keys.brake) {
-        throttle = -1.0f;
+        throttle = -keys.brake_value;
         throttle_key = 2;
     } else if (throttle_key) {
         throttle = throttle_key == 2 ? -0.0f : 0.0f;  // the release of Brake sets -value
@@ -272,10 +272,10 @@ void Vehicle::on_input(const DriverKeys& keys) {
     }
 
     if (keys.left) {
-        wheel = -1.0f;
+        wheel = -keys.left_value;
         wheel_key = 3;
     } else if (keys.right) {
-        wheel = 1.0f;
+        wheel = keys.right_value;
         wheel_key = 4;
     } else if (wheel_key) {
         wheel = wheel_key == 3 ? -0.0f : 0.0f;

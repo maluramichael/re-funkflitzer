@@ -1,6 +1,8 @@
 #include "platform/gamepad.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <initializer_list>
 
 #include "core/background.h"
@@ -20,6 +22,8 @@ struct XState {
 
 constexpr unsigned kPadUp = 0x0001, kPadDown = 0x0002, kPadLeft = 0x0004, kPadRight = 0x0008, kShoulderRight = 0x0200;
 constexpr unsigned kA = 0x1000, kB = 0x2000, kX = 0x4000;
+// XINPUT_GAMEPAD_TRIGGER_THRESHOLD and XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE of xinput.h
+constexpr int kTriggerFloor = 30, kDeadZone = 7849;
 
 }  // namespace
 
@@ -35,6 +39,18 @@ PadButtons pad_buttons(const PadState& s) {
     b.down = (s.buttons & kPadDown) || s.stick_y < -kStick;
     b.confirm = (s.buttons & kA) != 0;
     b.back = (s.buttons & kB) != 0;
+    // analog: the thresholds of xinput.h (kTriggerFloor, kDeadZone)
+    const auto trigger = [](int v) { return v > kTriggerFloor ? static_cast<float>(v) / 255.0f : 0.0f; };
+    const auto stick = [](int v) {
+        const int a = std::abs(v);
+        return a <= kDeadZone
+                   ? 0.0f
+                   : std::min(1.0f, static_cast<float>(a - kDeadZone) / static_cast<float>(32767 - kDeadZone));
+    };
+    b.accelerate_value = (s.buttons & kA) ? 1.0f : trigger(s.right_trigger);
+    b.brake_value = (s.buttons & kB) ? 1.0f : trigger(s.left_trigger);
+    b.left_value = (s.buttons & kPadLeft) ? 1.0f : (s.stick_x < 0 ? stick(s.stick_x) : 0.0f);
+    b.right_value = (s.buttons & kPadRight) ? 1.0f : (s.stick_x > 0 ? stick(s.stick_x) : 0.0f);
     return b;
 }
 

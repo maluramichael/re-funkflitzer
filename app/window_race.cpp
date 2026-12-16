@@ -41,7 +41,12 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         re::log_line("race %s: %s", setup.track.c_str(), error.c_str());
         return result;
     }
-    sim::RacePicture picture(race, track, game_dir_ + "/Data");
+    int view_w = 800, view_h = 600;
+    if (!original && window_.client_width() > 0 && window_.client_height() > 0 && zoom_ > 0) {
+        view_w = std::clamp(static_cast<int>(window_.client_width() / zoom_), 320, track.backdrop.width);
+        view_h = std::clamp(static_cast<int>(window_.client_height() / zoom_), 240, track.backdrop.height);
+    }
+    sim::RacePicture picture(race, track, game_dir_ + "/Data", view_w, view_h);
     picture.settle();
     if (sound) {
         race.sound.enabled = true;
@@ -51,7 +56,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     IndexedImage frame;
     frame.width = picture.view_width;
     frame.height = picture.view_height;
-    re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);
+    re::log_line("race %s: %zu cars, %d laps, view %dx%d", setup.track.c_str(), race.vehicles.size(), race.race.laps,
+                 view_w, view_h);
 
     // the original runs a logic step every 16 ms and reads the keys once per frame before the steps
     DWORD last_tick = GetTickCount();
@@ -75,18 +81,19 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             const int pad_index = static_cast<int>(human++);
             if (car.control == 2) continue;  // the autopilot drives it
             const auto down = [this](int key) { return window_.key_down(key); };
+            const PadButtons pad = original ? PadButtons{} : pad_.read(window_.hwnd(), pad_index);
+            // a held key counts fully, else the pad as far as it is pressed
+            const auto merge = [](bool key, float pad_value, bool& held, float& value) {
+                held = key || pad_value > 0.0f;
+                value = key ? 1.0f : pad_value;
+            };
             sim::DriverKeys driver;
-            driver.accelerate = KeyBindings::down(k.accelerate, down);
-            driver.brake = KeyBindings::down(k.brake, down);
-            driver.left = KeyBindings::down(k.turn_left, down);
-            driver.right = KeyBindings::down(k.turn_right, down);
-            driver.fire = KeyBindings::down(k.fire, down);
-            const PadButtons pad = gamepad ? pad_.read(window_.hwnd(), pad_index) : PadButtons{};
-            driver.accelerate |= pad.accelerate;
-            driver.brake |= pad.brake;
-            driver.left |= pad.left;
-            driver.right |= pad.right;
-            driver.fire |= pad.fire;
+            merge(KeyBindings::down(k.accelerate, down), pad.accelerate_value, driver.accelerate,
+                  driver.accelerate_value);
+            merge(KeyBindings::down(k.brake, down), pad.brake_value, driver.brake, driver.brake_value);
+            merge(KeyBindings::down(k.turn_left, down), pad.left_value, driver.left, driver.left_value);
+            merge(KeyBindings::down(k.turn_right, down), pad.right_value, driver.right, driver.right_value);
+            driver.fire = KeyBindings::down(k.fire, down) || pad.fire;
             car.on_input(driver);
         }
         while (owed >= 16 && !race.is_over()) {

@@ -23,6 +23,12 @@ struct DriverKeys {
     bool left = false;        // control 3, TurnLeft
     bool right = false;       // control 4, TurnRight
     bool fire = false;        // control 9
+    // ControlMessage::m_value of the held ones: 1 for a key, less for a trigger or a stick (the original reads them
+    // analog unless its "GamePad" switch is on)
+    float accelerate_value = 1.0f;
+    float brake_value = 1.0f;
+    float left_value = 1.0f;
+    float right_value = 1.0f;
 };
 
 struct Vehicle {
