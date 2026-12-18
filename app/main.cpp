@@ -494,6 +494,7 @@ int run_race_record(const Options& o) {
     funk::audio::SoundSystem sound(o.game, funk::recording_volumes(o.record_music));
     sim.sound.enabled = true;
     sim.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(funk::Vec3{x, y, z}); };
+    sim.sound.announcer_done = [&sound] { return sound.announcer_done(); };
     sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
     re::VideoRecorder recorder;
     if (!recorder.open(o.record, format)) return fail(recorder.error());

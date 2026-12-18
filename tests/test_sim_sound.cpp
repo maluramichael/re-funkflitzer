@@ -64,6 +64,27 @@ RE_TEST_DATA(sim_sound_start_sign_and_engines) {
     check(at(0xc81) < at(0xc82) && at(0xc82) < at(0xc83) && at(0xc83) < at(0xbba), "in order");
 }
 
+// Vehicles::OnStep: the next sign waits for the announcer (IsSoundStarted), not only for its 90 frames.
+RE_TEST_DATA(sim_sound_start_sign_waits_for_the_announcer) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    funk::sim::RaceSim sim;
+    std::string error;
+    check(sim.load(options, error), "load: " + error);
+    sim.sound.enabled = true;
+    bool done = false;
+    sim.sound.announcer_done = [&done] { return done; };
+    for (int i = 0; i < 300; i++) sim.step();
+    check(sim.sign_no == -1 && !sim.running, "no sign while the announcer speaks");
+    done = true;
+    sim.step();
+    check(sim.sign_no == 0, "ACHTUNG once it is done");
+    for (int i = 0; i < 89; i++) sim.step();
+    check(sim.sign_no == 0, "and then 90 frames to the next sign");
+    sim.step();
+    check(sim.sign_no == 1, "the next sign");
+}
+
 // The sound is only a list: the race with and without it is the same race.
 RE_TEST_DATA(sim_sound_changes_nothing) {
     funk::sim::SimOptions options;

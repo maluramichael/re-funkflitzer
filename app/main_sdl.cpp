@@ -274,6 +274,7 @@ int run_window(const Options& o) {
     funk::audio::SoundSystem sound(o.game, funk::volumes_of(settings.sound));
     sim.sound.enabled = true;
     sim.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(funk::Vec3{x, y, z}); };
+    sim.sound.announcer_done = [&sound] { return sound.announcer_done(); };
     sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
     std::atomic<int> peak{0};  // of everything mixed, for the log
     // declared after the sound system: the device stops pulling before that goes

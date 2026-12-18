@@ -45,6 +45,9 @@ public:
 
     bool enabled = false;
     Loudness loudness;
+    // IsSoundStarted (0x0040cdc0): the announcer has said everything, asked of who plays the commands. Without a
+    // player it always has.
+    std::function<bool()> announcer_done;
     SoundCommands commands;
 
     // StartSound without parameters

@@ -123,6 +123,7 @@ public:
         if (audio::SoundSystem* sound = recording_.sound()) {
             race.sound.enabled = true;
             race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
+            race.sound.announcer_done = [sound] { return sound->announcer_done(); };
             sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
         }
         const unsigned laps = static_cast<unsigned>(race.race.laps);

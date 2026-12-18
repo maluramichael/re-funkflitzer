@@ -266,8 +266,8 @@ void RaceSim::step() {
     }
 
     if (sign_active) {
-        // the original also waits for the announcer to be done (IsSoundStarted); here the voice lines queue up
-        if (frames >= step_frame) {
+        // the next sign comes after 90 frames, and not before the announcer has said the line of this one
+        if (frames >= step_frame && (!sound.announcer_done || sound.announcer_done())) {
             static constexpr int kStartSounds[3] = {0xc81, 0xc82, 0xc83};
             sign_no++;
             if (sign_no >= 4) {

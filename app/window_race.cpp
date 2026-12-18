@@ -54,6 +54,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     if (sound) {
         race.sound.enabled = true;
         race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
+        race.sound.announcer_done = [this] { return sound->announcer_done(); };
         sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
     }
     IndexedImage frame;
