@@ -6,6 +6,7 @@
 #include "sim/pickups.h"
 #include "sim/route.h"
 #include "sim/vehicle_draw.h"
+#include "sim/weapons.h"
 
 namespace funk::sim {
 
@@ -109,6 +110,97 @@ int RacePicture::palette_color(int color) const {
     return find_color(track_.palette, color & 0xff, (color >> 8) & 0xff, (color >> 16) & 0xff);
 }
 
+std::string RacePicture::archive_of(const char* entry) {
+    if (track_archive_.empty()) track_archive_ = sim_.track_name + ".rbx";
+    return assets_.frame_count(track_archive_, entry) > 0 ? track_archive_ : std::string("main.rbx");
+}
+
+// Billboard::Draw (0x0040fd60), always stippled in the race; false without the pictures
+bool RacePicture::billboard_call(const char* entry, const Vec3& position, float size, int frame, DrawCall& out) {
+    out = DrawCall{};
+    out.kind = DrawCall::Kind::billboard;
+    out.archive = archive_of(entry);
+    out.entry = entry;
+    const int count = assets_.frame_count(out.archive, out.entry);
+    if (count <= 0) return false;
+    out.frame = frame % count;
+    out.size = size;
+    out.position = position;
+    out.flags = 1;
+    return true;
+}
+
+// Trail::Prepare (0x0040ffb0): where puff i, which shows picture i - 1, is on screen
+bool RacePicture::trail_call(const Trail& trail, const char* entry, float size, DrawCall& out) {
+    if (!(trail.visible & 0xfeu)) return false;
+    out = DrawCall{};
+    out.kind = DrawCall::Kind::trail;
+    out.archive = archive_of(entry);
+    out.entry = entry;
+    out.flags = trail.visible;
+    out.stippled = trail.stippled;
+    const int count = assets_.frame_count(out.archive, out.entry);
+    int set_width = 0;
+    int set_height = 0;
+    assets_.set_size(out.archive, out.entry, set_width, set_height);
+    if (count <= 0 || set_width <= 0) return false;
+    for (int i = 1; i < 8 && i <= count; i++) {
+        if (!(trail.visible & (1u << i))) continue;
+        const IndexedImage* bitmap = assets_.frame(out.archive, out.entry, i - 1);
+        Projection p;
+        camera_.project(trail.positions[static_cast<std::size_t>(i)], size, scroll_x, scroll_y, p);
+        if (!bitmap) continue;
+        const float scale = p.size / static_cast<float>(set_width);
+        const int left = p.x + static_cast<int>(static_cast<float>(bitmap->origin_x - (set_width >> 1)) * scale);
+        const int top = p.y + static_cast<int>(static_cast<float>(bitmap->origin_y - (set_height >> 1)) * scale);
+        out.puffs[static_cast<std::size_t>(i)] = {left, top, left + static_cast<int>(bitmap->width * scale) - 1,
+                                                  top + static_cast<int>(bitmap->height * scale) - 1, p.depth};
+    }
+    return true;
+}
+
+std::vector<DrawCall> RacePicture::ground_effects(const Vehicle& v) {
+    std::vector<DrawCall> calls;
+    DrawCall c;
+    for (const Trail& trail : v.trails) {
+        if (trail_call(trail, "dirtpoof.bmx", 5.0f, c)) calls.push_back(c);
+    }
+    if ((v.unk0x134 & 0x80) == 0x80 && billboard_call("splash.bmx", v.splash_position, 8.0f, v.splash_frame, c))
+        calls.push_back(c);
+    return calls;
+}
+
+// WeaponList::Draw (0x0041ac50). The marker and the sparks run through their pictures with the logic steps.
+void RacePicture::append_weapon_calls(DrawList& list) {
+    DrawCall c;
+    for (const Weapon& w : sim_.weapons.items) {
+        if (w.type != 2) continue;
+        if (trail_call(w.trail, "rocket2x.bmx", 1.0f, c)) list.calls.push_back(c);
+        if (w.target < 0) continue;
+        Vec3 above = sim_.vehicles[static_cast<std::size_t>(w.target)].position;
+        above.z += 0.5f;
+        if (billboard_call("target.bmx", above, 5.0f, static_cast<int>(sim_.frames), c)) list.calls.push_back(c);
+    }
+    // g_weaponColors 4 to 6
+    static const int colors[3] = {rgb_color(200, 200, 200), rgb_color(0, 150, 255), rgb_color(0, 255, 255)};
+    for (const Arc& arc : sim_.weapons.arcs) {
+        DrawCall line;
+        line.kind = DrawCall::Kind::line;
+        line.color = palette_color(colors[arc.shade - 1]);
+        for (std::size_t i = arc.ring ? 0 : 1; i < arc.points.size(); i++) {
+            line.position = arc.points[i ? i - 1 : arc.points.size() - 1];
+            line.end = arc.points[i];
+            list.calls.push_back(line);
+        }
+    }
+    for (const Vehicle& v : sim_.vehicles) {
+        const bool blue = v.bubble_shock_time > 0 || v.shock_time > 0;
+        if (!blue && v.red_shock_time <= 0) continue;
+        const char* entry = blue ? "spark.bmx" : "sparkr.bmx";
+        if (billboard_call(entry, v.position, 8.0f, static_cast<int>(sim_.frames / 3), c)) list.calls.push_back(c);
+    }
+}
+
 // VModel::Draw (0x00413fe0): the parts of the model, then its shadow
 void RacePicture::append_model_calls(DrawList& list, bool overlay) {
     if (track_archive_.empty()) track_archive_ = sim_.track_name + ".rbx";
@@ -201,7 +293,8 @@ Surface RacePicture::render() {
     list.scroll_x = scroll_x;
     list.scroll_y = scroll_y;
     append_model_calls(list, false);
-    for (const Vehicle& v : sim_.vehicles) append_vehicle_calls(sim_, v, list);
+    for (const Vehicle& v : sim_.vehicles) append_vehicle_calls(sim_, v, list, ground_effects(v));
+    append_weapon_calls(list);
     append_model_calls(list, true);
     append_sign_calls(list);
     return render_race_view(scene_, assets_, list, view_width, view_height, scroll_x, scroll_y, 0);

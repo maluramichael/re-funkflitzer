@@ -24,7 +24,7 @@ ModelKey make_key(const Vec3& offset, const Matrix3& rotation) {
 
 }  // namespace
 
-void append_vehicle_calls(const RaceSim& sim, const Vehicle& v, DrawList& list) {
+void append_vehicle_calls(const RaceSim& sim, const Vehicle& v, DrawList& list, std::vector<DrawCall> between) {
     if ((v.unk0x134 & 1) == 1 || (v.unk0x134 & 2) == 2) return;
     const CarAssets& assets = sim.car_assets[static_cast<std::size_t>(v.model_index)];
     const Model& model = sim.car_models[static_cast<std::size_t>(v.model_index)];
@@ -49,6 +49,8 @@ void append_vehicle_calls(const RaceSim& sim, const Vehicle& v, DrawList& list) 
             list.calls.push_back(std::move(c));
         }
     }
+
+    for (DrawCall& c : between) list.calls.push_back(std::move(c));
 
     ModelTransform transform;
     transform.frame = 0;

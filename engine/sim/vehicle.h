@@ -9,6 +9,7 @@
 
 #include "sim/car_type.h"
 #include "sim/pickups.h"
+#include "sim/trail.h"
 #include "sim/vecmath.h"
 
 namespace funk::sim {
@@ -78,20 +79,22 @@ struct Vehicle {
     float wall_speed = 0;                    // 0x120
     int wall_frames = 0;                     // 0x124
     int control = 0;                         // 0x128, 0 = axes, 1 = direction, 2 = computer
-    int throttle_key = 0;    // ControlMap::m_last of the throttle group: the control a release message goes to
-    int wheel_key = 0;       // the same for the steering group
-    float wheel = 0;         // 0x12c
-    float throttle = 0;      // 0x130
-    int unk0x134 = 0;        // 0x134, flags: 1 off screen, 2 held, 4, 8 stopped, 0x20 immune, 0x80 splash, 0x100 shadow
-    Vec2 sway;               // 0x144
-    Vec2 sway_velocity;      // 0x14c
-    int splash_frame = 0;    // 0x414 Billboard::m_frame
-    int splash_frames = 0;   // frames of splash.bmx, Billboard::m_bitmaps->m_count
-    int progress_frame = 0;  // 0x430, when the last waypoint was passed
-    unsigned lap = 0;        // 0x434
-    int score = 0;           // 0x438
-    float progress = 0;      // 0x43c
-    unsigned rank = 0;       // 0x440
+    int throttle_key = 0;   // ControlMap::m_last of the throttle group: the control a release message goes to
+    int wheel_key = 0;      // the same for the steering group
+    float wheel = 0;        // 0x12c
+    float throttle = 0;     // 0x130
+    int unk0x134 = 0;       // 0x134, flags: 1 off screen, 2 held, 4, 8 stopped, 0x20 immune, 0x80 splash, 0x100 shadow
+    Vec2 sway;              // 0x144
+    Vec2 sway_velocity;     // 0x14c
+    int splash_frame = 0;   // 0x414 Billboard::m_frame
+    int splash_frames = 0;  // frames of splash.bmx, Billboard::m_bitmaps->m_count
+    Vec3 splash_position;   // 0x420, where the water splashed (drawing only)
+    std::array<Trail, 2> trails;               // 0x154, the dust behind the rear wheels (drawing only)
+    int progress_frame = 0;                    // 0x430, when the last waypoint was passed
+    unsigned lap = 0;                          // 0x434
+    int score = 0;                             // 0x438
+    float progress = 0;                        // 0x43c
+    unsigned rank = 0;                         // 0x440
     unsigned previous_rank = 0;                // 0x444
     unsigned rank_frame = 0;                   // 0x448
     int drive_frame = 0;                       // 0x44c
@@ -144,6 +147,7 @@ struct Vehicle {
     void touch_part(int part);                             // 0x00423320
     void spin_around(int frames);                          // 0x00423370, Vehicle::Spin
     void sink(int frames);                                 // 0x004233f0
+    void add_dust(const Vec3& puff_speed);                 // of update_effects
     void red_shock(int frames);                            // 0x00423430
     void shock(int frames);                                // 0x00423470
     bool unk0x004234b0();                                  // 0x004234b0, one step

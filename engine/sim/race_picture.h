@@ -35,6 +35,12 @@ public:
 
 private:
     void append_sign_calls(DrawList& list);
+    // Vehicle::OnDraw and WeaponList::Draw: dust, splash, the trail and marker of a rocket, lightning and sparks
+    std::vector<DrawCall> ground_effects(const Vehicle& v);
+    void append_weapon_calls(DrawList& list);
+    bool trail_call(const Trail& trail, const char* entry, float size, DrawCall& out);
+    bool billboard_call(const char* entry, const Vec3& position, float size, int frame, DrawCall& out);
+    std::string archive_of(const char* entry);  // the track's archive if it has the entry, else main.rbx
     // VModelList::DrawSolid and DrawOverlay (0x004148c8, 0x004148f0): the boxes and weapons of the simulation
     void append_model_calls(DrawList& list, bool overlay);
     int palette_color(int color) const;

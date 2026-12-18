@@ -31,6 +31,20 @@ inline float F(double v) {
 
 const char* const kNames[8] = {nullptr, "TURBO", "ROCKET", "BOMB", "OIL", "BUBBLE", "MONEY", "OCTOPUS"};
 
+// g_oilSounds, g_trapSounds, g_explosionSounds (0x00462e30)
+constexpr int kOilSounds[3] = {0xcf9, 0xcfa, 0xcfb};
+constexpr int kTrapSounds[6] = {0xbd3, 0xbd4, 0xbd5, 0xbd6, 0xbd7, 0xbd8};
+constexpr int kExplosionSounds[10] = {0xcf5, 0xcf6, 0xcf7, 0xcf8, 0xcf9, 0xcfa, 0xcfb, 0xcfc, 0xcf4, 0xcf3};
+
+// a sound of a weapon: in full for a human driver, else by the place in the view
+void play(RaceSim& sim, const Vehicle& by, int sound, const Vec3& at) {
+    if (by.is_human()) {
+        sim.sound.start(sound);
+    } else {
+        sim.sound.start_at(sound, at.x, at.y, at.z);
+    }
+}
+
 // the squares of the differences, summed x, y, z (the root is the caller's)
 double squares(const Vec3& a, const Vec3& b) {
     const double x = D(b.x) - a.x;
@@ -68,6 +82,7 @@ void Weapon::drop(RaceSim& sim) {
     position.x = F(D(v.position.x) + position.x);
     position.y = F(D(v.position.y) + position.y);
     position.z = F(D(v.position.z) + position.z);
+    play(sim, v, 0xbcb, position);
 
     velocity = dir;
     const double slow = D(sim.route.frame_time) * D(-0.1f);
@@ -160,8 +175,8 @@ void Weapon::update_drop(RaceSim& sim) {
 
 // 0x004193a0
 void explode(RaceSim& sim, int sound, int vehicle, const Vec3& position) {
-    (void)sound;  // only picks the sound of the blast
     const Vehicle& caused = sim.vehicles[static_cast<std::size_t>(vehicle)];
+    play(sim, caused, 0xbca, position);
     float nearest = 100.0f;
 
     for (Vehicle& v : sim.vehicles) {
@@ -196,7 +211,8 @@ void explode(RaceSim& sim, int sound, int vehicle, const Vec3& position) {
     }
 
     if (nearest < 15.0f && caused.is_human()) {
-        sim.random.step();  // which of the sounds of the blast, (sound == 0xbca ? 10 : 8) to choose from
+        const unsigned count = sound == 0xbca ? 10u : 8u;  // a rocket has more to say than a bomb
+        sim.sound.start(kExplosionSounds[sim.random.step() % count]);
     }
 }
 
@@ -222,7 +238,10 @@ void Weapon::start_turbo(RaceSim& sim) {
     state = 1;
     timer = -1;
 
-    if (v.is_human()) sim.random.step();  // the sound of the roll, 1 in 10 plays a voice
+    if (v.is_human()) {
+        sim.sound.start(0xbcd);
+        if (sim.random.step() % 100 < 10) sim.sound.start(0xcfe);
+    }
 
     v.unk0xc4 |= 1;
 }
@@ -264,6 +283,7 @@ void Weapon::fire_rocket(RaceSim& sim) {
     position.x = F(D(v.position.x) + position.x);
     position.y = F(D(v.position.y) + position.y);
     position.z = F(D(v.position.z) + position.z);
+    sim.sound.start_at(0xbc9, position.x, position.y, position.z);
     waypoint = static_cast<unsigned>(v.waypoint);
 
     const int fuse = sim.track_assets.fuse_part(name);
@@ -344,8 +364,15 @@ void Weapon::update_rocket(RaceSim& sim) {
                 double rise = D(height) + 4.0f;
                 rise = rise >= 5.0f ? 5.0 : (rise > -0.25f ? rise : D(-0.25f));
                 position.z = F(rise + D(position.z));
-                // the puff of the trail is drawing only
+                if (sim.frame_flag(2)) {
+                    const float length = std::hypot(sim.track_assets.rocket_min_x, sim.track_assets.rocket_min_y);
+                    const float heading = -rotation;
+                    const Vec3 from{position.x - std::cos(heading) * length, position.y - std::sin(heading) * length,
+                                    position.z};
+                    trail.add(&from, velocity, true);
+                }
             } else {
+                trail.clear();
                 target = -1;
                 m.load(sim.track_assets, "boomX", "boomX", "boomX_");
                 timer = -1;
@@ -386,6 +413,7 @@ void Weapon::start_bubble(RaceSim& sim) {
     timer = 600;
     v.unk0x134 |= 0x20;
     sound = v.is_human() ? 0xbce : 0;
+    sim.sound.start(sound, true, 100);
 }
 
 // 0x00419ee0
@@ -395,6 +423,7 @@ void Weapon::update_bubble(RaceSim& sim) {
         if (timer == 1) {
             model_of(sim, model).clear();
             v.unk0x134 &= ~0x20;
+            if (sound) sim.sound.stop(sound);
             state = 4;
         }
     }
@@ -436,6 +465,7 @@ void Weapon::update_oil(RaceSim& sim) {
             m.frame = 0;
             state = 3;
             timer = -1;
+            if (sim.vehicles[static_cast<std::size_t>(vehicle)].is_human()) sim.sound.start(0xbd1);
             break;
         case 3:
             if (sim.frame_flag(2)) {
@@ -474,7 +504,7 @@ void Weapon::draw_oil(RaceSim& sim) {
             if (v.index != vehicle && std::sqrt(squares(v.position, position)) < 7.0f) {
                 target = v.index;
                 if ((v.unk0x134 & 0x20) != 0x20) {
-                    if (v.is_human() && v.spin_time <= 0) sim.random.step();  // which of the three sounds
+                    if (v.is_human() && v.spin_time <= 0) sim.sound.start(kOilSounds[sim.random.step() % 3]);
                     v.spin_around(90);
                 }
             }
@@ -491,11 +521,14 @@ void Weapon::start_octopus() {
 }
 
 // 0x0041a470
-void Weapon::update_octopus() {
-    if (!state && timer == 1) state = 1;
+void Weapon::update_octopus(RaceSim& sim) {
+    if (!state && timer == 1) {
+        if (sound) sim.sound.stop(sound);
+        state = 1;
+    }
 }
 
-// 0x0041a4a0: the arcs between the octopus and the vehicles near it; only the random numbers and the shock matter
+// 0x0041a4a0: the arcs between the octopus and the vehicles near it, and the shock they give
 void Weapon::draw_octopus(RaceSim& sim) {
     const Vehicle& own = sim.vehicles[static_cast<std::size_t>(vehicle)];
     int caught = 0;
@@ -505,25 +538,58 @@ void Weapon::draw_octopus(RaceSim& sim) {
             caught++;
             target = v.index;
 
-            int arcs = 2;
-            do {
-                if (sim.random.step() & 3) {
-                    for (int k = 4; k > 1; k--) sim.random.step();  // which way the bend of a segment goes
+            const float rise = (v.position.z - own.position.z) * (1.0f / 3.0f);
+            for (int n = 0; n < 2; n++) {
+                const unsigned shade = sim.random.step() & 3;
+                if (!shade) continue;
+                Arc arc;
+                arc.shade = static_cast<int>(shade);
+                Vec3 at = own.position;
+                arc.points[0] = at;
+                for (int k = 4; k > 1; k--) {
+                    const float x = v.position.x - at.x;
+                    const float y = v.position.y - at.y;
+                    const float length = std::hypot(x, y) / static_cast<float>(k);
+                    const float angle = std::atan2(y, x) + ((sim.random.step() & 1) ? 0.3926991f : -0.3926991f);
+                    at.x += std::cos(angle) * length;
+                    at.y += std::sin(angle) * length;
+                    arc.points[static_cast<std::size_t>(5 - k)] = at;
+                    at.z += rise;
                 }
-            } while (--arcs);
+                arc.points[4] = v.position;
+                sim.weapons.arcs.push_back(arc);
+            }
 
             if ((v.unk0x134 & 0x20) != 0x20) v.shock(15);
         }
     }
 
     if (!caught) {
-        int arcs = 2;
-        do {
-            if (sim.random.step() & 3) {
-                sim.random.step();                              // the angle
-                for (int k = 0; k < 5; k++) sim.random.step();  // the height of each point
+        for (int n = 0; n < 2; n++) {
+            const unsigned shade = sim.random.step() & 3;
+            if (!shade) continue;
+            Arc arc;
+            arc.shade = static_cast<int>(shade);
+            arc.ring = true;
+            float angle = static_cast<float>(static_cast<double>(sim.random.step() % 45) * kDegree);
+            for (Vec3& p : arc.points) {
+                p = own.position;
+                p.x += std::cos(angle) * 3.0f;
+                p.y += std::sin(angle) * 3.0f;
+                p.z += static_cast<float>(sim.random.step() % 100) * 0.01f + 0.2f;
+                angle += 1.2566371f;
             }
-        } while (--arcs);
+            sim.weapons.arcs.push_back(arc);
+        }
+    }
+
+    if (!state && own.is_human()) {
+        const int wanted = caught ? 0xbd0 : 0xbcf;
+        if (wanted != sound) {
+            if (sound) sim.sound.stop(sound);
+            sound = wanted;
+        }
+        sim.sound.update(sound, true, 100);
     }
 }
 
@@ -536,6 +602,7 @@ bool Weapon::start(RaceSim& sim, int vehicle_index, int weapon_type) {
     vehicle = vehicle_index;
     type = weapon_type;
     state = 0;
+    trail.clear();
     switch (type) {
         case 1:
             start_turbo(sim);
@@ -566,6 +633,7 @@ bool Weapon::start(RaceSim& sim, int vehicle_index, int weapon_type) {
 void Weapon::stop(RaceSim& sim) {
     type = 0;
     state = 0;
+    trail.clear();
     if (model >= 0) {
         sim.remove_model(model);
         model = -1;
@@ -599,7 +667,7 @@ void Weapon::update(RaceSim& sim) {
             update_oil(sim);
             break;
         case 7:
-            update_octopus();
+            update_octopus(sim);
             break;
         default:
             break;
@@ -636,9 +704,10 @@ void WeaponList::update(RaceSim& sim) {
     }
 }
 
-// 0x0041ac50: the sparks and the sounds of the end are drawing and sound only; the sound of a trapped human vehicle
-// draws a random number too, which depends on the state of the sound card and is not reproduced
+// 0x0041ac50: the sparks are in the race picture. The original picks what a shocked driver says with a random number
+// when the sound card is free, which the engine cannot repeat: the frame counter picks here.
 void WeaponList::draw(RaceSim& sim) {
+    arcs.clear();
     for (Weapon& w : items) {
         switch (w.type) {
             case 7:
@@ -651,6 +720,30 @@ void WeaponList::draw(RaceSim& sim) {
                 break;
         }
     }
+
+    bool caught = false;
+    bool skids = false;
+    for (const Vehicle& v : sim.vehicles) {
+        if (!v.is_human()) continue;
+        if (v.bubble_shock_time > 0 || v.shock_time > 0 || v.red_shock_time > 0) {
+            caught = true;
+        } else if (v.spin_time > 0) {
+            skids = true;
+        }
+    }
+    if (caught) {
+        if (!trap_sound) trap_sound = kTrapSounds[sim.frames % 6];
+        sim.sound.update(trap_sound, false, 100);
+    } else if (trap_sound) {
+        sim.sound.stop(trap_sound);
+        trap_sound = 0;
+    }
+    if (skids) {
+        sim.sound.update(0xbd2, true, 100);
+    } else if (skidding) {
+        sim.sound.stop(0xbd2);
+    }
+    skidding = skids;
 }
 
 }  // namespace funk::sim

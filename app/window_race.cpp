@@ -1,12 +1,15 @@
 #include "window_race.h"
 
 #include <windows.h>
+#include <mmsystem.h>
 
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 #include "gfx/view.h"
 #include "re/log.h"
+#include "sim/blend.h"
 #include "sim/race_picture.h"
 #include "sim/race_runner.h"
 #include "sim/race_sim.h"
@@ -59,19 +62,32 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     re::log_line("race %s: %zu cars, %d laps, view %dx%d", setup.track.c_str(), race.vehicles.size(), race.race.laps,
                  view_w, view_h);
 
-    // the original runs a logic step every 16 ms and reads the keys once per frame before the steps
-    DWORD last_tick = GetTickCount();
-    DWORD owed = 0;
+    // the original runs a logic step every 16 ms and reads the keys once per frame before the steps. A picture in
+    // between shows the poses between the last two steps, so a faster monitor sees motion (not with `original`).
+    using Clock = std::chrono::steady_clock;
+    constexpr std::chrono::microseconds kStep(16000);
+    // Sleep(1) below must not take a whole 15.6 ms timer tick
+    struct FineTimer {
+        FineTimer() { timeBeginPeriod(1); }
+        ~FineTimer() { timeEndPeriod(1); }
+    } fine_timer;
+    sim::Blend blend;
+    blend.remember(race, picture.scroll_x, picture.scroll_y);  // for the pictures before the first step
+    const Clock::time_point start = Clock::now();
+    Clock::time_point last_tick = start;
+    Clock::duration owed{};
     DWORD over_at = 0;
+    long long pictures = 0;
     bool left = false;
     while (true) {
         if (!window_.pump() || window_.key_down(VK_ESCAPE)) {
             left = true;
             break;
         }
+        const Clock::time_point tick = Clock::now();
+        owed = std::min<Clock::duration>(owed + (tick - last_tick), 10 * kStep);
+        last_tick = tick;
         const DWORD now = GetTickCount();
-        owed = std::min<DWORD>(owed + (now - last_tick), 160);
-        last_tick = now;
         // every human car: the first with the keys of player 1 and the first pad, the second (against a friend) with
         // those of player 2 and the second pad
         std::size_t human = 0;
@@ -96,16 +112,24 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             driver.fire = KeyBindings::down(k.fire, down) || pad.fire;
             car.on_input(driver);
         }
-        while (owed >= 16 && !race.is_over()) {
+        while (owed >= kStep && !race.is_over()) {
+            blend.remember(race, picture.scroll_x, picture.scroll_y);
             race.step();
             picture.follow();
-            owed -= 16;
+            owed -= kStep;
             if (sound) sound->apply(race.sound.take());
         }
         if (race.is_over() && !over_at) over_at = now;
         if (over_at && now - over_at > 2000) break;  // the finish stays on screen for a moment
 
+        const bool between = !original && !race.is_over();
+        if (between) {
+            const float t = std::chrono::duration<float>(owed) / std::chrono::duration<float>(kStep);
+            blend.apply(race, t, picture.scroll_x, picture.scroll_y);
+        }
         frame.pixels = picture.render().pixels;
+        if (between) blend.restore(race, picture.scroll_x, picture.scroll_y);
+        pictures++;
         const int w = window_.client_width(), h = window_.client_height();
         bool drawn = false;
         if (w > 0 && h > 0) {
@@ -115,6 +139,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         Sleep(drawn ? 1 : 15);
     }
     if (sound) sound->end_race(false);
+    re::log_line("race %s: %lld pictures in %.1f s", setup.track.c_str(), pictures,
+                 std::chrono::duration<double>(Clock::now() - start).count());
     window_.take_input();  // the keys of the race are not for the menus
 
     result = sim::result_of(race, !left);

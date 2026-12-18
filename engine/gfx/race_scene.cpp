@@ -1,5 +1,6 @@
 #include "gfx/race_scene.h"
 
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 
@@ -107,6 +108,9 @@ public:
             case DrawCall::Kind::trail:
                 draw_trail(c);
                 break;
+            case DrawCall::Kind::line:
+                draw_world_line(c.position, c.end, c.color);
+                break;
         }
     }
 
@@ -201,13 +205,17 @@ private:
             const float factor = 0.5f / length;
             tail = {tail.x * factor, tail.y * factor, tail.z * factor};
         }
-        const Vec3 end{tail.x + c.position.x, tail.y + c.position.y, tail.z + c.position.z};
+        draw_world_line(c.position, {tail.x + c.position.x, tail.y + c.position.y, tail.z + c.position.z}, c.color);
+    }
+
+    // a line between two places of the world, the depth tested only
+    void draw_world_line(const Vec3& a, const Vec3& b, int color) {
         LinePoint from;
         LinePoint to;
-        scene_.camera.project_point(c.position, target_.scroll_x, target_.scroll_y, from);
-        scene_.camera.project_point(end, target_.scroll_x, target_.scroll_y, to);
+        scene_.camera.project_point(a, target_.scroll_x, target_.scroll_y, from);
+        scene_.camera.project_point(b, target_.scroll_x, target_.scroll_y, to);
         surface_.keep_depth = true;
-        surface_.draw_line(from, to, c.color);
+        surface_.draw_line(from, to, color);
         surface_.keep_depth = false;
     }
 
@@ -370,20 +378,18 @@ Surface render_race_view(const RaceScene& scene, Assets& assets, const DrawList&
     surface.stipple_phase = stipple_phase;
     const IndexedImage& backdrop = scene.backdrop;
     const bool has_depth = scene.depth.size() == static_cast<std::size_t>(backdrop.width) * backdrop.height;
+    // whole rows: at 1920x1080 a copy pixel by pixel costs more than all draw calls
+    const int left = std::clamp(-scroll_x, 0, width);
+    const int count = std::clamp(backdrop.width - scroll_x, left, width) - left;
     for (int y = 0; y < height; ++y) {
         const int by = y + scroll_y;
-        for (int x = 0; x < width; ++x) {
-            const int bx = x + scroll_x;
-            const std::size_t at = static_cast<std::size_t>(y) * width + x;
-            if (bx < 0 || by < 0 || bx >= backdrop.width || by >= backdrop.height) {
-                surface.pixels[at] = 0;
-                surface.depth[at] = 0xffff;
-                continue;
-            }
-            const std::size_t from = static_cast<std::size_t>(by) * backdrop.width + bx;
-            surface.pixels[at] = backdrop.pixels[from];
-            surface.depth[at] = has_depth ? scene.depth[from] : 0xffff;
-        }
+        const std::size_t at = static_cast<std::size_t>(y) * width;
+        // outside of the backdrop: colour 0, nothing in front
+        std::fill_n(surface.depth.begin() + at, width, std::uint16_t{0xffff});
+        if (by < 0 || by >= backdrop.height || count == 0) continue;
+        const std::size_t from = static_cast<std::size_t>(by) * backdrop.width + scroll_x + left;
+        std::copy_n(backdrop.pixels.begin() + from, count, surface.pixels.begin() + at + left);
+        if (has_depth) std::copy_n(scene.depth.begin() + from, count, surface.depth.begin() + at + left);
     }
     Renderer renderer(scene, assets, surface, scroll_x, scroll_y, list.tint);
     for (const DrawCall& c : list.calls) renderer.draw(c);

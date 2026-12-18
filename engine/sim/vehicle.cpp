@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 
+#include "gfx/camera.h"
 #include "sim/race_sim.h"
 #include "sim/x87.h"
 
@@ -415,7 +416,7 @@ void Vehicle::update_sway() {
     sway.y += sway_velocity.y;
 }
 
-// 0x0041fea0: the flags of the surface, the splash and the random numbers of the dust (the pictures are left out)
+// 0x0041fea0: the flags of the surface, the splash and the dust behind the rear wheels
 void Vehicle::update_effects() {
     const int surface =
         sim->route.surfaces[static_cast<std::size_t>(sim->grid.get_type(position)) % sim->route.surfaces.size()];
@@ -438,6 +439,7 @@ void Vehicle::update_effects() {
                 }
                 unk0x134 |= 0x80;
                 splash_frame = 0;
+                splash_position = Vec3{position.x, position.y, level};
             }
             sink(0x78);
         }
@@ -447,10 +449,35 @@ void Vehicle::update_effects() {
         if ((unk0x134 & 8) != 8 && is_moving() && wheel_parts[3] && wheel_parts[2]) {
             if (surface == 4 || surface == 3 || surface == 9) {
                 // the dust: the speed of its puff is a random number
-                if (sim->running) sim->random.step();
+                Vec3 puff_speed;
+                if (sim->running) {
+                    const float back = static_cast<float>(sim->random.step() % 5) * -0.1f;
+                    puff_speed = Vec3{matrix[0] * back, matrix[2] * back, matrix[6] * back};
+                }
+                add_dust(puff_speed);
                 return;
             }
         }
+        for (Trail& trail : trails) trail.add(nullptr, Vec3{}, true);
+    }
+}
+
+// one puff behind each rear wheel, at the middle of the wheel
+void Vehicle::add_dust(const Vec3& puff_speed) {
+    const Model& model = sim->car_models[static_cast<std::size_t>(model_index)];
+    Matrix3 turn = matrix;
+    swap_axes(turn);
+    for (std::size_t i = 0; i < trails.size(); i++) {
+        const int part = wheel_parts[3 - i];
+        if (part >= static_cast<int>(model.parts.size())) continue;
+        const ModelPart& rim = model.parts[static_cast<std::size_t>(part)];
+        const Vec3 center{(rim.min.x + rim.max.x) * 0.5f, (rim.min.y + rim.max.y) * 0.5f,
+                          (rim.min.z + rim.max.z) * 0.5f};
+        Vec3 at = transform(center, turn);
+        at.x += position.x;
+        at.y += position.y;
+        at.z += position.z;
+        trails[i].add(&at, puff_speed, true);
     }
 }
 

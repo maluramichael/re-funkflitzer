@@ -14,6 +14,7 @@
 //   trail <archive> <bitmap set> <visible bits> <stippled bits> 8 x (<left> <top> <right> <bottom> <depth>)
 //   tint <256 bytes as hex>: the colour map of tinted pictures (billboards, trails), one line anywhere; without
 //   it they keep their colours (the original only maps colours of unpacked frames, its puffs are run-length)
+// Lines (the lightning of the octopus) only come from the simulation, a text list has none.
 // Archives are names of .rbx files in the Data folder, "-" for none.
 #include <array>
 #include <istream>
@@ -33,7 +34,7 @@
 namespace funk {
 
 struct DrawCall {
-    enum class Kind { part, sprite, billboard, particle, trail };
+    enum class Kind { part, sprite, billboard, particle, trail, line };
     Kind kind = Kind::part;
     std::string archive;  // model of a part, bitmap set of a sprite or billboard
     std::string entry;
@@ -57,6 +58,7 @@ struct DrawCall {
     int frame = 0;       // sprite: from 1; billboard: from 0
     float size = 0;      // radius in the world
     Vec3 position;
+    Vec3 end;  // line: from position to here
     // particle
     int age = 0;
     int color = 0;

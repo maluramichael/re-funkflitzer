@@ -1,8 +1,11 @@
 // The sounds of a race: the commands the simulation writes, and that writing them changes nothing in the race.
 #include <algorithm>
+#include <set>
 #include <sstream>
+#include <string>
 
 #include "re/test.h"
+#include "sim/blend.h"
 #include "sim/race_sim.h"
 #include "sim/sim_dump.h"
 
@@ -100,4 +103,74 @@ RE_TEST_DATA(sim_sound_changes_nothing) {
           "the random state and the clock");
     check(commands > 2600, "and the sound was written");
     check(revved && !over, "the engine loop gets loud while the vehicles drive, never above 100");
+}
+
+// Every weapon and box says what the original says, and the drawing has what it needs.
+RE_TEST_DATA(sim_weapons_are_heard_and_leave_something_to_draw) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.human = true;
+    options.autopilot = true;
+    options.vehicle_count = 4;
+    funk::sim::RaceSim race;
+    std::string error;
+    check(race.load(options, error), "load: " + error);
+    race.sound.enabled = true;
+
+    std::set<int> started;
+    bool trail = false;
+    bool arcs = false;
+    bool dust = false;
+    for (int i = 0; i < 2600; i++) {
+        // rocket, bomb, turbo, oil, bubble, octopus, one after another on the human car
+        constexpr int kTypes[6] = {2, 3, 1, 4, 5, 7};
+        if (i >= 600 && i < 2400 && i % 300 == 0) check(race.weapons.use(race, 0, kTypes[(i - 600) / 300]), "used");
+        race.step();
+        for (const SoundCommand& c : race.sound.take()) {
+            if (c.kind != SoundCommand::Kind::stop) started.insert(c.sound);
+        }
+        for (const auto& w : race.weapons.items) trail = trail || (w.type == 2 && (w.trail.visible & 0xfe) != 0);
+        arcs = arcs || !race.weapons.arcs.empty();
+        for (const auto& v : race.vehicles) dust = dust || (v.trails[0].visible & 0xfe) != 0;
+    }
+    for (int sound : {0xbc9, 0xbca, 0xbcb, 0xbcd, 0xbce})
+        check(started.count(sound) != 0, "sound " + std::to_string(sound));
+    check(started.count(0xbcf) + started.count(0xbd0) > 0, "the octopus hums");
+    check(trail, "the rocket has a trail");
+    check(arcs, "the octopus has arcs");
+    check(dust, "the rear wheels throw dust");
+}
+
+// A picture between two steps shows the poses in between and leaves the race as it was.
+RE_TEST_DATA(sim_blend_shows_between_and_restores) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.vehicle_count = 2;
+    funk::sim::RaceSim race;
+    std::string error;
+    check(race.load(options, error), "load: " + error);
+    for (int i = 0; i < 400; i++) race.step();
+
+    funk::sim::Blend blend;
+    int x = 100, y = 200;
+    blend.remember(race, x, y);
+    const auto before = race.vehicles[0].position;
+    race.step();
+    x += 10;
+    const auto after = race.vehicles[0].position;
+    std::ostringstream state, restored;
+    funk::sim::write_record(state, race, true);
+
+    blend.apply(race, 0.5f, x, y);
+    const auto& shown = race.vehicles[0].position;
+    check(before.x != after.x || before.y != after.y, "the vehicle moves");
+    check(
+        std::abs(shown.x - (before.x + after.x) / 2) < 0.001f && std::abs(shown.y - (before.y + after.y) / 2) < 0.001f,
+        "half way between the two steps");
+    check(x == 105 && y == 200, "the view too");
+
+    blend.restore(race, x, y);
+    funk::sim::write_record(restored, race, true);
+    check(state.str() == restored.str(), "the race is as it was");
+    check(x == 110 && y == 200, "and the view");
 }

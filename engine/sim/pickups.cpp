@@ -149,7 +149,10 @@ void Pickups::update(RaceSim& sim) {
         if (!pickup.type) continue;
         if (pickup.time > 0) {
             pickup.time--;
-            if (pickup.time == 0) sim.random.step();  // which of the two sounds of a box that is back
+            if (pickup.time == 0) {
+                const int sound = (sim.random.step() & 1) ? 0xbc7 : 0xbc8;  // the box is back
+                sim.sound.start_at(sound, pickup.position.x, pickup.position.y, pickup.position.z);
+            }
         }
         if (pickup.model >= 0) {
             SimModel& m = sim.models[static_cast<std::size_t>(pickup.model)];
@@ -207,7 +210,7 @@ void PickupSlot::collect(RaceSim& sim, const Vehicle& owner) {
                 pickup.time = kDuration;
                 if (pickup.time && pickup.model >= 0) sim.models[static_cast<std::size_t>(pickup.model)].flags |= 2;
 
-                if (owner.is_human() && pickup.type != 6) sim.random.step();  // the sound of the pickup
+                if (owner.is_human() && pickup.type != 6) sim.sound.start((sim.random.step() & 1) ? 0xbc5 : 0xbc6);
                 return;
             }
         }
