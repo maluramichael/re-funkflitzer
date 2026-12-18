@@ -252,15 +252,6 @@ bool apply(const Options& o, funk::SoundSettings& s, std::string& error) {
            apply_volume(o.music_volume, "-music-volume", s.music, error);
 }
 
-funk::audio::Volumes volumes_of(const funk::SoundSettings& s) {
-    funk::audio::Volumes v;
-    v.sound = s.sound;
-    v.engine = s.engine;
-    v.announcer = s.announcer;
-    v.music = s.music;
-    return v;
-}
-
 // Command line values over the settings; false with a reason for a bad value.
 bool apply(const Options& o, funk::DisplaySettings& d, std::string& error) {
     if (!o.renderer.empty()) d.renderer = o.renderer;

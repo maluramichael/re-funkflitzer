@@ -92,7 +92,7 @@ Pages are compared with the original pixel by pixel: `funkflitzer -menushot <pag
 
 `cmake -S . -B .local/build-mac && cmake --build .local/build-mac` with Apple clang and SDL2 (Homebrew `sdl2`); anvil comes with `ANVIL_SDL=ON`. The Windows build (Visual Studio 2022, v141_xp, Win32) is unchanged. `.local/build-mac/app/funkflitzer` drives one race on a track: one car is yours (arrow keys or W A S D, Space fires, Esc quits, Option+Enter full screen), the computer drives the others (`-cars 1..4`, `-laps n`, `-track <name>`, `-aionly` to watch, `-size <w>x<h>`). The window shows the 800 x 600 race picture of the simulation scaled to the window, and the lap, place and time over it. `-shot <file.bmp> -steps <n> [-throttle <v> -wheel <v>]` runs without a window and writes one picture. Started without arguments it races at once (3 laps, you and three computer cars). The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <dir>`; the Mac holds the data files only (no `RCRacers.exe`). The log is `~/Library/Logs/funkflitzer.log`. Tests: `.local/build-mac/tests/funkflitzer_test <game folder>` (without the window tests of Windows).
 
-What the Mac race lacks, unlike the Windows program: sound and music, menus and profiles, the game pad, the keys of control1.ini and pictures between the logic steps.
+The sound of the race is the same as on Windows (`audio::SoundSystem`, pulled by `re::sdl::AudioOutput`, volumes from `[sound]` in `funkflitzer.ini` next to the program, `-background` opens no device). What the Mac race lacks, unlike the Windows program: menus and profiles, the game pad, the keys of control1.ini and pictures between the logic steps.
 
 ## Where things are
 

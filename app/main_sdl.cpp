@@ -1,6 +1,6 @@
 // funkflitzer on the Mac (native arm64, SDL2 through anvil): a race on one track, you drive your car with the keys,
-// the computer drives the others. The same simulation and race picture as the Windows program (app/main.cpp), the
-// window, the keys and the clock come from anvil::sdl and the C++ standard library.
+// the computer drives the others. The same simulation, race picture and sound as the Windows program (app/main.cpp),
+// the window, the keys and the clock come from anvil::sdl and the C++ standard library.
 //   funkflitzer [-game <dir>] [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly] [-size <w>x<h>] [-seed <hex>]
 //               [-shot <file.bmp> -steps <n> [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>] [-background]
 // -game is the installed game (with the Data folder and RCRacers.ini): default the folder of the program, else the
@@ -8,8 +8,12 @@
 // Keys: arrows or W A S D drive, Space fires, Alt+Enter (Option+Enter) full screen, Esc quits.
 // -seconds ends the race window after that time (for tests). -shot runs -steps logic steps without a window with the
 // given input held and writes the race picture as a BMP.
+// The volumes are [sound] of funkflitzer.ini next to the program. -background opens no window on screen and no sound
+// device.
 #include <mach-o/dyld.h>
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -18,10 +22,13 @@
 #include <string>
 #include <thread>
 
+#include "audio/sound_system.h"
 #include "core/background.h"
+#include "core/settings.h"
 #include "gfx/hud.h"
 #include "gfx/image.h"
 #include "re/log.h"
+#include "re/sdl/audio_output.h"
 #include "re/sdl/window.h"
 #include "re/vk.h"
 #include "sim/race_picture.h"
@@ -258,6 +265,22 @@ int run_window(const Options& o) {
     window.set_presentation(false, false);  // the whole picture at the window size, black borders
     window.set_content_size(picture.view_width, picture.view_height);
 
+    const funk::Settings settings = funk::load_settings(program_dir() + "/funkflitzer.ini");
+    funk::audio::SoundSystem sound(o.game, funk::volumes_of(settings.sound));
+    sim.sound.enabled = true;
+    sim.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(funk::Vec3{x, y, z}); };
+    sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
+    std::atomic<int> peak{0};  // of everything mixed, for the log
+    // declared after the sound system: the device stops pulling before that goes
+    const re::sdl::AudioOutput output(
+        funk::audio::kMixRate,
+        [&sound, &peak](std::int16_t* out, std::size_t frames) {
+            sound.mix(out, frames);
+            for (std::size_t i = 0; i < frames * 2; ++i)
+                peak = std::max(peak.load(), std::abs(static_cast<int>(out[i])));
+        },
+        "FUNKFLITZER_BACKGROUND");
+
     using Clock = std::chrono::steady_clock;
     const Clock::time_point began = Clock::now();
     Clock::time_point last = began;
@@ -288,6 +311,7 @@ int run_window(const Options& o) {
             picture.follow();
             owed -= step_time;
             stepped = true;
+            sound.apply(sim.sound.take());
         }
         if (stepped) {
             const Clock::time_point drawing_began = Clock::now();
@@ -305,6 +329,7 @@ int run_window(const Options& o) {
                      std::chrono::duration<double, std::milli>(drawing).count() / pictures,
                      sim.vehicles[sim.player()].lap, sim.vehicles[sim.player()].rank);
     }
+    re::log_line("sound: peak %d of 32768", peak.load());
     return 0;
 }
 

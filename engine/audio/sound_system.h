@@ -11,6 +11,7 @@
 #include "audio/mixer.h"
 #include "audio/music.h"
 #include "audio/sound_bank.h"
+#include "core/settings.h"
 #include "data/resblock.h"
 #include "data/volume.h"
 
@@ -64,3 +65,12 @@ private:
 };
 
 }  // namespace funk::audio
+
+namespace funk {
+
+// The sliders of funkflitzer.ini [sound] as the volumes the sound rules take.
+inline audio::Volumes volumes_of(const SoundSettings& s) {
+    return {s.sound, s.engine, s.announcer, s.music};
+}
+
+}  // namespace funk
