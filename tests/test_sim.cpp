@@ -1,10 +1,12 @@
 // The race simulation on FROGPOND: one computer buggy from the start line over the first waypoints and into lap 1.
 #include <cmath>
+#include <cstring>
 
 #include "flow/tracks.h"
 #include "re/test.h"
 #include "sim/race_sim.h"
 #include "sim/random.h"
+#include "sim/x87.h"
 
 using re::test::check;
 
@@ -86,6 +88,28 @@ RE_TEST(sim_random_steps_back) {
         if (funk::sim::Random::back(r.state) != before) break;
     }
 }
+
+// The results of rotation, turn and slerp weights down to the last bit, with the x87 the values of the original.
+#if defined(_M_IX86)
+RE_TEST(sim_x87_routines_keep_their_bits) {
+    float m[9];
+    funk::sim::x87::rotation_xyz(0.3f, -1.1f, 2.5f, m);
+    const std::uint32_t rotation[9] = {0xbe52b6fc, 0x3ef70537, 0xbf125db3, 0xbf43eebf, 0x3f59f58b,
+                                       0x3e974e6d, 0x3f4b513e, 0xbeda1902, 0x3eddde56};
+    check(std::memcmp(m, rotation, sizeof m) == 0, "rotation_xyz");
+
+    float r[9] = {1.0f, 0.25f, -0.5f, 0.75f, 0.0f, 0.0f, 0.125f, -2.0f, 1.0f};
+    funk::sim::x87::rotate_z(0.7f, r);
+    const std::uint32_t turned[9] = {0x3f1a91d6, 0x3f55dea0, 0xbf5d96f0, 0x3e80c799, 0x00000000,
+                                     0x00000000, 0x3fb1283e, 0xbfb97dfc, 0x3f800000};
+    check(std::memcmp(r, turned, sizeof r) == 0, "rotate_z");
+
+    double s[2];
+    funk::sim::x87::slerp_scales(0.6, 0.3f, -1.0f, &s[0], &s[1]);
+    const std::uint64_t scales[2] = {0x3fe82dd2e1a7758eULL, 0xbfd5f819e9f09377ULL};
+    check(std::memcmp(s, scales, sizeof s) == 0, "slerp_scales");
+}
+#endif
 
 // AddPickup of the script of FROGPOND puts nine boxes on the track; their positions and types are the ones of the
 // pickups block of a trace of the original (x and y in thousandths from the script, z one above the ground).
