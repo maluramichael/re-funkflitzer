@@ -1,16 +1,24 @@
-// funkflitzer on the Mac (native arm64, SDL2 through anvil): a race on one track, you drive your car with the keys,
-// the computer drives the others. The same simulation, race picture and sound as the Windows program (app/main.cpp),
-// the window, the keys and the clock come from anvil::sdl and the C++ standard library.
-//   funkflitzer [-game <dir>] [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly] [-size <w>x<h>] [-seed <hex>]
-//               [-shot <file.bmp> -steps <n> [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>] [-background]
+// funkflitzer on the Mac (native arm64, SDL2 through anvil): the menus of the original and its races, the same engine
+// as the Windows program (app/main.cpp); the window, the keys and the clock come from anvil::sdl and the C++ standard
+// library.
+//   funkflitzer [-game <dir>]
+//               [-menu [-save <dir>] [-skipintro] [-original] [-autopilot] [-press <list>]]
+//               [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly]
+//               [-shot <file.bmp> [-steps <n>] [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>]
+//               [-size <w>x<h>] [-seed <hex>] [-background]
+// Without any argument, or with -menu, the main menu opens. The other calls race on one track at once: you drive with
+// the arrows or W A S D, Space fires, Esc quits, the computer drives the other cars.
 // -game is the installed game (with the Data folder and RCRacers.ini): default the folder of the program, else the
-// current folder, else ~/Games/funk-flitzer. Without any argument a race of 3 laps starts at once.
-// Keys: arrows or W A S D drive, Space fires, Alt+Enter (Option+Enter) full screen, Esc quits.
-// -seconds ends the race window after that time (for tests). -shot runs -steps logic steps without a window with the
-// given input held and writes the race picture as a BMP.
-// The driver is player 1 of the game: [Player] of RCRacers.ini and player/<name>.dat.
-// The volumes are [sound] of funkflitzer.ini next to the program. -background opens no window on screen and no sound
-// device.
+// current folder, else ~/Games/funk-flitzer.
+// In the menus the keys of the controls page drive (W A S D and Space in the game's control1.ini), Esc leaves a race.
+// Alt+Enter (Option+Enter) switches full screen. Settings, players and keys go into funkflitzer.ini and save/ next to
+// the program; an .app keeps them in ~/Library/Application Support/funkflitzer. -background opens no window on screen
+// and no sound device, and reads and writes neither unless -save names a folder.
+// -press is for unattended runs: a list like 0x837,0x70c,return,text:Ada,escape; a number clicks the control with that
+// id, the menu takes one entry every 1.2 s. -shot in the menus writes the picture after the last one and ends.
+// -seconds ends the window after that time (for tests). -shot with -track runs -steps logic steps without a window
+// with the given input held and writes the race picture as a BMP.
+#include <SDL.h>
 #include <mach-o/dyld.h>
 
 #include <algorithm>
@@ -18,8 +26,10 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <thread>
 
@@ -32,9 +42,11 @@
 #include "re/log.h"
 #include "re/sdl/audio_output.h"
 #include "re/sdl/window.h"
-#include "re/vk.h"
+#include "sdl_input.h"
+#include "sdl_race.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
+#include "ui/menu_screen.h"
 #include "world/track.h"
 
 namespace {
@@ -51,6 +63,8 @@ struct Options {
     double seconds = 0;  // 0: until the window is closed
     int steps = 600;
     float throttle = 0.0f, wheel = 0.0f;
+    bool menu = false, autopilot = false, skipintro = false, original = false, seed_given = false;
+    std::string save, press;
 };
 
 bool exists(const std::string& path) {
@@ -72,7 +86,19 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         const bool has_value = i + 1 < argc;
-        if (a == "-aionly") {
+        if (a == "-menu") {
+            o.menu = true;
+        } else if (a == "-autopilot") {
+            o.autopilot = true;
+        } else if (a == "-skipintro") {
+            o.skipintro = true;
+        } else if (a == "-original") {
+            o.original = true;
+        } else if (a == "-save" && has_value) {
+            o.save = argv[++i];
+        } else if (a == "-press" && has_value) {
+            o.press = argv[++i];
+        } else if (a == "-aionly") {
             o.aionly = true;
         } else if (a == "-background") {
             setenv("FUNKFLITZER_BACKGROUND", "1", 1);
@@ -99,6 +125,7 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
             }
         } else if (a == "-seed" && has_value) {
             o.seed = static_cast<std::uint32_t>(std::strtoul(argv[++i], nullptr, 16));
+            o.seed_given = true;
         } else if (a == "-shot" && has_value) {
             o.shot = argv[++i];
         } else if (a == "-seconds" && has_value) {
@@ -114,6 +141,7 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
             return false;
         }
     }
+    if (argc <= 1) o.menu = true;  // started without switches: the main menu of the original
     if (o.game.empty()) {
         // without arguments the game data lies next to the program; else the current folder, else ~/Games/funk-flitzer
         const char* home = std::getenv("HOME");
@@ -135,60 +163,16 @@ int fail(const std::string& message) {
     return 1;
 }
 
-funk::Image to_image(const funk::Surface& surface, const funk::Palette& palette) {
-    funk::Image image(surface.width, surface.height);
-    for (std::size_t i = 0; i < image.pixels.size(); ++i) image.pixels[i] = palette[surface.pixels[i]] | 0xFF000000u;
-    return image;
-}
-
-// FormatTime of the original: the race time is counted in frames of 1/60 s.
-std::string clock_text(std::uint32_t frames) {
-    const unsigned hundredths = frames % 60 * 100 / 60;
-    unsigned seconds = frames / 60;
-    const unsigned minutes = seconds / 60;
-    seconds %= 60;
-    char text[48];
-    if (minutes) {
-        std::snprintf(text, sizeof text, "Zeit: %u:%02u:%02u", minutes, seconds, hundredths);
-    } else {
-        std::snprintf(text, sizeof text, "Zeit: %u:%02u", seconds, hundredths);
-    }
-    return text;
-}
-
-// What the race shows besides the picture, like Vehicles::DrawStatus and DrawTime: the name and the lap and place of
-// the driver in the colour of the car at the top left, the time at the top in the middle, "Letzte Runde" blinking in
-// the last lap. The finish is one large message in the middle; the start sign is part of the race picture.
-void draw_hud(funk::Image& image, const funk::HudFonts& fonts, const funk::sim::RaceSim& sim,
-              const funk::sim::Vehicle& car) {
-    static const int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
-    const std::uint32_t color = funk::fixed_color(kVehicleColors[car.index & 3]);
-    const std::uint32_t white = funk::fixed_color(16);
-    const int line_height = fonts.name.height - 2;
-    funk::print(image, fonts.name, car.view_name, 5, 5, color);
-    if (!car.is_finished()) {
-        const int laps = sim.race.laps;
-        char text[64];
-        if (sim.vehicles.size() == 1) {
-            std::snprintf(text, sizeof text, "Runde: %u/%d", car.lap + 1, laps);
-        } else {
-            std::snprintf(text, sizeof text, "Runde: %u/%d  Pos.: %u/%zu", car.lap + 1, laps, car.rank,
-                          sim.vehicles.size());
-        }
-        funk::print(image, fonts.status, text, 5, 5 + line_height, color);
-    }
-
-    const int center = (image.width - funk::text_width(fonts.status, "Time: 00:00")) / 2;
-    funk::print(image, fonts.status, clock_text(sim.race_time), center + 7, 5, white);
-    const bool blink = (sim.frames >> 4) & 1;
-    if (blink && car.lap + 1 == static_cast<unsigned>(sim.race.laps) && !car.is_finished()) {
-        funk::print(image, fonts.status, "Letzte Runde",
-                    (image.width - funk::text_width(fonts.status, "Letzte Runde")) / 2, fonts.status.height + 6, white);
-    }
-
-    if (car.is_finished()) {
-        funk::print(image, fonts.large, "Ziel! Platz " + std::to_string(car.view_rank), 0, image.height / 4, white);
-    }
+// Where funkflitzer.ini and save/ are: next to the program. An .app is replaced on an update and signed as it is, so
+// it keeps them in the user's Library.
+std::string user_dir() {
+    const std::string dir = program_dir();
+    const char* home = std::getenv("HOME");
+    if (dir.find(".app/Contents/MacOS") == std::string::npos || !home) return dir;
+    const std::string library = std::string(home) + "/Library/Application Support/funkflitzer";
+    std::error_code ignored;  // a folder that cannot be made shows up when saving
+    std::filesystem::create_directories(library, ignored);
+    return library;
 }
 
 bool start_race(const Options& o, funk::sim::RaceSim& sim, std::string& error) {
@@ -220,7 +204,7 @@ funk::sim::DriverKeys held_keys(float throttle, float wheel) {
     return keys;
 }
 
-// -shot: no window, the input held for all steps, the picture of the last step.
+// -shot with -track: no window, the input held for all steps, the picture of the last step.
 int run_shot(const Options& o) {
     funk::sim::RaceSim sim;
     std::string error;
@@ -236,13 +220,19 @@ int run_shot(const Options& o) {
         sim.step();
         picture.follow();
     }
-    funk::Image image = to_image(picture.render(), track.palette);
-    draw_hud(image, fonts, sim, sim.vehicles[sim.player()]);
+    const funk::Image image = funk::race_frame(picture, track, fonts, sim);
     if (!funk::save_bmp(image, o.shot)) return fail("cannot write " + o.shot);
     const funk::sim::Vehicle& car = sim.vehicles[sim.player()];
     re::log_line("shot %s: step %d, lap %u, waypoint %d, place %u, position %.1f %.1f %.1f", o.shot.c_str(), o.steps,
                  car.lap, car.waypoint, car.rank, car.position.x, car.position.y, car.position.z);
     return 0;
+}
+
+re::sdl::AudioOutput::RenderFn mixer_of(funk::audio::SoundSystem& sound, std::atomic<int>& peak) {
+    return [&sound, &peak](std::int16_t* out, std::size_t frames) {
+        sound.mix(out, frames);
+        for (std::size_t i = 0; i < frames * 2; ++i) peak = std::max(peak.load(), std::abs(static_cast<int>(out[i])));
+    };
 }
 
 int run_window(const Options& o) {
@@ -270,70 +260,168 @@ int run_window(const Options& o) {
     window.set_presentation(false, false);  // the whole picture at the window size, black borders
     window.set_content_size(picture.view_width, picture.view_height);
 
-    const funk::Settings settings = funk::load_settings(program_dir() + "/funkflitzer.ini");
+    const funk::Settings settings = funk::load_settings(user_dir() + "/funkflitzer.ini");
     funk::audio::SoundSystem sound(o.game, funk::volumes_of(settings.sound));
-    sim.sound.enabled = true;
-    sim.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(funk::Vec3{x, y, z}); };
-    sim.sound.announcer_done = [&sound] { return sound.announcer_done(); };
     sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
     std::atomic<int> peak{0};  // of everything mixed, for the log
     // declared after the sound system: the device stops pulling before that goes
-    const re::sdl::AudioOutput output(
-        funk::audio::kMixRate,
-        [&sound, &peak](std::int16_t* out, std::size_t frames) {
-            sound.mix(out, frames);
-            for (std::size_t i = 0; i < frames * 2; ++i)
-                peak = std::max(peak.load(), std::abs(static_cast<int>(out[i])));
-        },
-        "FUNKFLITZER_BACKGROUND");
+    const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak), "FUNKFLITZER_BACKGROUND");
 
+    funk::drive_race(window, sim, picture, track, fonts, sound, nullptr, o.seconds);
+    re::log_line("sound: peak %d of 32768", peak.load());
+    return 0;
+}
+
+// -press: the entries of the list as SDL events, as if somebody clicked and typed.
+void press_event(const std::string& entry, re::sdl::Window& window, funk::SdlInput& input,
+                 funk::ui::MenuScreen& screen) {
+    SDL_Event e = {};
+    if (entry.rfind("text:", 0) == 0) {
+        e.type = SDL_TEXTINPUT;
+        std::snprintf(e.text.text, sizeof e.text.text, "%s", entry.c_str() + 5);
+        input.handle(e);
+        return;
+    }
+    if (entry.rfind("0x", 0) == 0) {
+        const int id = static_cast<int>(std::strtol(entry.c_str(), nullptr, 16));
+        const funk::ui::Control* c = screen.flow().current().page().find(id);
+        if (c == nullptr) {
+            re::log_line("press %s: not on %s", entry.c_str(), screen.flow().page().c_str());
+            return;
+        }
+        int x = 0, y = 0, points_w = 0, points_h = 0;
+        screen.to_window(c->x + c->width / 2, c->y + c->height / 2, x, y);
+        SDL_GetWindowSize(static_cast<SDL_Window*>(window.native_handle()), &points_w, &points_h);
+        x = x * points_w / window.width();  // events are in points, the window in pixels
+        y = y * points_h / window.height();
+        e.type = SDL_MOUSEMOTION;
+        e.motion.x = x;
+        e.motion.y = y;
+        SDL_PushEvent(&e);
+        e = {};
+        e.button.button = SDL_BUTTON_LEFT;
+        e.button.clicks = 1;
+        e.button.x = x;
+        e.button.y = y;
+        e.type = SDL_MOUSEBUTTONDOWN;
+        SDL_PushEvent(&e);
+        e.type = SDL_MOUSEBUTTONUP;
+        SDL_PushEvent(&e);
+        return;
+    }
+    const SDL_Keycode key = SDL_GetKeyFromName(entry.c_str());
+    if (key == SDLK_UNKNOWN) {
+        re::log_line("press %s: no such key", entry.c_str());
+        return;
+    }
+    e.key.keysym.sym = key;
+    e.type = SDL_KEYDOWN;
+    SDL_PushEvent(&e);
+    e.type = SDL_KEYUP;
+    SDL_PushEvent(&e);
+}
+
+// The menus of the original in the window: from the main menu to the races, the cup and the options.
+int run_menu(const Options& o) {
+    const bool unattended = !o.shot.empty() || funk::background_mode();
+    const std::string dir = user_dir();
+    const std::string ini = dir + "/funkflitzer.ini";
+    funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
+    if (o.original) {
+        settings.original = true;
+    }
+    if (settings.original) settings.skip_intro = false;  // the films play as in the original; -skipintro still skips
+    if (o.skipintro) settings.skip_intro = true;
+
+    int width = o.width, height = o.height;
+    if (width <= 0) {
+        const int scale = re::sdl::Window::fitting_scale(800, 600, "FUNKFLITZER_BACKGROUND");
+        width = 800 * scale;
+        height = 600 * scale;
+    }
+    re::sdl::Window window("Funk-Flitzer", width, height, nullptr, "FUNKFLITZER_BACKGROUND");
+    window.set_presentation(false, false);
+    window.set_escape_closes(false);  // Esc is "back" in the menus
+    window.set_mode(settings.display.mode == funk::WindowMode::Borderless ? re::WindowMode::Borderless
+                                                                          : re::WindowMode::Windowed);
+
+    funk::audio::SoundSystem sound(o.game, funk::volumes_of(settings.sound));
+    std::atomic<int> peak{0};
+    const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak), "FUNKFLITZER_BACKGROUND");
+
+    funk::SdlInput input;
+    funk::SdlRaceRunner runner(window, input, sound, o.game, o.autopilot);
     using Clock = std::chrono::steady_clock;
+    runner.seed = o.seed_given ? o.seed : static_cast<std::uint32_t>(Clock::now().time_since_epoch().count());
+    // players, settings of the option pages and bound keys; never the game folder
+    const std::string save = !o.save.empty() || unattended ? o.save : dir + "/save";
+    funk::ui::MenuScreen screen(o.game, save, &runner, !settings.skip_intro);
+    std::string error;
+    if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
+    screen.set_sound(&sound);
+    screen.blur_borders = settings.display.blur_borders;
+
+    funk::Session& session = screen.flow().session();
+    session.key_down = [&window](int vk) { return window.key_down(vk); };
+    runner.keys = &session.keys;
+    funk::Prefs& prefs = session.prefs;
+    prefs.sound_volume = settings.sound.sound;
+    prefs.engine_volume = settings.sound.engine;
+    prefs.announcer_volume = settings.sound.announcer;
+    prefs.music_volume = settings.sound.music;
+    screen.flow().on_prefs = [&](const funk::Prefs& p) {
+        settings.sound = {p.sound_volume, p.engine_volume, p.announcer_volume, p.music_volume};
+        sound.set_volumes(funk::volumes_of(settings.sound));
+        if (!unattended) funk::save_settings(ini, settings);
+    };
+
+    std::vector<std::string> script;
+    std::istringstream list(o.press);
+    for (std::string entry; std::getline(list, entry, ',');) script.push_back(entry);
+    std::size_t pressed = 0;
+    const std::chrono::milliseconds pause{1200};  // long enough for a page to open
+
     const Clock::time_point began = Clock::now();
-    Clock::time_point last = began;
-    std::chrono::nanoseconds owed{0}, drawing{0};
-    int pictures = 0;
-    const std::chrono::milliseconds step_time{16};  // the original runs a logic step every 16 ms
-    while (window.pump_messages()) {
+    Clock::time_point next_press = began + pause;
+    long long passed = 0, pictures = 0;
+    std::chrono::nanoseconds drawing{0};
+    std::string shown_page;
+    while (window.pump_messages() && !screen.quit()) {
         const Clock::time_point now = Clock::now();
         if (o.seconds > 0 && std::chrono::duration<double>(now - began).count() >= o.seconds) break;
-        owed += now - last;
-        last = now;
-        if (owed > step_time * 10) owed = step_time * 10;  // after a pause the race does not run to catch up
-
-        // OnInput: once per frame before the steps, as in the original
-        if (!o.aionly) {
-            funk::sim::DriverKeys keys;
-            keys.accelerate = window.key_down(re::kVkUp) || window.key_down('W');
-            keys.brake = window.key_down(re::kVkDown) || window.key_down('S');
-            keys.left = window.key_down(re::kVkLeft) || window.key_down('A');
-            keys.right = window.key_down(re::kVkRight) || window.key_down('D');
-            keys.fire = window.key_down(re::kVkSpace);
-            sim.vehicles[sim.player()].on_input(keys);
+        const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - began).count();
+        screen.update(input.take(window), static_cast<std::uint32_t>(ms - passed));
+        passed = ms;
+        if (window.take_mode_changed() && !unattended) {
+            settings.display.mode =
+                window.mode() == re::WindowMode::Windowed ? funk::WindowMode::Windowed : funk::WindowMode::Borderless;
+            funk::save_settings(ini, settings);
         }
-
-        bool stepped = false;
-        while (owed >= step_time) {
-            sim.step();
-            picture.follow();
-            owed -= step_time;
-            stepped = true;
-            sound.apply(sim.sound.take());
+        const Clock::time_point drawing_began = Clock::now();
+        const funk::Image frame = screen.frame(window.width(), window.height());
+        window.present(frame.pixels.data(), frame.width, frame.height);
+        drawing += Clock::now() - drawing_began;
+        ++pictures;
+        if (screen.flow().page() != shown_page) {
+            shown_page = screen.flow().page();
+            re::log_line("menu page %s", shown_page.c_str());
         }
-        if (stepped) {
-            const Clock::time_point drawing_began = Clock::now();
-            funk::Image image = to_image(picture.render(), track.palette);
-            draw_hud(image, fonts, sim, sim.vehicles[sim.player()]);
-            window.present(image.pixels.data(), image.width, image.height);
-            drawing += Clock::now() - drawing_began;
-            ++pictures;
+        if ((!script.empty() || !o.shot.empty()) && Clock::now() >= next_press) {
+            if (pressed < script.size()) {
+                press_event(script[pressed++], window, input, screen);
+                next_press = Clock::now() + pause;
+            } else if (!o.shot.empty()) {
+                if (!funk::save_bmp(frame, o.shot)) return fail("cannot write " + o.shot);
+                re::log_line("shot %s of %s", o.shot.c_str(), shown_page.c_str());
+                break;
+            }
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
     if (pictures > 0) {
-        re::log_line("%d pictures in %.1f s, %.2f ms each; player: lap %u, place %u", pictures,
-                     std::chrono::duration<double>(Clock::now() - began).count(),
-                     std::chrono::duration<double, std::milli>(drawing).count() / pictures,
-                     sim.vehicles[sim.player()].lap, sim.vehicles[sim.player()].rank);
+        re::log_line("menus: %lld pictures, %.2f ms each, %dx%d", pictures,
+                     std::chrono::duration<double, std::milli>(drawing).count() / static_cast<double>(pictures),
+                     window.width(), window.height());
     }
     re::log_line("sound: peak %d of 32768", peak.load());
     return 0;
@@ -348,5 +436,6 @@ int main(int argc, char** argv) {
     // the log goes where the Mac keeps logs, not into the game folder (the installation test reads every file in there)
     const char* home = std::getenv("HOME");
     re::log_open(std::string(home ? home : ".") + "/Library/Logs/funkflitzer.log");
+    if (o.menu) return run_menu(o);
     return o.shot.empty() ? run_window(o) : run_shot(o);
 }

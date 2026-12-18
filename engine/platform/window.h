@@ -10,24 +10,9 @@
 #include <vector>
 
 #include "core/settings.h"
+#include "platform/input.h"
 
 namespace funk {
-
-// What the user did since the last call of Window::take_input: the pointer in client pixels (-1 while it is outside),
-// the presses of the left button (a double click is a second press close in time and place) and the keys.
-struct WindowInput {
-    struct Key {
-        int vk = 0;  // a virtual key (WM_KEYDOWN), 0 for a typed character
-        int ch = 0;  // a typed character from 0x20 on (WM_CHAR)
-        bool shift = false;
-        bool ctrl = false;
-    };
-    int mouse_x = -1;
-    int mouse_y = -1;
-    bool pressed = false;
-    bool double_click = false;
-    std::vector<Key> keys;
-};
 
 class Window {
 public:

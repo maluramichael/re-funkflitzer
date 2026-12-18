@@ -14,8 +14,8 @@ constexpr int kStepMs = 16;  // MenuScreen steps the flow every 16 ms
 
 const char* const kVehicleNames[4] = {"BUGGY", "STADION-TRUCK", "MONSTER-TRUCK", "BAJA-BUG"};  // GetVehicleName
 const char* const kPartNames[3] = {"Reifen",
-                                   "Sto\xdf"
-                                   "d\xe4mpfer",
+                                   ("Sto\xdf"
+                                    "d\xe4mpfer"),
                                    "Motor"};
 constexpr int kPartPrices[3] = {1000, 1000, 1500};              // g_partPrices, 0x46b6ec, in cents
 constexpr int kPartSounds[3] = {0xef8, 0xef9, 0xed9};           // g_unk0x004635f4
@@ -25,8 +25,7 @@ constexpr int kStageButtons[8] = {0x89b, 0x89c, 0x89d, 0x89e, 0x89f, 0x8a0, 0x8a
 constexpr int kCupButtons[8] = {0x6ab, 0x6ac, 0x6ad, 0x6ae, 0x6af, 0x6b0, 0x6b1, 0x6b2};
 constexpr int kSignInCars[4] = {2, 1, 3, 0};                  // g_signInCars: the order the four cars stand in
 const std::vector<int> kSignInDifficulty = {0x2719, 0x271a};  // g_difficultyChoices, 0x463414
-constexpr int kMainMenuMusic = 10;
-constexpr int kResultMusic = 11;  // PlayResultMusic
+constexpr int kResultMusic = 11;                              // PlayResultMusic
 
 std::string upper(std::string s) {
     for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -684,7 +683,7 @@ int CupRanking::on_command(int id, int input) {
 // ---- heat_results.tbi
 
 HeatResults::HeatResults(Resources& resources, Session& session)
-    : Menu(resources, "heat_results.tbi"), resources_(resources), session_(session), stage_(session.cup_stage) {
+    : Menu(resources, "heat_results.tbi"), session_(session), stage_(session.cup_stage) {
     if (!ok()) return;
     title_font_ = resources.font("heat_results1.tbf");
     font_ = resources.font("heat_results2.tbf");

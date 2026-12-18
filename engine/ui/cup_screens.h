@@ -122,7 +122,6 @@ private:
     int on_command(int id, int input) override;
     void draw_list(Control& control, Canvas& canvas);
 
-    Resources& resources_;
     Session& session_;
     int stage_ = 0;
     const TbFont* title_font_ = nullptr;

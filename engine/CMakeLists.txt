@@ -51,18 +51,20 @@ add_library(funk_engine STATIC
   sim/weapons.cpp sim/weapons.h
   sim/x87.cpp sim/x87.h
 )
-# The Win32 window, the Direct3D 9 / GDI presenters, sound device, game pad and the menus drawn on that window; on
-# the Mac anvil::sdl has the window (app/main_sdl.cpp).
-if(WIN32)
-  target_sources(funk_engine PRIVATE
+# The menus, portable: they draw into an Image and take a WindowInput (platform/input.h).
+target_sources(funk_engine PRIVATE
     ui/canvas.cpp ui/cup_screens.cpp ui/cup_screens.h ui/enter_name.cpp ui/enter_name.h ui/canvas.h ui/intro.cpp
     ui/intro.h ui/main_menu.cpp ui/main_menu.h ui/options.cpp ui/options.h ui/menu.cpp ui/menu.h ui/menu_flow.cpp
     ui/menu_flow.h ui/menu_screen.cpp ui/menu_screen.h ui/page.cpp ui/page.h ui/race_results.cpp ui/race_results.h
     ui/resources.cpp ui/resources.h ui/screens.cpp ui/screens.h ui/scroll_bar.cpp ui/scroll_bar.h ui/shot.cpp
     ui/shot.h ui/text.cpp ui/text.h ui/track_select.cpp ui/track_select.h ui/vehicle_select.cpp ui/vehicle_select.h
-    ui/widgets.cpp ui/widgets.h platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp
-    platform/window.cpp platform/window.h platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp
-    platform/gamepad.h)
+    ui/widgets.cpp ui/widgets.h platform/input.h)
+# The Win32 window, the Direct3D 9 / GDI presenters, sound device and game pad; on the Mac anvil::sdl has the window
+# (app/main_sdl.cpp).
+if(WIN32)
+  target_sources(funk_engine PRIVATE
+    platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp platform/window.cpp platform/window.h
+    platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp platform/gamepad.h)
 endif()
 target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis)

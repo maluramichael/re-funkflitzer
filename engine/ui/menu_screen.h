@@ -10,7 +10,7 @@
 #include "flow/race_setup.h"
 #include "gfx/image.h"
 #include "gfx/letterbox.h"
-#include "platform/window.h"
+#include "platform/input.h"
 #include "ui/menu_flow.h"
 
 namespace funk::ui {

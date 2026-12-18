@@ -50,16 +50,16 @@ int MainMenu::gate_input(Control& control, int input) {
     }
     switch (chosen_) {
         case kVsComputer:
-            request_ = {Go::kStartGame, 0, 1};
+            request_ = {Go::kStartGame, 0, 1, {}, {}};
             break;
         case kTimeTrial:
-            request_ = {Go::kStartGame, 1, 1};
+            request_ = {Go::kStartGame, 1, 1, {}, {}};
             break;
         case kVsFriend:
-            request_ = {Go::kStartGame, 2, 2};
+            request_ = {Go::kStartGame, 2, 2, {}, {}};
             break;
         case kSettings:
-            request_ = {Go::kSettings, 0, 0};
+            request_ = {Go::kSettings, 0, 0, {}, {}};
             break;
         case kWebsite:
             break;  // the original opens the game's web page; the engine opens no windows
