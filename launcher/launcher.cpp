@@ -287,7 +287,7 @@ void refresh(HWND dlg) {
     SetDlgItemTextW(dlg, IDC_STATUS, text.c_str());
     const bool copying = state_of(dlg).copy.joinable();
     EnableWindow(GetDlgItem(dlg, IDOK), game && engine && !copying);
-    EnableWindow(GetDlgItem(dlg, IDC_MUSIC_CD), game);
+    EnableWindow(GetDlgItem(dlg, IDC_MUSIC_CD), game || copying);  // while copying it stops
     refresh_developer(dlg);
 }
 
