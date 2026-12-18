@@ -2,13 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
-#include <vector>
 
 namespace funk {
 namespace {
 
 // Backdrop column (or row) for every target column, -1 outside the backdrop.
-std::vector<int> source_index(int target, int source, int center, float zoom) {
+void source_index(std::vector<int>& index, int target, int source, int center, float zoom) {
+    index.assign(static_cast<std::size_t>(target), -1);
+    if (zoom <= 0.0f) return;
     const double span = target / static_cast<double>(zoom);  // backdrop pixels in view
     double origin = 0.0;
     if (span >= source) {
@@ -16,12 +17,10 @@ std::vector<int> source_index(int target, int source, int center, float zoom) {
     } else {
         origin = std::clamp(center - span / 2.0, 0.0, source - span);
     }
-    std::vector<int> index(static_cast<std::size_t>(target));
     for (int i = 0; i < target; ++i) {
         const int s = static_cast<int>(std::floor(origin + i / static_cast<double>(zoom)));
         index[static_cast<std::size_t>(i)] = s >= 0 && s < source ? s : -1;
     }
-    return index;
 }
 
 }  // namespace
@@ -31,22 +30,35 @@ float fill_zoom(int w, int h, int backdrop_w, int backdrop_h, float zoom) {
     return std::max({zoom, static_cast<float>(w) / backdrop_w, static_cast<float>(h) / backdrop_h});
 }
 
-Image render_view(const IndexedImage& backdrop, const Palette& palette, int w, int h, int center_x, int center_y,
-                  float zoom) {
-    Image out(w, h);
-    if (zoom <= 0.0f) return out;
-    const std::vector<int> xs = source_index(w, backdrop.width, center_x, zoom);
-    const std::vector<int> ys = source_index(h, backdrop.height, center_y, zoom);
+void map_view(ViewMap& map, int backdrop_w, int backdrop_h, int w, int h, int center_x, int center_y, float zoom) {
+    source_index(map.x, w, backdrop_w, center_x, zoom);
+    source_index(map.y, h, backdrop_h, center_y, zoom);
+}
+
+void render_view(const IndexedImage& backdrop, const Palette& palette, const ViewMap& map, Image& out) {
+    const int w = static_cast<int>(map.x.size());
+    const int h = static_cast<int>(map.y.size());
+    out.width = w;
+    out.height = h;
+    out.pixels.assign(static_cast<std::size_t>(w) * h, 0xFF000000u);
     for (int y = 0; y < h; ++y) {
-        const int sy = ys[static_cast<std::size_t>(y)];
+        const int sy = map.y[static_cast<std::size_t>(y)];
         if (sy < 0) continue;
         const std::uint8_t* src = &backdrop.pixels[static_cast<std::size_t>(sy) * backdrop.width];
         std::uint32_t* dst = &out.pixels[static_cast<std::size_t>(y) * w];
         for (int x = 0; x < w; ++x) {
-            const int sx = xs[static_cast<std::size_t>(x)];
+            const int sx = map.x[static_cast<std::size_t>(x)];
             if (sx >= 0) dst[x] = palette[src[sx]];
         }
     }
+}
+
+Image render_view(const IndexedImage& backdrop, const Palette& palette, int w, int h, int center_x, int center_y,
+                  float zoom) {
+    ViewMap map;
+    map_view(map, backdrop.width, backdrop.height, w, h, center_x, center_y, zoom);
+    Image out;
+    render_view(backdrop, palette, map, out);
     return out;
 }
 

@@ -780,7 +780,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             bool drawn = false;
             if (w > 0 && h > 0) {
                 const float zoom = funk::fill_zoom(w, h, picture.width, picture.height, d.zoom);
-                drawn = presenter->draw(funk::render_view(picture, track.palette, w, h, cx, cy, zoom));
+                drawn = presenter->draw_view(picture, track.palette, w, h, cx, cy, zoom);
             }
             if (drawn && !shot_done) {
                 funk::Image back;

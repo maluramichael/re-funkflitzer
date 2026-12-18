@@ -99,6 +99,47 @@ RE_TEST(presenter_d3d9_equals_gdi) {
     check(d3d_back.pixels == frame.pixels && gdi_back.pixels == frame.pixels, "both pixel-identical to the frame");
 }
 
+// The view on the graphics card shows the pixels of render_view: whole and broken zooms, clamped middles, a picture
+// smaller than the window (black around it), a changed palette and picture.
+RE_TEST(presenter_view_equals_software) {
+    std::unique_ptr<funk::Presenter> d3d;
+    try {
+        d3d = funk::make_presenter("d3d9", nullptr);
+    } catch (const std::exception& e) {
+        std::printf("skip  no Direct3D 9 device: %s\n", e.what());  // GitHub runner
+        return;
+    }
+    funk::IndexedImage picture;
+    picture.width = 601;
+    picture.height = 449;
+    picture.pixels.resize(static_cast<std::size_t>(picture.width) * picture.height);
+    for (std::size_t i = 0; i < picture.pixels.size(); ++i)
+        picture.pixels[i] = static_cast<std::uint8_t>(i * 7 + i / 601);
+    funk::Palette pal{};
+    for (std::uint32_t i = 0; i < 256; ++i) pal[i] = 0xFF000000u | (i << 16) | ((255 - i) << 8) | ((i * 3) & 0xff);
+
+    struct Case {
+        int w, h, cx, cy;
+        float zoom;
+    };
+    const Case cases[] = {{320, 200, 300, 224, 1.0f}, {320, 200, 0, 0, 1.6f},       {1920, 1080, 300, 224, 3.2f},
+                          {640, 480, 600, 448, 1.2f}, {800, 600, 300, 224, 1.0f},   {1000, 700, 123, 321, 1.3333334f},
+                          {333, 217, 77, 99, 0.7f},   {1280, 1024, 300, 224, 2.0f}, {1280, 1024, 301, 225, 2.0f}};
+    for (std::size_t n = 0; n < std::size(cases); ++n) {
+        const Case& c = cases[n];
+        if (n == std::size(cases) - 1) {  // the last one: new colours and a new picture at unchanged sizes
+            for (std::uint32_t& colour : pal) colour ^= 0x00ffffffu;
+            for (std::uint8_t& p : picture.pixels) p = static_cast<std::uint8_t>(p + 1);
+        }
+        const std::string name = "case " + std::to_string(n);
+        const funk::Image want = funk::render_view(picture, pal, c.w, c.h, c.cx, c.cy, c.zoom);
+        funk::Image got;
+        check(d3d->draw_view(picture, pal, c.w, c.h, c.cx, c.cy, c.zoom) && d3d->read_back(got), name + " draws");
+        check(d3d->view_on_card(), name + " on the graphics card");
+        check(got.width == c.w && got.height == c.h && got.pixels == want.pixels, name + " pixel-identical");
+    }
+}
+
 RE_TEST(view_zoom_and_fill) {
     check(funk::fill_zoom(1920, 1080, 2400, 1800, 1.0f) == 1.0f, "1080p: 1:1");
     check(funk::fill_zoom(3840, 2160, 2400, 1800, 1.0f) == 1.6f, "4K: zoom 1.6 so the backdrop fills the width");

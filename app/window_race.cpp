@@ -135,7 +135,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         bool drawn = false;
         if (w > 0 && h > 0) {
             const float zoom = fill_zoom(w, h, frame.width, frame.height, zoom_);
-            drawn = presenter_.draw(render_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, zoom));
+            drawn = presenter_.draw_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, zoom);
         }
         Sleep(drawn ? 1 : 15);
     }

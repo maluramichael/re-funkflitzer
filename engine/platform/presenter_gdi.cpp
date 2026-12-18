@@ -2,6 +2,15 @@
 #include "platform/presenter.h"
 
 namespace funk {
+
+bool Presenter::draw_view(const IndexedImage& picture, const Palette& palette, int w, int h, int center_x, int center_y,
+                          float zoom) {
+    if (w <= 0 || h <= 0) return false;
+    map_view(map_, picture.width, picture.height, w, h, center_x, center_y, zoom);
+    render_view(picture, palette, map_, view_);
+    return draw(view_);
+}
+
 namespace {
 
 class PresenterGdi final : public Presenter {
