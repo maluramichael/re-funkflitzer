@@ -12,7 +12,7 @@ Next to it grows an own engine in modern C++ that plays the game with the origin
 
 ## Status
 
-**256,575 of 326,488 bytes of game code match exactly (78.59 %), 1,498 of 1,741 functions.** As of 16 December 2026.
+**257,292 of 326,488 bytes of game code match exactly (78.81 %), 1,500 of 1,741 functions.** As of 18 December 2026.
 
 - Only functions whose instructions are identical count. Almost everything else exists as C++ too, but still compiles to something slightly different.
 - 192 drawing and sound routines (28,140 bytes, 8.6 % of the game code) were written in assembly by hand in the original. This repository has them in C++ only, so it contains no machine code of the game. `uv run tools/gen_asm.py <addresses>` writes the assembly back as `__asm` from your own `RCRacers.exe`, byte for byte (`uv run tools/strip_asm.py` removes it again); with it about 87 % of the bytes match.

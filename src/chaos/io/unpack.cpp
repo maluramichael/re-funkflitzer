@@ -29,13 +29,6 @@ unsigned int GetUnpackedSize(int p_type, const PackedData* p_packed)
 }
 
 // Returns the actual length of the unpacked data.
-inline unsigned int Inflate(const unsigned char* p_source, unsigned int p_packedSize, unsigned char* p_dest, unsigned int p_size)
-{
-    int result = lzo1x_decompress(p_source, p_packedSize, p_dest, &p_size, 0);
-    Format("LZO decompress failed = %d", result);
-    return p_size;
-}
-
 // FUNCTION: RCRACERS 0x00453f80
 unsigned int Unpack(int p_type, const PackedData* p_packed, UnpackBuffer* p_out)
 {
@@ -52,8 +45,14 @@ unsigned int Unpack(int p_type, const PackedData* p_packed, UnpackBuffer* p_out)
     }
 
     unsigned char* dest = p_out->m_data;
-    unsigned int size = p_packed->m_size;
+    const unsigned char* source = p_packed->m_data;
+    // some check without effect: it gives size its own stack slot, the condition itself is unknown
+    if (p_packed->m_size > p_out->m_capacity) {
+    }
     unsigned int packedSize = p_packed->m_packedSize;
+    unsigned int size = p_packed->m_size;
     Format("Unpack buffer too small: %d > %d", size, p_out->m_capacity);
-    return Inflate(p_packed->m_data, packedSize, dest, size);
+    int result = lzo1x_decompress(source, packedSize, dest, &size, 0);
+    Format("LZO decompress failed = %d", result);
+    return size;
 }

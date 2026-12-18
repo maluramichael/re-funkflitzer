@@ -178,10 +178,9 @@ void Bitmap::DrawMasked(const Point& p_position, const Bitmap* p_mask) const
 {
     Rect rect;
     (Point&) rect = p_position;
-    rect.right = m_width;
-    rect.right += rect.x;
-    rect.bottom = m_height;
-    rect.bottom += rect.y;
+    (Point&) rect.right = p_position;
+    rect.right += m_width;
+    rect.bottom += m_height;
 
     if (!g_screen.ClipRect(&rect)) {
         return;
