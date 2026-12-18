@@ -200,8 +200,12 @@ double sin_over_sin_atan2(double a, double y, double x) {
 #endif
 
 namespace {
-float f(double v) { return static_cast<float>(v); }
-double d(float v) { return v; }
+float f(double v) {
+    return static_cast<float>(v);
+}
+double d(float v) {
+    return v;
+}
 }  // namespace
 
 void rotation_xyz(float x, float y, float z, float* m) {

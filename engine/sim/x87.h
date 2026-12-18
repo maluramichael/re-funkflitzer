@@ -17,9 +17,9 @@ double plus_atan2(double a, double y, double x);   // a + fpatan(y, x), the sum 
 double times_cos(double angle, float factor);      // fcos(angle) * factor, the cosine at 64 bits, the product at 53
 double cos_cos(float a, float b);                  // fcos(a) * fcos(b), both at 64 bits, the product at 53
 // The angle atan(y / x) stays at 64 bits, the result is rounded to 53.
-double times_atan2(double y, double x, double factor);      // angle * factor
-double sin_atan2(double y, double x);                       // fsin(angle)
-double sin_over_sin_atan2(double a, double y, double x);    // fsin(a) / fsin(angle)
+double times_atan2(double y, double x, double factor);    // angle * factor
+double sin_atan2(double y, double x);                     // fsin(angle)
+double sin_over_sin_atan2(double a, double y, double x);  // fsin(a) / fsin(angle)
 
 // Matrix3::SetRotation (0x00418cb0) about more than one axis: the cosines stay in registers at 64 bits, the sines
 // are stored. `m` gets the nine floats in the order of Matrix3.
