@@ -100,7 +100,8 @@ public:
     int rate() const override { return rate_; }
     std::size_t read(std::int16_t* stereo, std::size_t frames) override {
         const std::size_t count = std::min(frames, frames_ - at_);
-        std::memcpy(stereo, &stereo_[at_ * 2], count * 2 * sizeof(std::int16_t));
+        // .data(), not &stereo_[...]: at the end this points one past the last sample
+        std::memcpy(stereo, stereo_.data() + at_ * 2, count * 2 * sizeof(std::int16_t));
         at_ += count;
         return count;
     }
