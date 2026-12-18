@@ -2,6 +2,7 @@
 // (the same ViewMap the software path uses, so no rounding of the card decides which pixel is shown), the palette
 // index from the picture and its colour from the palette. view_ps.h holds the compiled shader:
 //   fxc /nologo /T ps_2_0 /E main /Fo view_ps.cso view_ps.hlsl
+// (view_ps.h lists the DWORDs of view_ps.cso without its comment tokens, the ones starting with 0x....fffe.)
 sampler picture : register(s0);  // L8: one palette index per texel
 sampler columns : register(s1);  // R32F, window width x 1: u of the picture column, negative outside the picture
 sampler rows : register(s2);     // R32F, window height x 1: v of the picture row, negative outside
