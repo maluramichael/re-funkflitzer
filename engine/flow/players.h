@@ -18,8 +18,8 @@ public:
 
     // Profile::SetDefaultName (0x42e1b0)
     static std::string default_name(int seat);
-    // Profile::Load (0x42e5e0): the player at the seat `seat` (1 or 2); a new one with the default name if the seat has
-    // none or there is no file.
+    // Profile::Load (0x42e5e0): the player at the seat `seat` (1 or 2); without a file a new one of that name, which is
+    // empty if the seat has none.
     PlayerFile load(int seat) const;
     // Profile::Read (0x42e270): the file of `name`, or a new player of that name.
     PlayerFile read(const std::string& name) const;

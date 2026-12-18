@@ -8,6 +8,7 @@
 // Keys: arrows or W A S D drive, Space fires, Alt+Enter (Option+Enter) full screen, Esc quits.
 // -seconds ends the race window after that time (for tests). -shot runs -steps logic steps without a window with the
 // given input held and writes the race picture as a BMP.
+// The driver is player 1 of the game: [Player] of RCRacers.ini and player/<name>.dat.
 // The volumes are [sound] of funkflitzer.ini next to the program. -background opens no window on screen and no sound
 // device.
 #include <mach-o/dyld.h>
@@ -25,6 +26,7 @@
 #include "audio/sound_system.h"
 #include "core/background.h"
 #include "core/settings.h"
+#include "flow/players.h"
 #include "gfx/hud.h"
 #include "gfx/image.h"
 #include "re/log.h"
@@ -163,7 +165,7 @@ void draw_hud(funk::Image& image, const funk::HudFonts& fonts, const funk::sim::
     const std::uint32_t color = funk::fixed_color(kVehicleColors[car.index & 3]);
     const std::uint32_t white = funk::fixed_color(16);
     const int line_height = fonts.name.height - 2;
-    funk::print(image, fonts.name, "Spieler", 5, 5, color);
+    funk::print(image, fonts.name, car.view_name, 5, 5, color);
     if (!car.is_finished()) {
         const int laps = sim.race.laps;
         char text[64];
@@ -197,6 +199,9 @@ bool start_race(const Options& o, funk::sim::RaceSim& sim, std::string& error) {
     options.vehicle_count = o.cars;
     options.laps = o.laps;
     options.human = !o.aionly;
+    // the profile of player 1; a seat without a name gets the one Profile::Register would give it
+    const std::string name = funk::PlayerBook(o.game, "").load(1).name;
+    options.human_name = name.empty() ? funk::PlayerBook::default_name(1) : name;
     options.human_levels = {4, 4, 4};  // the car of the computer drivers
     return sim.load(options, error);
 }
