@@ -1,7 +1,7 @@
 # Engine library. Dependencies only downwards: platform -> gfx, audio -> data, world -> data, sim -> data, world, gfx, audio (commands only), ui -> audio, everything -> core.
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
-  audio/effects.cpp audio/effects.h audio/mixer.cpp audio/mixer.h audio/music.cpp audio/music.h audio/sound_bank.cpp audio/sound_bank.h audio/sound_command.h audio/sound_system.cpp audio/sound_system.h
+  audio/cd_import.cpp audio/cd_import.h audio/effects.cpp audio/effects.h audio/mixer.cpp audio/mixer.h audio/music.cpp audio/music.h audio/sound_bank.cpp audio/sound_bank.h audio/sound_command.h audio/sound_system.cpp audio/sound_system.h
   core/background.h core/settings.cpp core/settings.h
   flow/cup.cpp flow/cup.h flow/field.cpp flow/field.h flow/players.cpp flow/players.h flow/race_setup.cpp flow/prefs.cpp flow/prefs.h flow/race_setup.h flow/session.h flow/tracks.cpp flow/tracks.h
   data/tbanim.cpp data/tbanim.h data/tbfont.cpp data/tbfont.h data/tbpage.cpp data/tbpage.h
@@ -65,7 +65,8 @@ if(WIN32)
   target_sources(funk_engine PRIVATE
     platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp platform/view_ps.h platform/window.cpp
     platform/window.h
-    platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp platform/gamepad.h)
+    platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp platform/gamepad.h
+    platform/cd_drive.cpp platform/cd_drive.h)
 endif()
 target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis)

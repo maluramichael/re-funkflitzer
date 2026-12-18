@@ -27,6 +27,8 @@
 #define IDC_VOLUME 1040
 #define IDC_L_VOLUME 1050
 #define IDC_V_VOLUME 1060
+#define IDC_MUSIC_CD 1065
+#define IDC_L_MUSIC_CD 1066
 // Developer
 #define IDC_AUTOPILOT 1070
 #define IDC_L_RECORD 1071

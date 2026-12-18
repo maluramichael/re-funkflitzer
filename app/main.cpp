@@ -37,6 +37,7 @@
 #include "gfx/race_scene.h"
 #include "gfx/view.h"
 #include "platform/audio_device.h"
+#include "platform/cd_drive.h"
 #include "platform/gamepad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
@@ -60,12 +61,13 @@ struct Options {
     std::string shot;
     std::string scene;
     std::string oracle;
-    bool menu = false;       // -menu: the menus of the original in the window, up to a race and its results
-    bool cup = false;        // -menu -record <mp4> -cup: the video plays a whole cup instead of one race
-    bool skipintro = false;  // -skipintro: no intro films (the setting is on by default)
-    bool original = false;   // -original: original mode, nothing the engine adds
-    std::string save;        // -save <dir>: where new players are written
-    std::string menushot;    // -menushot <screen> -out <bmp>: a menu screen offscreen
+    bool menu = false;         // -menu: the menus of the original in the window, up to a race and its results
+    bool cup = false;          // -menu -record <mp4> -cup: the video plays a whole cup instead of one race
+    bool skipintro = false;    // -skipintro: no intro films (the setting is on by default)
+    bool original = false;     // -original: original mode, nothing the engine adds
+    std::string save;          // -save <dir>: where new players are written
+    std::string menushot;      // -menushot <screen> -out <bmp>: a menu screen offscreen
+    std::string import_music;  // -import-music <file.cue|cd>: the music of the game CD into <game>/music
     // the simulation: -race <track> -aionly; with -simdump, -frames or -resync it runs without a window
     bool race = false;
     bool aionly = false;
@@ -216,6 +218,7 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
                               : a == L"-oracle"           ? &o.oracle
                               : a == L"-menushot"         ? &o.menushot
                               : a == L"-save"             ? &o.save
+                              : a == L"-import-music"     ? &o.import_music
                                                           : nullptr;
         if (a == L"-view" && i + 1 < argc) {
             if (std::swscanf(argv[++i], L"%d,%d", &o.view_x, &o.view_y) != 2) {
@@ -650,6 +653,19 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     }
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
+    if (!o.import_music.empty()) {
+        std::string from = o.import_music;
+        funk::audio::CdImport done;
+        if (from == "cd") {
+            const funk::CdDriveImport drive = funk::import_cd_drive(o.game);
+            if (drive.drive) from = std::string("drive ") + drive.drive + ":";
+            done = drive;
+        } else {
+            done = funk::audio::import_cue(from, o.game);
+        }
+        re::log_line("music from %s: %d tracks copied, %d already there", from.c_str(), done.written, done.kept);
+        return done.error.empty() ? 0 : fail("music: " + done.error);
+    }
     if (!o.menushot.empty()) {
         const std::string why = funk::ui::menu_shot(o.game, o.menushot, o.out);
         if (!why.empty()) return fail(why);

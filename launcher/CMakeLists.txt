@@ -8,6 +8,7 @@ add_executable(funkflitzer-launcher WIN32 launcher.cpp launcher_resource.h launc
 set_target_properties(funkflitzer-launcher PROPERTIES LINK_FLAGS
                       "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO /LARGEADDRESSAWARE /ENTRY:wWinMainCRTStartup")
 set_source_files_properties(launcher.manifest PROPERTIES HEADER_FILE_ONLY ON)
-target_link_libraries(funkflitzer-launcher PRIVATE funk_launcher_options funk_engine comctl32 shell32 ole32 user32 gdi32)
+target_link_libraries(funkflitzer-launcher PRIVATE funk_launcher_options funk_engine comctl32 comdlg32 shell32 ole32 user32
+                      gdi32)
 # next to funkflitzer.exe, which it starts from its own folder
 set_target_properties(funkflitzer-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/app/$<CONFIG>")

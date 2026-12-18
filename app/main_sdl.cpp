@@ -33,6 +33,7 @@
 #include <string>
 #include <thread>
 
+#include "audio/cd_import.h"
 #include "audio/sound_system.h"
 #include "core/background.h"
 #include "core/settings.h"
@@ -64,7 +65,7 @@ struct Options {
     int steps = 600;
     float throttle = 0.0f, wheel = 0.0f;
     bool menu = false, autopilot = false, skipintro = false, original = false, seed_given = false;
-    std::string save, press;
+    std::string save, press, import_music;
 };
 
 bool exists(const std::string& path) {
@@ -94,6 +95,8 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
             o.skipintro = true;
         } else if (a == "-original") {
             o.original = true;
+        } else if (a == "-import-music" && has_value) {
+            o.import_music = argv[++i];
         } else if (a == "-save" && has_value) {
             o.save = argv[++i];
         } else if (a == "-press" && has_value) {
@@ -436,6 +439,12 @@ int main(int argc, char** argv) {
     // the log goes where the Mac keeps logs, not into the game folder (the installation test reads every file in there)
     const char* home = std::getenv("HOME");
     re::log_open(std::string(home ? home : ".") + "/Library/Logs/funkflitzer.log");
+    if (!o.import_music.empty()) {
+        const funk::audio::CdImport done = funk::audio::import_cue(o.import_music, o.game);
+        re::log_line("music from %s: %d tracks copied, %d already there", o.import_music.c_str(), done.written,
+                     done.kept);
+        return done.error.empty() ? 0 : fail("music: " + done.error);
+    }
     if (o.menu) return run_menu(o);
     return o.shot.empty() ? run_window(o) : run_shot(o);
 }

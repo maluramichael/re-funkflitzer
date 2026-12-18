@@ -71,6 +71,7 @@ std::set<std::string> switches_of(const std::string& source) {
 // Switches the launcher has no box for, on purpose: they are not for the menus (-menu) or have another one.
 const std::map<std::string, std::string> kNoControl = {
     {"-showcase-record", "the earlier name of -record"},
+    {"-import-music", "no switch needed: the button on the Sound tab copies the music itself"},
     {"-race", "other mode: a race on a track in the window or headless"},
     {"-track", "other mode: with -race, the track"},
     {"-scene", "other mode: draw list over the backdrop"},

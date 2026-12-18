@@ -46,6 +46,8 @@ BEGIN
     LTEXT           "Music", IDC_L_VOLUME + 3, 20, 140, 130, 9
     CONTROL         "", IDC_VOLUME + 3, "msctls_trackbar32", TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP, 20, 150, 210, 16
     LTEXT           "", IDC_V_VOLUME + 3, 238, 154, 42, 9
+    PUSHBUTTON      "Copy music from CD", IDC_MUSIC_CD, 20, 176, 84, 15
+    LTEXT           "The music of the game is on its CD. This copies it into the music folder of the game.", IDC_L_MUSIC_CD, 112, 175, 170, 18
     // Developer
     AUTOCHECKBOX    "Autopilot: the computer drives your car (-autopilot)", IDC_AUTOPILOT, 20, 32, 260, 10
     LTEXT           "Record a video of a whole play-through, .mp4 (-record):", IDC_L_RECORD, 20, 48, 260, 9

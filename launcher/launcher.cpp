@@ -3,6 +3,8 @@
 // Tabs: Game (game folder, save folder, intro), Graphics, Sound, Developer. Play starts funkflitzer.exe -menu from the
 // folder of the launcher. The settings of the engine (core/settings.h) go to funkflitzer.ini through the engine's own
 // load_settings and save_settings; the launcher-only values go to [launcher] of the same file (launcher_options.h).
+// "Copy music from CD" (Sound) writes the audio tracks of the game CD into music/ of the game folder, from a drive
+// or a .cue image (audio/cd_import.h), in a thread of its own.
 // Test switches: -background (window created off all screens, never in front, no ini read or written, the engine runs
 // in background mode too), -quit <s> (close after s seconds), -play (start at once, wait for the engine and close with
 // its exit code), -shot <file.bmp> (picture of the window, then close), -tab <n> (first tab to show, 0 to 3).
@@ -10,15 +12,18 @@
 #include <windows.h>
 
 #include <commctrl.h>
+#include <commdlg.h>
 #include <shellapi.h>
 #include <shlobj.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <cwchar>
 #include <initializer_list>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "core/background.h"
@@ -26,6 +31,7 @@
 #include "gfx/image.h"
 #include "launcher_options.h"
 #include "launcher_resource.h"
+#include "platform/cd_drive.h"
 #include "re/background.h"
 #include "re/log.h"
 
@@ -36,6 +42,8 @@ namespace {
 
 constexpr UINT_PTR kQuitTimer = 1;
 constexpr UINT_PTR kShotTimer = 2;
+constexpr UINT kCopyTrack = WM_APP + 1;  // wParam: the track the copy thread works on
+constexpr UINT kCopyDone = WM_APP + 2;
 constexpr int kVolumes = 4;
 constexpr DWORD kEngineWaitMs = 60000;  // -play in background mode waits this long for the engine
 
@@ -48,6 +56,11 @@ struct LauncherState {
     int tab = 0;             // -tab
     bool modeless = false;   // created as a modeless dialog in background mode
     int exit_code = 0;
+    // the copy of the CD music
+    std::thread copy;
+    std::atomic<bool> stop_copy{false};
+    funk::CdDriveImport copied;  // written by the thread, read after kCopyDone
+    bool close_after_copy = false;
 };
 
 LauncherState& state_of(HWND dlg) {
@@ -244,7 +257,7 @@ constexpr PageItem kPages[] = {
     {IDC_ZOOM, 1},        {IDC_L_BORDERS, 1},   {IDC_BORDERS, 1},      {IDC_VSYNC, 1},    {IDC_AUTOPILOT, 3},
     {IDC_L_RECORD, 3},    {IDC_RECORD, 3},      {IDC_L_LAPS, 3},       {IDC_LAPS, 3},     {IDC_L_SEED, 3},
     {IDC_SEED, 3},        {IDC_CUP, 3},         {IDC_RECORD_MUSIC, 3}, {IDC_L_SHOT, 3},   {IDC_SHOT, 3},
-    {IDC_QUIT, 3},        {IDC_BACKGROUND, 3},  {IDC_L_NOTE, 3},
+    {IDC_QUIT, 3},        {IDC_BACKGROUND, 3},  {IDC_L_NOTE, 3},       {IDC_MUSIC_CD, 2}, {IDC_L_MUSIC_CD, 2},
 };
 
 void show_page(HWND dlg, int page) {
@@ -272,7 +285,9 @@ void refresh(HWND dlg) {
     std::wstring text = game ? L"Game data found." : L"No game data here: the folder must hold Data\\main.rbx.";
     if (!engine) text += L"\r\nfunkflitzer.exe is missing next to the launcher.";
     SetDlgItemTextW(dlg, IDC_STATUS, text.c_str());
-    EnableWindow(GetDlgItem(dlg, IDOK), game && engine);
+    const bool copying = state_of(dlg).copy.joinable();
+    EnableWindow(GetDlgItem(dlg, IDOK), game && engine && !copying);
+    EnableWindow(GetDlgItem(dlg, IDC_MUSIC_CD), game);
     refresh_developer(dlg);
 }
 
@@ -368,6 +383,91 @@ bool save_window_shot(HWND dlg, const std::wstring& path) {
     return drawn && save_bmp(image, narrow(path));
 }
 
+// From the CD drive, or from `cue` if one is given. The dialog stays usable; the button stops the copy.
+void start_copy(HWND dlg, const std::string& cue) {
+    LauncherState& ls = state_of(dlg);
+    const std::string game = narrow(game_folder(dlg));
+    ls.stop_copy = false;
+    ls.copy = std::thread([dlg, &ls, game, cue] {
+        int last = 0;
+        const auto progress = [dlg, &ls, &last](int track) {
+            if (track != last) PostMessageW(dlg, kCopyTrack, static_cast<WPARAM>(last = track), 0);
+            return !ls.stop_copy;
+        };
+        if (cue.empty()) {
+            ls.copied = import_cd_drive(game, progress);
+        } else {
+            ls.copied = CdDriveImport{};
+            static_cast<audio::CdImport&>(ls.copied) = audio::import_cue(cue, game, progress);
+        }
+        PostMessageW(dlg, kCopyDone, cue.empty() ? 1 : 0, 0);
+    });
+    SetDlgItemTextW(dlg, IDC_MUSIC_CD, L"Stop");
+    refresh(dlg);  // greys Play
+    SetDlgItemTextW(dlg, IDC_STATUS, L"Looking for the music...");
+}
+
+// The .cue of a CD image, "" if the player closes the window.
+std::string choose_cue(HWND dlg) {
+    wchar_t path[MAX_PATH] = {};
+    OPENFILENAMEW open = {};
+    open.lStructSize = sizeof(open);
+    open.hwndOwner = dlg;
+    open.lpstrFilter = L"CD image (*.cue)\0*.cue\0";
+    open.lpstrFile = path;
+    open.nMaxFile = MAX_PATH;
+    open.lpstrTitle = L"No music CD in a drive. Choose the .cue of a CD image";
+    open.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR;
+    return GetOpenFileNameW(&open) ? narrow(path) : std::string();
+}
+
+void copy_done(HWND dlg, bool from_drive) {
+    LauncherState& ls = state_of(dlg);
+    ls.copy.join();
+    SetDlgItemTextW(dlg, IDC_MUSIC_CD, L"Copy music from CD");
+    refresh(dlg);
+    const CdDriveImport& done = ls.copied;
+    if (ls.close_after_copy) {
+        close_dialog(dlg);
+        return;
+    }
+    std::wstring text;
+    if (from_drive && !done.drive && !background_mode()) {
+        const std::string cue = choose_cue(dlg);
+        if (!cue.empty()) {
+            start_copy(dlg, cue);
+            return;
+        }
+        text = L"No music copied.";
+    } else if (!done.error.empty()) {
+        text = L"Music: " + std::wstring(done.error.begin(), done.error.end()) + L".";
+    } else {
+        text = L"Music copied: " + std::to_wstring(done.written) + L" tracks, " + std::to_wstring(done.kept) +
+               L" were there already.";
+    }
+    re::log_line("%s", narrow(text).c_str());
+    SetDlgItemTextW(dlg, IDC_STATUS, text.c_str());
+}
+
+// The button: starts the copy, or stops the running one.
+void on_music_button(HWND dlg) {
+    LauncherState& ls = state_of(dlg);
+    if (ls.copy.joinable())
+        ls.stop_copy = true;
+    else
+        start_copy(dlg, "");
+}
+
+// Play, Exit and the close button. A running copy is stopped first and takes its half track with it.
+bool wait_for_copy(HWND dlg) {
+    LauncherState& ls = state_of(dlg);
+    if (!ls.copy.joinable()) return false;
+    ls.stop_copy = true;
+    ls.close_after_copy = true;
+    SetDlgItemTextW(dlg, IDC_STATUS, L"Stopping the copy...");
+    return true;
+}
+
 INT_PTR init_dialog(HWND dlg, LauncherState& ls) {
     SetWindowLongPtrW(dlg, DWLP_USER, reinterpret_cast<LONG_PTR>(&ls));
     HWND tabs = GetDlgItem(dlg, IDC_TABS);
@@ -400,8 +500,14 @@ INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
                 if (!save_window_shot(dlg, state_of(dlg).shot_path)) state_of(dlg).exit_code = 1;
                 close_dialog(dlg);
             } else if (wp == kQuitTimer) {
-                close_dialog(dlg);
+                if (!wait_for_copy(dlg)) close_dialog(dlg);
             }
+            return TRUE;
+        case kCopyTrack:
+            SetDlgItemTextW(dlg, IDC_STATUS, (L"Copying track " + std::to_wstring(wp) + L"...").c_str());
+            return TRUE;
+        case kCopyDone:
+            copy_done(dlg, wp != 0);
             return TRUE;
         case WM_HSCROLL: {  // a slider moved
             const int id = GetDlgCtrlID(reinterpret_cast<HWND>(lp));
@@ -424,15 +530,18 @@ INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_SAVE_BROWSE:
                     browse_folder(dlg, IDC_SAVE);
                     return TRUE;
+                case IDC_MUSIC_CD:
+                    on_music_button(dlg);
+                    return TRUE;
                 case IDOK:
-                    if (play(dlg)) close_dialog(dlg);
+                    if (!state_of(dlg).copy.joinable() && play(dlg)) close_dialog(dlg);
                     return TRUE;
                 case IDCANCEL: {  // Exit keeps what was changed, when it is usable
                     Settings st;
                     Options o;
                     std::wstring error;
                     if (read_controls(dlg, st, o, error)) remember(st, o);
-                    close_dialog(dlg);
+                    if (!wait_for_copy(dlg)) close_dialog(dlg);
                     return TRUE;
                 }
             }
@@ -441,11 +550,10 @@ INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     return FALSE;
 }
 
-LauncherState parse_args() {
-    LauncherState ls;
+void parse_args(LauncherState& ls) {
     int argc = 0;
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    if (!argv) return ls;
+    if (!argv) return;
     for (int i = 1; i < argc; ++i) {
         const std::wstring a = argv[i];
         const bool has_value = i + 1 < argc;
@@ -466,13 +574,13 @@ LauncherState parse_args() {
         }
     }
     LocalFree(reinterpret_cast<HLOCAL>(argv));
-    return ls;
 }
 
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int) {
-    LauncherState ls = parse_args();
+    LauncherState ls;
+    parse_args(ls);
     re::log_open(narrow(exe_dir() + L"funkflitzer-launcher.log"));
     INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_STANDARD_CLASSES | ICC_TAB_CLASSES | ICC_BAR_CLASSES};
     InitCommonControlsEx(&icc);
