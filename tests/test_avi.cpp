@@ -1,6 +1,8 @@
 // The intro film (Intro.avi): Cinepak video and PCM sound in a RIFF AVI.
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
@@ -30,6 +32,13 @@ std::uint64_t hash_samples(const std::vector<std::int16_t>& samples) {
     for (const std::int16_t s : samples)
         for (const int shift : {0, 8}) h = (h ^ ((static_cast<std::uint16_t>(s) >> shift) & 0xff)) * 0x100000001b3ull;
     return h;
+}
+
+// Not every copy of the game has the film: a case then says so and returns.
+bool missing(const std::string& path) {
+    if (std::filesystem::exists(path)) return false;
+    std::printf("skip  no %s\n", path.c_str());
+    return true;
 }
 
 Bytes read_all(const std::string& path) {
@@ -235,6 +244,7 @@ RE_TEST(avi_rejects_bad_files) {
 }
 
 RE_TEST_DATA(avi_intro) {
+    if (missing(game_dir + "/Intro.avi")) return;
     funk::AviFilm film;
     std::string error;
     check(film.load(game_dir + "/Intro.avi", error), "load: " + error);
@@ -272,9 +282,10 @@ RE_TEST_DATA(avi_intro) {
 }
 
 RE_TEST_DATA(avi_intro_damaged) {
+    if (missing(game_dir + "/Intro.avi")) return;
     const Bytes good = read_all(game_dir + "/Intro.avi");
     check(good.size() > 1000, "read the film");
-    if (good.size() <= 1000) return;  // a copy without the film: the cuts below would wrap around
+    if (good.size() <= 1000) return;  // the cuts below would wrap around
     funk::AviFilm film;
     std::string error;
 

@@ -1,5 +1,7 @@
 // Saved players (player/*.dat).
+#include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 
@@ -13,6 +15,13 @@ namespace {
 std::vector<std::uint8_t> slurp(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
     return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+// Not every copy of the game has every saved player: a case then says so and leaves it out.
+bool missing(const std::string& path) {
+    if (std::filesystem::exists(path)) return false;
+    std::printf("skip  no %s\n", path.c_str());
+    return true;
 }
 
 void put(std::vector<std::uint8_t>& b, std::size_t at, std::int32_t v) {
@@ -69,22 +78,28 @@ RE_TEST(player_file_rejects_bad_files) {
 }
 
 RE_TEST_DATA(game_players) {
-    const auto bytes = slurp(game_dir + "/player/rene.dat");
     funk::PlayerFile player;
     std::string error;
-    check(funk::read_player_file({bytes.data(), bytes.size()}, player, error), "rene.dat: " + error);
-    check(player.name == "rene" && player.car == 1 && player.colors[0] == 2, "rene");
-    check(!player.cup.active && player.cup.tracks.empty() && player.cup.players.empty(), "no cup under way");
-    const auto saved = slurp(game_dir + "/player/Michael.dat");
-    check(funk::read_player_file({saved.data(), saved.size()}, player, error), "Michael.dat: " + error);
-    check(player.name == "Michael" && player.cup.active && player.cup.tracks.size() == 4 &&
-              player.cup.players.size() == 16 && player.cup.in_heats == 1,
-          "Michael has a cup under way: 4 tracks, 16 players, in the heats");
+    if (const std::string path = game_dir + "/player/rene.dat"; !missing(path)) {
+        const auto bytes = slurp(path);
+        check(funk::read_player_file({bytes.data(), bytes.size()}, player, error), "rene.dat: " + error);
+        check(player.name == "rene" && player.car == 1 && player.colors[0] == 2, "rene");
+        check(!player.cup.active && player.cup.tracks.empty() && player.cup.players.empty(), "no cup under way");
+    }
+    if (const std::string path = game_dir + "/player/Michael.dat"; !missing(path)) {
+        const auto saved = slurp(path);
+        check(funk::read_player_file({saved.data(), saved.size()}, player, error), "Michael.dat: " + error);
+        check(player.name == "Michael" && player.cup.active && player.cup.tracks.size() == 4 &&
+                  player.cup.players.size() == 16 && player.cup.in_heats == 1,
+              "Michael has a cup under way: 4 tracks, 16 players, in the heats");
+    }
 }
 
 RE_TEST_DATA(player_file_writes_what_it_read) {
     for (const char* file : {"rene.dat", "Michael.dat"}) {
-        const auto bytes = slurp(game_dir + "/player/" + file);
+        const std::string path = game_dir + "/player/" + file;
+        if (missing(path)) continue;
+        const auto bytes = slurp(path);
         funk::PlayerFile player;
         std::string error;
         check(funk::read_player_file({bytes.data(), bytes.size()}, player, error), error);
