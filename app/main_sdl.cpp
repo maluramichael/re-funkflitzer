@@ -1,12 +1,13 @@
-// funkflitzer on the Mac (native arm64, SDL2 through anvil): a race on one track, you drive vehicle 0 with the keys,
+// funkflitzer on the Mac (native arm64, SDL2 through anvil): a race on one track, you drive your car with the keys,
 // the computer drives the others. The same simulation and race picture as the Windows program (app/main.cpp), the
 // window, the keys and the clock come from anvil::sdl and the C++ standard library.
 //   funkflitzer [-game <dir>] [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly] [-size <w>x<h>] [-seed <hex>]
 //               [-shot <file.bmp> -steps <n> [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>] [-background]
 // -game is the installed game (with the Data folder and RCRacers.ini): default the folder of the program, else the
 // current folder, else ~/Games/funk-flitzer. Without any argument a race of 3 laps starts at once.
-// Keys: arrows or W A S D drive, Alt+Enter (Option+Enter) full screen, Esc quits.
-// -seconds ends the race window after that time (for tests). -shot runs -steps logic steps without a window with the given input held and writes the race picture as a BMP.
+// Keys: arrows or W A S D drive, Space fires, Alt+Enter (Option+Enter) full screen, Esc quits.
+// -seconds ends the race window after that time (for tests). -shot runs -steps logic steps without a window with the
+// given input held and writes the race picture as a BMP.
 #include <mach-o/dyld.h>
 
 #include <chrono>
@@ -35,7 +36,7 @@ struct Options {
     int cars = 4;
     int laps = 3;
     bool aionly = false;
-    int width = 0, height = 0;  // 0: the largest whole multiple of the picture that fits the screen
+    int width = 0, height = 0;        // 0: the largest whole multiple of the picture that fits the screen
     std::uint32_t seed = 0x00dc046e;  // g_random at the start of race state 5
     std::string shot;
     double seconds = 0;  // 0: until the window is closed
@@ -146,9 +147,9 @@ std::string clock_text(std::uint32_t frames) {
     return text;
 }
 
-// What the race shows besides the picture, like Vehicles::DrawStatus and DrawTime: the name and the lap and place of the
-// driver in the colour of the car at the top left, the time at the top in the middle, "Letzte Runde" blinking in the last
-// lap. The start lights and the finish are shown as one large message in the middle.
+// What the race shows besides the picture, like Vehicles::DrawStatus and DrawTime: the name and the lap and place of
+// the driver in the colour of the car at the top left, the time at the top in the middle, "Letzte Runde" blinking in
+// the last lap. The finish is one large message in the middle; the start sign is part of the race picture.
 void draw_hud(funk::Image& image, const funk::HudFonts& fonts, const funk::sim::RaceSim& sim,
               const funk::sim::Vehicle& car) {
     static const int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
@@ -176,14 +177,9 @@ void draw_hud(funk::Image& image, const funk::HudFonts& fonts, const funk::sim::
                     (image.width - funk::text_width(fonts.status, "Letzte Runde")) / 2, fonts.status.height + 6, white);
     }
 
-    std::string big;
     if (car.is_finished()) {
-        big = "Ziel! Platz " + std::to_string(car.view_rank);
-    } else if (sim.sign_active) {
-        static const char* const lights[] = {"3", "2", "1", "Los!"};
-        big = lights[sim.sign_no < 0 ? 0 : (sim.sign_no > 3 ? 3 : sim.sign_no)];
+        funk::print(image, fonts.large, "Ziel! Platz " + std::to_string(car.view_rank), 0, image.height / 4, white);
     }
-    if (!big.empty()) funk::print(image, fonts.large, big, 0, image.height / 4, white);
 }
 
 bool start_race(const Options& o, funk::sim::RaceSim& sim, std::string& error) {
@@ -193,8 +189,23 @@ bool start_race(const Options& o, funk::sim::RaceSim& sim, std::string& error) {
     options.seed = o.seed;
     options.vehicle_count = o.cars;
     options.laps = o.laps;
-    options.human_first = !o.aionly;
+    options.human = !o.aionly;
+    options.human_levels = {4, 4, 4};  // the car of the computer drivers
     return sim.load(options, error);
+}
+
+// The two axes of the -shot switches as held keys.
+funk::sim::DriverKeys held_keys(float throttle, float wheel) {
+    funk::sim::DriverKeys keys;
+    keys.accelerate = throttle > 0;
+    keys.accelerate_value = throttle;
+    keys.brake = throttle < 0;
+    keys.brake_value = -throttle;
+    keys.left = wheel < 0;
+    keys.left_value = -wheel;
+    keys.right = wheel > 0;
+    keys.right_value = wheel;
+    return keys;
 }
 
 // -shot: no window, the input held for all steps, the picture of the last step.
@@ -209,14 +220,14 @@ int run_shot(const Options& o) {
     funk::sim::RacePicture picture(sim, track, o.game + "/Data");
     picture.settle();
     for (int step = 0; step < o.steps; ++step) {
-        if (!o.aionly) sim.vehicles[0].set_input(o.throttle, o.wheel);
+        if (!o.aionly) sim.vehicles[sim.player()].on_input(held_keys(o.throttle, o.wheel));
         sim.step();
         picture.follow();
     }
     funk::Image image = to_image(picture.render(), track.palette);
-    draw_hud(image, fonts, sim, sim.vehicles[0]);
+    draw_hud(image, fonts, sim, sim.vehicles[sim.player()]);
     if (!funk::save_bmp(image, o.shot)) return fail("cannot write " + o.shot);
-    const funk::sim::Vehicle& car = sim.vehicles[0];
+    const funk::sim::Vehicle& car = sim.vehicles[sim.player()];
     re::log_line("shot %s: step %d, lap %u, waypoint %d, place %u, position %.1f %.1f %.1f", o.shot.c_str(), o.steps,
                  car.lap, car.waypoint, car.rank, car.position.x, car.position.y, car.position.z);
     return 0;
@@ -236,7 +247,8 @@ int run_window(const Options& o) {
     int width = o.width, height = o.height;
     if (width <= 0) {
         // sizes are real pixels: on a Retina screen the window is half as large in points
-        const int scale = re::sdl::Window::fitting_scale(picture.view_width, picture.view_height, "FUNKFLITZER_BACKGROUND");
+        const int scale =
+            re::sdl::Window::fitting_scale(picture.view_width, picture.view_height, "FUNKFLITZER_BACKGROUND");
         width = picture.view_width * scale;
         height = picture.view_height * scale;
     }
@@ -259,17 +271,19 @@ int run_window(const Options& o) {
         last = now;
         if (owed > step_time * 10) owed = step_time * 10;  // after a pause the race does not run to catch up
 
+        // OnInput: once per frame before the steps, as in the original
+        if (!o.aionly) {
+            funk::sim::DriverKeys keys;
+            keys.accelerate = window.key_down(re::kVkUp) || window.key_down('W');
+            keys.brake = window.key_down(re::kVkDown) || window.key_down('S');
+            keys.left = window.key_down(re::kVkLeft) || window.key_down('A');
+            keys.right = window.key_down(re::kVkRight) || window.key_down('D');
+            keys.fire = window.key_down(re::kVkSpace);
+            sim.vehicles[sim.player()].on_input(keys);
+        }
+
         bool stepped = false;
         while (owed >= step_time) {
-            if (!o.aionly) {
-                const bool up = window.key_down(re::kVkUp) || window.key_down('W');
-                const bool down = window.key_down(re::kVkDown) || window.key_down('S');
-                const bool left = window.key_down(re::kVkLeft) || window.key_down('A');
-                const bool right = window.key_down(re::kVkRight) || window.key_down('D');
-                // OnInput: accelerate +1, brake -1, left gives wheel -1, right +1
-                sim.vehicles[0].set_input(static_cast<float>(up) - static_cast<float>(down),
-                                          static_cast<float>(right) - static_cast<float>(left));
-            }
             sim.step();
             picture.follow();
             owed -= step_time;
@@ -278,7 +292,7 @@ int run_window(const Options& o) {
         if (stepped) {
             const Clock::time_point drawing_began = Clock::now();
             funk::Image image = to_image(picture.render(), track.palette);
-            draw_hud(image, fonts, sim, sim.vehicles[0]);
+            draw_hud(image, fonts, sim, sim.vehicles[sim.player()]);
             window.present(image.pixels.data(), image.width, image.height);
             drawing += Clock::now() - drawing_began;
             ++pictures;
@@ -286,10 +300,10 @@ int run_window(const Options& o) {
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
     if (pictures > 0) {
-        re::log_line("%d pictures in %.1f s, %.2f ms each; vehicle 0: lap %u, place %u", pictures,
+        re::log_line("%d pictures in %.1f s, %.2f ms each; player: lap %u, place %u", pictures,
                      std::chrono::duration<double>(Clock::now() - began).count(),
-                     std::chrono::duration<double, std::milli>(drawing).count() / pictures, sim.vehicles[0].lap,
-                     sim.vehicles[0].rank);
+                     std::chrono::duration<double, std::milli>(drawing).count() / pictures,
+                     sim.vehicles[sim.player()].lap, sim.vehicles[sim.player()].rank);
     }
     return 0;
 }

@@ -44,7 +44,8 @@ const std::map<std::string, std::string> kNotRead = {
     {"funkflitzer", "the Mac program of this engine, next to the data"},
 };
 
-// Not-read files that only one kind of copy has: the installer writes the texts and its script, the CD holds the film, the Mac has its program there.
+// Not-read files that only one kind of copy has: the installer writes the texts and its script, the CD holds the film,
+// the Mac has its program there.
 const std::set<std::string> kOptional = {"EULA.txt", "Readme.txt", "Uninst.isu", "Intro.avi", "funkflitzer"};
 
 // Files or entries that fail and are known to: path (entries as archive/NAME) and the reason. The goal is an empty

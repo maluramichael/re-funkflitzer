@@ -31,9 +31,14 @@ RE_TEST(sdl_keys_of_the_race_reach_the_window) {
         SDL_Keycode sdl;
         int vk;
         const char* name;
-    } keys[] = {{SDLK_UP, re::kVkUp, "up"},     {SDLK_DOWN, re::kVkDown, "down"}, {SDLK_LEFT, re::kVkLeft, "left"},
-                {SDLK_RIGHT, re::kVkRight, "right"}, {SDLK_w, 'W', "W"},       {SDLK_a, 'A', "A"},
-                {SDLK_s, 'S', "S"},                {SDLK_d, 'D', "D"}};
+    } keys[] = {{SDLK_UP, re::kVkUp, "up"},
+                {SDLK_DOWN, re::kVkDown, "down"},
+                {SDLK_LEFT, re::kVkLeft, "left"},
+                {SDLK_RIGHT, re::kVkRight, "right"},
+                {SDLK_w, 'W', "W"},
+                {SDLK_a, 'A', "A"},
+                {SDLK_s, 'S', "S"},
+                {SDLK_d, 'D', "D"}};
     for (const auto& k : keys) {
         check(!window.key_down(k.vk), std::string(k.name) + " not held at the start");
         push_key(k.sdl, true);

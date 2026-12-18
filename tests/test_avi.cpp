@@ -274,6 +274,7 @@ RE_TEST_DATA(avi_intro) {
 RE_TEST_DATA(avi_intro_damaged) {
     const Bytes good = read_all(game_dir + "/Intro.avi");
     check(good.size() > 1000, "read the film");
+    if (good.size() <= 1000) return;  // a copy without the film: the cuts below would wrap around
     funk::AviFilm film;
     std::string error;
 

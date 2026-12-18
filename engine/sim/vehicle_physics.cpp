@@ -19,32 +19,6 @@ inline float F(double v) {
     return static_cast<float>(v);
 }
 
-// to the length 1, the sum of the squares taken in the order of the original (z y x, y z x, x y z)
-enum class Order { Zyx, Yzx, Xyz };
-
-inline void normalize_in(Vec3& v, Order order) {
-    const double x = v.x, y = v.y, z = v.z;
-    double squared;
-    switch (order) {
-        case Order::Zyx:
-            squared = z * z + y * y;
-            squared += x * x;
-            break;
-        case Order::Yzx:
-            squared = y * y + z * z;
-            squared += x * x;
-            break;
-        default:
-            squared = x * x + y * y;
-            squared += z * z;
-            break;
-    }
-    const float factor = F(1.0 / D(F(std::sqrt(squared))));
-    v.x *= factor;
-    v.y *= factor;
-    v.z *= factor;
-}
-
 // Unit: the length in float, the reciprocal in float
 inline void unit(Vec3& v) {
     const float factor = F(1.0 / D(length(v)));
@@ -55,17 +29,6 @@ inline void unit(Vec3& v) {
 
 inline Vec3 cross_plain(const Vec3& a, const Vec3& b) {
     return Vec3{F(D(a.y) * b.z - D(a.z) * b.y), F(D(a.z) * b.x - D(a.x) * b.z), F(D(a.x) * b.y - D(a.y) * b.x)};
-}
-
-// every product put into a float local first (CrossLocal)
-inline Vec3 cross_local(const Vec3& a, const Vec3& b) {
-    float x = F(D(a.y) * b.z);
-    x = F(D(x) - D(a.z) * b.y);
-    float y = F(D(a.z) * b.x);
-    y = F(D(y) - D(a.x) * b.z);
-    float z = F(D(a.x) * b.y);
-    z = F(D(z) - D(a.y) * b.x);
-    return Vec3{x, y, z};
 }
 
 inline Vec3 average(const Vec3& a, const Vec3& b) {
@@ -92,30 +55,6 @@ inline void turn(Vec3& v, const Matrix3& m) {
 
 inline float limit_to(float value, float min, float max) {
     return value >= max ? max : (value <= min ? min : value);
-}
-
-// how far p_value moves to the end of -1 to 1 that p_amount points to
-inline float toward(float value, float amount) {
-    return F((amount >= 0.0f ? (1.0 - D(value)) * amount : -((-1.0 - D(value)) * amount)) + value);
-}
-
-// between -limit and limit
-inline float within(float value, float limit) {
-    return value >= limit ? limit : (value <= -limit ? -limit : value);
-}
-
-inline float at_least(float value, float min) {
-    return value < min ? min : value;
-}
-
-inline float size3(const Vec3& v) {
-    return length(v);
-}
-
-// the length of the slip: y and z are summed first
-inline float slip_size(const Vec3& v) {
-    const double x = v.x, y = v.y, z = v.z;
-    return F(std::sqrt((y * y + z * z) + x * x));
 }
 
 // gravity pulls less hard on the way up; the product stays in the register
@@ -839,7 +778,7 @@ void Vehicle::unk0x004260f0() {
     if (type == 2) turn_rate *= 0.5f;
     const float steering = F(turn_rate * load.y);
 
-    // toward(): how far unk0x64 moves the balance to the end of -1 to 1
+    // how far unk0x64 moves the balance to the end of -1 to 1
     const auto toward53 = [](float value, float amount) {
         return (amount >= 0.0f ? (1.0f - D(value)) * amount : -((-1.0f - D(value)) * amount)) + value;
     };

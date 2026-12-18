@@ -34,9 +34,6 @@ inline int in_thousandths(float value) {
 inline float to_radians(int degrees) {
     return F(static_cast<double>(degrees) * (kPi / 180.0));
 }
-inline int to_degrees_spin(float radians) {
-    return x87::ftol(D(radians) * D(180.0f) * (1.0 / kPi));
-}
 inline int to_degrees(float radians) {
     return x87::ftol(D(radians) * D(180.0f) / kPi);
 }

@@ -25,14 +25,17 @@ RE_TEST_DATA(hud_draws_with_the_game_fonts) {
         for (int x = 0; x < image.width; ++x) {
             const std::uint32_t p = image.at(x, y);
             const bool inside = x >= 10 && x < 10 + width && y >= 10 && y < 10 + fonts.status.height;
-            if (p == 0xFFFFFFFFu) ++white;
-            else if (p == 0xFF000000u) ++black;
-            else if (p != 0xFF123456u) ++outside;
+            if (p == 0xFFFFFFFFu)
+                ++white;
+            else if (p == 0xFF000000u)
+                ++black;
+            else if (p != 0xFF123456u)
+                ++outside;
             if (!inside && p != 0xFF123456u) ++outside;
         }
     }
-    check(white > 20 && black > 5 && outside == 0, "white " + std::to_string(white) + ", black " + std::to_string(black) +
-                                                       ", outside " + std::to_string(outside));
+    check(white > 20 && black > 5 && outside == 0, "white " + std::to_string(white) + ", black " +
+                                                       std::to_string(black) + ", outside " + std::to_string(outside));
 
     // Messages::Print: 0 centres, a negative value counts from the right edge
     funk::Image centred(200, 60, 0xFF123456u), right(200, 60, 0xFF123456u);
