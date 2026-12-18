@@ -1,0 +1,528 @@
+{
+ "zero-in-variable": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "condition-in-flag": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "condition-in-int": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "bit-equals-one": {
+  "state": "code",
+  "minus": [
+   "test r, 1",
+   "je"
+  ],
+  "plus": [
+   "and r, 1",
+   "cmp r, 1",
+   "jne",
+   "mov r, r"
+  ]
+ },
+ "if-split-and": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "if-split-or": {
+  "state": "code",
+  "minus": [
+   "je"
+  ],
+  "plus": [
+   "jne",
+   "mov r, r",
+   "mov dword ptr [X], r",
+   "ret "
+  ]
+ },
+ "or-without-jump": {
+  "state": "code",
+  "minus": [
+   "je",
+   "jle"
+  ],
+  "plus": [
+   "xor r, r",
+   "push r",
+   "mov r, r",
+   "sete r",
+   "xor r, r",
+   "setg r",
+   "or r, r",
+   "pop r",
+   "je"
+  ]
+ },
+ "not-of-flag": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "assign-in-condition": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "assign-in-negated-condition": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "assign-in-less": {
+  "state": "code",
+  "minus": [
+   "fcom dword ptr [X]"
+  ],
+  "plus": [
+   "fld st(0)",
+   "fcomp dword ptr [X]"
+  ]
+ },
+ "assign-then-test": {
+  "state": "code",
+  "minus": [
+   "fld st(0)",
+   "fcomp dword ptr [X]"
+  ],
+  "plus": [
+   "fcom dword ptr [X]"
+  ]
+ },
+ "assign-chain": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "return-assignment": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "return-through-local": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "result-ternary": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "result-default-first": {
+  "state": "code",
+  "minus": [
+   "mov r, dword ptr [X]",
+   "jg"
+  ],
+  "plus": [
+   "jle",
+   "mov r, dword ptr [X]"
+  ]
+ },
+ "return-bool": {
+  "state": "code",
+  "minus": [],
+  "plus": [
+   "xor r, r"
+  ]
+ },
+ "return-ternary": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "return-order": {
+  "state": "code",
+  "minus": [
+   "jge",
+   "xor r, r",
+   "ret "
+  ],
+  "plus": [
+   "jl",
+   "xor r, r",
+   "ret "
+  ]
+ },
+ "early-return": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "result-variable": {
+  "state": "code",
+  "minus": [
+   "xor r, r"
+  ],
+  "plus": [
+   "xor r, r"
+  ]
+ },
+ "result-from-top": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "argument-ternary": {
+  "state": "code",
+  "minus": [
+   "mov r, dword ptr [S]",
+   "mov r, r",
+   "mov dword ptr [S], r",
+   "push r",
+   "call X",
+   "ret 4",
+   "mov dword ptr [S], 0"
+  ],
+  "plus": [
+   "push 0",
+   "call X",
+   "ret 4"
+  ]
+ },
+ "loop-count-down": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "loop-while-post-decrement": {
+  "state": "code",
+  "minus": [
+   "mov r, r"
+  ],
+  "plus": [
+   "mov r, r",
+   "dec r",
+   "lea r, [r + 1]"
+  ]
+ },
+ "loop-while-post-decrement-unequal": {
+  "state": "code",
+  "minus": [
+   "jle"
+  ],
+  "plus": [
+   "je"
+  ]
+ },
+ "loop-while-inclusive": {
+  "state": "code",
+  "minus": [
+   "lea r, [r + 1]"
+  ],
+  "plus": [
+   "mov r, r",
+   "dec r",
+   "lea r, [r + 2]"
+  ]
+ },
+ "loop-less-equal": {
+  "state": "code",
+  "minus": [
+   "mov r, r",
+   "jle",
+   "jl"
+  ],
+  "plus": [
+   "lea r, [r - 1]",
+   "jl",
+   "jle"
+  ]
+ },
+ "loop-to-end": {
+  "state": "code",
+  "minus": [
+   "test r, r",
+   "jle"
+  ],
+  "plus": [
+   "add r, r",
+   "cmp r, r",
+   "jge",
+   "sub r, r"
+  ]
+ },
+ "loop-break-inside": {
+  "state": "code",
+  "minus": [
+   "cmp r, 3",
+   "jg"
+  ],
+  "plus": [
+   "jmp"
+  ]
+ },
+ "loop-forever": {
+  "state": "code",
+  "minus": [],
+  "plus": [
+   "cmp r, 3",
+   "jg",
+   "call X"
+  ]
+ },
+ "loop-continue-or-break": {
+  "state": "code",
+  "minus": [
+   "mov r, dword ptr [X]",
+   "mov r, r",
+   "add r, r",
+   "mov dword ptr [X], r",
+   "call X",
+   "test r, r",
+   "jne"
+  ],
+  "plus": [
+   "mov r, r",
+   "add dword ptr [X], r",
+   "jmp"
+  ]
+ },
+ "loop-break-to-condition": {
+  "state": "code",
+  "minus": [
+   "test r, r",
+   "jle",
+   "jne",
+   "cmp r, r",
+   "jl",
+   "mov dword ptr [X], r",
+   "pop r",
+   "pop r",
+   "ret "
+  ],
+  "plus": [
+   "push r",
+   "xor r, r",
+   "cmp r, r",
+   "jge",
+   "je",
+   "mov dword ptr [X], r",
+   "mov r, 1",
+   "test r, r",
+   "je",
+   "pop r"
+  ]
+ },
+ "loop-result-in-condition": {
+  "state": "code",
+  "minus": [
+   "xor r, r",
+   "test r, r",
+   "jle",
+   "jne",
+   "cmp r, r",
+   "jl",
+   "pop r",
+   "ret ",
+   "lea r, [r + 1]",
+   "pop r",
+   "pop r",
+   "jmp"
+  ],
+  "plus": [
+   "xor r, r",
+   "cmp r, r",
+   "jge",
+   "je",
+   "lea r, [r + 1]",
+   "call X",
+   "mov r, r",
+   "test r, r",
+   "je",
+   "ret "
+  ]
+ },
+ "loop-counter-outside": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "store-and-advance": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "index-and-advance": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "member-pointer": {
+  "state": "does not apply",
+  "minus": [],
+  "plus": []
+ },
+ "member-through-pointer": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "address-of-element": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "copy-point-by-field": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "copy-both-then-add": {
+  "state": "code",
+  "minus": [
+   "xor r, r",
+   "mov r, word ptr [r + 2]",
+   "mov dword ptr [S], r",
+   "add r, r",
+   "lea r, [S]"
+  ],
+  "plus": [
+   "xor r, r",
+   "mov r, word ptr [r + 2]",
+   "add r, r",
+   "mov dword ptr [S], r",
+   "lea r, [S]"
+  ]
+ },
+ "copy-then-add": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "first-statement-before-if": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "last-statement-after-if": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "member-instead-of-local": {
+  "state": "code",
+  "minus": [
+   "push r",
+   "xor r, r",
+   "pop r"
+  ],
+  "plus": [
+   "and r, 0xffff",
+   "push r",
+   "mov r, r"
+  ]
+ },
+ "memset-loop": {
+  "state": "code",
+  "minus": [
+   "mov r, r",
+   "mov r, dword ptr [S]",
+   "pop r"
+  ],
+  "plus": [
+   "mov r, dword ptr [S]",
+   "mov r, r",
+   "test r, r",
+   "jle",
+   "pop r"
+  ]
+ },
+ "shift-times-two": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "shift-half": {
+  "state": "code",
+  "minus": [],
+  "plus": [
+   "sub r, r",
+   "cdq "
+  ]
+ },
+ "add-to-itself": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "subtract-as-negative": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "float-divisor-in-local": {
+  "state": "code",
+  "minus": [
+   "fidiv dword ptr [S]"
+  ],
+  "plus": [
+   "fild dword ptr [S]",
+   "fdivp st(1)"
+  ]
+ },
+ "float-operand-in-local": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "min-max-ternary": {
+  "state": "same code",
+  "minus": [],
+  "plus": []
+ },
+ "byte-mask": {
+  "state": "code",
+  "minus": [],
+  "plus": [
+   "and r, 0xff"
+  ]
+ },
+ "switch-two": {
+  "state": "code",
+  "minus": [
+   "cmp r, 1",
+   "jne",
+   "mov dword ptr [X], 5",
+   "ret ",
+   "cmp r, 2"
+  ],
+  "plus": [
+   "dec r",
+   "je",
+   "dec r",
+   "mov dword ptr [X], 5",
+   "ret "
+  ]
+ },
+ "switch-three": {
+  "state": "code",
+  "minus": [
+   "cmp r, 1",
+   "jne",
+   "mov dword ptr [X], 5",
+   "ret ",
+   "cmp r, 2",
+   "mov dword ptr [X], 7"
+  ],
+  "plus": [
+   "mov r, r",
+   "dec r",
+   "je",
+   "dec r",
+   "mov dword ptr [X], 7",
+   "ret ",
+   "mov dword ptr [X], 5",
+   "ret "
+  ]
+ }
+}

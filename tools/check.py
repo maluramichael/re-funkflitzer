@@ -17,6 +17,12 @@ import build  # noqa: E402
 ROOT = build.ROOT
 
 
+def handwritten(address):
+    """192 drawing and sound routines were assembly in the original: no C++ spelling gives their bytes, so the
+    searches leave them out. tools/gen_asm.py writes them back as __asm."""
+    return 0x4418CB <= address <= 0x447FB5 or address in (0x4414D0, 0x4415F3, 0x44176C, 0x441838, 0x44B5B0, 0x454040)
+
+
 def annotated():
     found = {}
     for src in (ROOT / "src").rglob("*.cpp"):

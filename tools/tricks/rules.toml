@@ -1,0 +1,420 @@
+# Compiler tricks, see ../tricks.py for the format. Nothing game specific in here.
+# COMMA_(a, b) is the comma operator, the parser does not know (a, b).
+# seen: where a rule was needed for a match. Rules without it are known idioms that have not paid off yet.
+
+# --- conditions ---
+
+[[rule]]
+id = "zero-in-variable"
+note = "A zero kept in a narrow variable swaps operands and registers. An int does not do it."
+a = "$x > 0"
+b = "$x > $new"
+top = "char $new = 0;"
+both = false
+test = "int f(int a, int b) { if (a > 0) { return b; } return a * b; }"
+seen = ["re-funkflitzer 0x44bfa0"]
+
+[[rule]]
+id = "condition-in-flag"
+note = "sete cl; test cl,cl instead of a direct jump"
+a = "if ($c) { $$x; }"
+b = "bool $new = $c; if ($new) { $$x; }"
+test = "extern int g; int f(int a, int b) { if (a == b) { g = 1; } return g; }"
+seen = ["re-funkflitzer 0x44e170", "re-funkflitzer 0x44e1c0"]
+
+[[rule]]
+id = "condition-in-int"
+a = "if ($c) { $$x; }"
+b = "int $new = $c; if ($new) { $$x; }"
+both = false
+test = "extern int g; int f(int a, int b) { if (a == b) { g = 1; } return g; }"
+
+[[rule]]
+id = "bit-equals-one"
+note = "and cl,1; cmp cl,1"
+a = "$x & 1"
+b = "($x & 1) == 1"
+test = "extern int g; int f(int a) { if (a & 1) { g = a; } return g; }"
+
+[[rule]]
+id = "if-split-and"
+a = "if ($p && $q) { $$x; }"
+b = "if ($p) { if ($q) { $$x; } }"
+test = "extern int g; int f(int a, int b) { if (a && b > 3) { g = a; } return g; }"
+
+[[rule]]
+id = "if-split-or"
+a = "if ($p || $q) { $$x; }"
+b = "if ($p) { $$x; } else if ($q) { $$x; }"
+test = "extern int g; int f(int a, int b) { if (a == 5 || b > 3) { g = a; } return g; }"
+
+[[rule]]
+id = "or-without-jump"
+note = "sete; setne; or dl,cl"
+a = "$p || $q"
+b = "($p) | ($q)"
+test = "extern int g; int f(int a, int b) { if (a == 5 || b > 3) { g = a; } return g; }"
+seen = ["re-funkflitzer 0x44e170"]
+
+[[rule]]
+id = "not-of-flag"
+a = "bool $x = $c; $$m; if ($x) { $$y; }"
+b = "bool $x = !($c); $$m; if (!$x) { $$y; }"
+test = "extern int g; int f(int a, int b) { bool ok = a == b; g = b; if (ok) { g = 1; } return g; }"
+
+# --- assignment inside expressions ---
+
+[[rule]]
+id = "assign-in-condition"
+a = "$x = $e; if ($x) { $$y; }"
+b = "if ($x = $e) { $$y; }"
+test = "extern int g; int h(int); int f(int a) { int r; r = h(a); if (r) { g = r; } return g; }"
+
+[[rule]]
+id = "assign-in-negated-condition"
+a = "$x = $e; if (!$x) { $$y; }"
+b = "if (!($x = $e)) { $$y; }"
+test = "extern int g; int h(int); int f(int a) { int r; r = h(a); if (!r) { g = a; } return g; }"
+
+[[rule]]
+id = "assign-in-less"
+a = "$x = $e; if ($x < $y) { $$z; }"
+b = "if (($x = $e) < $y) { $$z; }"
+test = "extern float g; float h(int); float f(int a) { float r; r = h(a); if (r < 0.0f) { g = r; } return g; }"
+
+[[rule]]
+id = "assign-then-test"
+note = "fcom instead of fld st(0); fcomp"
+a = "($x = $e) < $y"
+b = "COMMA_($x = $e, $x < $y)"
+test = "extern float g; float h(int); float f(int a) { float r = 0; if (a && (r = h(a)) < 0.0f) { g = 1; } return r; }"
+seen = ["re-funkflitzer 0x44cc10"]
+
+[[rule]]
+id = "assign-chain"
+a = "$x = $e; $y = $x;"
+b = "$y = $x = $e;"
+test = "extern int g, k; int f(int a) { g = a * 3; k = g; return a; }"
+
+[[rule]]
+id = "return-assignment"
+note = "the new value is returned in eax, which changes the registers before it"
+a = "$x = $e; return $x;"
+b = "return $x = $e;"
+test = "extern int g; int f(int a) { g = a * 3 + 1; return g; }"
+seen = ["re-funkflitzer 0x44dfa0"]
+
+[[rule]]
+id = "return-through-local"
+a = "return $e;"
+b = "$T_e $new = $e; return $new;"
+both = false
+test = "extern int g; int f(int a) { if (a) { return g; } return a; }"
+
+# --- results ---
+
+[[rule]]
+id = "result-ternary"
+a = "if ($c) { $x = $p; } else { $x = $q; }"
+b = "$x = $c ? $p : $q;"
+test = "extern int g; int f(int a, int b) { int r; if (a > b) { r = g; } else { r = b; } return r * a; }"
+
+[[rule]]
+id = "result-default-first"
+a = "if ($c) { $x = $p; } else { $x = $q; }"
+b = "$x = $q; if ($c) { $x = $p; }"
+test = "extern int g; int f(int a, int b) { int r; if (a > b) { r = g; } else { r = b; } return r * a; }"
+
+[[rule]]
+id = "return-bool"
+a = "if ($c) { return 1; } return 0;"
+b = "return $c;"
+test = "bool f(int a, int b) { if (a < b) { return 1; } return 0; }"
+
+[[rule]]
+id = "return-ternary"
+a = "if ($c) { return $p; } return $q;"
+b = "return $c ? $p : $q;"
+test = "int f(int a, int b) { if (a < b) { return a * 2; } return b; }"
+
+[[rule]]
+id = "return-order"
+note = "decides where xor eax,eax stands"
+a = "if ($c) { $$x; return $p; } return $q;"
+b = "if (!($c)) { return $q; } $$x; return $p;"
+test = "extern int g; int f(int a, int b) { if (a < b) { g = a; return 1; } return 0; }"
+
+[[rule]]
+id = "early-return"
+a = "if ($c) { $$x; } return $q;"
+b = "if (!($c)) { return $q; } $$x; return $q;"
+test = "extern int g; int f(int a, int b) { if (a < b) { g = a; } return b; }"
+
+[[rule]]
+id = "result-variable"
+note = "xor edi,edi before the first call, mov eax,edi at the end"
+a = "if ($c) { $$x; return $p; } $$y; return $q;"
+b = "$T_p $new = $q; if ($c) { $$x; $new = $p; } else { $$y; } return $new;"
+both = false
+test = "extern int g; int h(int); int f(int a, int b) { if (a < b) { g = a; return h(a); } g = b; return 0; }"
+seen = ["re-funkflitzer 0x4516c0"]
+
+[[rule]]
+id = "result-from-top"
+a = "$$x; return 0;"
+b = "$$x; return $new;"
+top = "int $new = 0;"
+both = false
+test = "extern int g; int h(int); int f(int a) { if (h(a)) { return 1; } g = a; return 0; }"
+seen = ["re-funkflitzer 0x4516c0"]
+
+[[rule]]
+id = "argument-ternary"
+note = "two pushes with a jump instead of a temporary"
+a = "$f($c ? $p : $q);"
+b = "if ($c) { $f($p); } else { $f($q); }"
+test = "void h(float); void f(int a, float b) { h(a ? b : 0.0f); }"
+
+# --- loops ---
+
+[[rule]]
+id = "loop-count-down"
+note = "lea edi,[eax+1]; dec edi; jne"
+a = "for (int $i = 0; $i < $n; $i++) { $$x; }"
+b = "for (int $i = $n; $i > 0; $i--) { $$x; }"
+test = "void h(); void f(int n) { for (int i = 0; i < n; i++) { h(); } }"
+
+[[rule]]
+id = "loop-while-post-decrement"
+note = "mov ecx,eax; dec eax; test ecx,ecx; jle"
+a = "for (; $n > 0; $n--) { $$x; }"
+b = "while ($n-- > 0) { $$x; }"
+test = "void h(); void f(int n) { for (; n > 0; n--) { h(); } }"
+
+[[rule]]
+id = "loop-while-post-decrement-unequal"
+a = "while ($n-- > 0) { $$x; }"
+b = "while ($n--) { $$x; }"
+test = "void h(); void f(int n) { while (n-- > 0) { h(); } }"
+
+[[rule]]
+id = "loop-while-inclusive"
+note = "counter ends up as length + 2"
+a = "for (; $n >= 0; $n--) { $$x; }"
+b = "while ($n-- >= 0) { $$x; }"
+test = "void h(); void f(int n) { for (; n >= 0; n--) { h(); } }"
+
+[[rule]]
+id = "loop-less-equal"
+a = "for (int $i = $s; $i < $n; $i++) { $$x; }"
+b = "for (int $i = $s; $i <= $n - 1; $i++) { $$x; }"
+test = "void h(int); void f(int n) { for (int i = 0; i < n; i++) { h(i); } }"
+
+[[rule]]
+id = "loop-to-end"
+note = "the end is computed first, the counter starts at the offset"
+a = "for (int $i = 0; $i < $n; $i++) { $$x; }"
+b = "$n += $any1; for (int $i = $any1; $i < $n; $i++) { $$x; }"
+both = false
+test = "void h(); int f(int y, int n) { for (int i = 0; i < n; i++) { h(); } return y; }"
+seen = ["re-funkflitzer 0x451970"]
+
+[[rule]]
+id = "loop-break-inside"
+a = "while ($c) { $$x; }"
+b = "while (1) { if (!($c)) { break; } $$x; }"
+test = "int h(int); void f(int n) { while (n > 3) { n = h(n); } }"
+
+[[rule]]
+id = "loop-forever"
+a = "while (1) { $$x; }"
+b = "for (;;) { $$x; }"
+test = "int h(int); void f(int n) { while (1) { n = h(n); if (n > 3) { break; } } }"
+
+[[rule]]
+id = "loop-continue-or-break"
+note = "this form is not rotated"
+a = "for (;;) { $$x; if (!$c) { break; } $$y; }"
+b = "while (1) { $$x; if ($c) { $$y; continue; } break; }"
+test = "extern int g; int h(int); void f(int n) { for (;;) { n = h(n); if (!n) { break; } g += n; } }"
+seen = ["re-funkflitzer 0x451970"]
+
+[[rule]]
+id = "loop-break-to-condition"
+note = "while (!found && i < n) against for with break"
+a = "for (int $i = 0; $i < $n; $i++) { if ($c) { $$x; break; } }"
+b = "int $i = 0; bool $new = 0; while (!$new && $i < $n) { if ($c) { $$x; $new = 1; } $i++; }"
+both = false
+test = "extern int g; int h(int); void f(int n) { for (int i = 0; i < n; i++) { if (h(i)) { g = i; break; } } }"
+
+[[rule]]
+id = "loop-result-in-condition"
+a = "for (int $i = 0; $i < $n; $i++) { if ($c) { $r = $e; break; } }"
+b = "int $i = 0; while (!$r && $i < $n) { if ($c) { $r = $e; } $i++; }"
+both = false
+test = "int h(int); int f(int n) { int r = 0; for (int i = 0; i < n; i++) { if (h(i)) { r = h(i + 1); break; } } return r; }"
+seen = ["re-funkflitzer 0x44c7e0"]
+
+[[rule]]
+id = "loop-counter-outside"
+a = "for (int $i = $s; $c; $u) { $$x; }"
+b = "int $i; for ($i = $s; $c; $u) { $$x; }"
+test = "void h(int); void f(int n) { for (int i = 0; i < n; i++) { h(i); } }"
+
+# --- pointers ---
+
+[[rule]]
+id = "store-and-advance"
+a = "*$p = $v; $p++;"
+b = "*$p++ = $v;"
+test = "void f(char* p, char v, int n) { while (n-- > 0) { *p = v; p++; } }"
+
+[[rule]]
+id = "index-and-advance"
+a = "$p[$i] = $v; $i++;"
+b = "$p[$i++] = $v;"
+test = "extern int g[10]; void f(int i, int v) { g[i] = v; i++; g[i] = v; }"
+
+[[rule]]
+id = "member-pointer"
+note = "lea on the member, then the load. Seen when taking a node from a free list."
+a = "$x = $y->$m;"
+b = "$T_x* $new = &$y->$m; $x = *$new;"
+test = "struct N { int v; N* next; }; extern N* g; N* f() { N* r = g; g = r->next; return r; }"
+seen = ["re-funkflitzer free list"]
+
+[[rule]]
+id = "member-through-pointer"
+a = "$y->$m = $v;"
+b = "$T_v* $new = ($T_v*) &$y->$m; *$new = $v;"
+both = false
+test = "struct N { int v, w; }; void f(N* n, int a) { n->w = a; n->v = a; }"
+
+[[rule]]
+id = "address-of-element"
+a = "&$p[$i]"
+b = "$p + $i"
+test = "int* h(int*); int* f(int* p, int i) { return h(&p[i]); }"
+
+# --- copies ---
+
+[[rule]]
+id = "copy-point-by-field"
+note = "memberwise instead of a struct assignment. Fields x and y are the common case."
+a = "$p = $q;"
+b = "$p.x = $q.x; $p.y = $q.y;"
+test = "struct P { int x, y; }; void h(P&); void f(const P& a) { P b; b = a; h(b); }"
+seen = ["re-funkflitzer 0x44f3e0"]
+
+[[rule]]
+id = "copy-both-then-add"
+note = "add eax,w on the copied value and an early store, instead of add w,eax. Typical for right and bottom of a box."
+a = "$p = $x + $w; $q = $y + $h;"
+b = "$p = $x; $q = $y; $p += $w; $q += $h;"
+test = "struct R { int x, y, r, b; }; void h(R*); void f(const int* a, const unsigned short* s) { R r; r.x = a[0]; r.y = a[1]; r.r = a[0] + s[0]; r.b = a[1] + s[1]; h(&r); }"
+seen = ["re-funkflitzer 0x44e9b0", "re-funkflitzer 0x44ebf0", "re-funkflitzer 0x44edc0"]
+
+[[rule]]
+id = "copy-then-add"
+a = "$p = $x + $w;"
+b = "$p = $x; $p += $w;"
+test = "struct R { int x, r; }; void h(R*); void f(const int* a, const unsigned short* s) { R r; r.x = a[0]; r.r = a[0] + s[0]; h(&r); }"
+
+[[rule]]
+id = "first-statement-before-if"
+a = "if ($c) { $s; $$x; } else { $s; $$y; }"
+b = "$s; if ($c) { $$x; } else { $$y; }"
+test = "extern int g, k; int f(int a, int b) { if (a) { g = b; k = a; } else { g = b; k = 5; } return k; }"
+seen = ["re-funkflitzer 0x44e9b0", "re-funkflitzer 0x44ebf0"]
+
+[[rule]]
+id = "last-statement-after-if"
+a = "if ($c) { $$x; $s; } else { $$y; $s; }"
+b = "if ($c) { $$x; } else { $$y; } $s;"
+test = "extern int g, k; int f(int a, int b) { if (a) { k = a; g = b; } else { k = 5; g = b; } return k; }"
+
+[[rule]]
+id = "member-instead-of-local"
+note = "test bp,bp on the 16 bit member and a late and ebp,0xffff, instead of an extended local"
+a = "$t $v = $x; if (!$v) { $$y; }"
+b = "if (!$x) { $$y; } $t $v = $x;"
+test = "struct B { unsigned short w; }; int h(int); int f(B* p) { int w = p->w; if (!w) { return 0; } return h(1) + w; }"
+seen = ["re-funkflitzer 0x44e9b0"]
+
+[[rule]]
+id = "memset-loop"
+a = "memset($p, $c, $n);"
+b = "for (int $new = 0; $new < $n; $new++) { $p[$new] = $c; }"
+test = "#include <string.h>\nvoid f(char* p, int c, int n) { memset(p, c, n); }"
+
+# --- arithmetic ---
+
+[[rule]]
+id = "shift-times-two"
+a = "$x << 1"
+b = "$x * 2"
+test = "int h(int); int f(int a, int b) { return h(a - b) << 1; }"
+
+[[rule]]
+id = "shift-half"
+note = "a signed division rounds towards zero: cdq; sub; sar"
+a = "$x >> 1"
+b = "$x / 2"
+test = "int f(int a, int b) { return (a - b) >> 1; }"
+
+[[rule]]
+id = "add-to-itself"
+a = "$x * 2"
+b = "$x + $x"
+test = "extern float g; void f(float a) { g = a * 2; }"
+
+[[rule]]
+id = "subtract-as-negative"
+a = "$x - $y"
+b = "-$y + $x"
+test = "int f(int a, int b) { return a - b; }"
+
+[[rule]]
+id = "float-divisor-in-local"
+note = "fild; fild; fdivp instead of fidiv"
+a = "$x / $y"
+b = "$x / $new"
+before = "float $new = (float) ($y);"
+both = false
+test = "float f(int a, int b) { return (float) a / b; }"
+
+[[rule]]
+id = "float-operand-in-local"
+a = "(float) $x"
+b = "$new"
+before = "float $new = (float) $x;"
+test = "float f(int a, int b) { return (float) a / b; }"
+
+[[rule]]
+id = "min-max-ternary"
+a = "if ($x > $y) { $x = $y; }"
+b = "$x = $x > $y ? $y : $x;"
+test = "int h(int); int f(int a, int b) { if (a > b) { a = b; } return h(a); }"
+
+[[rule]]
+id = "byte-mask"
+note = "unsigned char as a parameter or cast: and eax,0xff"
+a = "$x = $e;"
+b = "$x = (unsigned char) ($e);"
+test = "extern int g; void f(int a) { g = a; }"
+
+# --- switch ---
+
+[[rule]]
+id = "switch-two"
+a = "if ($x == $p) { $$a; } else if ($x == $q) { $$b; }"
+b = "switch ($x) { case $p: $$a; break; case $q: $$b; break; }"
+both = false
+test = "extern int g; void f(int a) { if (a == 1) { g = 5; } else if (a == 2) { g = 7; } }"
+
+[[rule]]
+id = "switch-three"
+a = "if ($x == $p) { $$a; } else if ($x == $q) { $$b; } else { $$c; }"
+b = "switch ($x) { case $p: $$a; break; case $q: $$b; break; default: $$c; }"
+both = false
+test = "extern int g; void f(int a) { if (a == 1) { g = 5; } else if (a == 2) { g = 7; } else { g = a; } }"

@@ -1729,7 +1729,7 @@ def open_functions(src):
     if src == ROOT / "src":
         report = json.loads((ROOT / "build/report.json").read_text(encoding="utf-8"))["data"]
         below = {int(e["address"], 16) for e in report if e["matching"] < 1}
-        found = {a: p for a, p in found.items() if a in below}
+        found = {a: p for a, p in found.items() if a in below and not check.handwritten(a)}
     return found
 
 

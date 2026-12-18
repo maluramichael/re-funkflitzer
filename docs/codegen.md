@@ -2,6 +2,8 @@
 
 Gesammelt beim Matching. Neue Funde hier ergänzen.
 
+Automatic search for spellings: [permuter.md](permuter.md).
+
 - Freie Funktionen sind `__fastcall` (`/Gr`), Varargs `__cdecl`, Methoden `__thiscall`.
 - `inline`-Funktionen für Min/Max verteilen Register anders als die Makros aus `windows.h`.
 - Bitfeld `unsigned int x : 1` mit `== 1` ergibt `mov edx; and edx,1; cmp dl,1`.
