@@ -1,5 +1,6 @@
 #include "platform/window.h"
 
+#include <algorithm>
 #include <cstdlib>
 
 #include <stdexcept>
@@ -28,7 +29,14 @@ Window::Window(const wchar_t* title, int client_w, int client_h, WindowMode mode
 
     RECT r = {0, 0, client_w, client_h};
     AdjustWindowRect(&r, kWindowedStyle, FALSE);
-    const int w = r.right - r.left, h = r.bottom - r.top;
+    int w = r.right - r.left, h = r.bottom - r.top;
+    // A client area as big as the screen (1920x1080 on a Full HD monitor) leaves the frame and the taskbar over the
+    // edge: the window must fit the work area, else the middle of the picture, where the camera keeps the car, is cut.
+    RECT work = {};
+    if (SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0)) {
+        w = std::min<int>(w, work.right - work.left);
+        h = std::min<int>(h, work.bottom - work.top);
+    }
     const bool background = background_mode() && visible;
     // In background mode created off all screens right away: Windows may replace the first ShowWindow with the
     // caller's start mode, the position still holds.

@@ -44,11 +44,17 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         re::log_line("race %s: %s", setup.track.c_str(), error.c_str());
         return result;
     }
-    int view_w = 800, view_h = 600;
-    if (!original && window_.client_width() > 0 && window_.client_height() > 0 && zoom_ > 0) {
-        view_w = std::clamp(static_cast<int>(window_.client_width() / zoom_), 320, track.backdrop.width);
-        view_h = std::clamp(static_cast<int>(window_.client_height() / zoom_), 240, track.backdrop.height);
-    }
+    // the view is the window at the zoom: 1:1 pixels, more track in a bigger window (the original shows 800x600)
+    const auto view_size = [&](int& view_w, int& view_h) {
+        view_w = 800;
+        view_h = 600;
+        if (!original && window_.client_width() > 0 && window_.client_height() > 0 && zoom_ > 0) {
+            view_w = std::clamp(static_cast<int>(window_.client_width() / zoom_), 320, track.backdrop.width);
+            view_h = std::clamp(static_cast<int>(window_.client_height() / zoom_), 240, track.backdrop.height);
+        }
+    };
+    int view_w = 0, view_h = 0;
+    view_size(view_w, view_h);
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view_w, view_h);
     picture.settle();
     if (sound) {
@@ -122,6 +128,17 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         }
         if (race.is_over() && !over_at) over_at = now;
         if (over_at && now - over_at > 2000) break;  // the finish stays on screen for a moment
+
+        // a window that was resized or maximised in the race: a new view, else the old one would be stretched by a
+        // fraction (blurred) and the camera would keep the car in the middle of the old size
+        int want_w = 0, want_h = 0;
+        view_size(want_w, want_h);
+        if (want_w != picture.view_width || want_h != picture.view_height) {
+            picture.view_width = frame.width = want_w;
+            picture.view_height = frame.height = want_h;
+            picture.settle();
+            blend.remember(race, picture.scroll_x, picture.scroll_y);
+        }
 
         const bool between = !original && !race.is_over();
         if (between) {

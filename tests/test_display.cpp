@@ -55,6 +55,17 @@ RE_TEST(window_background_is_off_screen) {
     check(!window.set_mode(funk::WindowMode::Borderless), "no borderless for a visible window in background mode");
 }
 
+RE_TEST(window_fits_the_work_area) {
+    // 1920x1080 client on a Full HD screen: frame and taskbar would put the window over the edge
+    funk::Window window(L"test", 20000, 20000, funk::WindowMode::Windowed, false);
+    RECT work = {}, outer = {};
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+    GetWindowRect(window.hwnd(), &outer);
+    check(outer.right - outer.left <= work.right - work.left && outer.bottom - outer.top <= work.bottom - work.top,
+          "window not bigger than the work area");
+    check(window.client_width() > 0 && window.client_height() > 0, "client area stays usable");
+}
+
 RE_TEST(window_alt_enter_switches_and_back) {
     funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, false);
     RECT before = {};
