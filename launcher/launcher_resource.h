@@ -1,5 +1,6 @@
 #pragma once
 // Resource IDs of funkflitzer-launcher.exe.
+#define IDI_APP 1  // the icon of the exe; the lowest ICON id is the one Explorer shows
 #define IDD_LAUNCHER 100
 #define IDC_TABS 1001
 #define IDC_STATUS 1002

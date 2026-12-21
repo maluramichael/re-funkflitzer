@@ -3,6 +3,7 @@
 #include <commctrl.h>
 #include "launcher_resource.h"
 
+IDI_APP ICON "../app/windows/funkflitzer.ico"
 1 RT_MANIFEST "launcher.manifest"
 
 // The controls of the four tabs lie on top of each other; launcher.cpp (kPages) shows the ones of the chosen tab.

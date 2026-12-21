@@ -2,6 +2,7 @@
 #include <windows.h>
 #include "resource.h"
 
+IDI_APP ICON "../app/windows/funkflitzer.ico"
 1 RT_MANIFEST "setup.manifest"
 
 IDD_SETUP DIALOGEX 0, 0, 300, 176

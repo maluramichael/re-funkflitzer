@@ -1,0 +1,4 @@
+// Icon of funkflitzer.exe (plain ASCII); the engine window class loads it too (engine/platform/window.cpp).
+#include "app_resource.h"
+
+IDI_APP ICON "windows/funkflitzer.ico"

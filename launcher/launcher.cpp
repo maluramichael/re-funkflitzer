@@ -468,8 +468,20 @@ bool wait_for_copy(HWND dlg) {
     return true;
 }
 
+// The dialogs get no class icon: set the one of the exe for the taskbar and Alt+Tab.
+void set_app_icon(HWND dlg) {
+    const HINSTANCE inst = GetModuleHandleW(nullptr);
+    for (const int is_small : {0, 1}) {
+        const int cx = GetSystemMetrics(is_small ? SM_CXSMICON : SM_CXICON),
+                  cy = GetSystemMetrics(is_small ? SM_CYSMICON : SM_CYICON);
+        SendMessageW(dlg, WM_SETICON, is_small ? ICON_SMALL : ICON_BIG,
+                     reinterpret_cast<LPARAM>(LoadImageW(inst, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON, cx, cy, 0)));
+    }
+}
+
 INT_PTR init_dialog(HWND dlg, LauncherState& ls) {
     SetWindowLongPtrW(dlg, DWLP_USER, reinterpret_cast<LONG_PTR>(&ls));
+    set_app_icon(dlg);
     HWND tabs = GetDlgItem(dlg, IDC_TABS);
     for (int i = 0; i < static_cast<int>(std::size(kTabNames)); ++i) {
         TCITEMW item = {};

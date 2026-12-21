@@ -1,5 +1,5 @@
 if(WIN32)
-  add_executable(funkflitzer WIN32 main.cpp caption.cpp caption.h flow_record.cpp flow_record.h window_race.cpp
+  add_executable(funkflitzer WIN32 main.cpp funkflitzer.rc app_resource.h caption.cpp caption.h flow_record.cpp flow_record.h window_race.cpp
                              window_race.h)
   target_link_libraries(funkflitzer PRIVATE funk_engine)
   set_target_properties(funkflitzer PROPERTIES LINK_FLAGS "/SUBSYSTEM:WINDOWS,5.01 /LARGEADDRESSAWARE /ENTRY:wWinMainCRTStartup")

@@ -1,4 +1,5 @@
 // Resource IDs of re-funkflitzer-setup.exe, shared by setup.rc and setup.cpp
+#define IDI_APP 1  // the icon of the exe; the lowest ICON id is the one Explorer shows
 #define IDD_SETUP 100
 #define IDC_GAME 1001
 #define IDC_BROWSE 1002

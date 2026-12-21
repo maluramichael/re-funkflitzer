@@ -413,9 +413,21 @@ bool save_shot(HWND dlg, const std::wstring& path) {
     return ok;
 }
 
+// The dialogs get no class icon: set the one of the exe for the taskbar and Alt+Tab.
+void set_app_icon(HWND dlg) {
+    const HINSTANCE inst = GetModuleHandleW(nullptr);
+    for (const int is_small : {0, 1}) {
+        const int cx = GetSystemMetrics(is_small ? SM_CXSMICON : SM_CXICON),
+                  cy = GetSystemMetrics(is_small ? SM_CYSMICON : SM_CYICON);
+        SendMessageW(dlg, WM_SETICON, is_small ? ICON_SMALL : ICON_BIG,
+                     reinterpret_cast<LPARAM>(LoadImageW(inst, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON, cx, cy, 0)));
+    }
+}
+
 INT_PTR CALLBACK dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM) {
     switch (msg) {  // NOLINT(bugprone-switch-missing-default-case): the rest is FALSE
         case WM_INITDIALOG:
+            set_app_icon(dlg);
             SetWindowTextW(dlg, (std::wstring(kTitle) + L" " + widen(FUNKFLITZER_VERSION)).c_str());
             SetDlgItemTextW(dlg, IDC_GAME, (g_game.empty() ? reg_get(g_layout.apps_key, L"GameDir") : g_game).c_str());
             SetDlgItemTextW(dlg, IDC_TARGET,

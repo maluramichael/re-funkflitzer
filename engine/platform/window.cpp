@@ -22,6 +22,7 @@ Window::Window(const wchar_t* title, int client_w, int client_h, WindowMode mode
     wc.lpfnWndProc = proc;
     wc.hInstance = instance;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));  // IDI_APP of app/funkflitzer.rc; null in the tests, no icon
     wc.lpszClassName = kClass;
     RegisterClassW(&wc);  // fails harmlessly when a second window registers it again
 
