@@ -6,60 +6,12 @@
 
 #include "re/log.h"
 #include "re/vk.h"
+#include "sim/race_hud.h"
 #include "sim/race_runner.h"
 
 namespace funk {
 
 namespace {
-
-// FormatTime of the original: the race time is counted in frames of 1/60 s.
-std::string clock_text(std::uint32_t frames) {
-    const unsigned hundredths = frames % 60 * 100 / 60;
-    unsigned seconds = frames / 60;
-    const unsigned minutes = seconds / 60;
-    seconds %= 60;
-    char text[48];
-    if (minutes) {
-        std::snprintf(text, sizeof text, "Zeit: %u:%02u:%02u", minutes, seconds, hundredths);
-    } else {
-        std::snprintf(text, sizeof text, "Zeit: %u:%02u", seconds, hundredths);
-    }
-    return text;
-}
-
-// What the race shows besides the picture, like Vehicles::DrawStatus and DrawTime: the name and the lap and place of
-// the driver in the colour of the car at the top left, the time at the top in the middle, "Letzte Runde" blinking in
-// the last lap. The finish is one large message in the middle; the start sign is part of the race picture.
-void draw_hud(Image& image, const HudFonts& fonts, const sim::RaceSim& sim, const sim::Vehicle& car) {
-    static const int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
-    const std::uint32_t color = fixed_color(kVehicleColors[car.index & 3]);
-    const std::uint32_t white = fixed_color(16);
-    const int line_height = fonts.name.height - 2;
-    print(image, fonts.name, car.view_name, 5, 5, color);
-    if (!car.is_finished()) {
-        const int laps = sim.race.laps;
-        char text[64];
-        if (sim.vehicles.size() == 1) {
-            std::snprintf(text, sizeof text, "Runde: %u/%d", car.lap + 1, laps);
-        } else {
-            std::snprintf(text, sizeof text, "Runde: %u/%d  Pos.: %u/%zu", car.lap + 1, laps, car.rank,
-                          sim.vehicles.size());
-        }
-        print(image, fonts.status, text, 5, 5 + line_height, color);
-    }
-
-    const int center = (image.width - text_width(fonts.status, "Time: 00:00")) / 2;
-    print(image, fonts.status, clock_text(sim.race_time), center + 7, 5, white);
-    const bool blink = (sim.frames >> 4) & 1;
-    if (blink && car.lap + 1 == static_cast<unsigned>(sim.race.laps) && !car.is_finished()) {
-        print(image, fonts.status, "Letzte Runde", (image.width - text_width(fonts.status, "Letzte Runde")) / 2,
-              fonts.status.height + 6, white);
-    }
-
-    if (car.is_finished()) {
-        print(image, fonts.large, "Ziel! Platz " + std::to_string(car.view_rank), 0, image.height / 4, white);
-    }
-}
 
 // OnInput: the keys of the human cars, once per frame before the steps, as in the original
 void steer(const re::sdl::Window& window, sim::RaceSim& race, const std::array<KeyBindings, 2>* keys) {
@@ -96,7 +48,7 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& 
     for (std::size_t i = 0; i < image.pixels.size(); ++i) {
         image.pixels[i] = track.palette[surface.pixels[i]] | 0xFF000000u;
     }
-    draw_hud(image, fonts, sim, sim.vehicles[sim.player()]);
+    sim::draw_race_hud(image, fonts, sim, sim.vehicles[sim.player()]);
     return image;
 }
 

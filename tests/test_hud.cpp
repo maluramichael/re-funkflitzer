@@ -1,6 +1,13 @@
 // The text over the race picture: the game's fonts, drawn like Font::DrawChar and Messages::Print.
+#include <set>
+
+#include "flow/tracks.h"
 #include "gfx/hud.h"
+#include "gfx/model_draw.h"
 #include "re/test.h"
+#include "sim/race_hud.h"
+#include "sim/race_sim.h"
+#include "world/track.h"
 
 using re::test::check;
 
@@ -49,4 +56,45 @@ RE_TEST_DATA(hud_draws_with_the_game_fonts) {
     };
     check(first_white(centred) >= (200 - width) / 2 && first_white(centred) < (200 - width) / 2 + 6, "centred");
     check(first_white(right) >= 200 - width - 5 && first_white(right) < 200 - width - 5 + 6, "from the right edge");
+}
+
+// The race of the Windows program draws its picture as palette indices: the status text has to land in them, in the
+// colours of the 32-bit picture, and leave everything else alone.
+RE_TEST_DATA(hud_race_text_in_the_indexed_picture) {
+    funk::HudFonts fonts;
+    std::string error;
+    check(fonts.load(game_dir + "/Data", error), "fonts: " + error);
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.seed = 0x00dc046e;
+    funk::sim::RaceSim sim;
+    check(sim.load(options, error), "load: " + error);
+    funk::Track track;
+    check(funk::load_track(game_dir + "/Data", sim.track_name, track, error), "track: " + error);
+
+    const int w = 800, h = 600;
+    const std::uint8_t background = 100;
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(w) * h, background);
+    funk::sim::draw_race_hud(pixels, w, h, track.palette, fonts, sim, sim.vehicles[sim.player()]);
+
+    funk::Image overlay(w, h, 0);
+    funk::sim::draw_race_hud(overlay, fonts, sim, sim.vehicles[sim.player()]);
+    int changed = 0, wrong = 0;
+    std::set<int> used;
+    for (std::size_t i = 0; i < pixels.size(); ++i) {
+        const bool set = (overlay.pixels[i] >> 24) != 0;
+        if (set) {
+            ++changed;
+            used.insert(pixels[i]);
+            const std::uint32_t rgb = track.palette[pixels[i]] & 0xffffffu;
+            const int index = funk::find_color(track.palette, (overlay.pixels[i] >> 16) & 0xff,
+                                               (overlay.pixels[i] >> 8) & 0xff, overlay.pixels[i] & 0xff);
+            if (pixels[i] != index || rgb != (track.palette[index] & 0xffffffu)) ++wrong;
+        } else if (pixels[i] != background) {
+            ++wrong;
+        }
+    }
+    check(changed > 200, "the text sets pixels: " + std::to_string(changed));
+    check(wrong == 0, "every pixel is the palette entry of its colour: " + std::to_string(wrong) + " wrong");
+    check(used.size() >= 2, "text colour and shadow");
 }

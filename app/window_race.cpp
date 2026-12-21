@@ -7,9 +7,11 @@
 #include <chrono>
 #include <utility>
 
+#include "gfx/hud.h"
 #include "gfx/view.h"
 #include "re/log.h"
 #include "sim/blend.h"
+#include "sim/race_hud.h"
 #include "sim/race_picture.h"
 #include "sim/race_runner.h"
 #include "sim/race_sim.h"
@@ -63,6 +65,9 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         race.sound.announcer_done = [this] { return sound->announcer_done(); };
         sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
     }
+    HudFonts fonts;
+    const bool hud = fonts.load(game_dir_ + "/Data", error);  // without the fonts the race has only the picture
+    if (!hud) re::log_line("race %s: no text: %s", setup.track.c_str(), error.c_str());
     IndexedImage frame;
     frame.width = picture.view_width;
     frame.height = picture.view_height;
@@ -147,6 +152,10 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         }
         frame.pixels = picture.render().pixels;
         if (between) blend.restore(race, picture.scroll_x, picture.scroll_y);
+        if (hud) {
+            sim::draw_race_hud(frame.pixels, frame.width, frame.height, track.palette, fonts, race,
+                               race.vehicles[race.player()]);
+        }
         pictures++;
         const int w = window_.client_width(), h = window_.client_height();
         bool drawn = false;
