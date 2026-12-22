@@ -13,3 +13,7 @@ reccmp-user.yml
 reccmp-build.yml
 __pycache__/
 .venv/
+# Ghidra projects belong in re-funkflitzer-ghidra, never here
+*.gpr
+*.rep/
+*.gar

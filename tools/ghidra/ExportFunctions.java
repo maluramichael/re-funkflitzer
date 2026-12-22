@@ -1,6 +1,11 @@
 // Headless post script: name library functions from libmatch.csv, then export
 // functions.tsv and one decompiled file per function below the CRT.
 // Args: <libmatch.csv> <out dir> <first CRT address> [funktionen.csv, to create what Ghidra missed]
+// The program is in the repository re-funkflitzer-ghidra next to this one (docs/original.md). From this folder,
+// after "uv run tools/ghidra.py sync" there:
+//   analyzeHeadless ../re-funkflitzer-ghidra/project re-funkflitzer-ghidra -process rcracers.exe -noanalysis -readOnly
+//     -scriptPath tools/ghidra -postScript ExportFunctions.java .local/analysis/libmatch.csv .local/analysis
+//     0x4549a0 docs/funktionen.csv
 //@category FunkFlitzer
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.script.GhidraScript;
