@@ -1,8 +1,6 @@
 #include "platform/gamepad.h"
 
-#include <algorithm>
 #include <cstdint>
-#include <cstdlib>
 #include <initializer_list>
 
 #include "core/background.h"
@@ -20,53 +18,7 @@ struct XState {
     std::int16_t thumb_lx, thumb_ly, thumb_rx, thumb_ry;
 };
 
-constexpr unsigned kPadUp = 0x0001, kPadDown = 0x0002, kPadLeft = 0x0004, kPadRight = 0x0008, kShoulderRight = 0x0200;
-constexpr unsigned kA = 0x1000, kB = 0x2000, kX = 0x4000;
-// XINPUT_GAMEPAD_TRIGGER_THRESHOLD and XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE of xinput.h
-constexpr int kTriggerFloor = 30, kDeadZone = 7849;
-
 }  // namespace
-
-PadButtons pad_buttons(const PadState& s) {
-    constexpr int kTrigger = 255 / 3, kStick = 32767 / 3;
-    PadButtons b;
-    b.accelerate = (s.buttons & kA) || s.right_trigger > kTrigger;
-    b.brake = (s.buttons & kB) || s.left_trigger > kTrigger;
-    b.left = (s.buttons & kPadLeft) || s.stick_x < -kStick;
-    b.right = (s.buttons & kPadRight) || s.stick_x > kStick;
-    b.fire = (s.buttons & (kX | kShoulderRight)) != 0;
-    b.up = (s.buttons & kPadUp) || s.stick_y > kStick;
-    b.down = (s.buttons & kPadDown) || s.stick_y < -kStick;
-    b.confirm = (s.buttons & kA) != 0;
-    b.back = (s.buttons & kB) != 0;
-    // analog: the thresholds of xinput.h (kTriggerFloor, kDeadZone)
-    const auto trigger = [](int v) { return v > kTriggerFloor ? static_cast<float>(v) / 255.0f : 0.0f; };
-    const auto stick = [](int v) {
-        const int a = std::abs(v);
-        return a <= kDeadZone
-                   ? 0.0f
-                   : std::min(1.0f, static_cast<float>(a - kDeadZone) / static_cast<float>(32767 - kDeadZone));
-    };
-    b.accelerate_value = (s.buttons & kA) ? 1.0f : trigger(s.right_trigger);
-    b.brake_value = (s.buttons & kB) ? 1.0f : trigger(s.left_trigger);
-    b.left_value = (s.buttons & kPadLeft) ? 1.0f : (s.stick_x < 0 ? stick(s.stick_x) : 0.0f);
-    b.right_value = (s.buttons & kPadRight) ? 1.0f : (s.stick_x > 0 ? stick(s.stick_x) : 0.0f);
-    return b;
-}
-
-std::vector<int> pad_menu_keys(const PadButtons& before, const PadButtons& now) {
-    std::vector<int> keys;
-    const auto edge = [&keys](bool was, bool is, int vk) {
-        if (is && !was) keys.push_back(vk);
-    };
-    edge(before.up, now.up, VK_UP);
-    edge(before.down, now.down, VK_DOWN);
-    edge(before.left, now.left, VK_LEFT);
-    edge(before.right, now.right, VK_RIGHT);
-    edge(before.confirm, now.confirm, VK_RETURN);
-    edge(before.back, now.back, VK_ESCAPE);
-    return keys;
-}
 
 Gamepad::Gamepad() {
     if (background_mode()) return;

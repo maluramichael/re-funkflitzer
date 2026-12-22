@@ -11,6 +11,7 @@
 // -game is the installed game (with the Data folder and RCRacers.ini): default the folder of the program, else the
 // current folder, else ~/Games/funk-flitzer.
 // In the menus the keys of the controls page drive (W A S D and Space in the game's control1.ini), Esc leaves a race.
+// Game pads drive in both kinds of race and work the menus (sdl_gamepad.h), except with -original.
 // Alt+Enter (Option+Enter) switches full screen. Settings, players and keys go into funkflitzer.ini and save/ next to
 // the program; an .app keeps them in ~/Library/Application Support/funkflitzer. -background opens no window on screen
 // and no sound device, and reads and writes neither unless -save names a folder.
@@ -29,6 +30,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -43,6 +45,7 @@
 #include "re/log.h"
 #include "re/sdl/audio_output.h"
 #include "re/sdl/window.h"
+#include "sdl_gamepad.h"
 #include "sdl_input.h"
 #include "sdl_race.h"
 #include "sim/race_picture.h"
@@ -270,7 +273,9 @@ int run_window(const Options& o) {
     // declared after the sound system: the device stops pulling before that goes
     const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak), "FUNKFLITZER_BACKGROUND");
 
-    funk::drive_race(window, sim, picture, track, fonts, sound, nullptr, o.seconds);
+    std::optional<funk::SdlGamepad> pad;
+    if (!o.original && !settings.original) pad.emplace();
+    funk::drive_race(window, sim, picture, track, fonts, sound, nullptr, pad ? &*pad : nullptr, o.seconds);
     re::log_line("sound: peak %d of 32768", peak.load());
     return 0;
 }
@@ -353,7 +358,10 @@ int run_menu(const Options& o) {
     const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak), "FUNKFLITZER_BACKGROUND");
 
     funk::SdlInput input;
+    std::optional<funk::SdlGamepad> pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
+    if (!settings.original) pad.emplace();
     funk::SdlRaceRunner runner(window, input, sound, o.game, o.autopilot);
+    runner.pad = pad ? &*pad : nullptr;
     using Clock = std::chrono::steady_clock;
     runner.seed = o.seed_given ? o.seed : static_cast<std::uint32_t>(Clock::now().time_since_epoch().count());
     // players, settings of the option pages and bound keys; never the game folder
@@ -393,7 +401,11 @@ int run_menu(const Options& o) {
         const Clock::time_point now = Clock::now();
         if (o.seconds > 0 && std::chrono::duration<double>(now - began).count() >= o.seconds) break;
         const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - began).count();
-        screen.update(input.take(window), static_cast<std::uint32_t>(ms - passed));
+        funk::WindowInput frame_input = input.take(window);
+        if (pad) {
+            for (const int vk : pad->menu_keys(window)) frame_input.keys.push_back({vk, 0, false, false});
+        }
+        screen.update(frame_input, static_cast<std::uint32_t>(ms - passed));
         passed = ms;
         if (window.take_mode_changed() && !unattended) {
             settings.display.mode =

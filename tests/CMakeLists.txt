@@ -4,12 +4,13 @@ add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp tes
     test_grid.cpp test_hud.cpp test_ini.cpp test_install.cpp test_model.cpp test_playerfile.cpp test_script.cpp test_sheets.cpp
     test_sim.cpp test_surface.cpp test_tbfile.cpp test_track.cpp test_volume.cpp test_wave.cpp test_audio.cpp
     test_avi.cpp test_sim_sound.cpp test_flow.cpp test_menu.cpp
-    test_cd_import.cpp)
+    test_cd_import.cpp test_pad.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
 if(APPLE)
-  # keys, text and clicks come through anvil::sdl and app/sdl_input.cpp
-  target_sources(funkflitzer_test PRIVATE test_keys_sdl.cpp test_input_sdl.cpp ${CMAKE_SOURCE_DIR}/app/sdl_input.cpp)
+  # keys, text and clicks come through anvil::sdl and app/sdl_input.cpp, the game pad through app/sdl_gamepad.cpp
+  target_sources(funkflitzer_test PRIVATE test_keys_sdl.cpp test_input_sdl.cpp test_gamepad_sdl.cpp
+    ${CMAKE_SOURCE_DIR}/app/sdl_input.cpp ${CMAKE_SOURCE_DIR}/app/sdl_gamepad.cpp ${CMAKE_SOURCE_DIR}/app/sdl_race.cpp)
   target_include_directories(funkflitzer_test PRIVATE ${CMAKE_SOURCE_DIR}/app)
   target_link_libraries(funkflitzer_test PRIVATE anvil::sdl)
 endif()

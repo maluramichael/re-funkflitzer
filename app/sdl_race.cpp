@@ -13,34 +13,41 @@ namespace funk {
 
 namespace {
 
-// OnInput: the keys of the human cars, once per frame before the steps, as in the original
-void steer(const re::sdl::Window& window, sim::RaceSim& race, const std::array<KeyBindings, 2>* keys) {
-    const auto down = [&window](int vk) { return window.key_down(vk); };
+// OnInput: the keys and pads of the human cars, once per frame before the steps, as in the original
+void steer(const re::sdl::Window& window, sim::RaceSim& race, const std::array<KeyBindings, 2>* keys, SdlGamepad* pad) {
     std::size_t human = 0;
     for (sim::Vehicle& car : race.vehicles) {
         if (!car.is_human() || human >= 2) continue;
         const std::size_t seat = human++;
         if (car.control == 2) continue;  // the autopilot drives it
-        sim::DriverKeys driver;
-        if (keys != nullptr) {
-            const KeyBindings& k = (*keys)[seat];
-            driver.accelerate = KeyBindings::down(k.accelerate, down);
-            driver.brake = KeyBindings::down(k.brake, down);
-            driver.left = KeyBindings::down(k.turn_left, down);
-            driver.right = KeyBindings::down(k.turn_right, down);
-            driver.fire = KeyBindings::down(k.fire, down);
-        } else {
-            driver.accelerate = down(re::kVkUp) || down('W');
-            driver.brake = down(re::kVkDown) || down('S');
-            driver.left = down(re::kVkLeft) || down('A');
-            driver.right = down(re::kVkRight) || down('D');
-            driver.fire = down(re::kVkSpace);
-        }
-        car.on_input(driver);
+        const PadButtons held = pad != nullptr ? pad->read(window, seat) : PadButtons{};
+        car.on_input(driver_keys(window, keys != nullptr ? &(*keys)[seat] : nullptr, held));
     }
 }
 
 }  // namespace
+
+sim::DriverKeys driver_keys(const re::sdl::Window& window, const KeyBindings* keys, const PadButtons& pad) {
+    const auto down = [&window](int vk) { return window.key_down(vk); };
+    const auto merge = [](bool key, float pad_value, bool& held, float& value) {
+        held = key || pad_value > 0.0f;
+        value = key ? 1.0f : pad_value;
+    };
+    const auto pressed = [&](const auto& bound, int arrow, int letter) {
+        return keys != nullptr ? KeyBindings::down(bound(*keys), down) : down(arrow) || down(letter);
+    };
+    sim::DriverKeys driver;
+    merge(pressed([](const KeyBindings& k) { return k.accelerate; }, re::kVkUp, 'W'), pad.accelerate_value,
+          driver.accelerate, driver.accelerate_value);
+    merge(pressed([](const KeyBindings& k) { return k.brake; }, re::kVkDown, 'S'), pad.brake_value, driver.brake,
+          driver.brake_value);
+    merge(pressed([](const KeyBindings& k) { return k.turn_left; }, re::kVkLeft, 'A'), pad.left_value, driver.left,
+          driver.left_value);
+    merge(pressed([](const KeyBindings& k) { return k.turn_right; }, re::kVkRight, 'D'), pad.right_value, driver.right,
+          driver.right_value);
+    driver.fire = (keys != nullptr ? KeyBindings::down(keys->fire, down) : down(re::kVkSpace)) || pad.fire;
+    return driver;
+}
 
 Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& fonts, const sim::RaceSim& sim) {
     const Surface& surface = picture.render();
@@ -54,7 +61,7 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& 
 
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                 const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
-                double seconds) {
+                SdlGamepad* pad, double seconds) {
     race.sound.enabled = true;
     race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
     race.sound.announcer_done = [&sound] { return sound.announcer_done(); };
@@ -77,7 +84,7 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
         last = now;
         if (owed > step_time * 10) owed = step_time * 10;  // after a pause the race does not run to catch up
 
-        steer(window, race, keys);
+        steer(window, race, keys, pad);
         bool stepped = false;
         while (owed >= step_time) {
             race.step();
@@ -124,9 +131,10 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);
     window_.set_content_size(picture.view_width, picture.view_height);
 
-    const bool finished = drive_race(window_, race, picture, track, fonts, sound_, keys, 0);
+    const bool finished = drive_race(window_, race, picture, track, fonts, sound_, keys, pad, 0);
     sound_.end_race(false);
-    input_.take(window_);  // the keys of the race are not for the menus
+    input_.take(window_);                         // the keys of the race are not for the menus
+    if (pad != nullptr) pad->menu_keys(window_);  // nor is a button still held at the finish
     seed = seed * 0x343fdu + 0x269ec3u;
 
     const RaceResult result = sim::result_of(race, finished);
