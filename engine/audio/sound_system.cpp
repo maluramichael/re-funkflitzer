@@ -1,8 +1,15 @@
 #include "audio/sound_system.h"
 
+#include <algorithm>
+#include <cstdlib>
+
 #include "re/log.h"
 
 namespace funk::audio {
+
+namespace {
+constexpr int kFilmSound = 0x7fff;  // a sound number of its own for the film, above the game's numbers
+}
 
 SoundSystem::SoundSystem(const std::string& game_dir, const Volumes& volumes)
     : player_(mixer_, [this](int sound) { return bank_.get(sound); }), music_(mixer_, game_dir), game_dir_(game_dir) {
@@ -19,6 +26,10 @@ SoundSystem::SoundSystem(const std::string& game_dir, const Volumes& volumes)
     } else {
         re::log_line("sound: %s", volume_.error().c_str());
     }
+}
+
+SoundSystem::~SoundSystem() {
+    log_film();  // the program ended during the film
 }
 
 // StopAllSounds, with the mutex held
@@ -60,7 +71,11 @@ void SoundSystem::mix(std::int16_t* out, std::size_t frames) {
         music_.play(after_.track);
         after_ = {};
     }
+    const bool film = mixer_.playing(kFilmSound);
     mixer_.mix(out, frames);
+    if (!film) return;
+    film_.mixed += static_cast<double>(frames) / kMixRate;
+    for (std::size_t i = 0; i < frames * 2; ++i) film_.peak = std::max(film_.peak, std::abs(static_cast<int>(out[i])));
 }
 
 void SoundSystem::begin_race(const std::string& track, int music_id) {
@@ -101,18 +116,31 @@ void SoundSystem::play_result_music() {
     music_.play_result();
 }
 
-namespace {
-constexpr int kFilmSound = 0x7fff;  // a sound number of its own for the film, above the game's numbers
-}
-
 void SoundSystem::play_film(const std::shared_ptr<const Pcm>& pcm) {
     const std::lock_guard<std::mutex> lock(mutex_);
+    log_film();
+    film_ = {};
+    if (pcm && pcm->rate > 0) film_.given = static_cast<double>(pcm->frames()) / pcm->rate;
+    film_open_ = true;
     mixer_.play(pcm, kFilmSound, 0, 0x7fffffff, player_.volumes().sound);
 }
 
 void SoundSystem::stop_film() {
     const std::lock_guard<std::mutex> lock(mutex_);
     mixer_.stop(kFilmSound);
+    log_film();
+}
+
+// with the mutex held (or nobody left to share it with)
+void SoundSystem::log_film() {
+    if (!film_open_) return;
+    film_open_ = false;
+    re::log_line("film sound: %.1f s given, %.1f s mixed, peak %d of 32768", film_.given, film_.mixed, film_.peak);
+}
+
+SoundSystem::FilmSound SoundSystem::film_sound() {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    return film_;
 }
 
 bool SoundSystem::film_playing() {

@@ -21,6 +21,9 @@ class SoundSystem {
 public:
     // `volumes.music` 0 = no music at all, whatever is asked for (a recording that is published has none).
     SoundSystem(const std::string& game_dir, const Volumes& volumes);
+    ~SoundSystem();
+    SoundSystem(const SoundSystem&) = delete;
+    SoundSystem& operator=(const SoundSystem&) = delete;
 
     void apply(const SoundCommands& commands);
     // The sliders of the option page changed: the next sounds and the music play at these volumes.
@@ -38,6 +41,14 @@ public:
     void play_film(const std::shared_ptr<const Pcm>& pcm);
     void stop_film();
     bool film_playing();
+    // What reached the mix of the last film: proof that a film is heard, also in a run without a device. Logged when
+    // the film stops.
+    struct FilmSound {
+        double given = 0;  // seconds handed to play_film
+        double mixed = 0;  // seconds mixed while it played
+        int peak = 0;      // loudest sample of those, 0 to 32768
+    };
+    FilmSound film_sound();
 
     void play_menu_music();
     void play_result_music();
@@ -48,6 +59,7 @@ public:
 
 private:
     void stop_all_sounds();
+    void log_film();
 
     std::mutex mutex_;
     Mixer mixer_;
@@ -62,6 +74,8 @@ private:
         int sound = 0;
     } after_;
     std::string game_dir_;
+    FilmSound film_;
+    bool film_open_ = false;  // a film was given and not logged yet
 };
 
 }  // namespace funk::audio
