@@ -26,6 +26,22 @@ Placement place(int screen_w, int screen_h, int virt_w, int virt_h) {
 
 namespace {
 
+// One axis of to_picture: window pixels from the edge of the picture to picture pixels, through the pixel centre.
+int picture_pixel(int offset, float scale, int size) {
+    return std::min(static_cast<int>((static_cast<float>(offset) + 0.5f) / scale), size - 1);
+}
+
+}  // namespace
+
+bool to_picture(const Placement& at, int wx, int wy, int virt_w, int virt_h, int& px, int& py) {
+    if (wx < at.x || wy < at.y || wx >= at.x + at.width || wy >= at.y + at.height) return false;
+    px = picture_pixel(wx - at.x, at.scale, virt_w);
+    py = picture_pixel(wy - at.y, at.scale, virt_h);
+    return true;
+}
+
+namespace {
+
 constexpr int kGridW = 32;
 constexpr int kGridH = 24;
 
@@ -89,9 +105,9 @@ Image letterbox(const Image& page, int w, int h, const Placement& at, bool blur)
         }
     }
     for (int y = std::max(0, at.y); y < std::min(h, at.y + at.height); y++) {
-        const int sy = std::min(static_cast<int>((y - at.y) / at.scale), page.height - 1);
+        const int sy = picture_pixel(y - at.y, at.scale, page.height);
         for (int x = std::max(0, at.x); x < std::min(w, at.x + at.width); x++) {
-            const int sx = std::min(static_cast<int>((x - at.x) / at.scale), page.width - 1);
+            const int sx = picture_pixel(x - at.x, at.scale, page.width);
             out.pixels[static_cast<std::size_t>(y) * w + x] = page.at(sx, sy);
         }
     }

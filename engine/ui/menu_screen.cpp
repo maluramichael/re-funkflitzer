@@ -134,10 +134,7 @@ void MenuScreen::end_film() {
 }
 
 bool MenuScreen::to_page(int wx, int wy, int& px, int& py) const {
-    if (page_w_ == 0 || wx < at_.x || wy < at_.y) return false;
-    px = static_cast<int>(static_cast<float>(wx - at_.x) / at_.scale);
-    py = static_cast<int>(static_cast<float>(wy - at_.y) / at_.scale);
-    return px < page_w_ && py < page_h_;
+    return page_w_ != 0 && to_picture(at_, wx, wy, page_w_, page_h_, px, py);
 }
 
 Image MenuScreen::frame(int width, int height) {

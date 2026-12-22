@@ -197,6 +197,62 @@ RE_TEST(letterbox_scale_of_the_menus) {
     check(blurred.at(960, 540) == 0xFFFFFFFFu, "the page itself");
 }
 
+// A click hits the page pixel under the middle of the window pixel, and that is the one drawn there. 1200x900 is the
+// factor 1.5: page pixels are two and one window pixels wide in turn, (2w + 1) / 3 in whole numbers.
+RE_TEST(letterbox_click_hits_the_pixel_shown) {
+    funk::Image page(800, 600, 0);
+    for (int y = 0; y < page.height; ++y)
+        for (int x = 0; x < page.width; ++x)
+            page.pixels[static_cast<std::size_t>(y) * page.width + x] = 0xFF000000u | (y << 12) | x;
+
+    const funk::Placement half = funk::place(1200, 900, 800, 600);
+    check(half.scale == 1.5f && half.x == 0 && half.y == 0, "1200x900: factor 1.5, no border");
+    int px = -1, py = -1;
+    // a button from (101, 201): its first window pixel is (151, 301), the one before belongs to the page
+    check(funk::to_picture(half, 151, 301, 800, 600, px, py) && px == 101 && py == 201, "the edge of the button");
+    check(funk::to_picture(half, 150, 300, 800, 600, px, py) && px == 100 && py == 200, "one pixel before it");
+    int wrong = 0;
+    for (int w = 0; w < 1200; ++w) wrong += !funk::to_picture(half, w, 0, 800, 600, px, py) || px != (2 * w + 1) / 3;
+    check(wrong == 0, "columns off at 1.5: " + std::to_string(wrong));
+
+    const int sizes[][2] = {{1200, 900}, {1028, 749}, {1920, 1080}, {1367, 771}, {640, 480}, {800, 600}, {1700, 1300}};
+    for (const auto& size : sizes) {
+        const funk::Placement at = funk::place(size[0], size[1], 800, 600);
+        const funk::Image shown = funk::letterbox(page, size[0], size[1], at, false);
+        int off = 0;
+        for (int y = 0; y < size[1]; ++y) {
+            for (int x = 0; x < size[0]; ++x) {
+                const bool hit = funk::to_picture(at, x, y, 800, 600, px, py);
+                const bool inside = x >= at.x && y >= at.y && x < at.x + at.width && y < at.y + at.height;
+                off += hit != inside || shown.at(x, y) != (hit ? page.at(px, py) : 0xFF000000u);
+            }
+        }
+        check(off == 0, std::to_string(size[0]) + "x" + std::to_string(size[1]) + ": clicks beside the picture " +
+                            std::to_string(off));
+    }
+}
+
+// The same through the menu screen: the first window pixel of a button at the factor 1.5 is on it, the one before not.
+RE_TEST_DATA(menu_screen_button_edge_at_one_and_a_half) {
+    funk::ui::MenuScreen screen(game_dir, "");
+    std::string error;
+    check(screen.ok(error), "open: " + error);
+    screen.frame(1200, 900);
+    const funk::ui::Page& page = screen.flow().current().page();
+    const funk::ui::Control* c = screen.flow().current().page().find(0x837);
+    check(c != nullptr, "the first choice");
+    funk::WindowInput in;
+    in.mouse_y = (c->y + c->height / 2) * 3 / 2;
+    int wrong = 0;
+    for (int w = 0; w < 1200; ++w) {
+        in.mouse_x = w;
+        screen.update(in, 16);
+        const int x = (2 * w + 1) / 3;
+        wrong += page.mouse.x != x || c->contains(page.mouse.x, page.mouse.y) != (x >= c->x && x < c->x + c->width);
+    }
+    check(wrong == 0, "window columns that hit another page pixel: " + std::to_string(wrong));
+}
+
 // A whole cup of the amateur tracks: sign-in, a new cup instead of the one under way, car and paint, then on every
 // track the upgrade shop, the ranking, the qualifying and the heat; at the end the final list and the rostrum.
 RE_TEST_DATA(menu_flow_plays_a_whole_cup) {
