@@ -26,8 +26,12 @@ std::string clock_text(std::uint32_t frames) {
 
 }  // namespace
 
-void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car) {
+void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
+                   const std::vector<NameTag>& names) {
     static const int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
+    for (const NameTag& tag : names) {
+        draw_text(image, fonts.small, tag.x, tag.y, tag.name, fixed_color(kVehicleColors[tag.vehicle & 3]));
+    }
     const std::uint32_t color = fixed_color(kVehicleColors[car.index & 3]);
     const std::uint32_t white = fixed_color(16);
     const int line_height = fonts.name.height - 2;
@@ -58,10 +62,10 @@ void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, cons
 }
 
 void draw_race_hud(std::vector<std::uint8_t>& pixels, int width, int height, const Palette& palette,
-                   const HudFonts& fonts, const RaceSim& sim, const Vehicle& car) {
+                   const HudFonts& fonts, const RaceSim& sim, const Vehicle& car, const std::vector<NameTag>& names) {
     // The text goes onto a transparent picture first; what it sets is only the 17 fixed colours.
     Image overlay(width, height, 0);
-    draw_race_hud(overlay, fonts, sim, car);
+    draw_race_hud(overlay, fonts, sim, car, names);
     std::uint32_t fixed[17];
     std::uint8_t index[17];
     for (int i = 0; i < 17; ++i) {

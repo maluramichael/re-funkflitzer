@@ -345,6 +345,7 @@ void MenuFlow::run_cup_race() {
     PlayerFile& profile = session_.profile(1);
     session_.race = session_.cup().race(profile, session_.tracks, session_.prefs.race_length);
     session_.race.power_ups = session_.prefs.power_ups != 0;
+    session_.race.show_names = session_.prefs.show_names != 0;
     session_.race.fixed_laps = session_.prefs.race_type == 0;
     if (session_.race.entries.empty()) return open("MainMenu.tbi");
     session_.result = runner_.run(session_.race);

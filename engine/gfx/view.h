@@ -1,7 +1,5 @@
 #pragma once
-// The race view: a window of the target size onto the backdrop. Zoom 1 shows backdrop pixels 1:1 (the original shows
-// 800 x 600 of the 2400 x 1800 backdrop; at 1920 x 1080 the same pixels cover 80 % of its width and 60 % of its
-// height). A larger zoom shows less of the track, bigger.
+// The race view: a part of the backdrop, enlarged to the window.
 #include <vector>
 
 #include "data/bitmap.h"
@@ -11,6 +9,17 @@ namespace funk {
 
 // The zoom actually used: at least `zoom`, and large enough that the backdrop covers a w x h target (4K and up).
 float fill_zoom(int w, int h, int backdrop_w, int backdrop_h, float zoom);
+
+// The race view of a w x h window: how much of the backdrop it shows and by what factor that is enlarged. The original
+// shows 800 x 600 of the 2400 x 1800 backdrop around the car. The window shows the same, enlarged by the factor of the
+// menu pages (fit_scale of 800 x 600: a whole number where it keeps 75 % of the size), so a bigger or wider window has
+// somewhat more around the car and the cars grow with it. `zoom` (setting, 1 = the original) multiplies the factor.
+struct RaceView {
+    int width;
+    int height;
+    float scale;
+};
+RaceView race_view(int w, int h, int backdrop_w, int backdrop_h, float zoom);
 
 // Which backdrop column every target column shows (x, w entries) and which row every target row (y, h entries), -1
 // where the backdrop does not reach. The target has its middle at (center_x, center_y) of the backdrop, nearest

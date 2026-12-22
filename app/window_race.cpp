@@ -46,18 +46,14 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         re::log_line("race %s: %s", setup.track.c_str(), error.c_str());
         return result;
     }
-    // the view is the window at the zoom: 1:1 pixels, more track in a bigger window (the original shows 800x600)
-    const auto view_size = [&](int& view_w, int& view_h) {
-        view_w = 800;
-        view_h = 600;
-        if (!original && window_.client_width() > 0 && window_.client_height() > 0 && zoom_ > 0) {
-            view_w = std::clamp(static_cast<int>(window_.client_width() / zoom_), 320, track.backdrop.width);
-            view_h = std::clamp(static_cast<int>(window_.client_height() / zoom_), 240, track.backdrop.height);
-        }
+    // the original's 800x600 around the car, enlarged to the window; original mode shows exactly that, with bars
+    const auto view_of = [&](int w, int h) {
+        if (w <= 0 || h <= 0) return RaceView{800, 600, 1.0f};
+        if (original) return RaceView{800, 600, std::min(w / 800.0f, h / 600.0f)};
+        return race_view(w, h, track.backdrop.width, track.backdrop.height, zoom_);
     };
-    int view_w = 0, view_h = 0;
-    view_size(view_w, view_h);
-    sim::RacePicture picture(race, track, game_dir_ + "/Data", view_w, view_h);
+    RaceView view = view_of(window_.client_width(), window_.client_height());
+    sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
     picture.settle();
     if (sound) {
         race.sound.enabled = true;
@@ -72,7 +68,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     frame.width = picture.view_width;
     frame.height = picture.view_height;
     re::log_line("race %s: %zu cars, %d laps, view %dx%d", setup.track.c_str(), race.vehicles.size(), race.race.laps,
-                 view_w, view_h);
+                 view.width, view.height);
 
     // the original runs a logic step every 16 ms and reads the keys once per frame before the steps. A picture in
     // between shows the poses between the last two steps, so a faster monitor sees motion (not with `original`).
@@ -136,11 +132,11 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
 
         // a window that was resized or maximised in the race: a new view, else the old one would be stretched by a
         // fraction (blurred) and the camera would keep the car in the middle of the old size
-        int want_w = 0, want_h = 0;
-        view_size(want_w, want_h);
-        if (want_w != picture.view_width || want_h != picture.view_height) {
-            picture.view_width = frame.width = want_w;
-            picture.view_height = frame.height = want_h;
+        const int w = window_.client_width(), h = window_.client_height();
+        view = view_of(w, h);
+        if (w > 0 && h > 0 && (view.width != picture.view_width || view.height != picture.view_height)) {
+            picture.view_width = frame.width = view.width;
+            picture.view_height = frame.height = view.height;
             picture.settle();
             blend.remember(race, picture.scroll_x, picture.scroll_y);
         }
@@ -151,17 +147,17 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             blend.apply(race, t, picture.scroll_x, picture.scroll_y);
         }
         frame.pixels = picture.render().pixels;
-        if (between) blend.restore(race, picture.scroll_x, picture.scroll_y);
+        // before the restore: the names stay on their cars between the steps
         if (hud) {
             sim::draw_race_hud(frame.pixels, frame.width, frame.height, track.palette, fonts, race,
-                               race.vehicles[race.player()]);
+                               race.vehicles[race.player()],
+                               setup.show_names ? picture.name_tags() : std::vector<sim::NameTag>{});
         }
+        if (between) blend.restore(race, picture.scroll_x, picture.scroll_y);
         pictures++;
-        const int w = window_.client_width(), h = window_.client_height();
         bool drawn = false;
         if (w > 0 && h > 0) {
-            const float zoom = fill_zoom(w, h, frame.width, frame.height, zoom_);
-            drawn = presenter_.draw_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, zoom);
+            drawn = presenter_.draw_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, view.scale);
         }
         Sleep(drawn ? 1 : 15);
     }

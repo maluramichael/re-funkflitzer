@@ -757,6 +757,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                              keys.fire.size());
         }
         bool race_over = false;
+        float race_scale = 1.0f;
         while (window.pump()) {
             if (race_picture) {
                 const DWORD now = GetTickCount();
@@ -786,6 +787,20 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                         }
                     }
                 }
+                // the view follows the window like the race of the menus
+                const int cw = window.client_width(), ch = window.client_height();
+                if (cw > 0 && ch > 0) {
+                    const funk::RaceView view =
+                        funk::race_view(cw, ch, track.backdrop.width, track.backdrop.height, d.zoom);
+                    if (view.width != race_picture->view_width || view.height != race_picture->view_height) {
+                        race_picture->view_width = picture.width = view.width;
+                        race_picture->view_height = picture.height = view.height;
+                        race_picture->settle();
+                        cx = view.width / 2;
+                        cy = view.height / 2;
+                    }
+                    race_scale = view.scale;
+                }
                 picture.pixels = race_picture->render().pixels;
             }
             if (window.take_mode_changed() && !unattended) {
@@ -795,7 +810,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             const int w = window.client_width(), h = window.client_height();
             bool drawn = false;
             if (w > 0 && h > 0) {
-                const float zoom = funk::fill_zoom(w, h, picture.width, picture.height, d.zoom);
+                const float zoom =
+                    race_picture ? race_scale : funk::fill_zoom(w, h, picture.width, picture.height, d.zoom);
                 drawn = presenter->draw_view(picture, track.palette, w, h, cx, cy, zoom);
             }
             if (drawn && !shot_done) {

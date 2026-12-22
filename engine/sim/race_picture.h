@@ -2,6 +2,7 @@
 // The race picture of a simulation: the camera that follows the player like Vehicles::SetView does, and the
 // draw calls of the vehicles over the backdrop of the track.
 #include <string>
+#include <vector>
 
 #include "gfx/camera.h"
 #include "gfx/race_scene.h"
@@ -9,6 +10,14 @@
 #include "world/track.h"
 
 namespace funk::sim {
+
+// Where the name of a driver stands in the view, right of the car (Vehicles::DrawNames).
+struct NameTag {
+    int x = 0;
+    int y = 0;
+    int vehicle = 0;  // index, gives the colour
+    std::string name;
+};
 
 class RacePicture {
 public:
@@ -23,6 +32,8 @@ public:
     void settle();
     // GetLoudness (0x00412bc0) for the one view of the picture: 0 outside of it, 100 near its middle, then less.
     int loudness(const Vec3& position) const;
+    // The names next to the cars at the current scroll position. The own name blinks until the start.
+    std::vector<NameTag> name_tags() const;
     // The view at the current scroll position, 8 bit palette indices and depth.
     Surface render();
 

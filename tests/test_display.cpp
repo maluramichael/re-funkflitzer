@@ -166,6 +166,26 @@ RE_TEST(view_zoom_and_fill) {
     check(v.at(0, 0) == 5 && v.at(1, 1) == 5 && v.at(2, 0) == 6 && v.at(3, 3) == 10, "zoom 2 doubles the middle");
 }
 
+// The race shows the original's 800x600 around the car, enlarged to the window, never the whole track (FUN-5578).
+RE_TEST(race_view_keeps_the_original_scale) {
+    struct Case {
+        int w, h;
+        float zoom;
+        int view_w, view_h;
+    };
+    for (const Case& c :
+         {Case{800, 600, 1.0f, 800, 600}, Case{640, 480, 1.0f, 800, 600}, Case{1024, 768, 1.0f, 1024, 768},
+          Case{1920, 1080, 1.0f, 1067, 600}, Case{2576, 1378, 1.0f, 1288, 689}, Case{2560, 1440, 1.0f, 1280, 720},
+          Case{3840, 2160, 1.0f, 1280, 720}, Case{1920, 1080, 2.0f, 533, 300}, Case{1920, 1080, 8.0f, 427, 240}}) {
+        const funk::RaceView v = funk::race_view(c.w, c.h, 2400, 1800, c.zoom);
+        const std::string name = std::to_string(c.w) + "x" + std::to_string(c.h) + " zoom " + std::to_string(c.zoom);
+        check(v.width == c.view_w && v.height == c.view_h,
+              name + ": view " + std::to_string(v.width) + "x" + std::to_string(v.height));
+        check(v.width * v.scale > c.w - 0.01f && v.height * v.scale > c.h - 0.01f,
+              name + ": the view fills the window");
+    }
+}
+
 RE_TEST(settings_keep_unknown_lines) {
     const std::string path = temp_file("funkflitzer_test_settings.ini");
     {

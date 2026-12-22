@@ -63,6 +63,20 @@ int RacePicture::loudness(const Vec3& position) const {
     return percent <= 0 ? 0 : (percent >= 100 ? 100 : percent);
 }
 
+// Vehicles::DrawNames (0x00421c90)
+std::vector<NameTag> RacePicture::name_tags() const {
+    std::vector<NameTag> tags;
+    const bool blink = (sim_.frames >> 4) & 1;
+    for (const Vehicle& v : sim_.vehicles) {
+        if (v.unk0x134 & 3) continue;  // off screen or held
+        if (!sim_.running && v.index == sim_.player() && !blink) continue;
+        Projection p;
+        if (!camera_.project(v.position, 5.0f, scroll_x, scroll_y, p)) continue;
+        tags.push_back({static_cast<int>(p.x + p.size), p.y, v.index, v.view_name});
+    }
+    return tags;
+}
+
 void RacePicture::settle() {
     for (int i = 0; i < 400; i++) {
         const int x = scroll_x;

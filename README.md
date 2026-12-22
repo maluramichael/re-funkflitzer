@@ -28,7 +28,7 @@ Names of classes, functions and variables are invented, except where the executa
 What works today:
 
 - The whole circuit mode: sign in, pick a cup, paint the buggy, qualifying, heats and the final on every track of the cup, upgrades between the races, rankings and the winners' podium. The race simulation computes bit for bit like the original.
-- Races against the computer, the view one track pixel per screen pixel (a 1920 x 1080 window shows far more of the track than the 800 x 600 of the original; the zoom setting enlarges it), and the menus of the original, scaled to any window size, with the turning cars on the results and sign-in pages and the intro films.
+- Races against the computer, the camera at the original's scale (the 800 x 600 section around your car, enlarged to the window; a wider window shows a bit more, the zoom setting changes the scale), and the menus of the original, scaled to any window size, with the turning cars on the results and sign-in pages and the intro films.
 - The option pages for controls, race, sound and graphics. Keys can be bound freely for both players; XInput gamepads drive as well, with analog throttle, brake and steering like the joysticks of the original, also two against each other, and work the menus (stick or pad to move, A to choose, B to go back). The menus also take Tab, the arrows, Return and Escape like the original.
 - A launcher with tabs for game folder, graphics, sound and developer switches.
 - Videos straight from the engine: `funkflitzer -menu -cup -record cup.mp4 -game <game folder>` plays a whole amateur cup on autopilot into a video.

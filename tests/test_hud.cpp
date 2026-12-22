@@ -58,6 +58,37 @@ RE_TEST_DATA(hud_draws_with_the_game_fonts) {
     check(first_white(right) >= 200 - width - 5 && first_white(right) < 200 - width - 5 + 6, "from the right edge");
 }
 
+// Vehicles::DrawNames: every car carries the driver's name at its right, the own one blinks until the start.
+RE_TEST_DATA(race_names_next_to_the_cars) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.seed = 0x00dc046e;
+    options.vehicle_count = 4;
+    funk::sim::RaceSim sim;
+    std::string error;
+    check(sim.load(options, error), "load: " + error);
+    funk::Track track;
+    check(funk::load_track(game_dir + "/Data", sim.track_name, track, error), "track: " + error);
+    funk::sim::RacePicture picture(sim, track, game_dir + "/Data");
+    picture.settle();
+
+    sim.running = true;
+    const auto tags = picture.name_tags();
+    check(tags.size() == 4, "a name for every car: " + std::to_string(tags.size()));
+    for (const funk::sim::NameTag& t : tags) {
+        check(t.name == sim.vehicles[static_cast<std::size_t>(t.vehicle)].view_name, "name " + t.name);
+        if (t.vehicle != static_cast<int>(sim.player())) continue;
+        // the camera holds the own car in the middle of the view (the start is away from the backdrop's edges)
+        check(std::abs(t.x - 400) < 100 && std::abs(t.y - 300) < 100,
+              "own name at " + std::to_string(t.x) + "," + std::to_string(t.y));
+    }
+    sim.running = false;
+    sim.frames = 0;
+    check(picture.name_tags().size() == 3, "the own name is off in this half of the blink");
+    sim.frames = 16;
+    check(picture.name_tags().size() == 4, "and on in the other");
+}
+
 // The race of the Windows program draws its picture as palette indices: the status text has to land in them, in the
 // colours of the 32-bit picture, and leave everything else alone.
 RE_TEST_DATA(hud_race_text_in_the_indexed_picture) {

@@ -48,7 +48,7 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& 
     for (std::size_t i = 0; i < image.pixels.size(); ++i) {
         image.pixels[i] = track.palette[surface.pixels[i]] | 0xFF000000u;
     }
-    sim::draw_race_hud(image, fonts, sim, sim.vehicles[sim.player()]);
+    sim::draw_race_hud(image, fonts, sim, sim.vehicles[sim.player()], picture.name_tags());
     return image;
 }
 

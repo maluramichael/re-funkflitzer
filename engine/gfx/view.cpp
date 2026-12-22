@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "gfx/letterbox.h"
+
 namespace funk {
 namespace {
 
@@ -28,6 +30,15 @@ void source_index(std::vector<int>& index, int target, int source, int center, f
 float fill_zoom(int w, int h, int backdrop_w, int backdrop_h, float zoom) {
     if (backdrop_w <= 0 || backdrop_h <= 0) return zoom;
     return std::max({zoom, static_cast<float>(w) / backdrop_w, static_cast<float>(h) / backdrop_h});
+}
+
+RaceView race_view(int w, int h, int backdrop_w, int backdrop_h, float zoom) {
+    // never fewer than 320 x 240 pixels of the track, the text has to fit
+    const float wanted = std::min({fit_scale(w, h, 800, 600) * zoom, w / 320.0f, h / 240.0f});
+    const float scale = fill_zoom(w, h, backdrop_w, backdrop_h, wanted);
+    const int view_w = std::min(static_cast<int>(std::lround(w / scale)), backdrop_w);
+    const int view_h = std::min(static_cast<int>(std::lround(h / scale)), backdrop_h);
+    return {view_w, view_h, fill_zoom(w, h, view_w, view_h, scale)};  // no black line where the view was rounded down
 }
 
 void map_view(ViewMap& map, int backdrop_w, int backdrop_h, int w, int h, int center_x, int center_y, float zoom) {

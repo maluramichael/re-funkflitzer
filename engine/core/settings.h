@@ -13,7 +13,7 @@ struct DisplaySettings {
     int height = 1080;
     std::string renderer = "auto";  // auto, d3d9, gdi
     bool vsync = true;
-    float zoom = 1.0f;         // 1 = backdrop pixels 1:1; larger shows less of the track, bigger
+    float zoom = 1.0f;         // 1 = the race view at the original's scale; larger shows less of the track, bigger
     bool blur_borders = true;  // borders = blur|black: around the menus
 };
 
