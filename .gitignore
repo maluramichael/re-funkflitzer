@@ -17,3 +17,5 @@ __pycache__/
 *.gpr
 *.rep/
 *.gar
+# Local knowledge graph, rebuilt by the hooks
+graphify-out/

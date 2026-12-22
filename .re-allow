@@ -1,0 +1,5 @@
+# False alarms of the hook check (.githooks/re-history): one regular expression per line against "path:line:text".
+# "M[i]chael" keeps these lines from matching themselves. Here the name is a player of the game folder or an original credit.
+^tests/test_(flow|menu|playerfile|vehicle_display)\.cpp:[0-9]+:.*("M[i]chael"|"M[i]chael has a cup|M[i]chael\.dat|before M[i]chael of the game folder)
+^src/shell/credits\.cpp:[0-9]+:.*"M[I]CHAEL DESALVO"
+^docs/fortschritt\.md:[0-9]+:.*`M[i]chael\.dat`
