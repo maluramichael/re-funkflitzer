@@ -31,6 +31,7 @@ RE_TEST(gamepad_layout) {
     const std::vector<int> keys = funk::pad_menu_keys(funk::PadButtons{}, pressed);
     check(keys == std::vector<int>{re::kVkDown, re::kVkReturn}, "down and Return");
     check(funk::pad_menu_keys(pressed, pressed).empty(), "held: nothing more");
+    check(funk::pad_menu_keys(pressed, funk::PadButtons{}).empty(), "released: nothing");
     // analog for driving: half the trigger is half the throttle, the stick inside its dead zone nothing
     funk::PadState a;
     a.right_trigger = 128;

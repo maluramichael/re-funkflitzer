@@ -4,6 +4,8 @@
 // window has the focus and never in background mode.
 #include <windows.h>
 
+#include <vector>
+
 #include "platform/pad.h"
 
 namespace funk {
@@ -18,11 +20,14 @@ public:
     // The pad `index` among the connected ones (0 the first), all false if there is none, no XInput or `window` does
     // not have the focus.
     PadButtons read(HWND window, int index = 0) const;
+    // The menu keys the first pad pressed since the last call (pad_menu_keys).
+    std::vector<int> menu_keys(HWND window);
 
 private:
     HMODULE library_ = nullptr;
     using GetState = DWORD(WINAPI*)(DWORD, void*);
     GetState get_state_ = nullptr;
+    PadButtons menu_before_;
 };
 
 }  // namespace funk

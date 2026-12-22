@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <initializer_list>
+#include <utility>
 
 #include "core/background.h"
 
@@ -47,6 +48,11 @@ PadButtons Gamepad::read(HWND window, int index) const {
         return pad_buttons(s);
     }
     return {};
+}
+
+std::vector<int> Gamepad::menu_keys(HWND window) {
+    const PadButtons now = read(window);
+    return pad_menu_keys(std::exchange(menu_before_, now), now);
 }
 
 }  // namespace funk

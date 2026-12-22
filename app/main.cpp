@@ -562,10 +562,12 @@ int run_menu(const Options& o) {
                 sound.reset();
             }
         }
+        funk::Gamepad pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
         // the races of the menus run on the simulation in this window
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
         runner.sound = sound.get();
         runner.original = settings.original;
+        if (!settings.original) runner.pad = &pad;
         if (o.seed_given) runner.seed = o.seed;
         // players, settings of the option pages and bound keys: -save, else a folder next to the exe; never the game
         // folder. Unattended runs write nothing unless -save asks for it.
@@ -600,14 +602,12 @@ int run_menu(const Options& o) {
             screen.flow().ask_quit();
             return false;
         };
-        const funk::Gamepad pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
-        funk::PadButtons pad_before;
         while (window.pump() && !screen.quit()) {
             const DWORD now = GetTickCount();
             funk::WindowInput input = window.take_input();
-            const funk::PadButtons pad_now = settings.original ? funk::PadButtons{} : pad.read(window.hwnd());
-            for (const int vk : funk::pad_menu_keys(pad_before, pad_now)) input.keys.push_back({vk, 0, false, false});
-            pad_before = pad_now;
+            if (!settings.original) {
+                for (const int vk : pad.menu_keys(window.hwnd())) input.keys.push_back({vk, 0, false, false});
+            }
             screen.update(input, now - last_tick);
             last_tick = now;
             const int w = window.client_width(), h = window.client_height();

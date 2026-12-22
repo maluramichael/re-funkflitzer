@@ -106,19 +106,19 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             const int pad_index = static_cast<int>(human++);
             if (car.control == 2) continue;  // the autopilot drives it
             const auto down = [this](int key) { return window_.key_down(key); };
-            const PadButtons pad = original ? PadButtons{} : pad_.read(window_.hwnd(), pad_index);
+            const PadButtons held = pad ? pad->read(window_.hwnd(), pad_index) : PadButtons{};
             // a held key counts fully, else the pad as far as it is pressed
-            const auto merge = [](bool key, float pad_value, bool& held, float& value) {
-                held = key || pad_value > 0.0f;
+            const auto merge = [](bool key, float pad_value, bool& on, float& value) {
+                on = key || pad_value > 0.0f;
                 value = key ? 1.0f : pad_value;
             };
             sim::DriverKeys driver;
-            merge(KeyBindings::down(k.accelerate, down), pad.accelerate_value, driver.accelerate,
+            merge(KeyBindings::down(k.accelerate, down), held.accelerate_value, driver.accelerate,
                   driver.accelerate_value);
-            merge(KeyBindings::down(k.brake, down), pad.brake_value, driver.brake, driver.brake_value);
-            merge(KeyBindings::down(k.turn_left, down), pad.left_value, driver.left, driver.left_value);
-            merge(KeyBindings::down(k.turn_right, down), pad.right_value, driver.right, driver.right_value);
-            driver.fire = KeyBindings::down(k.fire, down) || pad.fire;
+            merge(KeyBindings::down(k.brake, down), held.brake_value, driver.brake, driver.brake_value);
+            merge(KeyBindings::down(k.turn_left, down), held.left_value, driver.left, driver.left_value);
+            merge(KeyBindings::down(k.turn_right, down), held.right_value, driver.right, driver.right_value);
+            driver.fire = KeyBindings::down(k.fire, down) || held.fire;
             car.on_input(driver);
         }
         while (owed >= kStep && !race.is_over()) {
@@ -165,7 +165,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     if (sound) sound->end_race(false);
     re::log_line("race %s: %lld pictures in %.1f s", setup.track.c_str(), pictures,
                  std::chrono::duration<double>(Clock::now() - start).count());
-    window_.take_input();  // the keys of the race are not for the menus
+    window_.take_input();                     // the keys of the race are not for the menus
+    if (pad) pad->menu_keys(window_.hwnd());  // nor is a button still held at the finish
 
     result = sim::result_of(race, !left);
     for (const RacerResult& r : result.order) {
