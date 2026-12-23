@@ -76,16 +76,6 @@ bool equal_ignoring_case(const std::string& a, const char* b) {
     return i == a.size() && !b[i];
 }
 
-std::vector<int> parse_keys(const std::string& value) {
-    std::vector<int> keys;
-    std::istringstream words(value);
-    std::string word;
-    while (words >> word) {
-        if (const int code = key_code(word)) keys.push_back(code);
-    }
-    return keys;
-}
-
 // the German words of g_germanWords (0x0046ac0c) where they differ from the English ones, Latin-1
 constexpr std::pair<const char*, const char*> kGermanWords[] = {
     {"Backspace",
@@ -139,6 +129,20 @@ std::string key_name(int code) {
     return code > 0 && code < 256 && kKeyNames[static_cast<std::size_t>(code)]
                ? kKeyNames[static_cast<std::size_t>(code)]
                : "";
+}
+
+bool reserved_key(int code) {
+    return (code >= 0x70 && code <= 0x7e) || code == 0x1b || code == 0x13;
+}
+
+std::vector<int> parse_keys(const std::string& value) {
+    std::vector<int> keys;
+    std::istringstream words(value);
+    std::string word;
+    while (words >> word) {
+        if (const int code = key_code(word)) keys.push_back(code);
+    }
+    return keys;
 }
 
 std::string binding_text(const std::vector<int>& keys) {

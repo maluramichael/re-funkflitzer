@@ -1,5 +1,5 @@
 // The launcher: a control for every setting and switch, funkflitzer.ini as the engine reads it (also the ones of the
-// launcher before), and the game started with what was chosen.
+// launcher before), the keys of control<n>.ini both ways, and the game started with what was chosen.
 #include <windows.h>
 
 #include <chrono>
@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "core/settings.h"
+#include "data/controls.h"
 #include "funkflitzer_launcher.h"
 #include "re/launcher/system.h"
 #include "re/test.h"
@@ -52,7 +53,7 @@ std::string fresh_folder(const char* what) {
 
 // The launcher without a window. The game folder holds what the launcher looks for and nothing that can be read.
 struct Rig {
-    ui::BoxView view{funk::launcher::theme()};
+    funk::launcher::Box view{funk::launcher::theme()};
     funk::launcher::Launcher launcher{funk::launcher::info(), view};
     std::string dir = fresh_folder("rig"), game = join_path(dir, "game"), ini = join_path(dir, "funkflitzer.ini");
 
@@ -275,6 +276,104 @@ RE_TEST(launcher_copies_the_music_of_a_cd_image) {
 
 namespace {
 
+// control<n>.ini as the game ships it: more controls than the engine drives, a chord among them.
+std::string shipped(const char* accelerate, const char* fire) {
+    return std::string("[Keyboard]\r\nactive=true\r\nAccelerate=") + accelerate +
+           "\r\nBrake=S\r\nTurnLeft=A\r\nTurnRight=D\r\nFire=" + fire +
+           "\r\nTrick2=Control 1\r\n[Mouse]\r\nactive=false\r\n";
+}
+
+// Presses a key cap of the Controls page and then the key with this Windows code.
+void bind(Rig& rig, const char* control, int code) {
+    ui::KeyInput enter, key;
+    enter.key = ui::Key::Enter;
+    key.code = code;
+    check(rig.view.focus(std::string("c:") + control + "#0"), std::string("no key cap of ") + control);
+    rig.view.key(enter);
+    rig.view.key(key);
+}
+
+}  // namespace
+
+RE_TEST(launcher_every_key_of_the_players_has_a_control) {
+    // What the engine reads of [Keyboard]. "active" of the device sections has no control: the engine drives by the
+    // keyboard only and writes it as the active one, mouse and joystick bindings of the original are not read.
+    std::vector<std::pair<std::string, std::string>> keys;
+    for (const std::string& key : matches(FUNK_CONTROLS_CPP, "get_string\\(\"Keyboard\", \"([A-Za-z]+)\""))
+        if (key != "active") keys.emplace_back("Keyboard", key);
+    check(keys.size() == 5, "the reader of the engine was read: " + std::to_string(keys.size()));
+    Rig rig;
+    for (const char* ini : {"control1", "control2"}) {
+        const std::vector<std::string> missing = rig.launcher.model.uncovered_keys(ini, keys);
+        check(missing.empty(), std::string(ini) + ": no control for" + listed(missing));
+    }
+}
+
+RE_TEST(launcher_and_game_share_the_keys) {
+    Rig rig;
+    const std::string first = shipped("W", "Space"), second = shipped("Up", "Enter");
+    check(write_file(join_path(rig.game, "control1.ini"), first), "control1.ini");
+    check(write_file(join_path(rig.game, "control2.ini"), second), "control2.ini");
+    rig.launcher.set("game_dir", rig.game);
+    check(rig.value("p1_accelerate") == "W" && rig.value("p1_fire") == "Space" && rig.value("p2_accelerate") == "Up" &&
+              rig.value("p2_left") == "A",
+          "the game's own keys: " + rig.value("p1_accelerate") + " " + rig.value("p2_accelerate"));
+
+    // Keys pressed on the page, spelled as the engine spells them. Escape and F1 are never bound.
+    rig.launcher.view().show("controls", "");
+    bind(rig, "p1_fire", VK_PRIOR);
+    bind(rig, "p1_brake", VK_CONTROL);
+    bind(rig, "p1_left", VK_F1);
+    check(rig.value("p1_fire") == "PgUp" && rig.value("p1_brake") == "Control" && rig.value("p1_left") == "A",
+          "bound: " + rig.value("p1_fire") + " " + rig.value("p1_brake") + " " + rig.value("p1_left"));
+    bind(rig, "p1_right", VK_OEM_COMMA);
+    check(rig.value("p1_right") == ",", "a comma is a key: " + rig.value("p1_right"));
+
+    const std::string save = join_path(rig.dir, "save");
+    check(rig.launcher.save(), "save");
+    funk::KeyBindings one = funk::load_player_keys(rig.game, save, 1);
+    check(one.accelerate == std::vector<int>{'W'} && one.fire == std::vector<int>{VK_PRIOR} &&
+              one.brake == std::vector<int>{VK_CONTROL} && one.turn_right == std::vector<int>{VK_OEM_COMMA},
+          "the engine reads what the launcher wrote");
+    check(!file_exists(join_path(save, "control2.ini")), "player 2 changed nothing");
+    check(content(join_path(rig.game, "control1.ini")) == first, "the game's own file stays");
+
+    // A key of one player leaves the other one, as in the game.
+    rig.launcher.set("p2_fire", "W");
+    check(rig.value("p1_accelerate").empty() && rig.value("p2_fire") == "W", "W left player 1");
+    check(rig.launcher.save(), "save both");
+    check(funk::load_player_keys(rig.game, save, 1).accelerate.empty() &&
+              funk::load_player_keys(rig.game, save, 2).fire == std::vector<int>{'W'},
+          "both files");
+
+    // What the controls page of the game saved shows up, also a chord. Another save folder has other keys.
+    funk::KeyBindings game_keys;
+    game_keys.accelerate = {VK_CONTROL, '1'};
+    check(funk::save_player_keys(save, 1, game_keys), "the game saves");
+    rig.launcher.reload();
+    check(rig.value("p1_accelerate") == "Control 1" && rig.value("p1_fire").empty(),
+          "the keys of the game: " + rig.value("p1_accelerate"));
+    rig.launcher.set("save_dir", join_path(rig.dir, "other"));
+    check(rig.value("p1_accelerate") == "W" && rig.value("p1_fire") == "Space", "no keys saved there");
+    rig.launcher.reset_defaults("controls");
+    check(rig.value("p1_accelerate") == "W" && rig.value("p2_accelerate") == "Up", "defaults are the game's keys");
+
+    rig.launcher.set("p1_fire", "Warp");
+    check(!rig.launcher.problems(false).empty() && !rig.launcher.save(), "no key is called Warp");
+}
+
+// The files of a real installation, read by the launcher and by the engine.
+RE_TEST_DATA(launcher_shows_the_keys_of_the_installed_game) {
+    Rig rig;
+    rig.launcher.set("game_dir", game_dir);
+    const funk::KeyBindings keys = funk::load_player_keys(game_dir, join_path(rig.dir, "save"), 1);
+    check(!keys.accelerate.empty() && rig.value("p1_accelerate") == funk::binding_text(keys.accelerate) &&
+              rig.value("p1_fire") == funk::binding_text(keys.fire),
+          "player 1: " + rig.value("p1_accelerate") + " " + rig.value("p1_fire"));
+}
+
+namespace {
+
 // Starts the launcher copied to `folder` and waits for it; its exit code.
 DWORD run_launcher(const std::string& folder, const std::string& arguments) {
     std::string command = "\"" + join_path(folder, "funkflitzer-launcher.exe") + "\" " + arguments;
@@ -308,7 +407,7 @@ std::string quoted(const std::string& text) {
 RE_TEST(launcher_window_takes_its_picture) {
     const std::string folder = fresh_install();
     const std::string picture = join_path(folder, "window.png");
-    for (const char* page : {"game", "picture", "sound", "workshop"}) {
+    for (const char* page : {"game", "picture", "sound", "controls", "workshop"}) {
         DeleteFileA(picture.c_str());
         const DWORD code = run_launcher(folder, std::string("-tab ") + page + " -shot " + quoted(picture));
         check(code == 0 && content(picture).compare(1, 3, "PNG") == 0, std::string(page) + ": " + std::to_string(code));

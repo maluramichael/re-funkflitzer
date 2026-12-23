@@ -16,7 +16,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     std::string log;
     if (re::launcher::to_ansi(re::launcher::executable_dir(), &log))
         re::log_open(re::launcher::join_path(log, "funkflitzer-launcher.log"));
-    re::launcher::ui::BoxView view(funk::launcher::theme());
+    funk::launcher::Box view(funk::launcher::theme());
     funk::launcher::Launcher launcher(funk::launcher::info(), view);
     return re::launcher::ui::run(launcher, view, __argc, __argv);
 }

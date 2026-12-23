@@ -26,6 +26,10 @@ struct KeyBindings {
 int key_code(const std::string& name);
 // The name of a virtual key code as control<n>.ini has it, empty if the key cannot be bound.
 std::string key_name(int code);
+// g_reservedKeys (0x00463434): F1 to F15, Escape and Pause are never bound.
+bool reserved_key(int code);
+// The codes of the key names of a binding text ("Control 1"), unknown words are left out.
+std::vector<int> parse_keys(const std::string& value);
 // ControlMap::GetBindingText: the names of the keys of a control, "Control 1" for a chord, empty if it is not bound.
 std::string binding_text(const std::vector<int>& keys);
 // TranslateText (0x42b1c0): the words of a binding text in German ("Strg 1", "Leertaste"), Latin-1.

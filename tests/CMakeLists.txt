@@ -8,6 +8,7 @@ add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp tes
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
 # test_launcher.cpp and test_film_sound.cpp read the source of the Windows program.
+target_compile_definitions(funkflitzer_test PRIVATE FUNK_CONTROLS_CPP="${CMAKE_SOURCE_DIR}/engine/data/controls.cpp")
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_SETTINGS_CPP="${CMAKE_SOURCE_DIR}/engine/core/settings.cpp")
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_MAIN_CPP="${CMAKE_SOURCE_DIR}/app/main.cpp")
 if(APPLE)

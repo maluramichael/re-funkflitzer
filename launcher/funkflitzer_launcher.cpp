@@ -6,9 +6,11 @@
 #include <cstdlib>
 #include <exception>
 #include <set>
+#include <sstream>
 #include <utility>
 
 #include "core/settings.h"
+#include "data/controls.h"
 #include "platform/cd_drive.h"
 #include "re/log.h"
 #include "ui/shot.h"
@@ -20,6 +22,7 @@ namespace funk::launcher {
 
 using namespace re::launcher;
 namespace ui = re::launcher::ui;
+using re::launcher::IniFile;  // not the reader of the engine (data/inifile.h)
 
 namespace {
 
@@ -53,6 +56,28 @@ std::vector<Choice> window_sizes() {
     return out;
 }
 
+// The controls of a player: the key in [Keyboard] of control<n>.ini, which is also the label.
+struct Action {
+    const char* id;
+    const char* key;
+    const char* label;
+    std::vector<int> KeyBindings::* keys;
+};
+const Action kActions[] = {{"accelerate", "Accelerate", "Accelerate", &KeyBindings::accelerate},
+                           {"brake", "Brake", "Brake", &KeyBindings::brake},
+                           {"left", "TurnLeft", "Turn left", &KeyBindings::turn_left},
+                           {"right", "TurnRight", "Turn right", &KeyBindings::turn_right},
+                           {"fire", "Fire", "Fire", &KeyBindings::fire}};
+constexpr int kPlayers = 2;
+
+std::string control_id(int player, const Action& action) {
+    return "p" + std::to_string(player) + "_" + action.id;
+}
+
+std::string control_ini(int player) {
+    return "control" + std::to_string(player);
+}
+
 const char* const kOnlyVideo = "Only with a video.";
 
 std::string needs_video(const re::launcher::Model& m) {
@@ -60,6 +85,10 @@ std::string needs_video(const re::launcher::Model& m) {
 }
 
 }  // namespace
+
+std::string Box::key_name(const ui::KeyInput& input) const {
+    return reserved_key(input.code) ? std::string() : funk::key_name(input.code);
+}
 
 Info info() {
     return {"funkflitzer", "Funk-Flitzer", FUNKFLITZER_VERSION, "FUNKFLITZER", {"funkflitzer"}, true};
@@ -73,6 +102,7 @@ ui::Theme theme() {
     t.name = "Funk-Flitzer";
     t.folder_hint = "The original game, with its Data folder.";
     t.piece_lines["sound"] = "Volumes, CD music";
+    t.piece_lines["controls"] = "Keys of both players";
     return t;
 }
 
@@ -159,6 +189,27 @@ void Launcher::declare() {
         return !m.value("music_report").empty();
     });
 
+    model.add_page("controls", "Controls");
+    for (int player = 1; player <= kPlayers; ++player) {
+        // Only so that read_value is asked: the engine reads and writes these files itself (ini_allowed, save).
+        add_ini({control_ini(player), control_ini(player) + ".ini"});
+        for (const Action& action : kActions) {
+            Control& c = model.add("controls", Kind::Keys, control_id(player, action), action.label);
+            c.in_group("Player " + std::to_string(player)).stored(control_ini(player), "Keyboard", action.key);
+            c.max_keys = 1;     // a chord ("Control 1") is one binding
+            c.separator = "|";  // in no key name, "," is one
+            c.with_check([](const re::launcher::Model&, const std::string& v) {
+                std::istringstream words(v);
+                for (std::string word; words >> word;)
+                    if (!key_code(word)) return "No key is called \"" + word + "\".";
+                return std::string();
+            });
+        }
+    }
+    model.add("controls", Kind::Message, "keys_note", "")
+        .with_default(
+            "Kept in the save folder, shared with the controls page of the game. A gamepad has fixed buttons.");
+
     // For this start, or for videos: developer things.
     model.add_page("workshop", "Workshop", true);
     const char* const once = "For one start";
@@ -229,7 +280,78 @@ FolderState Launcher::check_folder(const std::string& folder) {
     return re::launcher::Launcher::check_folder(where);
 }
 
+bool Launcher::ini_allowed(size_t index) const {
+    // The ini files after the first are control<n>.ini: anvil neither reads nor writes them.
+    return index == 0 && re::launcher::Launcher::ini_allowed(index);
+}
+
+bool Launcher::key_folders(std::string* game, std::string* save) const {
+    // The game runs in the folder of the launcher and saves to the folder "save" there unless one is chosen.
+    const std::string chosen = model.value("save_dir");
+    return to_ansi(join_path(dir(), folder()), game) &&
+           to_ansi(join_path(dir(), chosen.empty() ? "save" : chosen), save);
+}
+
+void Launcher::loaded() {
+    // "Defaults": the keys of the game's own files.
+    std::string game, save;
+    if (!key_folders(&game, &save)) return;
+    for (int player = 1; player <= kPlayers; ++player) {
+        const KeyBindings keys = load_key_bindings_file(game + "/" + control_ini(player) + ".ini");
+        for (const Action& action : kActions)
+            model.find(control_id(player, action))->initial = binding_text(keys.*action.keys);
+    }
+}
+
+void Launcher::changed(const std::string& id) {
+    if (id == "save_dir") return reload();
+    // As the game (BindingCapture::Finish, 0x429ff0): the key leaves every other control of both players.
+    const Control* bound = model.find(id);
+    if (!bound || bound->kind != Kind::Keys || bound->value.empty()) return;
+    for (Control& c : model.controls())
+        if (c.kind == Kind::Keys && c.id != id && iequals(c.value, bound->value)) c.value.clear();
+}
+
+bool Launcher::save() {
+    std::vector<std::pair<Control*, std::string>> before;  // what was loaded, of the players to write
+    std::vector<int> players;
+    for (int player = 1; player <= kPlayers; ++player) {
+        bool dirty = false;
+        for (const Action& action : kActions) dirty = model.find(control_id(player, action))->changed() || dirty;
+        if (!dirty) continue;
+        players.push_back(player);
+        for (const Action& action : kActions) {
+            Control* c = model.find(control_id(player, action));
+            before.emplace_back(c, c->loaded);
+        }
+    }
+    if (!re::launcher::Launcher::save()) return false;
+    if (players.empty() || !own_files()) return true;
+    std::string game, save;
+    bool written = key_folders(&game, &save);
+    for (const int player : players) {
+        KeyBindings keys;
+        for (const Action& action : kActions) keys.*action.keys = parse_keys(model.value(control_id(player, action)));
+        written = written && save_player_keys(save, player, keys);
+    }
+    if (written) return true;
+    for (const auto& [control, loaded] : before) control->loaded = loaded;  // still to be saved
+    const std::string text = tr("The keys could not be written to the save folder.");
+    re::log_line("%s", text.c_str());
+    view().message(Severity::Error, text);
+    return false;
+}
+
 std::optional<std::string> Launcher::read_value(const Control& control, const IniFile& ini, const IniRef& ref) {
+    for (int player = 1; player <= kPlayers; ++player) {
+        if (ref.ini != control_ini(player)) continue;
+        // As the engine reads them: the file of the save folder, else the game's own.
+        std::string game, save;
+        if (!own_files() || !key_folders(&game, &save)) return std::nullopt;
+        const KeyBindings keys = load_player_keys(game, save, player);
+        for (const Action& action : kActions)
+            if (ref.key == action.key) return binding_text(keys.*action.keys);
+    }
     const std::optional<std::string> raw = ini.get(ref.section, ref.key);
     if (!raw) return std::nullopt;
     if (ref.section == "launcher") {  // hand-edited nonsense in laps or seed: start from the default

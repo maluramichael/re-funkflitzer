@@ -79,11 +79,6 @@ namespace {
 constexpr int kStepMs = 16;
 // the fields of the controls and the control each one binds (SetupControlPrefs, OnControlPrefs)
 constexpr std::pair<int, int> kFields[] = {{0x4c1, 1}, {0x4c4, 2}, {0x4c2, 3}, {0x4c3, 4}, {0x4c5, 9}};
-// g_reservedKeys (0x00463434): F1 to F15, Escape and Pause are never bound
-bool reserved(int vk) {
-    return (vk >= 0x70 && vk <= 0x7e) || vk == 0x1b || vk == 0x13;
-}
-
 }  // namespace
 
 ControlPrefs::ControlPrefs(Resources& resources, Session& session)
@@ -240,7 +235,7 @@ void ControlPrefs::step(const MouseState& state) {
 // The key of the field. The original also takes a chord of a modifier and a key ("Control 1") by waiting for the
 // release; the menus get no releases, so Shift and Control are bound alone. A chord still works from control<n>.ini.
 void ControlPrefs::key(int vk, int, bool, bool) {
-    if (capture_ == nullptr || vk == 0 || reserved(vk) || key_name(vk).empty()) return;
+    if (capture_ == nullptr || vk == 0 || reserved_key(vk) || key_name(vk).empty()) return;
     keys_of(control_) = {vk};
     finish();
 }
