@@ -1,5 +1,9 @@
 // The sound of Intro.avi where the player hears it: from the start of the menus over the logos into the film, not only
 // the decoder (test_avi.cpp). Another rebuild shipped silent films because only its viewer had sound.
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -63,18 +67,52 @@ RE_TEST(film_sound_is_wired_in_the_windows_program) {
 }
 
 #ifdef FUNK_PROGRAM
+namespace {
+
+// Runs the program hidden for 25 s (a debug build needs about 15 to reach the film); false when it does not end with 0
+// within a minute (then it is ended).
+bool run_hidden(const std::string& game_dir, const std::filesystem::path& home) {
+    const std::string args = "-game \"" + std::filesystem::absolute(game_dir).string() +
+                             "\" -menu -original -background -size 800x600 -seconds 25";
+#ifdef _WIN32
+    static_cast<void>(home);  // the log lies next to the program
+    std::string command = "\"" FUNK_PROGRAM "\" " + args;
+    STARTUPINFOA startup{};
+    startup.cb = sizeof startup;
+    PROCESS_INFORMATION process{};
+    if (!CreateProcessA(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process))
+        return false;
+    DWORD code = 1;
+    if (WaitForSingleObject(process.hProcess, 60000) == WAIT_OBJECT_0) {
+        GetExitCodeProcess(process.hProcess, &code);
+    } else {
+        TerminateProcess(process.hProcess, 1);
+    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return code == 0;
+#else
+    const std::string command =
+        "HOME='" + home.string() + "' SDL_AUDIODRIVER=dummy '" FUNK_PROGRAM "' " + args + " </dev/null >/dev/null 2>&1";
+    return std::system(command.c_str()) == 0;
+#endif
+}
+
+}  // namespace
+
 // The program itself, hidden and without a device: its log says what of the film reached the mix.
 RE_TEST_DATA(film_sound_of_the_real_program) {
     if (!std::filesystem::exists(game_dir + "/Intro.avi")) return;
     namespace fs = std::filesystem;
-    const fs::path home = fs::temp_directory_path() / "funkflitzer_film_sound";  // the log goes to $HOME/Library/Logs
+    const fs::path home = fs::temp_directory_path() / "funkflitzer_film_sound";
+#ifdef _WIN32
+    const fs::path log = fs::path(FUNK_PROGRAM).parent_path() / "funkflitzer.log";
+#else
     const fs::path log = home / "Library/Logs/funkflitzer.log";
+#endif
     fs::create_directories(log.parent_path());
     fs::remove(log);
-    const std::string command = "HOME='" + home.string() + "' SDL_AUDIODRIVER=dummy '" FUNK_PROGRAM "' -game '" +
-                                fs::absolute(game_dir).string() +
-                                "' -menu -original -background -size 800x600 -seconds 15 </dev/null >/dev/null 2>&1";
-    check(std::system(command.c_str()) == 0, "the program runs");
+    check(run_hidden(game_dir, home), "the program runs and ends");
     const std::string text = slurp(log.string());
     fs::remove_all(home);
     const std::size_t at = text.find("film sound: ");

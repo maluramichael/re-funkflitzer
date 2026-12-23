@@ -1,9 +1,11 @@
 // The sound as the game plays it, on the game's data and without a device: the places the sounds come from, the sounds
 // of the menus and the results.
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstdlib>
 #include <map>
+#include <string>
 #include <vector>
 
 #include "audio/sound_system.h"
@@ -150,10 +152,17 @@ RE_TEST_DATA(menu_buttons_play_their_sounds_once_per_frame) {
 }
 
 // Background mode (the test program always runs in it) opens no device, whatever the machine has.
-RE_TEST(audio_device_stays_closed_in_background_mode) {
+// In background mode no device is opened, yet the mix is pulled at the pace of the clock.
+RE_TEST(audio_device_pulls_silently_in_background_mode) {
+    std::atomic<std::size_t> pulled{0};
     funk::AudioDevice device;
-    bool pulled = false;
-    check(!device.open([&pulled](std::int16_t*, std::size_t) { pulled = true; }), "open is refused");
-    check(!device.is_open() && device.error() == "background mode" && !pulled,
-          "with the reason, and nothing was pulled");
+    check(device.open([&pulled](std::int16_t*, std::size_t frames) { pulled += frames; }), "open: " + device.error());
+    Sleep(500);
+    device.close();
+    const std::size_t frames = pulled;
+    check(!device.is_open(), "closed");
+    // half a second at 44100 Hz, with room for a slow machine
+    check(frames > 11000 && frames < 30000, "as much as half a second holds: " + std::to_string(frames));
+    Sleep(50);
+    check(pulled == frames, "nothing after close");
 }

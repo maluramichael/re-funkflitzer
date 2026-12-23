@@ -6,10 +6,12 @@
 namespace funk {
 
 bool AudioDevice::open(Fill fill) {
-    if (wave_) return true;
+    if (is_open()) return true;
     if (background_mode()) {  // unattended runs make no sound
-        error_ = "background mode";
-        return false;
+        fill_ = std::move(fill);
+        stop_ = false;
+        thread_ = std::thread([this] { run_silent(); });
+        return true;
     }
     WAVEFORMATEX format{};
     format.wFormatTag = WAVE_FORMAT_PCM;
@@ -54,11 +56,24 @@ void AudioDevice::run() {
     }
 }
 
+// pulls whole buffers as fast as a device would, into one that nobody hears
+void AudioDevice::run_silent() {
+    const DWORD start = GetTickCount();
+    std::uint64_t done = 0;
+    while (!stop_) {
+        const std::uint64_t due = std::uint64_t{GetTickCount() - start} * audio::kMixRate / 1000;
+        if (due > done + audio::kMixRate) done = due - audio::kMixRate;  // after a stall at most one second
+        for (; done + kFrames <= due && !stop_; done += kFrames) fill_(samples_[0], kFrames);
+        Sleep(10);
+    }
+}
+
 void AudioDevice::close() {
-    if (!wave_) return;
+    if (!is_open()) return;
     stop_ = true;
     if (done_) SetEvent(done_);
-    if (thread_.joinable()) thread_.join();
+    thread_.join();
+    if (!wave_) return;  // background mode
     waveOutReset(wave_);
     for (WAVEHDR& header : headers_) waveOutUnprepareHeader(wave_, &header, sizeof(WAVEHDR));
     waveOutClose(wave_);

@@ -2,9 +2,10 @@
 //   funkflitzer [-game <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>] [-borders
 //   blur|black]
 //               [-view <x>,<y>] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-quit] [-background]
-//               [-menu [-skipintro] [-original] [-save <dir>]]
+//               [-menu [-skipintro] [-original] [-save <dir>] [-seconds <n>]]
 //               [-scene <draw list>] [-oracle <dir>]
 // -menu runs the menus and the flow to a race and its results (see ui/menu_flow.h) instead of the track.
+// -seconds ends the menus after that time (for tests).
 // -game is the installed game (with the Data folder), default the current directory.
 // -scene draws the calls of a draw list (gfx/race_scene.h) over the backdrop, the view centred where the list was
 // taken. -oracle <dir> compares instead: it renders the list at the size and scroll it was taken at and compares
@@ -73,6 +74,7 @@ struct Options {
     bool aionly = false;
     std::string simdump, frames, resync, out, fncheck, fn, inject;
     int steps = 1500;
+    double seconds = 0;         // -seconds <n> with -menu: end after that time (for tests), 0: until closed
     std::string record;         // -record <file.mp4>: the race offscreen in 1920x1080 into a video
     bool record_music = false;  // -record-music: the music files in that video (off: the videos get published)
     int laps = 0;               // -laps <n>: laps of the race, 0 = raceLength of the game ini
@@ -185,6 +187,10 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
                 return false;
             }
             (a == L"-steps" ? o.steps : o.every) = value;
+            continue;
+        }
+        if (a == L"-seconds" && i + 1 < argc) {
+            o.seconds = std::wcstod(argv[++i], nullptr);
             continue;
         }
         if (a == L"-tol" && i + 1 < argc) {
@@ -551,11 +557,11 @@ int run_menu(const Options& o) {
         const funk::DisplaySettings& d = settings.display;
         funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
-        // Sound only for a person at the machine: unattended runs (-shot, -quit, background mode) stay silent. The
-        // device goes before everything that talks to the system and after nothing that it pulls from.
+        // Sound only for a person at the machine: -shot and -quit runs have none, background mode mixes it without a
+        // device. The device goes before everything that talks to the system and after nothing that it pulls from.
         std::unique_ptr<funk::audio::SoundSystem> sound;
         funk::AudioDevice device;
-        if (!unattended) {
+        if (!unattended || funk::background_mode()) {
             sound = std::make_unique<funk::audio::SoundSystem>(o.game, volumes_of(settings.sound));
             if (!device.open([&sound](std::int16_t* out, std::size_t frames) { sound->mix(out, frames); })) {
                 re::log_line("sound: %s", device.error().c_str());
@@ -596,6 +602,7 @@ int run_menu(const Options& o) {
         std::string shown_page;
         int shown_w = 0, shown_h = 0;
         DWORD last_tick = GetTickCount();
+        const DWORD began = last_tick;
         // the close box asks like the original (WM_CLOSE -> ShowExitDialog); during a race it leaves at once
         window.on_close = [&] {
             if (runner.racing() || screen.quit()) return true;
@@ -604,6 +611,7 @@ int run_menu(const Options& o) {
         };
         while (window.pump() && !screen.quit()) {
             const DWORD now = GetTickCount();
+            if (o.seconds > 0 && now - began >= o.seconds * 1000.0) break;
             funk::WindowInput input = window.take_input();
             if (!settings.original) {
                 for (const int vk : pad.menu_keys(window.hwnd())) input.keys.push_back({vk, 0, false, false});

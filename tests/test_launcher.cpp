@@ -94,6 +94,7 @@ const std::map<std::string, std::string> kNoControl = {
     {"-steps", "other mode: length of a -race"},
     {"-every", "other mode: picture interval of -frames"},
     {"-tol", "other mode: tolerance of -resync"},
+    {"-seconds", "test switch: ends a hidden run of the menus"},
 };
 
 // Switches that live in funkflitzer.ini, edited on Graphics, Sound and Game: the launcher writes the ini instead.

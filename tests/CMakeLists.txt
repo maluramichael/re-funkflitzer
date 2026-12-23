@@ -15,7 +15,9 @@ if(APPLE)
     ${CMAKE_SOURCE_DIR}/app/sdl_input.cpp ${CMAKE_SOURCE_DIR}/app/sdl_gamepad.cpp ${CMAKE_SOURCE_DIR}/app/sdl_race.cpp)
   target_include_directories(funkflitzer_test PRIVATE ${CMAKE_SOURCE_DIR}/app)
   target_link_libraries(funkflitzer_test PRIVATE anvil::sdl)
-  # test_film_sound.cpp starts the program itself
+endif()
+# test_film_sound.cpp starts the program itself
+if(APPLE OR WIN32)
   add_dependencies(funkflitzer_test funkflitzer)
   target_compile_definitions(funkflitzer_test PRIVATE FUNK_PROGRAM="$<TARGET_FILE:funkflitzer>")
 endif()
