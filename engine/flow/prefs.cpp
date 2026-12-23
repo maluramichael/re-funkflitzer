@@ -27,7 +27,8 @@ std::vector<std::pair<const char*, int Prefs::*>> keys() {
             {"computerVehicle", &Prefs::computer_vehicle},
             {"computerOpponents", &Prefs::computer_opponents},
             {"computerOpponentsM", &Prefs::computer_opponents_m},
-            {"showNames", &Prefs::show_names}};
+            {"showNames", &Prefs::show_names},
+            {"showMap", &Prefs::show_map}};
 }
 
 void read_into(Prefs& prefs, const std::string& path) {

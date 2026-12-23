@@ -122,6 +122,7 @@ public:
         // the track as far and the cars as big as the game shows them in a window of the video's size
         const RaceView view = race_view(kWidth, kHeight, track.backdrop.width, track.backdrop.height, 1.0f);
         sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
+        picture.show_map = setup.show_map;
         picture.settle();
         if (audio::SoundSystem* sound = recording_.sound()) {
             race.sound.enabled = true;

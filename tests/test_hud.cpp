@@ -1,6 +1,9 @@
 // The text over the race picture: the game's fonts, drawn like Font::DrawChar and Messages::Print.
+#include <filesystem>
+#include <fstream>
 #include <set>
 
+#include "flow/prefs.h"
 #include "flow/tracks.h"
 #include "gfx/hud.h"
 #include "gfx/model_draw.h"
@@ -128,4 +131,59 @@ RE_TEST_DATA(hud_race_text_in_the_indexed_picture) {
     check(changed > 200, "the text sets pixels: " + std::to_string(changed));
     check(wrong == 0, "every pixel is the palette entry of its colour: " + std::to_string(wrong) + " wrong");
     check(used.size() >= 2, "text colour and shadow");
+}
+
+// Vehicles::DrawMap: the track map at the bottom right with a dot per car, off with showMap=0.
+RE_TEST_DATA(race_track_map) {
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.seed = 0x00dc046e;
+    options.vehicle_count = 4;
+    funk::sim::RaceSim sim;
+    std::string error;
+    check(sim.load(options, error), "load: " + error);
+    funk::Track track;
+    check(funk::load_track(game_dir + "/Data", sim.track_name, track, error), "track: " + error);
+    funk::sim::RacePicture picture(sim, track, game_dir + "/Data");
+    picture.settle();
+    const funk::Surface with = picture.render();
+    picture.show_map = false;
+    const funk::Surface without = picture.render();
+
+    int changed = 0, outside = 0;
+    for (int y = 0; y < with.height; ++y) {
+        for (int x = 0; x < with.width; ++x) {
+            if (with.at(x, y) == without.at(x, y)) continue;
+            ++changed;
+            if (x < 800 - 133 - 2 || x >= 800 - 5 + 2 || y < 600 - 101 - 2 || y >= 600 - 5 + 2) ++outside;
+        }
+    }
+    check(changed > 500 && outside == 0, "changed " + std::to_string(changed) + ", outside " + std::to_string(outside));
+
+    // the last car's dot is on top: 5 x 5, its colour inside a black edge, where the car is on the track
+    funk::Camera camera;
+    camera.set_model(track.model, track.backdrop.width, track.backdrop.height);
+    funk::LinePoint point;
+    check(camera.project_point(sim.vehicles[3].position, 0, 0, point), "the car is in front of the camera");
+    const int cx = point.x * 128 / track.backdrop.width + 800 - 133;
+    const int cy = point.y * 96 / track.backdrop.height + 600 - 101;
+    const std::uint32_t red = funk::fixed_color(12);  // g_vehicleColors[3]
+    const int color = funk::find_color(track.palette, (red >> 16) & 0xff, (red >> 8) & 0xff, red & 0xff);
+    const int black = funk::find_color(track.palette, 0, 0, 0);
+    int wrong = 0;
+    for (int dy = -2; dy <= 2; ++dy) {
+        for (int dx = -2; dx <= 2; ++dx) {
+            const bool edge = dx == -2 || dx == 2 || dy == -2 || dy == 2;
+            if (with.at(cx + dx, cy + dy) != (edge ? black : color)) ++wrong;
+        }
+    }
+    check(wrong == 0, "the dot at " + std::to_string(cx) + "," + std::to_string(cy) + ": " + std::to_string(wrong));
+
+    // showMap in [Prefs], on unless the ini says otherwise
+    const std::string dir = (std::filesystem::temp_directory_path() / "funk_showmap").string();
+    std::filesystem::create_directories(dir);
+    check(funk::Prefs::load(dir).show_map == 1, "on by default");
+    std::ofstream(dir + "/RCRacers.ini") << "[Prefs]\r\nshowMap=0\r\n";
+    check(funk::Prefs::load(dir).show_map == 0, "off by the ini");
+    std::filesystem::remove_all(dir);
 }

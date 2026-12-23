@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "sim/pickups.h"
+#include "sim/race_hud.h"
 #include "sim/route.h"
 #include "sim/vehicle_draw.h"
 #include "sim/weapons.h"
@@ -311,7 +312,14 @@ Surface RacePicture::render() {
     append_weapon_calls(list);
     append_model_calls(list, true);
     append_sign_calls(list);
-    return render_race_view(scene_, assets_, list, view_width, view_height, scroll_x, scroll_y, 0);
+    Surface view = render_race_view(scene_, assets_, list, view_width, view_height, scroll_x, scroll_y, 0);
+    // Vehicles::DrawOverlay (0x00422530): the map lies over the race; a track without map.bmx has none
+    if (show_map) {
+        if (const IndexedImage* map = assets_.frame(archive_of("map.bmx"), "map.bmx", 0)) {
+            draw_race_map(view, *map, sim_, camera_, track_.palette, track_.backdrop.width, track_.backdrop.height);
+        }
+    }
+    return view;
 }
 
 }  // namespace funk::sim

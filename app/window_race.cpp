@@ -54,6 +54,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     };
     RaceView view = view_of(window_.client_width(), window_.client_height());
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
+    picture.show_map = setup.show_map;
     picture.settle();
     if (sound) {
         race.sound.enabled = true;

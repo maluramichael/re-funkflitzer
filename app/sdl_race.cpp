@@ -126,6 +126,7 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
         return {};
     }
     sim::RacePicture picture(race, track, game_dir_ + "/Data");
+    picture.show_map = setup.show_map;
     picture.settle();
     sound_.begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
     re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);

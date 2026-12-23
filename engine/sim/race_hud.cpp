@@ -1,6 +1,7 @@
 #include "sim/race_hud.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 
 #include "gfx/model_draw.h"
@@ -8,6 +9,13 @@
 namespace funk::sim {
 
 namespace {
+
+constexpr int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
+
+std::uint8_t palette_index(const Palette& palette, int fixed) {
+    const std::uint32_t color = fixed_color(fixed);
+    return static_cast<std::uint8_t>(find_color(palette, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff));
+}
 
 // FormatTime of the original: the race time is counted in frames of 1/60 s.
 std::string clock_text(std::uint32_t frames) {
@@ -26,9 +34,32 @@ std::string clock_text(std::uint32_t frames) {
 
 }  // namespace
 
+void draw_race_map(Surface& view, const IndexedImage& map, const RaceSim& sim, const Camera& camera,
+                   const Palette& palette, int backdrop_width, int backdrop_height) {
+    // the corner of the whole map; a frame is cut to its content, its origin says where
+    const int left = view.width - 133, top = view.height - 101;
+    view.stipple = true;
+    view.draw(map, left + map.origin_x, top + map.origin_y);
+    view.stipple = false;
+
+    const std::uint8_t edge = palette_index(palette, 0);
+    for (const Vehicle& v : sim.vehicles) {
+        LinePoint point;
+        if (!camera.project_point(v.position, 0, 0, point)) continue;  // scroll 0: a pixel of the backdrop
+        const int x = point.x * 128 / backdrop_width + left;
+        const int y = point.y * 96 / backdrop_height + top;
+        if (x - 2 < 0 || x + 2 >= view.width || y - 2 < 0 || y + 2 >= view.height) continue;
+        // 5 x 5: the colour of the car inside a black edge
+        const std::uint8_t color = palette_index(palette, kVehicleColors[v.index & 3]);
+        for (int dy = -2; dy <= 2; ++dy) {
+            for (int dx = -2; dx <= 2; ++dx)
+                view.at(x + dx, y + dy) = std::abs(dx) < 2 && std::abs(dy) < 2 ? color : edge;
+        }
+    }
+}
+
 void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
                    const std::vector<NameTag>& names) {
-    static const int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
     for (const NameTag& tag : names) {
         draw_text(image, fonts.small, tag.x, tag.y, tag.name, fixed_color(kVehicleColors[tag.vehicle & 3]));
     }

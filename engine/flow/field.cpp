@@ -62,6 +62,7 @@ void build_field(Session& session) {
     session.race.laps = prefs.race_length;
     session.race.power_ups = prefs.power_ups != 0;
     session.race.show_names = prefs.show_names != 0;
+    session.race.show_map = prefs.show_map != 0;
     session.race.fixed_laps = prefs.race_type == 0;
 
     // the order on the grid: the first car takes a random place, the others follow

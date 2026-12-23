@@ -41,6 +41,7 @@ public:
     int view_height;
     int scroll_x = 0;
     int scroll_y = 0;
+    bool show_map = true;  // Prefs::m_showMap: the track map at the bottom right
     const Track& track() const { return track_; }
     const std::string& error() { return assets_.error(); }
 

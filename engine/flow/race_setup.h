@@ -34,6 +34,7 @@ struct RaceSetup {
     int laps = 5;             // Prefs::m_raceLength
     bool power_ups = true;    // Prefs::m_powerUps: boxes on the track
     bool show_names = true;   // Prefs::m_showNames: the drivers' names next to the cars
+    bool show_map = true;     // Prefs::m_showMap: the track map at the bottom right
     bool fixed_laps = true;   // Race::m_unk0x04 == 1: the race is over after `laps` laps (raceType 0)
     bool easy = true;         // difficulty (PlayerFile::difficulty == 0)
     int cup = 0;              // 1 to 8 when kind is Cup, else 0
