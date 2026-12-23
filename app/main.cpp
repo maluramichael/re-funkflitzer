@@ -460,9 +460,9 @@ int run_race_headless(const Options& o) {
     return 0;
 }
 
-// -race with -record: the race drawn offscreen in 1920x1080 (the backdrop is 2400x1800, so the wider view shows more
-// of it) into an MP4 with the anvil recorder. The logic runs 62.5 steps a second; the pacer takes a picture for 60 of
-// them, so the video plays in real time. Silent: the engine has no mixer yet. Ends 5 seconds after the race is over.
+// -race with -record: the race drawn offscreen as a 1920x1080 window shows it, into an MP4 with the anvil recorder.
+// The logic runs 62.5 steps a second; the pacer takes a picture for 60 of them, so the video plays in real time. Ends
+// 5 seconds after the race is over.
 int run_race_record(const Options& o) {
     constexpr int kWidth = 1920;
     constexpr int kHeight = 1080;
@@ -479,7 +479,8 @@ int run_race_record(const Options& o) {
     options.laps = o.laps;
     funk::sim::RaceSim sim;
     if (!sim.load(options, error)) return fail(error);
-    funk::sim::RacePicture picture(sim, track, o.game + "/Data", kWidth, kHeight);
+    const funk::RaceView view = funk::race_view(kWidth, kHeight, track.backdrop.width, track.backdrop.height, 1.0f);
+    funk::sim::RacePicture picture(sim, track, o.game + "/Data", view.width, view.height);
     picture.settle();
 
     funk::ResBlock main_block;
@@ -514,8 +515,7 @@ int run_race_record(const Options& o) {
         }
         picture.follow();
         if (!pacer.step()) continue;
-        const funk::Surface s = picture.render();
-        funk::Image image = to_image(s.pixels, s.width, s.height, track.palette);
+        funk::Image image = funk::enlarge_view(picture.render().pixels, view, track.palette, kWidth, kHeight);
         const funk::sim::Vehicle& car = sim.vehicles[0];
         const unsigned laps = static_cast<unsigned>(sim.race.laps);
         const unsigned lap = car.is_finished() ? laps : std::min(car.lap + 1, laps);

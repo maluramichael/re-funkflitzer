@@ -37,4 +37,8 @@ void render_view(const IndexedImage& backdrop, const Palette& palette, const Vie
 Image render_view(const IndexedImage& backdrop, const Palette& palette, int w, int h, int center_x, int center_y,
                   float zoom = 1.0f);
 
+// A finished race picture (view.width x view.height palette indices) enlarged to a w x h picture, as the window of that
+// size shows it: the recorders make their video frames with it.
+Image enlarge_view(std::vector<std::uint8_t> pixels, const RaceView& view, const Palette& palette, int w, int h);
+
 }  // namespace funk

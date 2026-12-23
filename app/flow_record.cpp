@@ -12,6 +12,7 @@
 #include "flow/session.h"
 #include "gfx/image.h"
 #include "gfx/letterbox.h"
+#include "gfx/view.h"
 #include "re/log.h"
 #include "re/video_recorder.h"
 #include "record_sound.h"
@@ -118,7 +119,9 @@ public:
             failed = true;
             return {};
         }
-        sim::RacePicture picture(race, track, game_dir_ + "/Data", kWidth, kHeight);
+        // the track as far and the cars as big as the game shows them in a window of the video's size
+        const RaceView view = race_view(kWidth, kHeight, track.backdrop.width, track.backdrop.height, 1.0f);
+        sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
         picture.settle();
         if (audio::SoundSystem* sound = recording_.sound()) {
             race.sound.enabled = true;
@@ -147,14 +150,8 @@ public:
             char line[80];
             std::snprintf(line, sizeof line, "Rennen  Runde %u/%u  Platz %u", lap, laps,
                           car.is_finished() ? static_cast<unsigned>(car.view_rank) : car.rank);
-            const bool ok = recording_.step(line, [&] {
-                const Surface s = picture.render();
-                Image image(s.width, s.height);
-                for (std::size_t i = 0; i < image.pixels.size(); i++) {
-                    image.pixels[i] = track.palette[s.pixels[i]] | 0xFF000000u;
-                }
-                return image;
-            });
+            const bool ok = recording_.step(
+                line, [&] { return enlarge_view(picture.render().pixels, view, track.palette, kWidth, kHeight); });
             if (!ok) {
                 failed = true;
                 return {};

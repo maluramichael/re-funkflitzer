@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "gfx/letterbox.h"
 
@@ -71,6 +72,14 @@ Image render_view(const IndexedImage& backdrop, const Palette& palette, int w, i
     Image out;
     render_view(backdrop, palette, map, out);
     return out;
+}
+
+Image enlarge_view(std::vector<std::uint8_t> pixels, const RaceView& view, const Palette& palette, int w, int h) {
+    IndexedImage frame;
+    frame.width = view.width;
+    frame.height = view.height;
+    frame.pixels = std::move(pixels);
+    return render_view(frame, palette, w, h, view.width / 2, view.height / 2, view.scale);
 }
 
 }  // namespace funk

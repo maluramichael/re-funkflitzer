@@ -185,6 +185,22 @@ RE_TEST(race_view_keeps_the_original_scale) {
     }
 }
 
+// A video frame is the race view enlarged like in a window of that size, so the cars are as big there (FUN-5621).
+RE_TEST(enlarge_view_fills_the_video) {
+    const funk::RaceView view = funk::race_view(1920, 1080, 2400, 1800, 1.0f);
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(view.width) * view.height, 1);
+    for (int y = 0; y < 100; ++y) {
+        for (int x = 0; x < 100; ++x) pixels[static_cast<std::size_t>(y) * view.width + x] = 2;
+    }
+    funk::Palette pal{};
+    pal[1] = 1;
+    pal[2] = 2;
+    const funk::Image v = funk::enlarge_view(pixels, view, pal, 1920, 1080);
+    check(v.width == 1920 && v.height == 1080, "1920x1080");
+    check(v.at(178, 178) == 2 && v.at(182, 178) == 1 && v.at(178, 182) == 1, "100 track pixels are 180 in the video");
+    check(v.at(1919, 1079) == 1, "no black edge");
+}
+
 RE_TEST(settings_keep_unknown_lines) {
     const std::string path = temp_file("funkflitzer_test_settings.ini");
     {
