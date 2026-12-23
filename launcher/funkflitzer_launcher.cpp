@@ -445,7 +445,7 @@ Picture Launcher::title_picture() {
         }
         return picture;
     } catch (const std::exception&) {
-        return {};  // another release of the game, or broken files: our own picture
+        return {};  // another release of the game, or broken files: the screenshot
     }
 }
 

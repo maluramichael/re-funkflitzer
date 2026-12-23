@@ -12,7 +12,7 @@
 namespace funk::launcher {
 
 re::launcher::Info info();
-// Colours, icon and our own picture; with a game folder the box shows the workbench of the player's game instead.
+// Colours, icon and a screenshot; with a game folder the box shows the workbench of the player's game instead.
 re::launcher::ui::Theme theme();
 
 // The box of anvil with the key names of the engine (control<n>.ini), "" for a key the game never binds.
