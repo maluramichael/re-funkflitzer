@@ -4,7 +4,7 @@
 //   funkflitzer [-game <dir>]
 //               [-menu [-save <dir>] [-skipintro] [-original] [-autopilot] [-press <list>]]
 //               [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly]
-//               [-shot <file.bmp> [-steps <n>] [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>]
+//               [-shot <file.bmp> [-steps <n>] [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>] [-quit]
 //               [-size <w>x<h>] [-seed <hex>] [-background]
 // Without any argument, or with -menu, the main menu opens. The other calls race on one track at once: you drive with
 // the arrows or W A S D, Space fires, Esc quits, the computer drives the other cars.
@@ -17,8 +17,9 @@
 // and no sound device, and reads and writes neither unless -save names a folder.
 // -press is for unattended runs: a list like 0x837,0x70c,return,text:Ada,escape; a number clicks the control with that
 // id, the menu takes one entry every 1.2 s. -shot in the menus writes the picture after the last one and ends.
-// -seconds ends the window after that time (for tests). -shot with -track runs -steps logic steps without a window
-// with the given input held and writes the race picture as a BMP.
+// -seconds ends the window after that time (for tests), -quit after one second (-shot in the menus ends by itself).
+// -shot with -track runs -steps logic steps without a window with the given input held and writes the race picture as a
+// BMP.
 #include <SDL.h>
 #include <mach-o/dyld.h>
 
@@ -67,6 +68,7 @@ struct Options {
     double seconds = 0;  // 0: until the window is closed
     int steps = 600;
     float throttle = 0.0f, wheel = 0.0f;
+    bool quit = false;
     bool menu = false, autopilot = false, skipintro = false, original = false, seed_given = false;
     std::string save, press, import_music;
 };
@@ -106,6 +108,8 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
             o.press = argv[++i];
         } else if (a == "-aionly") {
             o.aionly = true;
+        } else if (a == "-quit") {
+            o.quit = true;
         } else if (a == "-background") {
             setenv("FUNKFLITZER_BACKGROUND", "1", 1);
         } else if (a == "-game" && has_value) {
@@ -147,6 +151,7 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
             return false;
         }
     }
+    if (o.quit && o.shot.empty() && o.seconds <= 0) o.seconds = 1;  // the launcher: the menus come up once and end
     if (argc <= 1) o.menu = true;  // started without switches: the main menu of the original
     if (o.game.empty()) {
         // without arguments the game data lies next to the program; else the current folder, else ~/Games/funk-flitzer

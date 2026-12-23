@@ -69,6 +69,8 @@ if(WIN32)
     platform/window.h
     platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp platform/gamepad.h
     platform/cd_drive.cpp platform/cd_drive.h)
+else()
+  target_sources(funk_engine PRIVATE platform/cd_drive_none.cpp platform/cd_drive.h)
 endif()
 target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis)

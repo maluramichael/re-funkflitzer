@@ -1,6 +1,10 @@
 #include "funkflitzer_launcher.h"
 
+#ifdef _WIN32
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <CoreGraphics/CoreGraphics.h>
+#endif
 
 #include <algorithm>
 #include <cstdlib>
@@ -42,12 +46,24 @@ std::string setting(const Settings& settings, const std::string& section, const 
 // The sizes of the display modes, each once, smallest first.
 std::vector<Choice> window_sizes() {
     std::set<std::pair<int, int>> sizes = {{DisplaySettings{}.width, DisplaySettings{}.height}};
+#ifdef _WIN32
     DEVMODEW mode = {};
     mode.dmSize = sizeof(mode);
     for (DWORD i = 0; EnumDisplaySettingsW(nullptr, i, &mode); ++i) {
         const int w = static_cast<int>(mode.dmPelsWidth), h = static_cast<int>(mode.dmPelsHeight);
         if (w >= 640 && h >= 480) sizes.emplace(w, h);
     }
+#elif defined(__APPLE__)
+    if (CFArrayRef all = CGDisplayCopyAllDisplayModes(CGMainDisplayID(), nullptr)) {
+        for (CFIndex i = 0; i < CFArrayGetCount(all); ++i) {
+            const auto mode = static_cast<CGDisplayModeRef>(const_cast<void*>(CFArrayGetValueAtIndex(all, i)));
+            const int w = static_cast<int>(CGDisplayModeGetWidth(mode)),
+                      h = static_cast<int>(CGDisplayModeGetHeight(mode));
+            if (w >= 640 && h >= 480) sizes.emplace(w, h);
+        }
+        CFRelease(all);
+    }
+#endif
     std::vector<Choice> out;
     out.reserve(sizes.size());
     for (const auto& s : sizes)
@@ -78,11 +94,13 @@ std::string control_ini(int player) {
     return "control" + std::to_string(player);
 }
 
+#ifdef _WIN32
 const char* const kOnlyVideo = "Only with a video.";
 
 std::string needs_video(const re::launcher::Model& m) {
     return m.value("record").empty() ? kOnlyVideo : "";
 }
+#endif
 
 }  // namespace
 
@@ -217,6 +235,7 @@ void Launcher::declare() {
         .in_group(once)
         .with_help("The computer drives your car.")
         .as_flag({"-autopilot"});
+#ifdef _WIN32  // the Mac program records no videos (app/main_sdl.cpp)
     Control& record = model.add("workshop", Kind::Path, "record", "Record a video");
     record.in_group("Video").with_help("Of a whole play-through, .mp4.").as_switch("-record");
     record.path_kind = PathKind::SaveFile;
@@ -239,6 +258,7 @@ void Launcher::declare() {
         .stored("game", "launcher", "record_music")
         .as_flag({"-record-music"})
         .disabled_when(needs_video);
+#endif
     model.add("workshop", Kind::Text, "seed", "Seed")
         .in_group(once)
         .with_help("Of the random numbers, up to 8 hex digits.")

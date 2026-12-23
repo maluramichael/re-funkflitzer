@@ -1,5 +1,6 @@
 #pragma once
-// The audio tracks of a CD in a drive (real or emulated) into the game folder, see audio/cd_import.h. Windows only.
+// The audio tracks of a CD in a drive (real or emulated) into the game folder, see audio/cd_import.h. Windows only,
+// elsewhere an error.
 #include <string>
 
 #include "audio/cd_import.h"

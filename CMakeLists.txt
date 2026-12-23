@@ -69,8 +69,10 @@ set(FUNKFLITZER_VERSION "dev" CACHE STRING "Version shown by the launcher, the s
 
 add_subdirectory(engine)
 add_subdirectory(app)
-if(WIN32)
+if(WIN32 OR APPLE)
   add_subdirectory(launcher)
+endif()
+if(WIN32)
   add_subdirectory(setup)
 endif()
 add_subdirectory(tests)
