@@ -21,7 +21,6 @@
 #include <vector>
 
 #include "game_check.h"
-#include "launcher_options.h"
 #include "re/background.h"
 #include "resource.h"
 
@@ -215,12 +214,10 @@ bool install(const std::wstring& game, bool desktop, std::wstring& error) {
         error = L"Could not write the license files to " + dir + L".";
         return false;
     }
-    // The launcher starts ready to play: the game folder goes into [launcher] of funkflitzer.ini through the launcher's
-    // own code. Its other values (and [display], [sound] of the engine) stay as the player left them.
+    // The launcher starts ready to play: the game folder goes into [launcher] of funkflitzer.ini, the key the launcher
+    // reads. Its other values (and [display], [sound] of the engine) stay as the player left them.
     const std::wstring ini = path_in(L"funkflitzer.ini");
-    funk::launcher::Options options = funk::launcher::load_options(ini);
-    options.game_dir = game;
-    if (!funk::launcher::save_options(ini, options)) {
+    if (!WritePrivateProfileStringW(L"launcher", L"game", game.c_str(), ini.c_str())) {
         error = L"Could not write " + ini + L".";
         return false;
     }

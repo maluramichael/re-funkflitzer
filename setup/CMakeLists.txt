@@ -1,8 +1,6 @@
 # re-re-funkflitzer-setup.exe: installer for players without a build environment (docs/installer.md). Carries
 # funkflitzer.exe, funkflitzer-launcher.exe, LICENSE and NOTICE as RCDATA, no game files. Built like the engine
 # (v141_xp, static runtime, subsystem 5.01).
-set(FUNKFLITZER_VERSION "dev" CACHE STRING "Version shown by the setup and in the Apps entry")
-
 # The check of the game folder, also built into funkflitzer_test (tests/test_setup.cpp).
 add_library(funk_setup_check STATIC game_check.cpp game_check.h)
 target_include_directories(funk_setup_check PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -24,5 +22,5 @@ add_dependencies(re-funkflitzer-setup funkflitzer funkflitzer-launcher)
 set_target_properties(re-funkflitzer-setup PROPERTIES LINK_FLAGS
                       "/SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO /ENTRY:wWinMainCRTStartup")
 target_compile_definitions(re-funkflitzer-setup PRIVATE FUNKFLITZER_VERSION="${FUNKFLITZER_VERSION}")
-target_link_libraries(re-funkflitzer-setup PRIVATE funk_setup_check funk_launcher_options anvil::core shell32 ole32
+target_link_libraries(re-funkflitzer-setup PRIVATE funk_setup_check anvil::core shell32 ole32
                                                     user32 gdi32)

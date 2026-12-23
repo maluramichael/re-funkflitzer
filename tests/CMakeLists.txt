@@ -8,6 +8,7 @@ add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp tes
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
 # test_launcher.cpp and test_film_sound.cpp read the source of the Windows program.
+target_compile_definitions(funkflitzer_test PRIVATE FUNK_SETTINGS_CPP="${CMAKE_SOURCE_DIR}/engine/core/settings.cpp")
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_MAIN_CPP="${CMAKE_SOURCE_DIR}/app/main.cpp")
 if(APPLE)
   # keys, text and clicks come through anvil::sdl and app/sdl_input.cpp, the game pad through app/sdl_gamepad.cpp
@@ -25,6 +26,8 @@ if(WIN32)
   # the window, the launcher and the setup exist on Windows only
   target_sources(funkflitzer_test PRIVATE test_display.cpp test_launcher.cpp
     test_setup.cpp test_sound_system.cpp test_vehicle_display.cpp)
-  target_link_libraries(funkflitzer_test PRIVATE funk_launcher_options funk_setup_check)
+  target_link_libraries(funkflitzer_test PRIVATE funk_launcher funk_setup_check)
+  target_compile_definitions(funkflitzer_test PRIVATE FUNK_LAUNCHER="$<TARGET_FILE:funkflitzer-launcher>")
+  add_dependencies(funkflitzer_test funkflitzer-launcher)
   set_target_properties(funkflitzer_test PROPERTIES LINK_FLAGS "/SUBSYSTEM:CONSOLE,5.01 /LARGEADDRESSAWARE")
 endif()

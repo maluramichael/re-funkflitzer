@@ -86,6 +86,7 @@ bool write_cd_track(const std::string& game_dir, int track, std::uint32_t sector
                     const CdProgress& progress, CdImport& result) {
     if (!find_music_file(game_dir, track).empty()) {
         result.kept++;
+        result.done += sectors;
         return true;
     }
     const std::string folder = game_dir + "/music";
@@ -105,7 +106,7 @@ bool write_cd_track(const std::string& game_dir, int track, std::uint32_t sector
     for (std::uint32_t at = 0; ok && at < sectors; at += kChunk) {
         const std::uint32_t count = std::min(kChunk, sectors - at);
         const std::size_t bytes = static_cast<std::size_t>(count) * kCdSectorBytes;
-        if (progress && !progress(track)) {
+        if (progress && !progress(track, result.total ? static_cast<double>(result.done + at) / result.total : 0.0)) {
             result.error = "stopped";
             ok = false;
         } else if (!read(at, count, buffer.data())) {
@@ -129,6 +130,7 @@ bool write_cd_track(const std::string& game_dir, int track, std::uint32_t sector
         return false;
     }
     result.written++;
+    result.done += sectors;
     return true;
 }
 
@@ -244,7 +246,9 @@ CdImport import_cue(const std::string& cue_path, const std::string& game_dir, co
         const long size = std::ftell(f.get());  // a CD image stays far below 2 GiB
         return size > 0 ? static_cast<std::uint64_t>(size) : 0;
     };
-    for (const CueTrack& track : cue_audio_tracks(cue, file_size, result.error)) {
+    const std::vector<CueTrack> tracks = cue_audio_tracks(cue, file_size, result.error);
+    for (const CueTrack& track : tracks) result.total += track.sectors;
+    for (const CueTrack& track : tracks) {
         File image(std::fopen(full(track.file).c_str(), "rb"));
         const auto read = [&](std::uint32_t first, std::uint32_t count, std::uint8_t* out) {
             const std::uint64_t at = track.offset + static_cast<std::uint64_t>(first) * kCdSectorBytes;

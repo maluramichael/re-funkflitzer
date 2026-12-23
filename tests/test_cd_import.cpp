@@ -44,12 +44,18 @@ RE_TEST(cd_image_tracks_become_music_files) {
         "  TRACK 02 AUDIO\r\n    INDEX 00 00:00:03\r\n    INDEX 01 00:00:04\r\n"
         "  TRACK 03 AUDIO\r\n    INDEX 01 00:00:29\r\n");
 
-    const CdImport stopped = import_cue(cue, game, [](int) { return false; });
+    const CdImport stopped = import_cue(cue, game, [](int, double) { return false; });
     check(!stopped.error.empty() && find_music_file(game, 2).empty() &&
               !std::ifstream(root / "game/music/track02.wav.part").good(),
           "a stopped copy leaves no half track");
 
-    const CdImport first = import_cue(cue, game);
+    std::string shares;
+    const CdImport first = import_cue(cue, game, [&shares](int track, double done) {
+        shares += std::to_string(track) + ":" + std::to_string(static_cast<int>(done * 100)) + " ";
+        return true;
+    });
+    // 25 sectors in two pieces and then 2: 0, 20 of 27, 25 of 27
+    check(shares == "2:0 2:74 3:92 ", "the share of the disc done: " + shares);
     check(first.error.empty() && first.written == 2 && first.kept == 0, "both audio tracks: " + first.error);
     check(length_of(root / "game/music/track02.wav") == 44 + 25 * kCdSectorBytes &&
               length_of(root / "game/music/track03.wav") == 44 + 2 * kCdSectorBytes,

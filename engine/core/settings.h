@@ -2,6 +2,7 @@
 // funkflitzer.ini next to the exe. Order: command line before ini before default. Unattended runs (-shot, -quit,
 // background mode) do not read it. Writing keeps every line it does not know.
 #include <string>
+#include <vector>
 
 namespace funk {
 
@@ -38,6 +39,13 @@ struct Settings {
 
 // Missing file or keys keep the defaults; unreadable values too.
 Settings load_settings(const std::string& path);
+// The same from the text of such a file.
+Settings parse_settings(const std::string& text);
+// Every key save_settings writes, with its section and the value of `settings` as it stands in the file.
+struct SettingLine {
+    std::string section, key, value;
+};
+std::vector<SettingLine> setting_lines(const Settings& settings);
 // Writes the known keys into their section and keeps all other lines. false on a write error.
 bool save_settings(const std::string& path, const Settings& settings);
 

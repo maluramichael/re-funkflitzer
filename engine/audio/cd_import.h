@@ -15,10 +15,12 @@ struct CdImport {
     int written = 0;    // files made
     int kept = 0;       // tracks that had a file already
     std::string error;  // empty: everything asked for is there
+    // Audio sectors of the whole disc and those done so far, for the share CdProgress gets.
+    std::uint32_t total = 0, done = 0;
 };
 
-// Called before each piece of a track; false stops the copy.
-using CdProgress = std::function<bool(int track)>;
+// Called before each piece of a track with the share of the disc done, 0 to 1; false stops the copy.
+using CdProgress = std::function<bool(int track, double done)>;
 // `count` sectors from sector `first` of the track, count * kCdSectorBytes bytes.
 using CdSectorReader = std::function<bool(std::uint32_t first, std::uint32_t count, std::uint8_t* out)>;
 

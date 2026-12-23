@@ -51,6 +51,12 @@ bool has_audio(const Toc& toc) {
 void copy_tracks(HANDLE cd, const Toc& toc, const std::string& game_dir, const audio::CdProgress& progress,
                  audio::CdImport& result) {
     // the entry after the last track is the lead out, so every track ends where the next entry starts
+    // ponytail: the share counts from the first audio track to the lead out, a data track behind it would be in it
+    for (int i = 0; i <= toc.last - toc.first && i < 99 && !result.total; i++) {
+        if (!(toc.tracks[i].control_adr & kDataTrack))
+            result.total =
+                static_cast<std::uint32_t>(sector_of(toc.tracks[toc.last - toc.first + 1]) - sector_of(toc.tracks[i]));
+    }
     for (int i = 0; i <= toc.last - toc.first && i < 99; i++) {
         const TocTrack& track = toc.tracks[i];
         const TocTrack& next = toc.tracks[i + 1];

@@ -20,12 +20,16 @@ std::string trim(const std::string& s) {
     return s.substr(b, e - b + 1);
 }
 
-std::vector<std::string> read_lines(const std::string& path) {
+std::vector<std::string> lines_of(std::istream& in) {
     std::vector<std::string> lines;
-    std::ifstream in(path);
     std::string line;
     while (std::getline(in, line)) lines.push_back(line);
     return lines;
+}
+
+std::vector<std::string> read_lines(const std::string& path) {
+    std::ifstream in(path);
+    return lines_of(in);
 }
 
 // Section name of a "[name]" line, empty otherwise.
@@ -114,10 +118,12 @@ bool parse_window_mode(const std::string& text, WindowMode& mode) {
     return true;
 }
 
-Settings load_settings(const std::string& path) {
+namespace {
+
+Settings settings_of(const std::vector<std::string>& lines) {
     Settings s;
     std::string section;
-    for (const std::string& line : read_lines(path)) {
+    for (const std::string& line : lines) {
         const std::string name = section_of(line);
         if (!name.empty()) {
             section = name;
@@ -129,6 +135,24 @@ Settings load_settings(const std::string& path) {
         if (section == kSoundSection) apply_sound(s.sound, trim(line.substr(0, eq)), trim(line.substr(eq + 1)));
     }
     return s;
+}
+
+}  // namespace
+
+Settings load_settings(const std::string& path) {
+    return settings_of(read_lines(path));
+}
+
+Settings parse_settings(const std::string& text) {
+    std::istringstream in(text);
+    return settings_of(lines_of(in));
+}
+
+std::vector<SettingLine> setting_lines(const Settings& settings) {
+    std::vector<SettingLine> out;
+    for (const auto& v : known_values(settings)) out.push_back({kSection, v.first, v.second});
+    for (const auto& v : sound_values(settings)) out.push_back({kSoundSection, v.first, v.second});
+    return out;
 }
 
 namespace {
