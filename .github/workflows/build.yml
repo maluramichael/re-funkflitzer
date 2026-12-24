@@ -67,6 +67,9 @@ jobs:
           .local/build/tests/Release/funkflitzer_test.exe .local/no-game-data
           if ($LASTEXITCODE -ne 0) { throw "tests failed" }
 
+      - name: Runs on Windows XP
+        run: python -I tools/xp_check.py .local/build/app/Release/funkflitzer.exe .local/build/app/Release/funkflitzer-launcher.exe
+
       - uses: actions/upload-artifact@v7
         with:
           name: funkflitzer
