@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "flow/prefs.h"
 
 #include <filesystem>
@@ -32,7 +33,7 @@ std::vector<std::pair<const char*, int Prefs::*>> keys() {
 }
 
 void read_into(Prefs& prefs, const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(re::ci_path(path), std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     IniFile ini;
     std::string error;

@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "data/volume.h"
 
 #include <cctype>
@@ -39,7 +40,7 @@ bool Volume::fail(const std::string& why) {
 }
 
 bool Volume::load(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(re::ci_path(path), std::ios::binary);
     if (!in) return fail("cannot open " + path);
     std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     if (in.bad()) return fail("cannot read " + path);

@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "flow/tracks.h"
 
 #include <algorithm>
@@ -26,7 +27,7 @@ TrackList::TrackList(const std::string& game_dir) {
         std::string lower = name;
         std::transform(lower.begin(), lower.end(), lower.begin(),
                        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        std::ifstream in(game_dir + "/Data/" + lower + ".cs", std::ios::binary);
+        std::ifstream in(re::ci_path(game_dir + "/Data/" + lower + ".cs"), std::ios::binary);
         const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         ScriptData script;
         std::string error;

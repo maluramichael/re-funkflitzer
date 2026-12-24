@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "audio/cd_import.h"
 
 #include <algorithm>
@@ -226,7 +227,7 @@ std::vector<CueTrack> cue_audio_tracks(const std::string& cue,
 
 CdImport import_cue(const std::string& cue_path, const std::string& game_dir, const CdProgress& progress) {
     CdImport result;
-    File sheet(std::fopen(cue_path.c_str(), "rb"));
+    File sheet(std::fopen(re::ci_path(cue_path).c_str(), "rb"));
     if (!sheet) {
         result.error = "cannot read " + cue_path;
         return result;
@@ -241,7 +242,7 @@ CdImport import_cue(const std::string& cue_path, const std::string& game_dir, co
         return absolute ? name : folder + name;
     };
     const auto file_size = [&full](const std::string& name) -> std::uint64_t {
-        File f(std::fopen(full(name).c_str(), "rb"));
+        File f(std::fopen(re::ci_path(full(name)).c_str(), "rb"));
         if (!f || std::fseek(f.get(), 0, SEEK_END) != 0) return 0;
         const long size = std::ftell(f.get());  // a CD image stays far below 2 GiB
         return size > 0 ? static_cast<std::uint64_t>(size) : 0;
@@ -249,7 +250,7 @@ CdImport import_cue(const std::string& cue_path, const std::string& game_dir, co
     const std::vector<CueTrack> tracks = cue_audio_tracks(cue, file_size, result.error);
     for (const CueTrack& track : tracks) result.total += track.sectors;
     for (const CueTrack& track : tracks) {
-        File image(std::fopen(full(track.file).c_str(), "rb"));
+        File image(std::fopen(re::ci_path(full(track.file)).c_str(), "rb"));
         const auto read = [&](std::uint32_t first, std::uint32_t count, std::uint8_t* out) {
             const std::uint64_t at = track.offset + static_cast<std::uint64_t>(first) * kCdSectorBytes;
             const std::size_t bytes = static_cast<std::size_t>(count) * kCdSectorBytes;

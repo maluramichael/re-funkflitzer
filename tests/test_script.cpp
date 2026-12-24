@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iterator>
 
+#include "re/ci_path.h"
 #include "data/script.h"
 #include "re/test.h"
 
@@ -66,7 +67,7 @@ RE_TEST(script_rejects_bad_files) {
 }
 
 RE_TEST_DATA(frogpond_script) {
-    std::ifstream in(game_dir + "/Data/frogpond.cs", std::ios::binary);
+    std::ifstream in(re::ci_path(game_dir + "/Data/frogpond.cs"), std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     funk::ScriptData script;
     std::string error;

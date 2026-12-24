@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "data/controls.h"
 
 #include <array>
@@ -115,7 +116,7 @@ constexpr std::pair<const char*, const char*> kGermanWords[] = {
 };
 
 std::vector<std::uint8_t> read_file(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(re::ci_path(path), std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 

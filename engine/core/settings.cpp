@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "core/settings.h"
 
 #include <cstdio>
@@ -28,7 +29,7 @@ std::vector<std::string> lines_of(std::istream& in) {
 }
 
 std::vector<std::string> read_lines(const std::string& path) {
-    std::ifstream in(path);
+    std::ifstream in(re::ci_path(path));
     return lines_of(in);
 }
 

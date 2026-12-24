@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "flow/cup.h"
 
 #include <algorithm>
@@ -70,7 +71,7 @@ bool same_name(const std::string& a, const std::string& b) {
 }  // namespace
 
 IniFile read_game_ini(const std::string& game_dir) {
-    std::ifstream in(game_dir + "/RCRacers.ini", std::ios::binary);
+    std::ifstream in(re::ci_path(game_dir + "/RCRacers.ini"), std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     IniFile ini;
     std::string error;

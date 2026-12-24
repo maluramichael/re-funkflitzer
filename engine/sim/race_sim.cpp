@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "sim/race_sim.h"
 
 #include <cmath>
@@ -16,7 +17,7 @@ namespace funk::sim {
 namespace {
 
 bool read_whole_file(const std::string& path, std::vector<std::uint8_t>& bytes) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(re::ci_path(path), std::ios::binary);
     if (!in) return false;
     bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     return true;

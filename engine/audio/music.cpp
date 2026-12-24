@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "audio/music.h"
 
 #include <algorithm>
@@ -15,14 +16,14 @@ namespace funk::audio {
 namespace {
 
 bool file_exists(const std::string& path) {
-    std::FILE* f = std::fopen(path.c_str(), "rb");
+    std::FILE* f = std::fopen(re::ci_path(path).c_str(), "rb");
     if (!f) return false;
     std::fclose(f);
     return true;
 }
 
 bool read_file(const std::string& path, std::vector<std::uint8_t>& out) {
-    std::FILE* f = std::fopen(path.c_str(), "rb");
+    std::FILE* f = std::fopen(re::ci_path(path).c_str(), "rb");
     if (!f) return false;
     std::fseek(f, 0, SEEK_END);
     const long size = std::ftell(f);

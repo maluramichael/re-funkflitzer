@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "flow/players.h"
 
 #include <algorithm>
@@ -13,7 +14,7 @@ namespace funk {
 namespace {
 
 std::vector<std::uint8_t> slurp(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(re::ci_path(path), std::ios::binary);
     return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
 
@@ -104,7 +105,7 @@ bool PlayerBook::remove(const std::string& name) const {
     saved_.erase(file);
     std::error_code ignored;
     if (!save_dir_.empty()) std::filesystem::remove(save_dir_ + "/" + file, ignored);
-    return !std::filesystem::exists(game_dir_ + "/player/" + file, ignored);
+    return !std::filesystem::exists(re::ci_path(game_dir_ + "/player/" + file), ignored);
 }
 
 std::vector<std::string> PlayerBook::names() const {
@@ -112,7 +113,7 @@ std::vector<std::string> PlayerBook::names() const {
     std::error_code ignored;
     for (const std::string& dir : {game_dir_ + "/player", save_dir_}) {
         if (dir.empty() || dir == "/player") continue;
-        for (const auto& e : std::filesystem::directory_iterator(dir, ignored)) {
+        for (const auto& e : std::filesystem::directory_iterator(re::ci_path(dir), ignored)) {
             if (e.path().extension() == ".dat") out.push_back(e.path().stem().string());
         }
     }

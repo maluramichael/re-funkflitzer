@@ -1,3 +1,4 @@
+#include "re/ci_path.h"
 #include "data/avi.h"
 
 #include <algorithm>
@@ -363,7 +364,7 @@ bool AviFilm::open(std::vector<std::uint8_t> avi, std::string& error) {
 }
 
 bool AviFilm::load(const std::string& path, std::string& error) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(re::ci_path(path), std::ios::binary);
     if (!in) {
         error = "cannot open " + path;
         return false;

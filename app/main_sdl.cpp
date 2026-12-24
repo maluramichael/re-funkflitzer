@@ -39,6 +39,7 @@
 #include <string>
 #include <thread>
 
+#include "re/ci_path.h"
 #include "audio/cd_import.h"
 #include "audio/sound_system.h"
 #include "core/background.h"
@@ -77,7 +78,7 @@ struct Options {
 };
 
 bool exists(const std::string& path) {
-    return std::ifstream(path).good();
+    return std::ifstream(re::ci_path(path)).good();
 }
 
 // The folder of the running program, "" if it cannot be told.

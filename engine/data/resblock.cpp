@@ -1,8 +1,10 @@
+#include "re/ci_path.h"
 #include "data/resblock.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 
@@ -35,8 +37,10 @@ bool ResBlock::fail(const std::string& why) {
 }
 
 bool ResBlock::load(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) return fail("cannot open " + path);
+    // A stream opens a folder on Linux and throws at the first read, so ask first (an empty block name).
+    const std::string file = re::ci_path(path);
+    std::ifstream in(file, std::ios::binary);
+    if (!in || std::filesystem::is_directory(file)) return fail("cannot open " + path);
     std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     if (in.bad()) return fail("cannot read " + path);
     if (!parse(std::move(bytes))) return fail(path + ": " + error_);
