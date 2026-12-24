@@ -21,7 +21,10 @@
 // -shot with -track runs -steps logic steps without a window with the given input held and writes the race picture as a
 // BMP.
 #include <SDL.h>
+#ifdef __APPLE__
 #include <mach-o/dyld.h>
+#endif
+#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
@@ -80,8 +83,14 @@ bool exists(const std::string& path) {
 // The folder of the running program, "" if it cannot be told.
 std::string program_dir() {
     char path[4096];
+#ifdef __APPLE__
     std::uint32_t size = sizeof path;
     if (_NSGetExecutablePath(path, &size) != 0) return "";
+#else
+    const ssize_t length = readlink("/proc/self/exe", path, sizeof path - 1);
+    if (length <= 0) return "";
+    path[length] = 0;
+#endif
     char real[4096];
     if (!realpath(path, real)) return "";
     const std::string full = real;
