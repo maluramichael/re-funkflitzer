@@ -1,5 +1,5 @@
-#include "re/ci_path.h"
 #include "core/settings.h"
+#include "re/ci_path.h"
 
 #include <cstdio>
 #include <cstdlib>

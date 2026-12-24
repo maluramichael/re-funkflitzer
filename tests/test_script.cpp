@@ -3,8 +3,8 @@
 #include <fstream>
 #include <iterator>
 
-#include "re/ci_path.h"
 #include "data/script.h"
+#include "re/ci_path.h"
 #include "re/test.h"
 
 using re::test::check;

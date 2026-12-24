@@ -1,5 +1,5 @@
-#include "re/ci_path.h"
 #include "audio/music.h"
+#include "re/ci_path.h"
 
 #include <algorithm>
 #include <cctype>

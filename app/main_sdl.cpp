@@ -39,7 +39,6 @@
 #include <string>
 #include <thread>
 
-#include "re/ci_path.h"
 #include "audio/cd_import.h"
 #include "audio/sound_system.h"
 #include "core/background.h"
@@ -47,6 +46,7 @@
 #include "flow/players.h"
 #include "gfx/hud.h"
 #include "gfx/image.h"
+#include "re/ci_path.h"
 #include "re/log.h"
 #include "re/sdl/audio_output.h"
 #include "re/sdl/window.h"

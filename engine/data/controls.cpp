@@ -1,5 +1,5 @@
-#include "re/ci_path.h"
 #include "data/controls.h"
+#include "re/ci_path.h"
 
 #include <array>
 #include <cctype>
