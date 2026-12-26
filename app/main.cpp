@@ -33,6 +33,7 @@
 #include "data/font.h"
 #include "data/resblock.h"
 #include "flow_record.h"
+#include "video_race_picture.h"
 #include "gfx/camera.h"
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
@@ -499,6 +500,8 @@ int run_race_record(const Options& o) {
     if (!main_block.load(o.game + "/Data/main.rbx") || !funk::read_font(main_block.find("font1.fnx"), font, error)) {
         return fail("font1.fnx: " + error);
     }
+    funk::HudFonts hud;
+    if (!hud.load(o.game + "/Data", error)) return fail(error);
 
     re::VideoFormat format;
     format.width = kWidth;
@@ -526,7 +529,8 @@ int run_race_record(const Options& o) {
         }
         picture.follow();
         if (!pacer.step()) continue;
-        funk::Image image = funk::enlarge_view(picture.render().pixels, view, track.palette, kWidth, kHeight);
+        funk::Image image = funk::enlarge_view(funk::video_race_picture(picture, sim, track.palette, hud, true), view,
+                                               track.palette, kWidth, kHeight);
         const funk::sim::Vehicle& car = sim.vehicles[0];
         const unsigned laps = static_cast<unsigned>(sim.race.laps);
         const unsigned lap = car.is_finished() ? laps : std::min(car.lap + 1, laps);

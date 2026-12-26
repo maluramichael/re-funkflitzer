@@ -23,6 +23,7 @@
 #include "ui/menu_flow.h"
 #include "ui/menu_screen.h"
 #include "ui/resources.h"
+#include "video_race_picture.h"
 #include "world/track.h"
 
 namespace funk {
@@ -124,6 +125,12 @@ public:
         sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
         picture.show_map = setup.show_map;
         picture.settle();
+        HudFonts fonts;
+        if (!fonts.load(game_dir_ + "/Data", error)) {
+            re::log_line("record: race %s: %s", setup.track.c_str(), error.c_str());
+            failed = true;
+            return {};
+        }
         if (audio::SoundSystem* sound = recording_.sound()) {
             race.sound.enabled = true;
             race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
@@ -151,8 +158,10 @@ public:
             char line[80];
             std::snprintf(line, sizeof line, "Rennen  Runde %u/%u  Platz %u", lap, laps,
                           car.is_finished() ? static_cast<unsigned>(car.view_rank) : car.rank);
-            const bool ok = recording_.step(
-                line, [&] { return enlarge_view(picture.render().pixels, view, track.palette, kWidth, kHeight); });
+            const bool ok = recording_.step(line, [&] {
+                return enlarge_view(video_race_picture(picture, race, track.palette, fonts, setup.show_names), view,
+                                    track.palette, kWidth, kHeight);
+            });
             if (!ok) {
                 failed = true;
                 return {};

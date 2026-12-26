@@ -10,6 +10,7 @@
 #include "re/test.h"
 #include "sim/race_hud.h"
 #include "sim/race_sim.h"
+#include "video_race_picture.h"
 #include "world/track.h"
 
 using re::test::check;
@@ -131,6 +132,31 @@ RE_TEST_DATA(hud_race_text_in_the_indexed_picture) {
     check(changed > 200, "the text sets pixels: " + std::to_string(changed));
     check(wrong == 0, "every pixel is the palette entry of its colour: " + std::to_string(wrong) + " wrong");
     check(used.size() >= 2, "text colour and shadow");
+}
+
+// A video shows the race like the window: the texts are on its picture, not only the track.
+RE_TEST_DATA(hud_video_race_picture_has_the_texts) {
+    funk::HudFonts fonts;
+    std::string error;
+    check(fonts.load(game_dir + "/Data", error), "fonts: " + error);
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.seed = 0x00dc046e;
+    funk::sim::RaceSim sim;
+    check(sim.load(options, error), "load: " + error);
+    funk::Track track;
+    check(funk::load_track(game_dir + "/Data", sim.track_name, track, error), "track: " + error);
+    funk::sim::RacePicture picture(sim, track, game_dir + "/Data");
+    picture.settle();
+    const std::vector<std::uint8_t> with = funk::video_race_picture(picture, sim, track.palette, fonts, false);
+    const std::vector<std::uint8_t> without = picture.render().pixels;
+
+    check(with.size() == without.size(), "same size");
+    int changed = 0;
+    for (std::size_t y = 0; y < 60; ++y) {  // the name, lap and place at the top left, the time at the top
+        for (std::size_t x = 0; x < 800; ++x) changed += with[y * 800 + x] != without[y * 800 + x];
+    }
+    check(changed > 200, "texts at the top: " + std::to_string(changed));
 }
 
 // Vehicles::DrawMap: the track map at the bottom right with a dot per car, off with showMap=0.
