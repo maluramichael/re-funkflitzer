@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.jpg" alt="Funk-Flitzer, open-source engine. Radio controlled racing cars and the groundhog of the intro film" width="100%">
+<img src="docs/images/banner.jpg" alt="Funk-Flitzer, open-source engine. A radio controlled buggy chased by another car, from the intro film" width="100%">
 
 # re-funkflitzer
 
