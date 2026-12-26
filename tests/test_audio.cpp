@@ -280,6 +280,14 @@ RE_TEST(audio_mixer_stereo_and_clipping) {
 }
 
 // TBSoundDeviceDirect::Play: 16 channels; with all of them busy a sound takes the weakest one that is not above it
+RE_TEST(audio_mixer_output_gain_before_clipping) {
+    Mixer mixer;
+    mixer.play(constant(30000, 100), 1, 0, 0, 100);
+    mixer.play(constant(30000, 100), 2, 0, 0, 100);
+    mixer.set_output_gain(0.5f);
+    check(render(mixer, 1)[0] == 30000, "the sum of two loud sounds at half gain is not clipped");
+}
+
 RE_TEST(audio_mixer_channels_and_priority) {
     Mixer mixer;
     for (int i = 0; i < kChannelCount; i++) check(mixer.play(constant(1, 1000), 3100 + i, 5, 0, 100) == i, "fill");

@@ -30,6 +30,8 @@ public:
     void set_volumes(const Volumes& volumes);
     // The F10 menu over a race: silence, and everything goes on from where it was.
     void set_paused(bool paused);
+    // Mixer::set_output_gain
+    void set_output_gain(float gain);
     // UpdateAnnouncements, then the next `frames` of the mix
     void mix(std::int16_t* out, std::size_t frames);
 

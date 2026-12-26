@@ -66,6 +66,9 @@ public:
     void set_music_percent(int percent) { music_percent_ = percent; }
     bool has_music() const { return music_ != nullptr; }
 
+    // Scales the whole mix before it is cut to 16 bit: many effects at full volume are louder than that.
+    void set_output_gain(float gain) { output_gain_ = gain; }
+
     // Writes `frames` stereo frames of everything that plays into `out` and moves the clock on.
     void mix(std::int16_t* out, std::size_t frames);
 
@@ -93,6 +96,7 @@ private:
 
     std::unique_ptr<MusicSource> music_;
     int music_percent_ = 100;
+    float output_gain_ = 1.0f;
     std::vector<std::int16_t> music_buffer_;  // source frames not yet used up, stereo
     std::size_t music_have_ = 0;              // frames in the buffer
     double music_position_ = 0.0;             // in frames of the buffer

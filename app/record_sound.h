@@ -19,6 +19,7 @@ inline audio::Volumes recording_volumes(bool music) {
 // The sound of the next picture: samples_due() stereo pairs of whatever plays now.
 inline std::vector<std::int16_t> sound_of_picture(const re::VideoRecorder& recorder, audio::SoundSystem& sound) {
     std::vector<std::int16_t> pairs(recorder.samples_due() * 2);
+    sound.set_output_gain(0.5f);  // a race has effects at full volume, their sum clips at 1
     sound.mix(pairs.data(), recorder.samples_due());
     return pairs;
 }

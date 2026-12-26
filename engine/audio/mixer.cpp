@@ -235,7 +235,7 @@ void Mixer::mix(std::int16_t* out, std::size_t frames) {
     }
     mix_music(acc, frames);
     for (std::size_t i = 0; i < frames * 2; i++) {
-        const float v = std::floor(acc[i] + 0.5f);
+        const float v = std::floor(acc[i] * output_gain_ + 0.5f);
         out[i] = static_cast<std::int16_t>(v > 32767.0f ? 32767 : (v < -32768.0f ? -32768 : static_cast<int>(v)));
     }
     clock_ += frames;

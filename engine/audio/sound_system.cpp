@@ -68,6 +68,11 @@ void SoundSystem::set_paused(bool paused) {
     paused_ = paused;
 }
 
+void SoundSystem::set_output_gain(float gain) {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    mixer_.set_output_gain(gain);
+}
+
 void SoundSystem::mix(std::int16_t* out, std::size_t frames) {
     const std::lock_guard<std::mutex> lock(mutex_);
     if (paused_) {
