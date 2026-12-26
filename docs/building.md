@@ -1,0 +1,74 @@
+# Building
+
+The repository has two builds: the engine that plays the game, and the matching code of the decompilation.
+
+## The engine
+
+Windows: Visual Studio 2022 with the `v141_xp` toolset, CMake 3.20 or newer, git.
+
+```
+cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
+cmake --build .local/build --config Release
+```
+
+The programs are in `.local/build/app/Release`: `funkflitzer.exe` and `funkflitzer-launcher.exe`. The setup is the target `re-funkflitzer-setup`.
+
+macOS (Apple Silicon): Apple clang, CMake and SDL2 from Homebrew.
+
+```
+cmake -S . -B .local/build-mac -DCMAKE_BUILD_TYPE=Release
+cmake --build .local/build-mac
+```
+
+Linux builds too (`.github/workflows/platforms.yml`), without tests.
+
+## Command line
+
+```
+funkflitzer -menu [-skipintro] [-original] [-game <folder>] [-save <folder>]
+funkflitzer -race FROGPOND -aionly [-count <n>] [-laps <n>]
+funkflitzer -menushot <page> -out <file.bmp>
+funkflitzer ... [-background] [-shot <file.bmp>] [-quit]
+```
+
+`-autopilot` lets the computer drive your car. All switches for pictures, videos and comparisons with the original are in [architecture.md](architecture.md).
+
+## Tests and checks
+
+```
+.local/build/tests/Release/funkflitzer_test.exe <game folder>
+pwsh -File tools/check.ps1
+uv run --no-project python -I tools/check_files.py
+```
+
+Without a game folder the tests that need game data skip themselves. `tools/check.ps1` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `-Full` also for memory leaks. `tools/check_files.py` refuses game files, programs and decompiled code.
+
+## The matching code
+
+You need Windows, [uv](https://docs.astral.sh/uv/), Visual C++ 6.0 with Service Pack 3 and your own `RCRacers.exe` (SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`).
+
+1. Put the compiler (`BIN`, `INCLUDE`, `LIB`) into `.local/tc/sp3`, or set `RCR_TC` to its folder. The build adds a manifest next to each program in `BIN`: without one, Windows leaks kernel memory on every compiler start.
+2. Put `RCRacers.exe` into `.local/orig`.
+3. Run the comparison:
+
+```
+uv run tools/check.py              # build everything and compare all functions
+uv run tools/check.py 0x453f80     # show the difference of one function
+```
+
+The comparison uses [reccmp](https://github.com/isledecomp/reccmp).
+
+## Folders
+
+| Path | What is in it |
+|---|---|
+| `src/chaos` | original engine, rebuilt: graphics, resources, text, input, sound |
+| `src/sim` | vehicles, physics, tracks, weapons |
+| `src/menus`, `src/shell` | menus, windows, program frame |
+| `engine`, `app` | our engine in modern C++ that plays the game with the original data ([architecture](architecture.md)) |
+| `launcher`, `setup` | what the launcher of anvil gets from this game, the installer |
+| `tests` | tests, some of them need the game data |
+| `tools` | build, comparison, search for matching spellings, gallery (`tools/shots.py`) |
+| `docs/funktionen.csv` | every function with address, size and origin |
+
+Switch the git hooks on once per clone with `git config core.hooksPath .githooks`.

@@ -1,4 +1,4 @@
-# funkflitzer-launcher.exe: the launcher of anvil ("Big Box") with the settings and switches of this game
+# funkflitzer-launcher.exe: the launcher of anvil with the settings and switches of this game
 # (funkflitzer_launcher.*, a library of its own so that funkflitzer_test can drive it without a window).
 add_library(funk_launcher STATIC funkflitzer_launcher.cpp funkflitzer_launcher.h)
 target_include_directories(funk_launcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -9,6 +9,7 @@ if(APPLE)
 endif()
 anvil_embed(funk_launcher funk_launcher_title art/title.png)
 anvil_embed(funk_launcher funk_launcher_lettering art/lettering.png)
+anvil_embed(funk_launcher funk_launcher_spine art/spine.png)
 anvil_embed(funk_launcher funk_launcher_icon art/icon.png)
 
 add_executable(funkflitzer-launcher WIN32 main.cpp launcher.rc launcher.manifest)

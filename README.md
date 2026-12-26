@@ -1,84 +1,107 @@
+<div align="center">
+
+<img src="docs/images/banner.jpg" alt="Funk-Flitzer, open-source engine. Radio controlled racing cars and the groundhog of the intro film" width="100%">
+
 # re-funkflitzer
 
 <!-- links:start -->
-[![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-funkflitzer)
-[![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-funkflitzer)
-[![Join the Discord](https://malura.de/assets/badge/discord.svg)](https://malura.de/go/discord?ref=re-funkflitzer)
+[![Support me on Ko-fi](https://malura.de/assets/badge/kofi.svg)](https://malura.de/go/kofi?ref=re-funkflitzer) [![Check out my page](https://malura.de/assets/badge/malura.svg)](https://malura.de/go/site?ref=re-funkflitzer) [![Join the Discord](https://malura.de/assets/badge/discord.svg)](https://malura.de/go/discord?ref=re-funkflitzer)
 <!-- links:end -->
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-A matching decompilation of **Big Fun Funk-Flitzer** (Dynamix / Sierra, 1999), the German version of 3-D Ultra Radio Control Racers. The goal is readable C++ that compiles to the same machine code as the original `RCRacers.exe`, function by function, with the compiler of that time (Visual C++ 6.0).
+**An open-source engine for Funk-Flitzer (1999), written in C++, next to a matching decompilation of the original.**
 
-Next to it grows an own engine in modern C++ that plays the game with the original data. There is no download yet: you build it yourself and need your own copy of the game. The repository contains no game files and no original executable.
+Radio controlled cars, eight tracks and whatever you can pick up on the way.<br>
+Bring your own copy of the game, the engine does the rest.
+
+[Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer)
+
+</div>
+
+## Testers wanted
+
+Do you remember how Funk-Flitzer (or 3-D Ultra Radio Control Racers) drove? Race a track next to the original and tell us what is off: the feel of the car, speeds, weapons, computer drivers or texts. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
+
+## What you get
+
+- **The whole circuit mode**: sign in, pick a cup, paint the car, qualifying, heats and final on every track, upgrades between the races, rankings and the winners' podium.
+- **The original feel**: the race simulation computes bit for bit like the original.
+- **Modern screens**: any window size, borderless fullscreen, a zoom for the race view and the menus of the original scaled to fit.
+- **Gamepads and two players**, with analog throttle, brake and steering. Keys can be bound freely.
+- **A launcher** with a control for every setting. No admin rights needed.
+- **Videos** straight from the engine: a whole cup on autopilot as an mp4.
 
 ## Status
 
 **257,292 of 326,488 bytes of game code match exactly (78.81 %), 1,500 of 1,741 functions.** As of 18 December 2026.
+
+The engine plays the game with the original data; there is no release to download yet. What the numbers count:
 
 - Only functions whose instructions are identical count. Almost everything else exists as C++ too, but still compiles to something slightly different.
 - 192 drawing and sound routines (28,140 bytes, 8.6 % of the game code) were written in assembly by hand in the original. This repository has them in C++ only, so it contains no machine code of the game. `uv run tools/gen_asm.py <addresses>` writes the assembly back as `__asm` from your own `RCRacers.exe`, byte for byte (`uv run tools/strip_asm.py` removes it again); with it about 87 % of the bytes match.
 - The C runtime and the LZO library inside the executable are not part of these numbers.
 - The result links to an executable that runs with the original game data, in C++ only: main menu, a race against the computer from the menu to the results screen, and saving and loading a cup. Where the original reads memory it does not own, the code is fixed and no longer matches (`Particles::Add`). Sound effects work; music does not, because the game plays CD audio tracks. LZO decompression is an own implementation of the format, not the original library.
 
+Still missing in the engine: the mouse and joysticks of the original controls page, the page where two friends set their keys before a race, the page about the cars and deleting a player. Music comes from a copy of the CD tracks.
+
 Names of classes, functions and variables are invented, except where the executable gives them away.
 
-## Playing with the own engine
+## Screenshots
 
-![A race on Froschteich](docs/images/engine-race.jpg)
+<!-- gallery:start -->
+<table>
+<tr>
+<td width="50%"><img src="docs/images/menu.jpg" alt="Main menu"><br>Main menu</td>
+<td width="50%"><img src="docs/images/tracks.jpg" alt="The eight tracks"><br>The eight tracks</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/frogpond.jpg" alt="The start on the frog pond"><br>The start on the frog pond</td>
+<td width="50%"><img src="docs/images/backyard.jpg" alt="Over the bridge in the garden"><br>Over the bridge in the garden</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/minigolf.jpg" alt="Past the sea serpent on the minigolf course"><br>Past the sea serpent on the minigolf course</td>
+<td width="50%"><img src="docs/images/haunted.jpg" alt="The haunted course at night"><br>The haunted course at night</td>
+</tr>
+</table>
+<!-- gallery:end -->
 
-What works today:
+The pictures are from the engine itself and show data of the original game.
 
-- The whole circuit mode: sign in, pick a cup, paint the buggy, qualifying, heats and the final on every track of the cup, upgrades between the races, rankings and the winners' podium. The race simulation computes bit for bit like the original.
-- Races against the computer, the camera at the original's scale (the 800 x 600 section around your car, enlarged to the window; a wider window shows a bit more, the zoom setting changes the scale), and the menus of the original, scaled to any window size, with the turning cars on the results and sign-in pages and the intro films.
-- The option pages for controls, race, sound and graphics. Keys can be bound freely for both players; Gamepads (XInput on Windows, SDL2 on the Mac) drive as well, with analog throttle, brake and steering like the joysticks of the original, also two against each other, and work the menus (stick or pad to move, A to choose, B to go back). The menus also take Tab, the arrows, Return and Escape like the original.
-- A launcher for the game folder, picture, sound, the keys of both players and the developer switches, drawn as the box of the game. With your game data the box shows the buggy from your own workbench.
-- Videos straight from the engine: `funkflitzer -menu -cup -record cup.mp4 -game <game folder>` plays a whole amateur cup on autopilot into a video.
+## Get started
 
-![Upgrades between two races of a cup](docs/images/engine-cup-shop.jpg)
-![The controls page](docs/images/engine-controls.jpg)
-![Race results with the turning cars](docs/images/engine-results.jpg)
+1. Get the engine: [build it](docs/building.md), or take `funkflitzer.exe` from the newest green run of the [build workflow](https://github.com/maluramichael/re-funkflitzer/actions/workflows/build.yml) (GitHub account needed, engine only, no launcher).
+2. Point it to your game: the folder with `Data` and `RCRacers.tbv`, for example `funkflitzer.exe -menu -game "E:\Funk Flitzer"`.
+3. Play. The launcher sets everything with the mouse.
 
-![The launcher](docs/images/launcher.png)
+It is made for Windows XP and later and builds on macOS. It is developed against the German version, `RCRacers.exe` with SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`; other releases are not tested. An XP machine has not been tried yet. Everything else is in the [manual](docs/manual.md).
 
-Building needs Visual Studio 2022 with the v141_xp toolset and CMake:
+## Documentation
 
-```
-cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
-cmake --build .local/build --config Release
-```
-
-Then start `.local/build/app/Release/funkflitzer-launcher.exe` and point it at your game folder (the one with `RCRacers.exe` and `Data`). `funkflitzer.exe` started without switches opens the main menu, with the game next to it or in the current folder. Settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder. The keys can be bound on the controls page of the game or on the Controls page of the launcher. The music of the original comes from the game CD; the engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder. To copy it there, put the CD in the drive and press "Copy music from CD" on the Sound page of the launcher; for a CD image, choose its `.cue` above the button first. On the Mac: `funkflitzer -import-music <file.cue> -game <game folder>`. With "Skip the intro films" off, the Sierra and Big Fun logos and `Intro.avi` play first; a key or a click skips them. "Original mode" (`original = 1` in `funkflitzer.ini`, or `-original`) turns off what the engine adds: the films play and gamepads do nothing. Not there yet: the mouse and joysticks of the original controls page.
-
-Or build the target `re-funkflitzer-setup` (`cmake --build .local/build --config Release --target re-funkflitzer-setup`) and run `.local/build/setup/Release/re-funkflitzer-setup.exe`: it installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. The setup is not signed, so SmartScreen may warn when you start it. Details: [installer](docs/installer.md).
-
-## Building the matching code
-
-You need Windows, [uv](https://docs.astral.sh/uv/), Visual C++ 6.0 with Service Pack 3 and your own `RCRacers.exe` (SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`).
-
-1. Put the compiler (`BIN`, `INCLUDE`, `LIB`) into `.local/tc/sp3`, or set `RCR_TC` to its folder. The build adds a manifest next to each program in `BIN`: without one, Windows leaks kernel memory on every compiler start.
-2. Put `RCRacers.exe` into `.local/orig`.
-3. Run the comparison:
-
-```
-uv run tools/check.py              # build everything and compare all functions
-uv run tools/check.py 0x453f80     # show the difference of one function
-```
-
-The comparison uses [reccmp](https://github.com/isledecomp/reccmp).
-
-## Layout
-
-| Path | What is in it |
+| Document | What is in it |
 |---|---|
-| `src/chaos` | engine: graphics, resources, text, input, sound |
-| `src/sim` | vehicles, physics, tracks, weapons |
-| `src/menus`, `src/shell` | menus, windows, program frame |
-| `engine`, `app`, `launcher`, `setup`, `tests` | the own engine in modern C++ that plays the game with the original data, the launcher, the installer and the tests ([architecture](docs/architecture.md)) |
-| `tools` | build, comparison and the search for matching spellings |
-| `docs/funktionen.csv` | every function with address, size and origin |
-| `docs/codegen.md` | which spelling makes Visual C++ 6.0 emit which code (in German) |
+| [Manual](docs/manual.md) | launcher, keys, options, music, saves |
+| [Building](docs/building.md) | tools, command line, tests, folders, the matching code |
+| [Testing](docs/testing.md) | what to try and how to report it |
+| [Architecture](docs/architecture.md) | how the engine and the decompilation fit together |
+| [Installer](docs/installer.md) | the setup |
+| [Code generation](docs/codegen.md) | which spelling makes Visual C++ 6.0 emit which code (German) |
 
-Questions and ideas: come to the [Discord](https://malura.de/go/discord?ref=re-funkflitzer).
+## Contributors
 
-## License
+Racing a track and writing down what is off counts as much as code. Everyone who helps gets a place here.
 
-Apache License 2.0 for the work of this project, see [LICENSE](LICENSE) and [NOTICE](NOTICE). The game, its data and its trademarks belong to their owners. This project is not affiliated with or endorsed by Sierra, Dynamix or their successors.
+AI tools are welcome, for code, texts and research. The same rules hold as without them: you have run it, you can explain it, and the code is written by you, not pasted from a decompiler.
+
+<!-- contributors: one <td> per person, GitHub login and what they did (code, testing, translation, research). Ask first. -->
+<table>
+<tr>
+<td align="center"><a href="https://github.com/maluramichael"><img src="https://github.com/maluramichael.png?size=96" width="72" height="72" alt="maluramichael"><br><sub><b>maluramichael</b></sub></a><br><sub>code</sub></td>
+<td align="center"><a href="docs/testing.md"><b>You?</b></a><br><sub>testing, code,<br>translation</sub></td>
+</tr>
+</table>
+
+## Legal
+
+This repository contains no code from the original programs as machine code and no game files; the banner and the screenshots show artwork of the original game. The game, its data and its trademarks belong to their respective rights holders. This project is not affiliated with or endorsed by them.
+
+Licensed under Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Built on [anvil](https://github.com/maluramichael/anvil).

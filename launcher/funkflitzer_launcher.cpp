@@ -17,10 +17,11 @@
 #include "data/controls.h"
 #include "platform/cd_drive.h"
 #include "re/log.h"
-#include "ui/shot.h"
 
-extern const unsigned char funk_launcher_title[], funk_launcher_lettering[], funk_launcher_icon[];
-extern const unsigned int funk_launcher_title_size, funk_launcher_lettering_size, funk_launcher_icon_size;
+extern const unsigned char funk_launcher_title[], funk_launcher_lettering[], funk_launcher_spine[],
+    funk_launcher_icon[];
+extern const unsigned int funk_launcher_title_size, funk_launcher_lettering_size, funk_launcher_spine_size,
+    funk_launcher_icon_size;
 
 namespace funk::launcher {
 
@@ -116,6 +117,7 @@ ui::Theme theme() {
     ui::Theme t = colours();
     ui::decode_png(funk_launcher_title, funk_launcher_title_size, &t.title);
     ui::decode_png(funk_launcher_lettering, funk_launcher_lettering_size, &t.lettering);
+    ui::decode_png(funk_launcher_spine, funk_launcher_spine_size, &t.spine);
     ui::decode_png(funk_launcher_icon, funk_launcher_icon_size, &t.icon);
     t.name = "Funk-Flitzer";
     t.folder_hint = "The original game, with its Data folder.";
@@ -434,39 +436,6 @@ void Launcher::finished(const std::string& id) {
     if (id != "music_cd") return;
     model.find("music_report")->value = report_;
     view().refresh();
-}
-
-Picture Launcher::title_picture() {
-    // The vehicle page of the game (800 x 600): the buggy on the workbench, above the arrows and the text. It stands
-    // on a dark ground, with room for the lettering above.
-    constexpr int kLeft = 150, kWidth = 460, kShown = 300, kAbove = 130, kHeight = 520, kFade = 72;
-    std::string game, error;
-    if (!folder_state().ok || !to_ansi(folder().empty() ? dir() : folder(), &game)) return {};
-    try {
-        funk::ui::Resources resources;
-        if (!resources.open(game, error)) return {};
-        funk::ui::Canvas canvas(1, 1);
-        Palette palette{};
-        if (!funk::ui::render_menu(resources, "main_buggy.tbi", canvas, palette).empty()) return {};
-        const Image page = canvas.to_image(palette);
-        if (page.width < kLeft + kWidth || page.height < kShown) return {};
-        const uint32_t ground = colours().dark;
-        Picture picture{kWidth, kHeight, std::vector<uint32_t>(kWidth * kHeight, ground)};
-        for (int y = 0; y < kShown; ++y) {
-            const uint32_t share = static_cast<uint32_t>((std::min)({y, kShown - 1 - y, kFade}));
-            for (int x = 0; x < kWidth; ++x) {
-                const uint32_t pixel = page.at(x + kLeft, y);
-                uint32_t mixed = 0xFF000000u;
-                for (int shift = 0; shift < 24; shift += 8)
-                    mixed |= (((pixel >> shift & 0xFF) * share + (ground >> shift & 0xFF) * (kFade - share)) / kFade)
-                             << shift;
-                picture.argb[static_cast<size_t>((y + kAbove) * kWidth + x)] = mixed;
-            }
-        }
-        return picture;
-    } catch (const std::exception&) {
-        return {};  // another release of the game, or broken files: the screenshot
-    }
 }
 
 }  // namespace funk::launcher

@@ -25,7 +25,7 @@ protected:
 private:
     int choice_input(Control& control, int input);  // 0x405350
     int gate_input(Control& control, int input);    // 0x4053b0
-    int chosen_ = 0;                                // DAT_0046ff54, the choice the gate opens for
+    int chosen_ = 0;                                // global 0x0046ff54, the choice the gate opens for
 };
 
 // exit_rc.tbi, "really leave?" (src/menus/exitmenu.cpp): the picture runs in while it is open; yes runs it back out
