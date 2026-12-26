@@ -1,0 +1,43 @@
+# Manual
+
+## Install
+
+There is no release yet. [Build it](building.md), or take `funkflitzer.exe` from the newest green run of the [build workflow](https://github.com/maluramichael/re-funkflitzer/actions/workflows/build.yml).
+
+Building the target `re-funkflitzer-setup` gives a setup that installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. It is not signed, so SmartScreen may warn when you start it. Details: [installer](installer.md).
+
+The game folder is the one with `Data` and `RCRacers.tbv`. The engine only reads it: settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder.
+
+## Launcher
+
+![The launcher: the title picture with Play, five groups of settings and the game folder](images/launcher.png)
+
+`funkflitzer-launcher.exe` shows the title picture with Play and one card for each group of settings (Game, Picture, Sound, Controls, and Workshop with the switches for one start). It has a control for every setting, key and command line switch. Beside an open group of settings stands the spine of the game's case: a click on it, "Back" or Esc leads back. Keys are bound by pressing them, Backspace clears one. It must sit in the folder of `funkflitzer.exe`.
+
+It can be driven without a mouse: `-game <folder>`, `-ini <file>`, `-set <id>=<value>`, `-save`, `-play`, `-tab <page or number>`, `-shot <file.png>` (a picture of the window), `-size <width>x<height>`, `-background`, `-quit`.
+
+## Playing
+
+Started without switches, `funkflitzer.exe` opens the main menu, with the game next to it or in the current folder.
+
+The keys are those of the game (`control1.ini` and `control2.ini`); they can be bound on the controls page of the game or on the Controls page of the launcher. Gamepads (XInput on Windows, SDL2 on the Mac) drive as well, with analog throttle, brake and steering like the joysticks of the original, also two against each other: the first pad is player 1 and works the menus, the second is player 2. A or the right trigger accelerates, B or the left trigger brakes, the left stick or the pad steers, X or the right shoulder button fires. The menus also take Tab, the arrows, Return and Escape.
+
+The mouse and the joystick buttons of the original controls page do nothing yet.
+
+## Options
+
+The options pages of the game (race, sound, graphics) work, and "Save" writes them into `RCRacers.ini` of the save folder. The picture settings of the launcher set window mode, window size, renderer (Direct3D 9 or GDI), zoom of the race view, the borders around the menus and VSync.
+
+"Skip the intro films" is on by default. With it off, the logos and `Intro.avi` play first; a key or a click skips them. "Original mode" (`original = 1` in `funkflitzer.ini`, or `-original`) turns off what the engine adds: the films play and gamepads do nothing.
+
+## Music
+
+The music of the original comes from the game CD. The engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder. To copy it there, put the CD in the drive and press "Copy music from CD" on the Sound page of the launcher; for a CD image, choose its `.cue` above the button first. On the Mac: `funkflitzer -import-music <file.cue> -game <game folder>`.
+
+## Videos
+
+`funkflitzer -menu -cup -record cup.mp4 -game <game folder>` plays a whole amateur cup on autopilot into a video (Windows).
+
+## macOS
+
+The Mac program is built from source ([building](building.md)). It takes the data files of the game, no `RCRacers.exe`. The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <folder>`. Option+Enter switches full screen. Videos, pictures between the logic steps and the exit question of the close box are missing there; the race picture is 800 x 600.

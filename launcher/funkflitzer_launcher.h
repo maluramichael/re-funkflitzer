@@ -1,5 +1,5 @@
 // What funkflitzer-launcher adds to the launcher of anvil (re::launcher): the controls of this game, its ini file, its
-// game folder, the keys of both players, the copy of the CD music and its box. One control per setting of
+// game folder, the keys of both players, the copy of the CD music and its pictures. One control per setting of
 // funkflitzer.ini, per key of control<n>.ini and per start switch of funkflitzer.exe that the menus take
 // (tests/test_launcher.cpp holds this).
 #pragma once
@@ -12,10 +12,10 @@
 namespace funk::launcher {
 
 re::launcher::Info info();
-// Colours, icon and a screenshot; with a game folder the box shows the workbench of the player's game instead.
+// Colours, title picture, name, spine and icon.
 re::launcher::ui::Theme theme();
 
-// The box of anvil with the key names of the engine (control<n>.ini), "" for a key the game never binds.
+// The window of anvil with the key names of the engine (control<n>.ini), "" for a key the game never binds.
 class Box : public re::launcher::ui::BoxView {
 public:
     using re::launcher::ui::BoxView::BoxView;
@@ -28,8 +28,6 @@ class Launcher : public re::launcher::Launcher {
 public:
     using re::launcher::Launcher::Launcher;
 
-    // The buggy on the workbench of the vehicle page, empty without game data.
-    re::launcher::Picture title_picture() override;
     void finished(const std::string& id) override;
     // The ini of anvil, then control<n>.ini of the players whose keys changed, written by the engine.
     bool save() override;

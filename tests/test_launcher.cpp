@@ -150,9 +150,14 @@ RE_TEST(launcher_every_setting_has_a_control) {
     const std::vector<std::string> missing = rig.launcher.model.uncovered_keys("game", keys);
     check(missing.empty(), "no control for" + listed(missing));
     check(ui::theme_problems(funk::launcher::theme()).empty(), "the colours can be read");
-    check(!funk::launcher::theme().title.empty() && !funk::launcher::theme().lettering.empty() &&
-              !funk::launcher::theme().icon.empty(),
-          "the built-in pictures are inside");
+}
+
+RE_TEST(launcher_pictures) {
+    const ui::Theme theme = funk::launcher::theme();
+    check(theme.title.height > theme.title.width, "the title picture stands upright");
+    check(!theme.lettering.empty() && !theme.spine.empty() && !theme.icon.empty(), "name, spine and icon are there");
+    check((theme.lettering.argb.front() >> 24) == 0 && (theme.spine.argb.front() >> 24) == 0,
+          "name and spine have a transparent ground");
 }
 
 RE_TEST(launcher_keeps_ini_files_of_players) {
@@ -249,7 +254,6 @@ RE_TEST(launcher_refuses_what_the_game_would_misread) {
               nothing.launcher.folder_state().text.find("Data\\main.rbx") != std::string::npos,
           nothing.launcher.folder_state().text);
     check(!nothing.disabled("music_cd").empty(), "no copy without game data");
-    check(nothing.launcher.title_picture().empty(), "the built-in screenshot without game data");
     nothing.launcher.set("game_dir", "");  // the folder of the launcher, which holds no game either
     check(!nothing.launcher.folder_state().ok, "an empty field is the folder of the launcher");
 }
@@ -428,9 +432,4 @@ RE_TEST_DATA(launcher_starts_the_game_as_chosen) {
     check(stored.display.zoom == 2.0f && stored.display.renderer == "gdi", "the chosen settings are stored");
     check(content(ini).find("game = ") != std::string::npos || content(ini).find("game=") != std::string::npos,
           "the game folder is remembered: " + content(ini));
-
-    Rig rig;
-    rig.launcher.set("game_dir", game_dir);
-    const Picture title = rig.launcher.title_picture();
-    check(title.width == 460 && title.height == 520, "the box shows the player's workbench");
 }

@@ -1,0 +1,9 @@
+# Gallery of the README: name | caption | engine arguments. Taken again with:
+#   uv run --no-project --with pillow python -I tools/shots.py
+# Use a game folder without your own players: FUNKFLITZER_GAME_DIR=<folder>.
+menu      | Main menu                                 | -menushot MainMenu.tbi
+tracks    | The eight tracks                          | -menushot track_select.tbi
+frogpond  | The start on the frog pond                | -race FROGPOND -aionly -frames {frames} -steps 301 -every 300
+backyard  | Over the bridge in the garden             | -race BACKYARD -aionly -frames {frames} -steps 801 -every 800
+minigolf  | Past the sea serpent on the minigolf course | -race MINIGOLF -aionly -frames {frames} -steps 601 -every 600
+haunted   | The haunted course at night               | -race HAUNTED -aionly -frames {frames} -steps 501 -every 500

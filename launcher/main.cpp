@@ -1,4 +1,4 @@
-// funkflitzer-launcher.exe: the launcher of anvil ("Big Box", docs/launcher-ui.md there) with the controls of
+// funkflitzer-launcher.exe: the launcher of anvil (docs/launcher-ui.md there) with the controls of
 // funkflitzer_launcher.h. Play writes what was changed to funkflitzer.ini beside the program and starts
 // funkflitzer.exe -menu from there. Switches for runs without a mouse: -game <folder>, -ini <file>, -set <id>=<value>,
 // -save, -play, -tab <page or number>, -shot <png>, -quit [seconds], -background, -size WxH, -scale N.
