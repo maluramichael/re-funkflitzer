@@ -154,6 +154,10 @@ void Launcher::declare() {
         .stored("game", "launcher", "save")
         .as_switch("-save");
 
+    Control& menu_key = stored("game", Kind::Choice, "menu_key", "Menu key", "display");
+    for (int i = 1; i <= 12; ++i) menu_key.choices.push_back({"F" + std::to_string(i), "F" + std::to_string(i)});
+    menu_key.with_help("Opens the settings while the game runs.");
+
     model.add_page("picture", "Picture");
     stored("picture", Kind::Choice, "window", "Window mode", "display")
         .with_choices({{"windowed", "Windowed"}, {"borderless", "Borderless fullscreen"}});
@@ -233,6 +237,10 @@ void Launcher::declare() {
     // For this start, or for videos: developer things.
     model.add_page("workshop", "Workshop", true);
     const char* const once = "For one start";
+    stored("workshop", Kind::Check, "cheats", "Cheats: teleporter for testers", "display")
+        .with_help("The F10 menu gets a tab that starts a race on any track.")
+        .disabled_when(
+            [](const re::launcher::Model& m) { return m.checked("original") ? "Original mode has no cheats." : ""; });
     model.add("workshop", Kind::Check, "autopilot", "Autopilot")
         .in_group(once)
         .with_help("The computer drives your car.")

@@ -47,6 +47,10 @@ MenuScreen::MenuScreen(const std::string& game_dir, const std::string& save_dir,
     flow_->start(intro ? "sierra.tbi" : "MainMenu.tbi");
 }
 
+void MenuScreen::enable_internal_menu(InternalHost host, bool allowed) {
+    if (flow_) internal_ = std::make_unique<InternalMenu>(game_dir_, *session_, std::move(host), allowed);
+}
+
 void MenuScreen::set_sound(audio::SoundSystem* sound) {
     sound_ = sound;
     resources_.sound.enabled = sound != nullptr;
@@ -67,9 +71,12 @@ bool MenuScreen::ok(std::string& error) const {
 void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
     if (!flow_) return;
     if (film_) return film_step(input, elapsed_ms);
-    for (const WindowInput::Key& k : input.keys) flow_->key(k.vk, k.ch, k.shift, k.ctrl);
+    WindowInput rest = input;
+    // over the F10 menu the menus stand still
+    if (internal_ && internal_->input(rest) && !internal_->has_jump()) return;
+    for (const WindowInput::Key& k : rest.keys) flow_->key(k.vk, k.ch, k.shift, k.ctrl);
     MouseState mouse;
-    mouse.valid = to_page(input.mouse_x, input.mouse_y, mouse.x, mouse.y);
+    mouse.valid = to_page(rest.mouse_x, rest.mouse_y, mouse.x, mouse.y);
     if (mouse.valid && flow_->dialog_open()) {  // a dialog takes the pointer in its own pixels, nothing outside it
         Menu& d = flow_->current();
         mouse.x -= dialog_x_;
@@ -77,16 +84,18 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
         mouse.valid = mouse.x >= 0 && mouse.y >= 0 && mouse.x < d.width() && mouse.y < d.height();
     }
     if (!mouse.valid) mouse.x = mouse.y = 0;
-    if (mouse.valid && input.pressed) mouse.buttons = input.double_click ? 6 : 2;
+    if (mouse.valid && rest.pressed) mouse.buttons = rest.double_click ? 6 : 2;
     owed_ = std::min(owed_ + elapsed_ms, kStepMs * kMaxSteps);
     // a press is one step long; a step is due at least once so that it is not lost
     int steps = static_cast<int>(owed_ / kStepMs);
     if (steps == 0 && mouse.buttons != 0) steps = 1;
     owed_ -= std::min<std::uint32_t>(owed_, steps * kStepMs);
-    for (int i = 0; i < steps && !flow_->quit(); ++i) {
+    for (int i = 0; i < steps && !flow_->quit() && !(internal_ && internal_->has_jump()); ++i) {
         flow_->step(mouse);
         mouse.buttons = 0;
     }
+    // a jump of the teleporter, from here or out of the race of a step: run it, and the next one asked for in it
+    while (internal_ && internal_->has_jump()) flow_->jump(internal_->take_jump());
     if (session_->play_intro_film) start_film();
     flush_sound();
 }
@@ -157,7 +166,9 @@ Image MenuScreen::frame(int width, int height) {
     page_w_ = page.width;
     page_h_ = page.height;
     at_ = place(width, height, page.width, page.height);
-    return letterbox(page, width, height, at_, blur_borders);
+    Image out = letterbox(page, width, height, at_, blur_borders);
+    if (internal_) internal_->draw(out);
+    return out;
 }
 
 }  // namespace funk::ui

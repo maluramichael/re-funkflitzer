@@ -11,6 +11,7 @@
 #include "gfx/image.h"
 #include "gfx/letterbox.h"
 #include "platform/input.h"
+#include "ui/internal_menu.h"
 #include "ui/menu_flow.h"
 
 namespace funk::ui {
@@ -42,6 +43,10 @@ public:
         wy = at_.y + static_cast<int>((static_cast<float>(py) + 0.5f) * at_.scale);
     }
     MenuFlow& flow() { return *flow_; }
+    // The F10 menu over these menus; the race runner of the app gets it from internal(). `allowed` false (a hidden or
+    // unattended run): it never opens. Call after ok().
+    void enable_internal_menu(InternalHost host, bool allowed);
+    InternalMenu* internal() { return internal_.get(); }
     // Intro.avi after the logos (PlayIntroVideo, 0x405080): runs at its own speed, a key or a click ends it.
     bool film_playing() const { return film_ != nullptr; }
     // Plays the sounds and the music of the menus on `sound` (nullptr = silent, the default); starts the menu music.
@@ -60,6 +65,7 @@ private:
     StubRaceRunner stub_;
     RaceRunner* runner_;
     std::unique_ptr<MenuFlow> flow_;
+    std::unique_ptr<InternalMenu> internal_;
     audio::SoundSystem* sound_ = nullptr;
     std::string error_;
     std::uint32_t owed_ = 0;

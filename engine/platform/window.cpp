@@ -117,7 +117,8 @@ bool Window::pump() {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    return true;
+    // WM_QUIT comes once: a race that took it must not leave the menus running without a window
+    return hwnd_ != nullptr;
 }
 
 LRESULT CALLBACK Window::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -143,7 +144,19 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
         case WM_KILLFOCUS:
             keys_.fill(false);
             break;
+        case WM_SYSKEYUP:
+            // F10 is a system key: left to Windows it opens the window menu, which takes the arrows and Enter
+            if (wp == VK_F10) {
+                keys_[wp] = false;
+                return 0;
+            }
+            break;
         case WM_SYSKEYDOWN:
+            if (wp == VK_F10) {
+                keys_[wp] = true;
+                input_.keys.push_back({VK_F10, 0, (GetKeyState(VK_SHIFT) & 0x8000) != 0, false});
+                return 0;
+            }
             // Alt+Enter: bit 29 is Alt, bit 30 a repeat. The Enter must not reach the game.
             if (wp == VK_RETURN && (lp & (1 << 29))) {
                 if (!(lp & (1 << 30)) &&

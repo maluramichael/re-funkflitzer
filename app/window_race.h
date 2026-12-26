@@ -11,6 +11,7 @@
 #include "platform/gamepad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
+#include "ui/internal_menu.h"
 
 namespace funk {
 
@@ -29,6 +30,9 @@ public:
     bool original = false;
     // the pads, shared with the menus; nullptr: no pads (original mode)
     Gamepad* pad = nullptr;
+    // the F10 menu; nullptr: none. It may change `zoom` and `keys` during a race.
+    ui::InternalMenu* menu = nullptr;
+    float zoom;
 
     // the random state at the start of the next race; the original takes it from the clock
     std::uint32_t seed;
@@ -42,7 +46,6 @@ private:
     Window& window_;
     Presenter& presenter_;
     std::string game_dir_;
-    float zoom_;
     bool autopilot_;
 };
 

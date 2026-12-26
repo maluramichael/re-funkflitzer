@@ -15,6 +15,7 @@
 #include "sdl_input.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
+#include "ui/internal_menu.h"
 #include "world/track.h"
 
 namespace funk {
@@ -30,10 +31,11 @@ sim::DriverKeys driver_keys(const re::sdl::Window& window, const KeyBindings* ke
 // Escape leaves and the race returns two seconds after the finish. Without (the race of -track) the arrows or W A S D
 // and Space drive and the race stays until the window is closed or `seconds` are over (0: no limit).
 // The first pad drives with player 1, the second with player 2; `pad` nullptr: no pads (original mode).
+// `menu` is the F10 menu with the input it reads from, nullptr: none.
 // Returns false if it was left before the finish.
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                 const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
-                SdlGamepad* pad, double seconds);
+                SdlGamepad* pad, double seconds, ui::InternalMenu* menu = nullptr, SdlInput* input = nullptr);
 
 // The races of the menus. What it is given must outlive it.
 class SdlRaceRunner : public RaceRunner {
@@ -46,6 +48,7 @@ public:
 
     const std::array<KeyBindings, 2>* keys = nullptr;  // of the session: what the controls page changes
     SdlGamepad* pad = nullptr;                         // nullptr: no pads (original mode)
+    ui::InternalMenu* menu = nullptr;                  // the F10 menu
     std::uint32_t seed = 0;                            // g_random at the start of the next race
 
 private:

@@ -66,6 +66,7 @@ struct Options {
     bool cup = false;          // -menu -record <mp4> -cup: the video plays a whole cup instead of one race
     bool skipintro = false;    // -skipintro: no intro films (the setting is on by default)
     bool original = false;     // -original: original mode, nothing the engine adds
+    bool cheats = false;       // -cheats: the teleporter in the F10 menu, as [display] cheats
     std::string save;          // -save <dir>: where new players are written
     std::string menushot;      // -menushot <screen> -out <bmp>: a menu screen offscreen
     std::string import_music;  // -import-music <file.cue|cd>: the music of the game CD into <game>/music
@@ -116,6 +117,10 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
         }
         if (a == L"-skipintro") {
             o.skipintro = true;
+            continue;
+        }
+        if (a == L"-cheats") {
+            o.cheats = true;
             continue;
         }
         if (a == L"-original") {
@@ -553,6 +558,7 @@ int run_menu(const Options& o) {
     if (o.original) settings.original = true;
     if (settings.original) settings.skip_intro = false;  // the films play as in the original; -skipintro still skips
     if (o.skipintro) settings.skip_intro = true;
+    if (o.cheats) settings.cheats = true;
     try {
         const funk::DisplaySettings& d = settings.display;
         funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
@@ -598,6 +604,25 @@ int run_menu(const Options& o) {
         };
         screen.blur_borders = d.blur_borders;
         if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
+        funk::ui::InternalHost host;
+        host.settings = [&] {
+            funk::Settings now = settings;
+            now.display.mode = window.mode();  // Alt+Enter changes it behind the back of the settings
+            return now;
+        };
+        host.apply = [&](const funk::Settings& chosen) {
+            settings = chosen;
+            window.set_mode(settings.display.mode);
+            screen.blur_borders = settings.display.blur_borders;
+            runner.zoom = settings.display.zoom;
+            runner.keys = session.keys;
+            if (sound) sound->set_volumes(volumes_of(settings.sound));
+            if (!unattended) funk::save_settings(ini, settings);
+        };
+        // Unseen the F10 menu stays shut, as nobody could close it; a test may ask for it.
+        const bool menu_test = std::getenv("FUNKFLITZER_MENU_TEST") != nullptr;
+        screen.enable_internal_menu(std::move(host), menu_test || (!funk::background_mode() && !o.autopilot));
+        runner.menu = screen.internal();
         bool shot_done = o.shot.empty();
         std::string shown_page;
         int shown_w = 0, shown_h = 0;

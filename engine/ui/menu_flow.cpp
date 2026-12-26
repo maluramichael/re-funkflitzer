@@ -253,6 +253,7 @@ void MenuFlow::handle(const Request& request) {
 
 // 0x00430350
 void MenuFlow::start_game(int mode, int players) {
+    jump_.reset();
     session_.mode = mode;
     session_.player = 1;
     session_.human_count = mode == 1 ? 1 : players;
@@ -263,6 +264,7 @@ void MenuFlow::start_game(int mode, int players) {
 
 // 0x00430550
 void MenuFlow::go_on(int stage) {
+    if (stage != 3) jump_.reset();
     switch (stage) {
         case 0:
             if (session_.mode == 2) {
@@ -320,6 +322,7 @@ void MenuFlow::go_back(int stage) {
 void MenuFlow::run_race() {
     if (session_.mode == 1) return run_cup_race();
     build_field(session_);
+    apply_jump();
     session_.result = runner_.run(session_.race);
     ++races_;
     if (!session_.result.finished) return open("MainMenu.tbi");
@@ -337,6 +340,39 @@ void MenuFlow::run_race() {
     }
     play_result_sound();
     open("race_results.tbi");
+}
+
+void MenuFlow::jump(const Jump& to) {
+    session_.mode = 0;
+    session_.player = 1;
+    session_.human_count = 1;
+    PlayerFile& profile = session_.profile(1);
+    if (profile.name.empty()) profile = session_.players.load(1);  // the last player, only read
+    if (profile.name.empty()) profile.name = PlayerBook::default_name(1);
+    session_.race = {};
+    session_.race.kind = RaceKind::Single;
+    session_.race.track = to.track;
+    session_.race.track_title = to.title;
+    jump_ = to;
+    run_race();
+}
+
+void MenuFlow::apply_jump() {
+    if (!jump_) return;
+    const PlayerFile& profile = session_.profile(1);
+    for (RacerEntry& e : session_.race.entries) {
+        if (!e.human) continue;
+        e.vehicle = jump_->car ? jump_->car : profile.car;
+        const auto car = static_cast<std::size_t>(e.vehicle - 1);
+        e.paint = profile.colors[car];
+        const auto level = [&](int part) {
+            if (jump_->kit == Kit::Carried) return profile.levels[car][static_cast<std::size_t>(part)];
+            return jump_->kit == Kit::Full ? 4 : 0;
+        };
+        e.tires = level(0);
+        e.shocks = level(1);
+        e.motor = level(2);
+    }
 }
 
 // OnRanking and OnQualifyingResults start the race of the player's group (SetupViews, 0x427d30), ShowRaceResults

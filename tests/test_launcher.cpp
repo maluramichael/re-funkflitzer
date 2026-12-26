@@ -84,6 +84,7 @@ const std::vector<std::pair<std::string, const char*>> kNoControl = {
     {"-music-volume", "in funkflitzer.ini"},
     {"-skipintro", "in funkflitzer.ini"},
     {"-original", "in funkflitzer.ini"},
+    {"-cheats", "in funkflitzer.ini"},
     {"-race", "other mode"},
     {"-track", "other mode"},
     {"-scene", "other mode"},
@@ -145,7 +146,7 @@ RE_TEST(launcher_every_setting_has_a_control) {
         written.insert(line.key);
         keys.emplace_back(line.section, line.key);
     }
-    check(read == written && read.size() == 13, "the keys the engine reads are the ones it writes");
+    check(read == written && read.size() == 15, "the keys the engine reads are the ones it writes");
     Rig rig;
     const std::vector<std::string> missing = rig.launcher.model.uncovered_keys("game", keys);
     check(missing.empty(), "no control for" + listed(missing));

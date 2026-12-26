@@ -22,10 +22,10 @@ namespace funk {
 WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::string game_dir, float zoom,
                                    bool autopilot)
     : seed(GetTickCount()),
+      zoom(zoom),
       window_(window),
       presenter_(presenter),
       game_dir_(std::move(game_dir)),
-      zoom_(zoom),
       autopilot_(autopilot) {
     // after game_dir_, which is declared later
     keys = {load_key_bindings_file(game_dir_ + "/control1.ini"), load_key_bindings_file(game_dir_ + "/control2.ini")};
@@ -50,7 +50,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     const auto view_of = [&](int w, int h) {
         if (w <= 0 || h <= 0) return RaceView{800, 600, 1.0f};
         if (original) return RaceView{800, 600, std::min(w / 800.0f, h / 600.0f)};
-        return race_view(w, h, track.backdrop.width, track.backdrop.height, zoom_);
+        return race_view(w, h, track.backdrop.width, track.backdrop.height, zoom);
     };
     RaceView view = view_of(window_.client_width(), window_.client_height());
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
@@ -89,12 +89,31 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     long long pictures = 0;
     bool left = false;
     while (true) {
-        if (!window_.pump() || window_.key_down(VK_ESCAPE)) {
+        if (!window_.pump()) {
+            left = true;
+            break;
+        }
+        bool paused = false;
+        if (menu) {
+            WindowInput input = window_.take_input();
+            if (menu->is_open() && pad) {
+                for (const int vk : pad->menu_keys(window_.hwnd())) input.keys.push_back({vk, 0, false, false});
+            }
+            menu->input(input);
+            if (menu->has_jump()) {  // the teleporter leaves this race for another
+                left = true;
+                break;
+            }
+            paused = menu->is_open();
+        }
+        if (sound) sound->set_paused(paused);
+        // the Escape that closed the F10 menu does not leave the race, also while it is held down
+        if (!paused && window_.key_down(VK_ESCAPE) && !(menu && menu->swallows(VK_ESCAPE))) {
             left = true;
             break;
         }
         const Clock::time_point tick = Clock::now();
-        owed = std::min<Clock::duration>(owed + (tick - last_tick), 10 * kStep);
+        if (!paused) owed = std::min<Clock::duration>(owed + (tick - last_tick), 10 * kStep);
         last_tick = tick;
         const DWORD now = GetTickCount();
         // every human car: the first with the keys of player 1 and the first pad, the second (against a friend) with
@@ -121,14 +140,14 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             driver.fire = KeyBindings::down(k.fire, down) || held.fire;
             car.on_input(driver);
         }
-        while (owed >= kStep && !race.is_over()) {
+        while (!paused && owed >= kStep && !race.is_over()) {
             blend.remember(race, picture.scroll_x, picture.scroll_y);
             race.step();
             picture.follow();
             owed -= kStep;
             if (sound) sound->apply(race.sound.take());
         }
-        if (race.is_over() && !over_at) over_at = now;
+        if (race.is_over() && (!over_at || paused)) over_at = now;
         if (over_at && now - over_at > 2000) break;  // the finish stays on screen for a moment
 
         // a window that was resized or maximised in the race: a new view, else the old one would be stretched by a
@@ -158,11 +177,20 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         pictures++;
         bool drawn = false;
         if (w > 0 && h > 0) {
-            drawn = presenter_.draw_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, view.scale);
+            if (paused) {
+                Image still = enlarge_view(frame.pixels, view, track.palette, w, h);
+                menu->draw(still);
+                drawn = presenter_.draw(still);
+            } else {
+                drawn = presenter_.draw_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, view.scale);
+            }
         }
-        Sleep(drawn ? 1 : 15);
+        Sleep(drawn && !paused ? 1 : 15);
     }
-    if (sound) sound->end_race(false);
+    if (sound) {
+        sound->set_paused(false);
+        sound->end_race(false);
+    }
     re::log_line("race %s: %lld pictures in %.1f s", setup.track.c_str(), pictures,
                  std::chrono::duration<double>(Clock::now() - start).count());
     window_.take_input();                     // the keys of the race are not for the menus

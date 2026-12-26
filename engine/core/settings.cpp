@@ -59,7 +59,9 @@ Values known_values(const Settings& s) {
             {"zoom", zoom},
             {"borders", s.display.blur_borders ? "blur" : "black"},
             {"skip_intro", s.skip_intro ? "1" : "0"},
-            {"original", s.original ? "1" : "0"}};
+            {"original", s.original ? "1" : "0"},
+            {"menu_key", s.menu_key},
+            {"cheats", s.cheats ? "1" : "0"}};
 }
 
 void apply_sound(SoundSettings& s, const std::string& key, const std::string& value) {
@@ -85,6 +87,11 @@ void apply(Settings& s, const std::string& key, const std::string& value) {
         s.skip_intro = value != "0";
     } else if (key == "original") {
         s.original = value != "0";
+    } else if (key == "cheats") {
+        s.cheats = value != "0";
+    } else if (key == "menu_key") {
+        for (int i = 1; i <= 12; ++i)
+            if (value == "F" + std::to_string(i)) s.menu_key = value;
     } else if (key == "window") {
         parse_window_mode(value, d.mode);
     } else if (key == "width" || key == "height") {

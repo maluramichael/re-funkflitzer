@@ -30,4 +30,8 @@ private:
     std::vector<TrackInfo> tracks_;  // in the order of the cups
 };
 
+// Every track the game folder has, a Data/<name>.cs with its <name>.rbx: the eight of the cups in their order, then
+// any other by name.
+std::vector<TrackInfo> game_tracks(const std::string& game_dir);
+
 }  // namespace funk

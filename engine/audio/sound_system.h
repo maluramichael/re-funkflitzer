@@ -28,6 +28,8 @@ public:
     void apply(const SoundCommands& commands);
     // The sliders of the option page changed: the next sounds and the music play at these volumes.
     void set_volumes(const Volumes& volumes);
+    // The F10 menu over a race: silence, and everything goes on from where it was.
+    void set_paused(bool paused);
     // UpdateAnnouncements, then the next `frames` of the mix
     void mix(std::int16_t* out, std::size_t frames);
 
@@ -76,6 +78,7 @@ private:
     std::string game_dir_;
     FilmSound film_;
     bool film_open_ = false;  // a film was given and not logged yet
+    bool paused_ = false;
 };
 
 }  // namespace funk::audio

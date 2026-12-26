@@ -61,7 +61,7 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& 
 
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                 const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
-                SdlGamepad* pad, double seconds) {
+                SdlGamepad* pad, double seconds, ui::InternalMenu* menu, SdlInput* input) {
     race.sound.enabled = true;
     race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
     race.sound.announcer_done = [&sound] { return sound.announcer_done(); };
@@ -74,19 +74,39 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
     bool left = false;
     const std::chrono::milliseconds step_time{16};  // the original runs a logic step every 16 ms
     while (true) {
-        if (!window.pump_messages() || (keys != nullptr && window.key_down(re::kVkEscape))) {
+        if (!window.pump_messages()) {
+            left = true;
+            break;
+        }
+        bool paused = false;
+        if (menu != nullptr && input != nullptr) {
+            WindowInput pressed = input->take(window);
+            if (menu->is_open() && pad != nullptr) {
+                for (const int vk : pad->menu_keys(window)) pressed.keys.push_back({vk, 0, false, false});
+            }
+            menu->input(pressed);
+            if (menu->has_jump()) {  // the teleporter leaves this race for another
+                left = true;
+                break;
+            }
+            paused = menu->is_open();
+        }
+        sound.set_paused(paused);
+        // the Escape that closed the F10 menu does not leave the race, also while it is held down
+        if (!paused && keys != nullptr && window.key_down(re::kVkEscape) &&
+            !(menu != nullptr && menu->swallows(re::kVkEscape))) {
             left = true;
             break;
         }
         const Clock::time_point now = Clock::now();
         if (seconds > 0 && std::chrono::duration<double>(now - began).count() >= seconds) break;
-        owed += now - last;
+        if (!paused) owed += now - last;
         last = now;
         if (owed > step_time * 10) owed = step_time * 10;  // after a pause the race does not run to catch up
 
         steer(window, race, keys, pad);
         bool stepped = false;
-        while (owed >= step_time) {
+        while (!paused && owed >= step_time) {
             race.step();
             picture.follow();
             owed -= step_time;
@@ -94,18 +114,20 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
             sound.apply(race.sound.take());
         }
         if (keys != nullptr && race.is_over()) {
-            if (over_at == Clock::time_point{}) over_at = now;
+            if (over_at == Clock::time_point{} || paused) over_at = now;
             if (now - over_at > std::chrono::seconds(2)) break;  // the finish stays on screen for a moment
         }
-        if (stepped) {
+        if (stepped || paused) {
             const Clock::time_point drawing_began = Clock::now();
-            const Image image = race_frame(picture, track, fonts, race);
+            Image image = race_frame(picture, track, fonts, race);
+            if (paused) menu->draw(image);
             window.present(image.pixels.data(), image.width, image.height);
             drawing += Clock::now() - drawing_began;
             ++pictures;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
+    sound.set_paused(false);
     if (pictures > 0) {
         re::log_line("%d pictures in %.1f s, %.2f ms each; player: lap %u, place %u", pictures,
                      std::chrono::duration<double>(Clock::now() - began).count(),
@@ -132,7 +154,7 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);
     window_.set_content_size(picture.view_width, picture.view_height);
 
-    const bool finished = drive_race(window_, race, picture, track, fonts, sound_, keys, pad, 0);
+    const bool finished = drive_race(window_, race, picture, track, fonts, sound_, keys, pad, 0, menu, &input_);
     sound_.end_race(false);
     input_.take(window_);                         // the keys of the race are not for the menus
     if (pad != nullptr) pad->menu_keys(window_);  // nor is a button still held at the finish

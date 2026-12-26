@@ -30,6 +30,12 @@ The options pages of the game (race, sound, graphics) work, and "Save" writes th
 
 "Skip the intro films" is on by default. With it off, the logos and `Intro.avi` play first; a key or a click skips them. "Original mode" (`original = 1` in `funkflitzer.ini`, or `-original`) turns off what the engine adds: the films play and gamepads do nothing.
 
+## The F10 menu
+
+F10 opens a settings menu while the game runs, in the menus and in a race, which stands still meanwhile. It has the settings of the launcher that can change there: the menu key (F1 to F12), intro films, original mode, window mode, zoom, borders, renderer, VSync, the volumes and the keys of both players. Window size and save folder stay in the launcher. Page Up, Page Down or Tab change the tab, the arrows move and change a value, Enter acts, Esc or F10 closes. The mouse works too: a number goes down on the left half of its row and up on the right. Settings are written to `funkflitzer.ini`; renderer, VSync, intro films and original mode count from the next start.
+
+With "Cheats: teleporter for testers" on (launcher, Workshop; `cheats = 1` in `[display]`, or `-cheats`) the menu has one more tab, Teleporter. It starts a single race against the computer on any track of the game folder, from the main menu or out of a race. You choose the car and its upgrades: as carried by the last player, none as in a new game, or all. A jump saves nothing, a cup under way stays as it was. Original mode has no teleporter.
+
 ## Music
 
 The music of the original comes from the game CD. The engine plays it from `music/track<NN>.ogg` or `.wav` in the game folder. To copy it there, put the CD in the drive and press "Copy music from CD" on the Sound page of the launcher; for a CD image, choose its `.cue` above the button first. On the Mac: `funkflitzer -import-music <file.cue> -game <game folder>`.

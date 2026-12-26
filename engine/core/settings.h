@@ -35,6 +35,9 @@ struct Settings {
     bool skip_intro = true;
     // original mode: everything the engine adds is off (the films play, no gamepad); the picture still scales.
     bool original = false;
+    // The F10 menu (ui/internal_menu.h): its key, "F1" to "F12", and whether it has the teleporter for testers.
+    std::string menu_key = "F10";
+    bool cheats = false;
 };
 
 // Missing file or keys keep the defaults; unreadable values too.

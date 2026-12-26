@@ -63,8 +63,17 @@ void SoundSystem::apply(const SoundCommands& commands) {
     }
 }
 
+void SoundSystem::set_paused(bool paused) {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    paused_ = paused;
+}
+
 void SoundSystem::mix(std::int16_t* out, std::size_t frames) {
     const std::lock_guard<std::mutex> lock(mutex_);
+    if (paused_) {
+        std::fill(out, out + frames * 2, std::int16_t{0});
+        return;
+    }
     player_.tick();
     // OnRaceResults: the music of the results comes when the sound of the result is through
     if (after_.track && player_.idle(after_.sound)) {

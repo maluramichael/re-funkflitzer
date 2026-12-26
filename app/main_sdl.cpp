@@ -73,7 +73,7 @@ struct Options {
     int steps = 600;
     float throttle = 0.0f, wheel = 0.0f;
     bool quit = false;
-    bool menu = false, autopilot = false, skipintro = false, original = false, seed_given = false;
+    bool menu = false, autopilot = false, skipintro = false, original = false, cheats = false, seed_given = false;
     std::string save, press, import_music;
 };
 
@@ -108,6 +108,8 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
             o.autopilot = true;
         } else if (a == "-skipintro") {
             o.skipintro = true;
+        } else if (a == "-cheats") {
+            o.cheats = true;
         } else if (a == "-original") {
             o.original = true;
         } else if (a == "-import-music" && has_value) {
@@ -355,6 +357,7 @@ int run_menu(const Options& o) {
     }
     if (settings.original) settings.skip_intro = false;  // the films play as in the original; -skipintro still skips
     if (o.skipintro) settings.skip_intro = true;
+    if (o.cheats) settings.cheats = true;
 
     int width = o.width, height = o.height;
     if (width <= 0) {
@@ -386,6 +389,25 @@ int run_menu(const Options& o) {
     if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
     screen.set_sound(&sound);
     screen.blur_borders = settings.display.blur_borders;
+    funk::ui::InternalHost host;
+    host.settings = [&] {
+        funk::Settings now = settings;
+        now.display.mode =
+            window.mode() == re::WindowMode::Windowed ? funk::WindowMode::Windowed : funk::WindowMode::Borderless;
+        return now;
+    };
+    host.apply = [&](const funk::Settings& chosen) {
+        settings = chosen;
+        window.set_mode(settings.display.mode == funk::WindowMode::Borderless ? re::WindowMode::Borderless
+                                                                              : re::WindowMode::Windowed);
+        screen.blur_borders = settings.display.blur_borders;
+        sound.set_volumes(funk::volumes_of(settings.sound));
+        if (!unattended) funk::save_settings(ini, settings);
+    };
+    // Unseen the F10 menu stays shut, as nobody could close it; a test may ask for it.
+    const bool menu_test = std::getenv("FUNKFLITZER_MENU_TEST") != nullptr;
+    screen.enable_internal_menu(std::move(host), menu_test || (!funk::background_mode() && !o.autopilot));
+    runner.menu = screen.internal();
 
     funk::Session& session = screen.flow().session();
     session.key_down = [&window](int vk) { return window.key_down(vk); };

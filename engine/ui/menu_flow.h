@@ -4,6 +4,7 @@
 // race, src/menus/signin.cpp) and the Open... functions of the screens do.
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "flow/race_setup.h"
@@ -11,6 +12,17 @@
 #include "ui/screens.h"
 
 namespace funk::ui {
+
+// What the player has after a jump of the teleporter: the upgrades they carry, those of a new game (none), or all.
+enum class Kit { Carried, Fresh, Full };
+
+// A race the teleporter of the F10 menu asks for.
+struct Jump {
+    std::string track;  // TrackInfo::name
+    std::string title;
+    int car = 0;  // 1 to 4, 0 the player's own
+    Kit kit = Kit::Carried;
+};
 
 class MenuFlow {
 public:
@@ -30,6 +42,8 @@ public:
     // 0x409660).
     void key(int vk, int ch, bool shift, bool ctrl);
     bool quit() const { return quit_; }
+    // From any page straight into a single race against the computer. It saves nothing.
+    void jump(const Jump& to);
     // WM_CLOSE of the window (src/shell/window.cpp): ShowExitDialog over whatever page is open; "no" leaves the page as
     // it was.
     void ask_quit();
@@ -47,6 +61,7 @@ private:
     void go_back(int stage);                 // GoBack, 0x4304c0
     void play_result_sound();                // SetupRaceResults, the sounds
     void run_race();                         // ShowTrackSelection (0x430030) and ShowRaceResults (0x42f720)
+    void apply_jump();                       // car and upgrades of the teleporter on the field
     void run_cup_race();                     // a race of a cup
 
     Resources& resources_;
@@ -60,6 +75,7 @@ private:
         keys_before_;  // the settings when the option pages were opened, what "cancel" goes back to
     bool quit_ = false;
     int races_ = 0;
+    std::optional<Jump> jump_;   // of the race the teleporter started, until the player goes on to another
     int key_press_ = 0;          // the control Return or Escape presses: the pointer goes over it, then a click
     int key_press_steps_ = 0;    // steps of that left
     MouseState mouse_;           // the pointer of the last step
