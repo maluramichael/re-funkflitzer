@@ -33,7 +33,6 @@
 #include "data/font.h"
 #include "data/resblock.h"
 #include "flow_record.h"
-#include "video_race_picture.h"
 #include "gfx/camera.h"
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
@@ -52,6 +51,7 @@
 #include "sim/sim_dump.h"
 #include "ui/menu_screen.h"
 #include "ui/shot.h"
+#include "video_race_picture.h"
 #include "window_race.h"
 #include "world/track.h"
 
