@@ -13,14 +13,23 @@ constexpr std::size_t kFaceSize = 0x18;
 constexpr std::size_t kTextureSize = 8;
 constexpr std::size_t kVertexSize = 12;
 constexpr std::size_t kKeySize = 0x3c;
+// Parts and frames may share data. The models of the game use each byte less than 1.5 times on average; far more is a
+// broken file whose tables all point at the same place, and would fill the memory.
+constexpr std::size_t kMaxSharing = 16;
 
 // Bounds-checked reader over the entry.
 class Reader {
 public:
-    explicit Reader(Blob blob) : blob_(blob) {}
+    explicit Reader(Blob blob) : blob_(blob), left_(blob.size * kMaxSharing) {}
 
     bool has(std::size_t at, std::size_t count, std::size_t size) const {
         return at <= blob_.size && size != 0 && count <= (blob_.size - at) / size;
+    }
+    // Like has(), for data that is copied out: also false when the file gives far more than it holds.
+    bool take(std::size_t at, std::size_t count, std::size_t size) {
+        if (!has(at, count, size) || count * size > left_) return false;
+        left_ -= count * size;
+        return true;
     }
     template <class T>
     T get(std::size_t at) const {
@@ -34,10 +43,11 @@ public:
 
 private:
     Blob blob_;
+    std::size_t left_;  // bytes that may still be taken
 };
 
 // A Mesh header at `at`: offsets of faces, textures and vertices, with their counts.
-bool read_mesh(const Reader& r, std::size_t at, ModelMesh& mesh, std::string& error) {
+bool read_mesh(Reader& r, std::size_t at, ModelMesh& mesh, std::string& error) {
     if (!r.has(at, 1, kMeshHeader)) {
         error = "mesh header beyond the end";
         return false;
@@ -48,8 +58,8 @@ bool read_mesh(const Reader& r, std::size_t at, ModelMesh& mesh, std::string& er
     mesh.unknown = r.get<std::int32_t>(at + 0x0c);
     const std::size_t vertices = r.get<std::uint32_t>(at + 0x10);
     const std::size_t vertex_count = r.get<std::uint32_t>(at + 0x14);
-    if (!r.has(faces, face_count, kFaceSize) || !r.has(vertices, vertex_count, kVertexSize) ||
-        (textures != 0 && !r.has(textures, face_count, kTextureSize))) {
+    if (!r.take(faces, face_count, kFaceSize) || !r.take(vertices, vertex_count, kVertexSize) ||
+        (textures != 0 && !r.take(textures, face_count, kTextureSize))) {
         error = "faces, textures or vertices beyond the end";
         return false;
     }
@@ -81,7 +91,7 @@ bool read_mesh(const Reader& r, std::size_t at, ModelMesh& mesh, std::string& er
     return true;
 }
 
-bool read_part(const Reader& r, std::size_t at, ModelPart& part, std::string& error) {
+bool read_part(Reader& r, std::size_t at, ModelPart& part, std::string& error) {
     if (!r.has(at, 1, kPartHeader)) {
         error = "part header beyond the end";
         return false;
@@ -94,7 +104,7 @@ bool read_part(const Reader& r, std::size_t at, ModelPart& part, std::string& er
     part.min = r.vec(at + 0x28);
     part.max = r.vec(at + 0x34);
     part.pivot = r.vec(at + 0x40);
-    if (!r.has(keys, key_count, kKeySize) || !r.has(meshes, mesh_count, kMeshHeader)) {
+    if (!r.take(keys, key_count, kKeySize) || !r.take(meshes, mesh_count, kMeshHeader)) {
         error = "key frames or meshes beyond the end";
         return false;
     }
@@ -122,7 +132,7 @@ bool read_part(const Reader& r, std::size_t at, ModelPart& part, std::string& er
 }  // namespace
 
 bool read_model(Blob mod, Model& out, std::string& error) {
-    const Reader r(mod);
+    Reader r(mod);
     if (!r.has(0, 1, kHeader + 4)) {
         error = "model too short";
         return false;

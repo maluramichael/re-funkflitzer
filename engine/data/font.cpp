@@ -71,7 +71,7 @@ bool read_font(Blob fnx, BitmapFont& out, std::string& error) {
         return false;
     }
     out.offsets.resize(count);
-    std::memcpy(out.offsets.data(), fnx.data + offsets, count * 4);
+    if (count > 0) std::memcpy(out.offsets.data(), fnx.data + offsets, count * 4);
     out.widths.assign(fnx.data + widths, fnx.data + widths + 256);
     out.bits.assign(fnx.data + bits, fnx.data + fnx.size);
     // every character that has a width must have its pixels

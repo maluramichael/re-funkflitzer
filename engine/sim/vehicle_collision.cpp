@@ -8,6 +8,8 @@ namespace funk::sim {
 
 namespace {
 
+constexpr float kSmallestStep = 1.0f / 256;  // of the way of a frame, in sweep_walls
+
 inline double D(float v) {
     return v;
 }
@@ -250,6 +252,9 @@ bool Vehicle::sweep_walls(const Vec3& before) {
     const double half_cell = D(sim->grid.scale()) * 0.5f;
     float step = 1.0f;
     if (half_cell < distance_to_go) step = F(half_cell / distance_to_go);
+    // No car goes 128 cells in a frame. A broken track can throw one so far that the original would step for minutes,
+    // or for ever once the step is lost in the float.
+    if (step < kSmallestStep) step = kSmallestStep;
 
     float part = 0.0f;
     do {

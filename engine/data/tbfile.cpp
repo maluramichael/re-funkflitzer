@@ -8,7 +8,6 @@ namespace {
 constexpr int kMaxDepth = 4;
 constexpr std::size_t kChunkHead = 8;
 constexpr std::uint32_t kContainerBit = 0x80000000u;
-constexpr std::size_t kMaxImageBytes = 64u << 20;
 
 template <class T>
 T read(const std::uint8_t* p) {

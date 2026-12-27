@@ -367,14 +367,16 @@ void ScriptVm::sound_set_playing(ScriptSound& sound, int playing) {
 // The volume of a track sound: its own, scaled by the view when it comes from a point (TrackSound::Play and Update,
 // 0x0041b050 and 0x0041af40, ScaleVolume 0x0041b020); the point is on the ground
 int ScriptVm::sound_volume(const ScriptSound& sound) {
-    if (!(sound.flags & 4) || !sound.point) return sound.volume;
+    if (!(sound.flags & 4) || !sound.point || placing_sound_) return sound.volume;
     // Script::GetPoint evaluates an expression that could draw a random number or set a variable. The sound must not
     // change the race, so everything it could touch is put back.
     const std::uint32_t random_state = sim_->random.state;
     const int executed = executed_;
     const std::vector<int> variables = variables_;
     const std::string fault = fault_;
+    placing_sound_ = true;  // a point that starts a sound does not look for the place of that one too
     const Vec3* where = point(static_cast<unsigned>(sound.point));
+    placing_sound_ = false;
     const bool found = where != nullptr;
     const Vec3 place = found ? *where : Vec3{};
     sim_->random.state = random_state;

@@ -24,6 +24,10 @@ struct IndexedImage {
 // 256 colours as 0xAARRGGBB.
 using Palette = std::array<std::uint32_t, 256>;
 
+// A picture with more bytes is not one of this game: the size stands in the file, so it is checked before memory is
+// reserved.
+constexpr std::size_t kMaxImageBytes = 64u << 20;
+
 // The header of one frame (Bitmap, 0x10 bytes) of a bitmap set. `data` is where its data starts in the set.
 struct FrameHeader {
     std::size_t data = 0;

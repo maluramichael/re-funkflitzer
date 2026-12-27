@@ -77,9 +77,10 @@ private:
     // a 32-bit value of the file at a byte position
     std::int32_t int_at(std::size_t at);
 
-    void run(int offset);                                            // 0x00416eb0 Script::Run
-    std::size_t execute(std::size_t at, std::size_t end);            // 0x00416f40 Script::Execute
-    int evaluate(int offset);                                        // 0x00417e00 Script::Evaluate
+    void run(int offset);                                  // 0x00416eb0 Script::Run
+    std::size_t execute(std::size_t at, std::size_t end);  // 0x00416f40 Script::Execute
+    int evaluate(int offset);                              // 0x00417e00 Script::Evaluate
+    int evaluate_at(std::size_t at);
     int* operate(unsigned opcode, int* stack, int* low, int* high);  // 0x00417920 Script::Operate
     int call(unsigned opcode, int* args);                            // 0x00417300 Script::Call
     int get_value(int id);                                           // 0x00417250 Script::GetValue
@@ -131,6 +132,8 @@ private:
     Task* current_ = nullptr;     // TaskList::m_current
     std::uint32_t clock_ = 0;     // the race clock frame the running code sees (g_raceClock.m_frames)
     int nesting_ = 0;             // Execute inside Execute
+    int evaluating_ = 0;          // Evaluate inside Evaluate, through the points of the script functions
+    bool placing_sound_ = false;  // inside sound_volume
     std::vector<int> variables_;  // the variables of the script (values of the file, then what the code sets)
     int executed_ = 0;            // instructions of the running script, against endless code
     std::string fault_;

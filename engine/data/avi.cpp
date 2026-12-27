@@ -30,6 +30,7 @@ constexpr std::uint32_t kAuds = fourcc('a', 'u', 'd', 's');
 constexpr std::uint32_t kCvid = fourcc('c', 'v', 'i', 'd');
 
 constexpr int kMaxSize = 2048;  // a film side beyond this is not a film of this game
+constexpr std::uint32_t kMaxSampleRate = 192000;
 constexpr int kMaxStrips = 32;  // as many as the reference decoder takes
 
 std::uint32_t le16(const std::uint8_t* p) {
@@ -455,11 +456,12 @@ bool AviFilm::parse(std::string& error) {
     const std::int32_t w = static_cast<std::int32_t>(le32(bih + 4));
     const std::int32_t h = static_cast<std::int32_t>(le32(bih + 8));
     bit_count_ = static_cast<int>(le16(bih + 14));
-    const int rows = h < 0 ? -h : h;
-    if (w <= 0 || w > kMaxSize || rows <= 0 || rows > kMaxSize || header_size < 40 || header_size > v.format_size) {
+    if (w <= 0 || w > kMaxSize || h == 0 || h < -kMaxSize || h > kMaxSize || header_size < 40 ||
+        header_size > v.format_size) {
         error = "bad video size";
         return false;
     }
+    const int rows = h < 0 ? -h : h;
     if (bit_count_ != 24 && bit_count_ != 40 && bit_count_ != 8) {
         error = "unsupported Cinepak depth";
         return false;
@@ -488,6 +490,10 @@ bool AviFilm::parse(std::string& error) {
         const std::uint8_t* wf = bytes_.data + a.format;
         if (le16(wf) != 1 || le16(wf + 14) != 16 || le16(wf + 2) < 1 || le16(wf + 2) > 8 || le32(wf + 4) == 0) {
             error = "the sound is not 16-bit PCM";
+            return false;
+        }
+        if (le32(wf + 4) > kMaxSampleRate) {
+            error = "sample rate of the sound";
             return false;
         }
         audio_channels_ = static_cast<int>(le16(wf + 2));

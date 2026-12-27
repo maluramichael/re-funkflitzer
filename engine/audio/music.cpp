@@ -58,6 +58,7 @@ public:
         }
         const stb_vorbis_info info = stb_vorbis_get_info(vorbis_);
         rate_ = static_cast<int>(info.sample_rate);
+        if (rate_ <= 0) error = "Ogg Vorbis file without a sample rate";
         return rate_ > 0;
     }
     int rate() const override { return rate_; }
@@ -96,6 +97,7 @@ public:
             stereo_[i * 2] = left;
             stereo_[i * 2 + 1] = pcm.channels == 2 ? pcm.samples[i * 2 + 1] : left;
         }
+        if (frames_ == 0) error = "music without samples";
         return frames_ > 0;
     }
     int rate() const override { return rate_; }

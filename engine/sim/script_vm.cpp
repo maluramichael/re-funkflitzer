@@ -12,6 +12,7 @@ namespace funk::sim {
 namespace {
 
 constexpr int kMaxNesting = 64;           // the structures of the code inside each other
+constexpr int kMaxExpressions = 64;       // expressions that need each other
 constexpr int kMaxInstructions = 500000;  // one run of the code, the original has no limit but the 500 of a loop
 constexpr int kMaxTaskDepth = 20;         // tasks that start each other
 constexpr std::size_t kStackSize = 32;
@@ -38,7 +39,7 @@ std::uint32_t ScriptVm::word(std::size_t at) {
 }
 
 std::int32_t ScriptVm::int_at(std::size_t at) {
-    if (at + 4 > data_.bytes.size()) {
+    if (data_.bytes.size() < 4 || at > data_.bytes.size() - 4) {
         set_fault("table beyond the end of the file");
         return 0;
     }
@@ -126,7 +127,7 @@ bool ScriptVm::load(RaceSim& sim, const ScriptData& data, const ResBlock& track,
         prop.number = int_at(at + 0x04);
         prop.frame = static_cast<std::uint32_t>(int_at(at + 0x08));
         char name[24];
-        std::snprintf(name, sizeof name, "file%04d.bmx", prop.number + 1);
+        std::snprintf(name, sizeof name, "file%04lld.bmx", prop.number + 1LL);
         prop.frame_count = std::max(frame_count(track.find(name)), 0);
     }
 
@@ -373,7 +374,17 @@ int ScriptVm::evaluate(int offset) {
         set_fault("negative expression offset");
         return 0;
     }
-    std::size_t at = expressions_ + static_cast<std::size_t>(offset);
+    if (evaluating_ >= kMaxExpressions) {
+        set_fault("expressions need each other without end");
+        return 0;
+    }
+    evaluating_++;
+    const int value = evaluate_at(expressions_ + static_cast<std::size_t>(offset));
+    evaluating_--;
+    return value;
+}
+
+int ScriptVm::evaluate_at(std::size_t at) {
     const int count = static_cast<int>(word(at++));
     if (!count) return static_cast<short>(word(at));
 
@@ -622,7 +633,7 @@ int ScriptVm::call(unsigned opcode, int* args) {
             break;
         case 0x6041:
             if (TrackPart* part = part_at(args[0]))
-                part_set_frame(*part, part->frame + 1 > part->frame_count ? 1 : part->frame + 1);
+                part_set_frame(*part, part->frame >= part->frame_count ? 1 : part->frame + 1);
             break;
         case 0x7030:
             result = 0;
@@ -743,7 +754,7 @@ int ScriptVm::call(unsigned opcode, int* args) {
                 // a function of the table: the arguments in the order they were written, the number last
                 const int count = static_cast<int>(code & 0xf) - 1;
                 const int index = args[count];
-                int values[15];
+                int values[15]{};  // a function may read more than the script gives
                 for (int i = 0; i < count; i++) values[i] = args[count - 1 - i];
                 result = ScriptFunctions::call(*this, index, count, values);
             } else if ((code & ~0xfu) != 0xf060) {

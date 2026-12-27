@@ -32,6 +32,10 @@ bool decode_depth_frame(Blob set, int index, DepthFrame& out, std::string& error
         return false;
     }
     const std::size_t limit = static_cast<std::size_t>(frame.width) * frame.height;
+    if (limit > kMaxImageBytes) {
+        error = "depth frame is too large";
+        return false;
+    }
     std::vector<std::uint8_t> bytes;
     const Blob tail{set.data + frame.data, set.size - frame.data};
     if (frame.packing == 0) {
@@ -49,7 +53,7 @@ bool decode_depth_frame(Blob set, int index, DepthFrame& out, std::string& error
     out.width = frame.width / 2;
     out.height = frame.height;
     out.depths.resize(bytes.size() / 2);
-    std::memcpy(out.depths.data(), bytes.data(), bytes.size());
+    if (!bytes.empty()) std::memcpy(out.depths.data(), bytes.data(), bytes.size());
     return true;
 }
 

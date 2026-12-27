@@ -17,8 +17,8 @@ public:
     int height() const { return g_.height; }
 
     // 0x00414920 Grid::GetHeight(int)
-    float height_at(long index) const;
-    double height_at_exact(long index) const;  // the same before it is rounded to float (register value)
+    float height_at(std::int64_t index) const;
+    double height_at_exact(std::int64_t index) const;  // the same before it is rounded to float (register value)
     // 0x00414950 Grid::IsOutside
     bool is_outside(const Vec3& p) const;
     // 0x004149b0 Grid::GetHeight: interpolated between the four corners around p
@@ -29,7 +29,7 @@ public:
     // 0x00414bf0 Grid::GetType
     int get_type(const Vec3& p) const;
     // 0x00414c10 Grid::GetIndex
-    long get_index(const Vec3& p) const;
+    std::int64_t get_index(const Vec3& p) const;
     // 0x00414c50 Grid::GetCell
     Cell get_cell(const Vec3& p) const;
     // 0x00414ca0 Grid::IsInside
@@ -41,6 +41,11 @@ public:
     double height_at_cell_exact(int x, int y) const;
 
 private:
+    // (y << shift) + x in 32 bits like the original: a position far outside wraps around
+    std::int64_t index_of(int x, int y) const {
+        const std::uint32_t row = static_cast<std::uint32_t>(y) << g_.shift;
+        return static_cast<std::int32_t>(row + static_cast<std::uint32_t>(x));
+    }
     TrackGrid g_;
 };
 

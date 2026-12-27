@@ -188,4 +188,11 @@ inline void set_rotation(Matrix3& m, const Vec3& angles) {
     }
 }
 
+// A setting the simulation divides by. The original trusts RCRacers.ini; with 0 there it calculates on with infinite
+// values, here the fallback takes its place. Every other value stays as it is.
+inline double divisor(double value, double fallback) {
+    const double size = value < 0 ? -value : value;
+    return size >= 1e-6 && size <= 1e9 ? value : fallback;
+}
+
 }  // namespace funk::sim

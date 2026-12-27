@@ -1,5 +1,8 @@
 #include "sim/grid.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "sim/x87.h"
 
 namespace funk::sim {
@@ -11,10 +14,18 @@ double cells(float p, float origin, float scale) {
     return (static_cast<double>(p) - origin) * scale;
 }
 
+// The cell a position is in. No grid is wider than 1 << 14 cells: a position further out than kFarAway is outside in
+// any case, and stays a number the callers can still add to and shift.
+int whole_cell(double position) {
+    constexpr double kFarAway = 1 << 16;
+    if (!(position > -kFarAway)) return -(1 << 16);  // also for a position that is not a number
+    return static_cast<int>(std::floor(std::min(position, kFarAway)));
+}
+
 }  // namespace
 
 // 0x00414920 Grid::GetHeight
-float Grid::height_at(long index) const {
+float Grid::height_at(std::int64_t index) const {
     if (index < 0 || static_cast<std::size_t>(index) >= g_.heights.size()) return g_.base_height;
     return g_.height_at(static_cast<std::size_t>(index));
 }
@@ -44,7 +55,7 @@ double Grid::get_height_exact(const Vec3& p) const {
     const int cell_x = x87::ftol(x_cells);
     const int cell_y = x87::ftol(y);
     const float x = to_float(x_cells - cell_x);
-    const long index = (static_cast<long>(cell_y) << g_.shift) + cell_x;
+    const std::int64_t index = index_of(cell_x, cell_y);
     y -= static_cast<float>(cell_y);
     const double h0 = height_at(index);
     const double h1 = height_at(index + 1);
@@ -77,7 +88,12 @@ void Grid::get_normal(const Vec3& p, Vec3& normal) const {
     const double ny = vz * ux - uz * vx;
     const double nz = static_cast<double>(uy) * vx - static_cast<double>(vy) * ux;
     const float nz_f = to_float(nz);
-    const float factor = to_float(1.0f / std::sqrt((nz * nz_f + ny * ny) + static_cast<double>(nx) * nx));
+    const double length = std::sqrt((nz * nz_f + ny * ny) + static_cast<double>(nx) * nx);
+    if (length == 0) {  // so far outside that a step of 1 is lost in the float
+        normal = Vec3{0.0f, 0.0f, 1.0f};
+        return;
+    }
+    const float factor = to_float(1.0f / length);
     normal.x = to_float(static_cast<double>(nx) * factor);
     normal.y = to_float(ny * factor);
     normal.z = to_float(static_cast<double>(nz_f) * factor);
@@ -85,41 +101,40 @@ void Grid::get_normal(const Vec3& p, Vec3& normal) const {
 
 // 0x00414bf0 Grid::GetType
 int Grid::get_type(const Vec3& p) const {
-    const long index = get_index(p);
+    const std::int64_t index = get_index(p);
     if (index < 0 || static_cast<std::size_t>(index) >= g_.types.size()) return 0;
     return g_.types[static_cast<std::size_t>(index)];
 }
 
 // 0x00414c10 Grid::GetIndex
-long Grid::get_index(const Vec3& p) const {
+std::int64_t Grid::get_index(const Vec3& p) const {
     const int x = x87::ftol(cells(p.x, g_.origin_x, g_.scale));
     const int y = x87::ftol(cells(p.y, g_.origin_y, g_.scale));
-    return (static_cast<long>(y) << g_.shift) + x;
+    return index_of(x, y);
 }
 
 // 0x00414c50 Grid::GetCell
 Cell Grid::get_cell(const Vec3& p) const {
-    return Cell{static_cast<int>(std::floor(cells(p.x, g_.origin_x, g_.scale))),
-                static_cast<int>(std::floor(cells(p.y, g_.origin_y, g_.scale)))};
+    return Cell{whole_cell(cells(p.x, g_.origin_x, g_.scale)), whole_cell(cells(p.y, g_.origin_y, g_.scale))};
 }
 
 int Grid::type_at(int x, int y) const {
-    const long index = (static_cast<long>(y) << g_.shift) + x;
+    const std::int64_t index = index_of(x, y);
     if (index < 0 || static_cast<std::size_t>(index) >= g_.types.size()) return 0;
     return g_.types[static_cast<std::size_t>(index)];
 }
 
-double Grid::height_at_exact(long index) const {
+double Grid::height_at_exact(std::int64_t index) const {
     if (index < 0 || static_cast<std::size_t>(index) >= g_.heights.size()) return g_.base_height;
     return g_.heights[static_cast<std::size_t>(index)] * (1.0 / 256.0) + g_.base_height;
 }
 
 double Grid::height_at_cell_exact(int x, int y) const {
-    return height_at_exact((static_cast<long>(y) << g_.shift) + x);
+    return height_at_exact(index_of(x, y));
 }
 
 float Grid::height_at_cell(int x, int y) const {
-    return height_at((static_cast<long>(y) << g_.shift) + x);
+    return height_at(index_of(x, y));
 }
 
 }  // namespace funk::sim

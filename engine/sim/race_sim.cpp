@@ -73,7 +73,8 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     race.mode = options.mode;
     race.type = (options.race_type >= 0 ? options.race_type : game_ini.get_int("Prefs", "raceType", 0)) ? 0 : 1;
     race.laps = options.laps > 0 ? options.laps : game_ini.get_int("Prefs", "raceLength", 1);
-    race.time = race.laps * 3600;
+    race.time =
+        static_cast<int>(static_cast<std::uint32_t>(race.laps) * 3600u);  // any number can stand in the settings
 
     route.load(game_ini, track_name, track_model, race.type);
     car_types = init_car_types(game_ini, grid.scale(), race.mode);

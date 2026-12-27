@@ -1,5 +1,6 @@
 #include "data/grid.h"
 
+#include <cmath>
 #include <cstring>
 
 namespace funk {
@@ -43,6 +44,11 @@ bool read_grid(Blob grd, TrackGrid& out, std::string& error) {
         error = "grid size out of range";
         return false;
     }
+    if (!std::isfinite(out.origin_x) || !std::isfinite(out.origin_y) || !std::isfinite(out.base_height) ||
+        !std::isfinite(out.scale) || out.scale <= 0) {
+        error = "grid position or scale is not a number that can be used";
+        return false;
+    }
     const std::size_t cells = static_cast<std::size_t>(out.height) << out.shift;
     const std::size_t room = grd.size - kHeader;
     if (cells > room || heights < cells || heights > room || cells > (room - heights) / 2) {
@@ -51,7 +57,7 @@ bool read_grid(Blob grd, TrackGrid& out, std::string& error) {
     }
     out.types.assign(grd.data + kHeader, grd.data + kHeader + cells);
     out.heights.resize(cells);
-    std::memcpy(out.heights.data(), grd.data + kHeader + heights, cells * 2);
+    if (cells > 0) std::memcpy(out.heights.data(), grd.data + kHeader + heights, cells * 2);
     return true;
 }
 

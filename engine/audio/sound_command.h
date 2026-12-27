@@ -95,7 +95,9 @@ public:
     // ScaleVolume (0x0041b020): a volume by the place in the view
     int scale(float x, float y, float z, int volume) const {
         if (!enabled) return volume;
-        return (loudness ? loudness(x, y, z) : 100) * volume / 100;
+        // a track script can hold any volume
+        const std::int64_t percent = loudness ? loudness(x, y, z) : 100;
+        return static_cast<int>(percent * volume / 100);
     }
     void stop(int sound) { add(SoundCommand::Kind::stop, sound); }
     void stop_all() { add(SoundCommand::Kind::stop_all, 0); }

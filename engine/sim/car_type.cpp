@@ -77,6 +77,11 @@ void load_settings(CarType& t, const IniFile& ini, int race_mode) {
     if (race_mode == 2)
         t.speed = to_float(ini.get_float("Physics", "RaceFriendSlowDown", 0.8f) * static_cast<double>(t.speed));
 
+    // rating 0: as slow as rating 1
+    t.speed = to_float(divisor(t.speed, 0.876f));
+    t.accel = to_float(divisor(t.accel, 3.96f));
+    t.turning = to_float(divisor(t.turning, 0.0021f));
+
     t.front_wheel_traction = ini.get_float(n, "FrontWheelTraction", 1.0f);
     t.rear_wheel_traction = ini.get_float(n, "RearWheelTraction", 1.0f);
     t.moment_of_inertia = ini.get_float(n, "MomentOfInertia", 5.0f);
@@ -109,8 +114,10 @@ void load_settings(CarType& t, const IniFile& ini, int race_mode) {
         t.tires_rear[i] = ini.get_float(n, "TiresUpgrade" + level + "RearTractionMult", kDefault[i]);
         t.shocks_shock[i] = ini.get_float(n, "ShocksUpgrade" + level + "ShockMult", kDefault[i]);
         t.shocks_cor[i] = ini.get_float(n, "ShocksUpgrade" + level + "CORMult", kCor[i]);
-        t.motor_top_speed[i] = ini.get_float(n, "MotorUpgrade" + level + "TopSpeedMult", kDefault[i]);
-        t.motor_accel[i] = ini.get_float(n, "MotorUpgrade" + level + "AccelMult", kDefault[i]);
+        t.motor_top_speed[i] =
+            to_float(divisor(ini.get_float(n, "MotorUpgrade" + level + "TopSpeedMult", kDefault[i]), kDefault[i]));
+        t.motor_accel[i] =
+            to_float(divisor(ini.get_float(n, "MotorUpgrade" + level + "AccelMult", kDefault[i]), kDefault[i]));
     }
 }
 

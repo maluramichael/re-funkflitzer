@@ -122,7 +122,7 @@ bool read_anim(Blob file, AnimData& out, std::string& error) {
         return false;
     }
     out.words.resize(data_size / 2);
-    std::memcpy(out.words.data(), r.here(), out.words.size() * 2);
+    if (!out.words.empty()) std::memcpy(out.words.data(), r.here(), out.words.size() * 2);
     r.skip(data_size);
     for (std::size_t at = 0; at < out.words.size() && out.words[at] != kAnimStop;) {
         const int n = anim_command_words(out.words[at]);

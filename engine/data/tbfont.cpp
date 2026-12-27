@@ -55,7 +55,7 @@ int TbFont::line_height() const {
 }
 
 std::uint32_t TbFont::word(std::size_t index) const {
-    if (index * 4 + 4 > bits.size()) return 0;
+    if (index >= bits.size() / 4) return 0;
     const std::uint8_t* p = &bits[index * 4];
     return static_cast<std::uint32_t>(p[0]) | static_cast<std::uint32_t>(p[1]) << 8 |
            static_cast<std::uint32_t>(p[2]) << 16 | static_cast<std::uint32_t>(p[3]) << 24;

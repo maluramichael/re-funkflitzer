@@ -36,6 +36,7 @@ bool Volume::fail(const std::string& why) {
     error_ = why;
     bytes_.clear();
     entries_.clear();
+    order_ = {};  // hash() uses it, also after a failed load
     return false;
 }
 

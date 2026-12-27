@@ -155,23 +155,29 @@ struct Quat {
     }
 };
 
+// 1 / length. A broken track or script can give a direction without a length, that one stays 0 instead of infinite.
+inline double inverse(double length) {
+    return length > 0.0 ? 1.0f / length : 0.0;
+}
+
 }  // namespace
 
 // 0x004231a0: the matrix from a direction, the side is the direction turned on the up axis. Written after the
 // machine code: the lengths and x of the forward axis stay in the register.
 void Vehicle::unk0x004231a0(const Vec3& offset) {
-    const Vec3 d = offset;
+    // the way of a broken track can lead straight up or nowhere
+    const Vec3 d = offset.x == 0.0f && offset.y == 0.0f ? Vec3{1.0f, 0.0f, 0.0f} : offset;
     Vec3 side{F(0.0 - d.y), d.x, 0.0f};
     Vec3 up{F(D(side.z) * d.y - D(side.y) * d.z), F(D(d.z) * side.x - D(side.z) * d.x),
             F(D(side.y) * d.x - D(d.y) * side.x)};
 
-    const double forward_inv = 1.0f / std::sqrt((D(d.z) * d.z + D(d.y) * d.y) + D(d.x) * d.x);
+    const double forward_inv = inverse(std::sqrt((D(d.z) * d.z + D(d.y) * d.y) + D(d.x) * d.x));
     const float forward_factor = F(forward_inv);
     const Vec3 forward{F(D(d.x) * forward_inv), F(D(d.y) * forward_factor), F(D(d.z) * forward_factor)};
 
-    const double side_inv = 1.0f / std::sqrt((D(side.y) * side.y + D(side.z) * side.z) + D(side.x) * side.x);
+    const double side_inv = inverse(std::sqrt((D(side.y) * side.y + D(side.z) * side.z) + D(side.x) * side.x));
     side = Vec3{F(side_inv * side.x), F(D(side.y) * side_inv), F(D(side.z) * side_inv)};
-    const double up_inv = 1.0f / std::sqrt((D(up.y) * up.y + D(up.z) * up.z) + D(up.x) * up.x);
+    const double up_inv = inverse(std::sqrt((D(up.y) * up.y + D(up.z) * up.z) + D(up.x) * up.x));
     up = Vec3{F(up_inv * up.x), F(D(up.y) * up_inv), F(D(up.z) * up_inv)};
 
     set_column(matrix, 0, forward);
@@ -401,10 +407,10 @@ void Vehicle::tilt(const Vec2& direction, float amount) {
 
     // Vector3::Length (0x00412390): (x x + y y) + z z
     const auto length_of = [](const Vec3& v) { return std::sqrt((D(v.x) * v.x + D(v.y) * v.y) + D(v.z) * v.z); };
-    forward = scaled(forward, F(1.0f / length_of(forward)));
-    const double side_inv = 1.0f / length_of(side);
+    forward = scaled(forward, F(inverse(length_of(forward))));
+    const double side_inv = inverse(length_of(side));
     side = Vec3{F(side_inv * side.x), F(side_inv * side.y), F(D(side.z) * side_inv)};
-    const double up_inv = 1.0f / length_of(up);
+    const double up_inv = inverse(length_of(up));
     up = Vec3{F(up_inv * up.x), F(D(up.y) * up_inv), F(D(up.z) * up_inv)};
 
     set_column(matrix, 0, forward);
@@ -535,15 +541,15 @@ void Vehicle::ground() {
         up = Vec3{F(sz * fy - sy * fz), F(fz * sx - sz * fx), F(sy * fx - D(fy) * sx)};
         Vec3 side{F(fz * up.y - D(fy) * up.z), F(fx * up.z - fz * up.x), F(D(fy) * up.x - D(up.y) * fx)};
 
-        const double forward_inv = 1.0f / std::sqrt((D(fy) * fy + fz * fz) + fx * fx);
+        const double forward_inv = inverse(std::sqrt((D(fy) * fy + fz * fz) + fx * fx));
         const float forward_factor = F(forward_inv);
         const float forward_x = F(fx * forward_inv);
         fy = F(D(fy) * forward_factor);
         fz_f = F(D(fz_f) * forward_factor);
 
-        const double side_inv = 1.0f / std::sqrt((D(side.z) * side.z + D(side.y) * side.y) + D(side.x) * side.x);
+        const double side_inv = inverse(std::sqrt((D(side.z) * side.z + D(side.y) * side.y) + D(side.x) * side.x));
         side = Vec3{F(side_inv * side.x), F(D(side.y) * side_inv), F(D(side.z) * side_inv)};
-        const double up_inv = 1.0f / std::sqrt((D(up.x) * up.x + D(up.y) * up.y) + D(up.z) * up.z);
+        const double up_inv = inverse(std::sqrt((D(up.x) * up.x + D(up.y) * up.y) + D(up.z) * up.z));
         up = Vec3{F(up_inv * up.x), F(D(up.y) * up_inv), F(up_inv * up.z)};
 
         set_column(matrix, 0, Vec3{forward_x, fy, fz_f});
@@ -552,7 +558,7 @@ void Vehicle::ground() {
 
         if (!(unk0xc4 & 0x10) && wheel_contact) {
             // the ground plane under the corners
-            const double plane_inv = 1.0f / std::sqrt((D(up.x) * up.x + D(up.z) * up.z) + D(up.y) * up.y);
+            const double plane_inv = inverse(std::sqrt((D(up.x) * up.x + D(up.z) * up.z) + D(up.y) * up.y));
             const Vec3 plane_normal{F(plane_inv * up.x), F(D(up.y) * plane_inv), F(plane_inv * up.z)};
             const float plane_distance =
                 F(-((D(plane_normal.x) * front.x + D(plane_normal.z) * front.z) + D(plane_normal.y) * front.y));
@@ -866,10 +872,10 @@ void Vehicle::unk0x004260f0() {
 
         // (y y + z z) + x x
         const auto slip_length = [](const Vec3& v) { return std::sqrt((D(v.y) * v.y + D(v.z) * v.z) + D(v.x) * v.x); };
-        if (slip_length(slip) > grip) {
+        if (const double length = slip_length(slip); length > grip) {
             // the dirt that flies up: only the random numbers are used up
             for (int k = 0; k < 5; ++k) sim->effect_random.step();
-            slip = scaled(slip, F(D(grip) * car.kinetic_friction_adjust / slip_length(slip)));
+            if (length > 0) slip = scaled(slip, F(D(grip) * car.kinetic_friction_adjust / length));
         }
 
         forces[i] = slip;

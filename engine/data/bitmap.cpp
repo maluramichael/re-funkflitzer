@@ -131,15 +131,19 @@ bool decode_frame(Blob set, int index, IndexedImage& out, std::string& error) {
     out.width = width;
     out.height = height;
     out.packing = packed;
-    out.pixels.assign(size, 0);
+    if (size > kMaxImageBytes) {
+        error = "frame of " + std::to_string(width) + " x " + std::to_string(height) + " pixels is too large";
+        return false;
+    }
     if (packed == 0) {
         if (size > set.size - data) {
             error = "frame data beyond the end";
             return false;
         }
-        std::memcpy(out.pixels.data(), set.data + data, size);
+        out.pixels.assign(set.data + data, set.data + data + size);
         return true;
     }
+    out.pixels.assign(size, 0);
     const Blob tail{set.data + data, set.size - data};
     if ((packed & 0xf) != 0xd) {
         // Any non-zero type is LZO (Unpack, src/chaos/io/unpack.cpp).
