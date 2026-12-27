@@ -468,16 +468,16 @@ RE_TEST(broken_sizes_are_refused) {
 }
 
 RE_TEST(broken_film_header) {
-    const auto open = [](const char* tag, std::size_t offset, std::uint32_t value) {
+    const auto open = [](const Bytes& tag, std::size_t offset, std::uint32_t value) {
         Bytes film = small_film();
-        const auto at = std::search(film.begin(), film.end(), tag, tag + 4);
+        const auto at = std::search(film.begin(), film.end(), tag.begin(), tag.end());
         std::memcpy(&film[static_cast<std::size_t>(at - film.begin()) + offset], &value, sizeof value);
         std::string error;
         return use_film({film.data(), film.size()}, error) ? std::string("opened") : error;
     };
-    check(open("strf", 8 + 8, 0x80000000u) == "bad video size", "a height that has no positive value");
+    check(open({'s', 't', 'r', 'f'}, 8 + 8, 0x80000000u) == "bad video size", "a height that has no positive value");
     // the format of the sound: tag 1 and 2 channels, then the rate
-    check(open("\1\0\2\0", 4, 0xffffffffu) == "sample rate of the sound", "a rate that would be negative");
+    check(open({1, 0, 2, 0}, 4, 0xffffffffu) == "sample rate of the sound", "a rate that would be negative");
 }
 
 RE_TEST(broken_volume_leaves_no_hash) {

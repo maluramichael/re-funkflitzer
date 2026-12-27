@@ -389,7 +389,7 @@ int ScriptVm::evaluate_at(std::size_t at) {
     if (!count) return static_cast<short>(word(at));
 
     const unsigned mask = word(at++);
-    int stack[kStackSize];
+    int stack[kStackSize]{};
     int* const top_limit = stack + kStackSize;
     int* top = top_limit;
     unsigned bit = 1;
