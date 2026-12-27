@@ -189,7 +189,7 @@ int fail(const std::string& message) {
 // Where funkflitzer.ini and save/ are: next to the program. An .app is replaced on an update and signed as it is, so
 // it keeps them in the user's Library.
 std::string user_dir() {
-    const std::string dir = program_dir();
+    std::string dir = program_dir();
     const char* home = std::getenv("HOME");
     if (dir.find(".app/Contents/MacOS") == std::string::npos || !home) return dir;
     const std::string library = std::string(home) + "/Library/Application Support/funkflitzer";

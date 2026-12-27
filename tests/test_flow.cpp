@@ -108,6 +108,7 @@ RE_TEST_DATA(menu_screen_takes_window_input) {
     check(first.width == 1700 && first.height == 1300, "the frame has the window's size");
     funk::ui::Control* c = screen.flow().current().page().find(0x837);
     check(c != nullptr, "the first choice");
+    if (!c) return;
     const int scale = 2, ox = (1700 - 800 * scale) / 2, oy = (1300 - 600 * scale) / 2;
     funk::WindowInput in;
     in.mouse_x = ox + (c->x + c->width / 2) * scale;
@@ -241,6 +242,7 @@ RE_TEST_DATA(menu_screen_button_edge_at_one_and_a_half) {
     const funk::ui::Page& page = screen.flow().current().page();
     const funk::ui::Control* c = screen.flow().current().page().find(0x837);
     check(c != nullptr, "the first choice");
+    if (!c) return;
     funk::WindowInput in;
     in.mouse_y = (c->y + c->height / 2) * 3 / 2;
     int wrong = 0;
