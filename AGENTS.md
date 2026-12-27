@@ -41,7 +41,7 @@ Look at the picture before you say it is right.
 | `engine/ui/`, `engine/audio/`, `engine/gfx/` | menus, sound, drawing |
 | `app/`, `launcher/`, `setup/` | command line, launcher, installer |
 | `src/` | the matching decompilation, built with Visual C++ 6.0, not part of the engine |
-| `tests/` | `test_<module>.cpp`, `RE_TEST(name)`, with game data `RE_TEST_DATA(name)` |
+| `tests/` | `test_<module>.cpp`, `RE_TEST(name)`, with game data `RE_TEST_DATA(name)`; damaged files for every reader in `test_broken_files.cpp`, a new format gets a smallest file in `small_files.h` |
 
 [docs/architecture.md](docs/architecture.md) has the table "I want to ... look at ...". Every function of the original with its address is in `docs/funktionen.csv`, how Visual C++ 6.0 translates a spelling in `docs/codegen.md` (German).
 
