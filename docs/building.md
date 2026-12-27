@@ -41,7 +41,7 @@ pwsh -File tools/check.ps1
 uv run --no-project python -I tools/check_files.py
 ```
 
-Without a game folder the tests that need game data skip themselves. `tools/check.ps1` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `-Full` also for memory leaks. `tools/check_files.py` refuses game files, programs and decompiled code.
+Without a game folder the tests that need game data skip themselves. `tools/check.ps1` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `-Full` also for memory leaks. On macOS and Linux `sh tools/check.sh` checks format and lint (needs `uv`), `--fix` formats all files. `tools/check_files.py` refuses game files, programs and decompiled code.
 
 ## The matching code
 

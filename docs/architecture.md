@@ -89,7 +89,7 @@ It keeps the file of the launcher before it: `funkflitzer.ini` beside the progra
 - `d3d9.dll` is loaded at run time, the exe starts without DirectX 9 and falls back to GDI.
 - Background mode (`FUNKFLITZER_BACKGROUND=1` or `-background`): window off all screens, never activated, no borderless mode, no settings file. The test program always runs in it.
 - Format, lint, AddressSanitizer and the leak check: `pwsh -File tools/check.ps1`.
-- Git hooks are in `.githooks/`, switched on once per clone with `git config core.hooksPath .githooks` (also covers its worktrees). They refuse private data in files and commit texts and merge commits (`re-history`, false alarms go into `.re-allow`); before a push on Windows they also run `tools/check.ps1`.
+- Git hooks are in `.githooks/`, switched on once per clone with `git config core.hooksPath .githooks` (also covers its worktrees). They refuse private data in files and commit texts and merge commits (`re-history`, false alarms go into `.re-allow`); before a push they also check format and the lint of the changed files (`tools/check.ps1` on Windows, `tools/check.sh` elsewhere).
 
 ## macOS (Apple Silicon, native arm64)
 

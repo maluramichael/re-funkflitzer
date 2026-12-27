@@ -18,7 +18,7 @@ re-funkflitzer is a new engine in C++ for Funk-Flitzer (1999), next to a matchin
 | Engine, Windows | `cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp`, then `cmake --build .local/build --config Release` |
 | Engine, macOS | `cmake -S . -B .local/build-mac -DCMAKE_BUILD_TYPE=Release`, then `cmake --build .local/build-mac` |
 | Tests | `.local/build/tests/Release/funkflitzer_test.exe <game folder>` |
-| Before a pull request | `pwsh -File tools/check.ps1`, `uv run --no-project python -I tools/check_files.py` |
+| Before a pull request | `pwsh -File tools/check.ps1` (macOS, Linux: `sh tools/check.sh`, format and lint only), `uv run --no-project python -I tools/check_files.py` |
 | Matching code (Visual C++ 6.0) | `uv run tools/check.py [address]` |
 
 Requirements: [docs/building.md](docs/building.md). Tests that need game data skip themselves without it, so "passed" with many skipped cases says little about the game: report the number of skipped cases. `check.ps1` without `-Full` builds no Debug build: after changes in `engine/` also run `-Only asan,leak`, the Debug assertions on GitHub find accesses behind the end of a vector.
