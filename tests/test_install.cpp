@@ -41,12 +41,21 @@ const std::map<std::string, std::string> kNotRead = {
     {"Readme.txt", "text for people"},
     {"Uninst.isu", "script of the uninstaller"},
     {"Intro.avi", "the intro film, no reader yet"},
-    {"funkflitzer", "the Mac program of this engine, next to the data"},
 };
 
-// Not-read files that only one kind of copy has: the installer writes the texts and its script, the CD holds the film,
-// the Mac has its program there.
-const std::set<std::string> kOptional = {"EULA.txt", "Readme.txt", "Uninst.isu", "Intro.avi", "funkflitzer"};
+// What our programs put next to the data when they are installed there. None of it has to exist.
+const std::map<std::string, std::string> kOurFiles = {
+    {"funkflitzer", "the engine on the Mac"},
+    {"funkflitzer.exe", "the engine on Windows"},
+    {"funkflitzer-launcher", "the launcher on the Mac"},
+    {"funkflitzer-launcher.exe", "the launcher on Windows"},
+    {"funkflitzer.log", "log of the engine"},
+    {"funkflitzer-launcher.log", "log of the launcher"},
+    {".re-commit", "the commit the installed programs were built from"},
+};
+
+// Not-read files that only one kind of copy has: the installer writes the texts and its script, the CD holds the film.
+const std::set<std::string> kOptional = {"EULA.txt", "Readme.txt", "Uninst.isu", "Intro.avi"};
 
 // Files or entries that fail and are known to: path (entries as archive/NAME) and the reason. The goal is an empty
 // list.
@@ -188,6 +197,8 @@ RE_TEST_DATA(every_file_of_the_installation) {
         const std::string type = extension(rel);
         if (kNotRead.count(rel) != 0) {
             report.not_read[rel] = kNotRead.at(rel);
+        } else if (kOurFiles.count(rel) != 0) {
+            report.not_read[rel] = kOurFiles.at(rel);
         } else if (type == ".rbx") {
             funk::ResBlock block;
             if (!block.load(path)) {
