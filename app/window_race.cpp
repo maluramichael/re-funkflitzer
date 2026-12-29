@@ -3,23 +3,69 @@
 #include <windows.h>
 #include <mmsystem.h>
 
-#include <algorithm>
 #include <chrono>
 #include <utility>
 #include <vector>
 
 #include "gfx/hud.h"
 #include "gfx/view.h"
+#include "race_loop.h"
 #include "re/log.h"
-#include "sim/blend.h"
-#include "sim/driver_input.h"
-#include "sim/race_hud.h"
 #include "sim/race_picture.h"
 #include "sim/race_runner.h"
 #include "sim/race_sim.h"
 #include "world/track.h"
 
 namespace funk {
+
+namespace {
+
+// The window, the presenter and the pads for run_race_loop. What it is given must outlive it.
+class Win32RaceWindow : public RaceWindow {
+public:
+    // `pad` nullptr: no pads (original mode).
+    Win32RaceWindow(Window& window, Presenter& presenter, Gamepad* pad)
+        : window_(window), presenter_(presenter), pad_(pad) {
+        timeBeginPeriod(1);  // the Sleep(1) of wait must not take a whole 15.6 ms timer tick
+    }
+    ~Win32RaceWindow() override { timeEndPeriod(1); }
+    Win32RaceWindow(const Win32RaceWindow&) = delete;
+    Win32RaceWindow& operator=(const Win32RaceWindow&) = delete;
+    Win32RaceWindow(Win32RaceWindow&&) = delete;
+    Win32RaceWindow& operator=(Win32RaceWindow&&) = delete;
+
+    bool pump() override { return window_.pump(); }
+    WindowInput take_input() override { return window_.take_input(); }
+    bool key_down(int vk) const override { return window_.key_down(vk); }
+    int width() const override { return window_.client_width(); }
+    int height() const override { return window_.client_height(); }
+    PadButtons pad(int seat) override { return pad_ != nullptr ? pad_->read(window_.hwnd(), seat) : PadButtons{}; }
+    std::vector<int> pad_menu_keys() override {
+        return pad_ != nullptr ? pad_->menu_keys(window_.hwnd()) : std::vector<int>{};
+    }
+    bool show(const IndexedImage& frame, const Palette& palette, const RaceView& view,
+              ui::InternalMenu* open_menu) override {
+        ++pictures_;
+        const int w = width(), h = height();
+        if (w <= 0 || h <= 0) return false;
+        if (open_menu == nullptr)
+            return presenter_.draw_view(frame, palette, w, h, frame.width / 2, frame.height / 2, view.scale);
+        Image still = enlarge_view(frame.pixels, view, palette, w, h);
+        open_menu->draw(still);
+        return presenter_.draw(still);
+    }
+    void wait(bool drawn, bool paused) override { Sleep(drawn && !paused ? 1 : 15); }
+
+    long long pictures() const { return pictures_; }
+
+private:
+    Window& window_;
+    Presenter& presenter_;
+    Gamepad* pad_;
+    long long pictures_ = 0;
+};
+
+}  // namespace
 
 WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::string game_dir, float zoom,
                                    bool autopilot)
@@ -49,135 +95,39 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         return result;
     }
     // the original's 800x600 around the car, enlarged to the window; original mode shows exactly that, with bars
-    const auto view_of = [&](int w, int h) {
-        return window_view(w, h, track.backdrop.width, track.backdrop.height, zoom, original);
-    };
-    RaceView view = view_of(window_.client_width(), window_.client_height());
+    const RaceView view = window_view(window_.client_width(), window_.client_height(), track.backdrop.width,
+                                      track.backdrop.height, zoom, original);
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
     picture.show_map = setup.show_map;
     picture.flip_view = setup.flip_view;
     picture.settle();
-    if (sound) {
-        race.sound.enabled = true;
-        race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
-        race.sound.announcer_done = [this] { return sound->announcer_done(); };
-        sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
-    }
+    if (sound) sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
     HudFonts fonts;
     const bool hud = fonts.load(game_dir_ + "/Data", error);  // without the fonts the race has only the picture
     if (!hud) re::log_line("race %s: no text: %s", setup.track.c_str(), error.c_str());
-    IndexedImage frame;
-    frame.width = picture.view_width;
-    frame.height = picture.view_height;
     re::log_line("race %s: %zu cars, %d laps, view %dx%d", setup.track.c_str(), race.vehicles.size(), race.race.laps,
                  view.width, view.height);
 
-    // the original reads the keys once per frame before the logic steps. A picture between two steps shows the poses
-    // in between, so a faster monitor sees motion (not with `original`).
+    Win32RaceWindow race_window(window_, presenter_, pad);
+    RaceLoopOptions loop;
+    loop.keys = &keys;
+    loop.menu = menu;
+    loop.performance = performance;
+    loop.sound = sound;
+    loop.zoom = original ? nullptr : &zoom;
+    loop.fonts = hud ? &fonts : nullptr;
+    loop.names = setup.show_names;
+    loop.draw_every_pass = true;
     using Clock = std::chrono::steady_clock;
-    constexpr auto kStep = sim::Blend::kStep;
-    // Sleep(1) below must not take a whole 15.6 ms timer tick
-    struct FineTimer {
-        FineTimer() { timeBeginPeriod(1); }
-        ~FineTimer() { timeEndPeriod(1); }
-    } fine_timer;
-    sim::Blend blend;
-    blend.remember(race, picture.scroll);  // for the pictures before the first step
     const Clock::time_point start = Clock::now();
-    Clock::time_point last_tick = start;
-    Clock::duration owed{};
-    DWORD over_at = 0;
-    long long pictures = 0;
-    bool left = false;
-    while (true) {
-        if (!window_.pump()) {
-            left = true;
-            break;
-        }
-        bool paused = false;
-        WindowInput input = window_.take_input();
-        if (performance) performance->take_keys(input);
-        if (menu) {
-            if (menu->is_open() && pad) {
-                for (const int vk : pad->menu_keys(window_.hwnd())) input.keys.push_back({vk, 0, false, false});
-            }
-            menu->input(input);
-            if (menu->has_jump()) {  // the teleporter leaves this race for another
-                left = true;
-                break;
-            }
-            paused = menu->is_open();
-        }
-        if (sound) sound->set_paused(paused);
-        // the Escape that closed the F10 menu does not leave the race, also while it is held down
-        if (!paused && window_.key_down(VK_ESCAPE) && !(menu && menu->swallows(VK_ESCAPE))) {
-            left = true;
-            break;
-        }
-        const Clock::time_point tick = Clock::now();
-        if (!paused) owed = std::min<Clock::duration>(owed + (tick - last_tick), 10 * kStep);
-        last_tick = tick;
-        const DWORD now = GetTickCount();
-        // every human car: player 1 with the first keys and the first pad, player 2 (against a friend) with the second
-        const std::vector<int> players = race.players();
-        for (std::size_t human = 0; human < players.size() && human < keys.size(); human++) {
-            sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[human])];
-            const KeyBindings& k = keys[human];
-            const int pad_index = static_cast<int>(human);
-            if (car.control == 2) continue;  // the autopilot drives it
-            const auto down = [this](int key) { return window_.key_down(key); };
-            const PadButtons held = pad ? pad->read(window_.hwnd(), pad_index) : PadButtons{};
-            car.on_input(sim::driver_keys(down, &k, held));
-        }
-        while (!paused && owed >= kStep && !race.is_over()) {
-            blend.remember(race, picture.scroll);
-            race.step();
-            picture.follow();
-            owed -= kStep;
-            if (sound) sound->apply(race.sound.take());
-        }
-        if (race.is_over() && (!over_at || paused)) over_at = now;
-        if (over_at && now - over_at > 2000) break;  // the finish stays on screen for a moment
-
-        // a window that was resized or maximised in the race: a new view, else the old one would be stretched by a
-        // fraction (blurred) and the camera would keep the car in the middle of the old size
-        const int w = window_.client_width(), h = window_.client_height();
-        view = view_of(w, h);
-        if (w > 0 && h > 0 && (view.width != picture.view_width || view.height != picture.view_height)) {
-            picture.view_width = frame.width = view.width;
-            picture.view_height = frame.height = view.height;
-            picture.settle();
-            blend.remember(race, picture.scroll);
-        }
-
-        blend.draw_between(race, picture.scroll, owed, original, [&] {
-            frame.pixels = picture.render().pixels;
-            // the texts too: the names stay on their cars between the steps
-            if (hud) sim::draw_race_texts(frame.pixels, track.palette, fonts, race, picture, setup.show_names);
-        });
-        pictures++;
-        bool drawn = false;
-        if (w > 0 && h > 0) {
-            if (paused) {
-                Image still = enlarge_view(frame.pixels, view, track.palette, w, h);
-                menu->draw(still);
-                drawn = presenter_.draw(still);
-            } else {
-                drawn = presenter_.draw_view(frame, track.palette, w, h, frame.width / 2, frame.height / 2, view.scale);
-            }
-        }
-        Sleep(drawn && !paused ? 1 : 15);
-    }
-    if (sound) {
-        sound->set_paused(false);
-        sound->end_race(false);
-    }
-    re::log_line("race %s: %lld pictures in %.1f s", setup.track.c_str(), pictures,
+    const bool finished = run_race_loop(race_window, race, picture, track, loop);
+    if (sound) sound->end_race(false);
+    re::log_line("race %s: %lld pictures in %.1f s", setup.track.c_str(), race_window.pictures(),
                  std::chrono::duration<double>(Clock::now() - start).count());
     window_.take_input();                     // the keys of the race are not for the menus
     if (pad) pad->menu_keys(window_.hwnd());  // nor is a button still held at the finish
 
-    result = sim::result_of(race, !left);
+    result = sim::result_of(race, finished);
     for (const RacerResult& r : result.order) {
         const sim::Vehicle& v = race.vehicles[static_cast<std::size_t>(r.entry)];
         re::log_line("race over: %s place %d time %u laps %d", v.view_name.c_str(), v.view_rank, r.time, r.laps_done);

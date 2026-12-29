@@ -20,7 +20,7 @@ Fonts are the 1-bit `.tbf` files (`data/tbfont`, `ui/text`).
 The path of a single race is main menu, name (`enter_name`), track, car, paint, race, results, main menu.
 A race is described by `RaceSetup` and answered by `RaceResult` (`flow/race_setup.h`).
 `RaceRunner` is the one interface to the simulation: `sim/race_runner` turns the field into `SimOptions` (one `SimDriver` per car, in the same order) and the places back into a `RaceResult`.
-`SimRaceRunner` plays a race without a window, `app/window_race` (Windows) and `app/sdl_race` (Mac, Linux) in the window with the keys of the controls page, and `app/flow_record` records the whole way into a video, clicking the controls like a player.
+`SimRaceRunner` plays a race without a window, `app/window_race` (Windows) and `app/sdl_race` (Mac, Linux) in the window with the keys of the controls page (both on the loop of `app/race_loop`), and `app/flow_record` records the whole way into a video, clicking the controls like a player.
 `StubRaceRunner` returns a plausible result for tests of the menus alone.
 
 ### Race field
