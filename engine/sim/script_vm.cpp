@@ -141,7 +141,7 @@ bool ScriptVm::load(RaceSim& sim, const ScriptData& data, const ResBlock& track,
         sprite.flags = static_cast<std::uint32_t>(int_at(at + 0x14));
         sprite.frame = static_cast<std::uint32_t>(int_at(at + 0x18));
         sprite.size = static_cast<std::uint32_t>(int_at(at + 0x1c));
-        std::memcpy(&sprite.position, data.bytes.data() + at + 0x20, sizeof(Vec3));
+        std::memcpy(static_cast<void*>(&sprite.position), data.bytes.data() + at + 0x20, sizeof(Vec3));
     }
 
     sounds.resize(static_cast<std::size_t>(data.sound_count) + 1);

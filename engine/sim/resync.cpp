@@ -161,8 +161,8 @@ void load_pickups_and_weapons(RaceSim& sim, const Record& record) {
         w.unk0x0c = static_cast<int>(d[3]);
         w.timer = static_cast<int>(d[4]);
         w.sound = static_cast<int>(d[5]);
-        std::memcpy(&w.position, &d[6], 12);
-        std::memcpy(&w.velocity, &d[9], 12);
+        std::memcpy(static_cast<void*>(&w.position), &d[6], 12);
+        std::memcpy(static_cast<void*>(&w.velocity), &d[9], 12);
         const int slot = model_slot(d[0x30 / 4]);
         w.model = slot;
         w.target = d[0x194 / 4] >= kFirstVehicle ? static_cast<int>((d[0x194 / 4] - kFirstVehicle) / 0x498) : -1;
@@ -178,10 +178,10 @@ void load_pickups_and_weapons(RaceSim& sim, const Record& record) {
             model.transparent_parts = m[2];
             model.frame = m[3];
             model.color = static_cast<int>(m[4]);
-            std::memcpy(&model.position, &m[5], 12);
-            std::memcpy(&model.rotation, &m[8], 12);
+            std::memcpy(static_cast<void*>(&model.position), &m[5], 12);
+            std::memcpy(static_cast<void*>(&model.rotation), &m[8], 12);
             model.own_part = static_cast<int>(m[11]);
-            std::memcpy(&model.part_rotation, &m[12], 12);
+            std::memcpy(static_cast<void*>(&model.part_rotation), &m[12], 12);
             model.pose_frame = static_cast<int>(m[15]);
             model.part_color = static_cast<int>(m[16]);
         }
