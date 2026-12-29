@@ -134,7 +134,7 @@ RE_TEST_DATA(contact_sheets_depth) {
     funk::Image sprites(kColumns * kCell, 3 * kCell, 0xFF303030u);
     int tile = 0;
     for (const char* mask : {"FILE0401.ZBX", "FILE0415.ZBX", "FILE0427.ZBX"}) {
-        char sprite[16];
+        char sprite[32];
         std::snprintf(sprite, sizeof(sprite), "FILE%04d.BMX", std::stoi(std::string(mask).substr(4, 4)) - 1);
         const funk::Blob bmx = yard.find(sprite);
         const funk::Blob zbx = yard.find(mask);

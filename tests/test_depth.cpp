@@ -37,7 +37,7 @@ RE_TEST_DATA(sprite_masks_match_their_sprites) {
         for (std::size_t i = 0; i < block.count(); ++i) {
             const std::string& entry = block.name(i);
             if (entry.size() != 12 || entry.compare(0, 4, "FILE") != 0 || entry.compare(8, 4, ".ZBX") != 0) continue;
-            char sprites[16];
+            char sprites[32];
             std::snprintf(sprites, sizeof(sprites), "FILE%04d.BMX", std::stoi(entry.substr(4, 4)) - 1);
             const funk::Blob bmx = block.find(sprites);
             const funk::Blob zbx = block.data(i);
