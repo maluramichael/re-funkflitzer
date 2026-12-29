@@ -75,7 +75,7 @@ bool run_hidden(const std::string& game_dir, const std::filesystem::path& home) 
     const std::string args = "-game \"" + std::filesystem::absolute(game_dir).string() +
                              "\" -menu -original -background -size 800x600 -seconds 25";
 #ifdef _WIN32
-    static_cast<void>(home);  // the log lies next to the program
+    static_cast<void>(home);  // only the Mac program writes there
     std::string command = "\"" FUNK_PROGRAM "\" " + args;
     STARTUPINFOA startup{};
     startup.cb = sizeof startup;
@@ -105,10 +105,10 @@ RE_TEST_DATA(film_sound_of_the_real_program) {
     if (!std::filesystem::exists(game_dir + "/Intro.avi")) return;
     namespace fs = std::filesystem;
     const fs::path home = fs::temp_directory_path() / "funkflitzer_film_sound";
-#ifdef _WIN32
-    const fs::path log = fs::path(FUNK_PROGRAM).parent_path() / "funkflitzer.log";
-#else
+#ifdef __APPLE__
     const fs::path log = home / "Library/Logs/funkflitzer.log";
+#else
+    const fs::path log = fs::path(FUNK_PROGRAM).parent_path() / "funkflitzer.log";
 #endif
     fs::create_directories(log.parent_path());
     fs::remove(log);
