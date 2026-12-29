@@ -109,7 +109,8 @@ int Garage::on_command(int id, int input) {
             request_ = {Go::kOpen, 0, 0, paint_page(profile().car), ""};
             break;
         case 0xa30:
-            break;  // the page about the cars (about_veh.tbi) is not ported
+            request_ = {Go::kOpen, 0, 0, "", "about_veh.tbi"};
+            break;
         case 0xa31:
             choose(3, input);
             break;
@@ -124,6 +125,40 @@ int Garage::on_command(int id, int input) {
             break;
         case 0xa35:
             choose(kNextCar[(profile().car - 1) & 3] + 1, 0);
+            break;
+        default:
+            break;
+    }
+    return input;
+}
+
+AboutCars::AboutCars(Resources& resources) : Menu(resources, "about_veh.tbi") {
+    if (!ok()) return;
+    show(0x1f49);
+    open();
+}
+
+void AboutCars::show(int text) {
+    for (const int id : {0x1f46, 0x1f47, 0x1f48, 0x1f49}) set_flags(page(), id, kFlagHidden | kFlagNoClick);
+    if (Control* c = page().find(text)) c->flags &= ~static_cast<std::uint32_t>(kFlagHidden);
+}
+
+int AboutCars::on_command(int id, int input) {
+    switch (id) {
+        case 0x1f41:
+            show(0x1f47);
+            break;
+        case 0x1f42:
+            show(0x1f48);
+            break;
+        case 0x1f43:
+            show(0x1f49);
+            break;
+        case 0x1f44:
+            show(0x1f46);
+            break;
+        case 0x1f45:
+            request_ = {Go::kClose, 0, 0, "", ""};
             break;
         default:
             break;

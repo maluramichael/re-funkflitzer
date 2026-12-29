@@ -49,7 +49,7 @@ The numbers count matching code, not how close the game feels to the original. I
 - The C runtime and the LZO library inside the executable are not part of these numbers.
 - The matching code also links to a program of its own that runs with the original game data, in C++ only: main menu, a race against the computer from the menu to the results screen, and saving and loading a cup. Where the original reads memory it does not own, the code is fixed and no longer matches (`Particles::Add`). Sound effects work; music does not, because the game plays CD audio tracks. LZO decompression is an own implementation of the format, not the original library.
 
-Still missing in the engine: the mouse and joysticks of the original controls page, the page where two friends set their keys before a race and the page about the cars. Music comes from a copy of the CD tracks.
+Still missing in the engine: the mouse and joysticks of the original controls page, and the split screen of a race against a friend (both cars drive in one view). Music comes from a copy of the CD tracks.
 
 Names of classes, functions and variables are invented, except where the executable gives them away.
 

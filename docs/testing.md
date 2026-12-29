@@ -32,7 +32,7 @@ For the circuit mode (qualifying, upgrades, rankings) there is a longer [video o
 
 ## What can be played
 
-A single race against the computer, probably the whole circuit mode from signing in to the winners' podium, and two players against each other (the keys are set on the controls page or in the launcher). Not there yet: mouse and joystick control, the page where two friends set their keys before a race, the page about the cars.
+A single race against the computer, probably the whole circuit mode from signing in to the winners' podium, and two players against each other (the keys are set on the page before the race, on the controls page or in the launcher). Not there yet: mouse and joystick control, and the split screen for two players: both cars drive in one view, which follows player 1.
 
 ## What to look at
 

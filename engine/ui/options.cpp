@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <utility>
 
-#include "ui/text.h"
 #include "ui/widgets.h"
 
 namespace funk::ui {
@@ -76,40 +75,17 @@ int PrefsPage::on_command(int id, int input) {
 
 namespace {
 
-constexpr int kStepMs = 16;
 // the fields of the controls and the control each one binds (SetupControlPrefs, OnControlPrefs)
 constexpr std::pair<int, int> kFields[] = {{0x4c1, 1}, {0x4c4, 2}, {0x4c2, 3}, {0x4c3, 4}, {0x4c5, 9}};
 }  // namespace
 
 ControlPrefs::ControlPrefs(Resources& resources, Session& session)
-    : PrefsPage(resources, session, "prefs_controls.tbi", {0, 0x4b4, 0x4b1, 0x4b2, 0x4bf, 0x4be, 0x4bd}) {
+    : PrefsPage(resources, session, "prefs_controls.tbi", {0, 0x4b4, 0x4b1, 0x4b2, 0x4bf, 0x4be, 0x4bd}),
+      fields_(session) {
     if (!ok()) return;
-    font_ = resources.font("calculator.tbf");
-    for (const auto& [id, control] : kFields) {
-        Control* c = page().find(id);
-        if (c == nullptr) continue;
-        // DrawBindingField, 0x42a4b0: a stippled box, its frame and the name of the key in the middle
-        c->on_draw = [this, control = control](Control& b, Canvas& canvas) {
-            canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
-            canvas.draw_line(b.x, b.y, b.x + b.width - 1, b.y, 0xb9);
-            canvas.draw_line(b.x, b.y + b.height - 1, b.x + b.width - 1, b.y + b.height - 1, 0xb9);
-            canvas.draw_line(b.x, b.y, b.x, b.y + b.height - 1, 0xb9);
-            canvas.draw_line(b.x + b.width - 1, b.y, b.x + b.width - 1, b.y + b.height - 1, 0xb9);
-            std::string text;
-            if (capture_ == &b)
-                text = blink_ ? "???" : "";
-            else
-                text = german_binding_text(binding_text(keys_of(control)));
-            if (font_ == nullptr || text.empty()) return;
-            const int color = canvas.color;
-            canvas.color = 0xf4;
-            draw_string(canvas, *font_, text, b.x + (b.width - font_->text_width(text)) / 2,
-                        b.y + (b.height - font_->text_height(text)) / 2);
-            canvas.color = color;
-        };
-        // OnBindingField, 0x42aab0: the press itself is the command
-        c->on_change = [this](Control&, int in) { return (in & 1) && (page().mouse.buttons & 6) ? in | 0x300 : in; };
-    }
+    std::vector<KeyFields::Field> fields;
+    for (const auto& [id, control] : kFields) fields.push_back({id, control, player_});
+    fields_.attach(page(), fields, resources.font("calculator.tbf"), {0x1d, 0xb9, 0xf4}, true);
     // the player: OnPlayerButton (0x42ac10) on g_playerChoices
     const std::vector<int> players = {0x4b5, 0x4b6};
     for (const int id : players) {
@@ -117,11 +93,7 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
             c->on_change = [this, players](Control& b, int in) {
                 const int before = player_;
                 const int out = choice_input(b, in, players, player_, page().mouse.buttons);
-                if (player_ != before) {  // the fields show the keys of the other player
-                    for (const auto& field : kFields) {
-                        if (Control* f = page().find(field.first)) f->redraw = 1;
-                    }
-                }
+                if (player_ != before) fields_.show_player(player_);
                 return out;
             };
             c->on_change(*c, 0);
@@ -145,7 +117,8 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
     // the keys as they are held: DrawSteering (0x42a720), DrawAccelerateBar and DrawBrakeBar (0x42a6e0, DrawControlBar
     // 0x42a320), DrawActionLamp (0x42a820); the keyboard is digital, a control is 0 or 1
     const auto held = [this](int control) {
-        return session_.key_down && KeyBindings::down(keys_of(control), session_.key_down) ? 1 : 0;
+        const std::vector<int>& keys = keys_of(session_.keys[static_cast<std::size_t>(player_)], control);
+        return session_.key_down && KeyBindings::down(keys, session_.key_down) ? 1 : 0;
     };
     if (Control* steering = page().find(0x4c0)) {
         steering->on_draw = [held](Control& b, Canvas& canvas) {
@@ -180,86 +153,19 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
     open();
 }
 
-std::vector<int>& ControlPrefs::keys_of(int control) {
-    KeyBindings& k = session_.keys[static_cast<std::size_t>(player_)];
-    switch (control) {
-        case 1:
-            return k.accelerate;
-        case 2:
-            return k.brake;
-        case 3:
-            return k.turn_left;
-        case 4:
-            return k.turn_right;
-        default:
-            return k.fire;
-    }
-}
-
 int ControlPrefs::on_command(int id, int input) {
-    for (const auto& [field, control] : kFields) {
-        if (id != field) continue;
-        // CaptureBinding (0x42ad20) and BindingCapture::Start (0x429ee0)
-        Control* c = page().find(id);
-        if (capture_ == nullptr && c != nullptr) {
-            capture_ = c;
-            control_ = control;
-            keys_of(control).clear();
-            steps_left_ = 5000 / kStepMs;
-            blink_steps_ = 333 / kStepMs;
-            blink_ = true;
-            c->redraw = 1;
-        }
-        return input;
-    }
-    if (capture_ != nullptr) finish();
+    if (fields_.start(id)) return input;
+    fields_.finish();
     return PrefsPage::on_command(id, input);
 }
 
-// BindingCapture::OnInput, 0x42a150: the time runs out, the field blinks
 void ControlPrefs::step(const MouseState& state) {
     PrefsPage::step(state);
-    if (capture_ == nullptr) return;
-    if (--steps_left_ <= 0) {
-        keys_of(control_).clear();
-        finish();
-        return;
-    }
-    if (--blink_steps_ <= 0) {
-        blink_ = !blink_;
-        blink_steps_ = 333 / kStepMs;
-        capture_->redraw = 1;
-    }
+    fields_.step();
 }
 
-// The key of the field. The original also takes a chord of a modifier and a key ("Control 1") by waiting for the
-// release; the menus get no releases, so Shift and Control are bound alone. A chord still works from control<n>.ini.
 void ControlPrefs::key(int vk, int, bool, bool) {
-    if (capture_ == nullptr || vk == 0 || reserved_key(vk) || key_name(vk).empty()) return;
-    keys_of(control_) = {vk};
-    finish();
-}
-
-// BindingCapture::Finish, 0x429ff0: the key leaves every other control of both players
-void ControlPrefs::finish() {
-    const std::string text = binding_text(keys_of(control_));
-    if (!text.empty()) {
-        const int player = player_;
-        for (int p = 0; p < 2; p++) {
-            player_ = p;
-            for (const auto& [field, control] : kFields) {
-                if ((p != player || control != control_) && binding_text(keys_of(control)) == text)
-                    keys_of(control).clear();
-            }
-        }
-        player_ = player;
-    }
-    capture_->redraw = 1;
-    capture_ = nullptr;
-    control_ = 0;
-    for (const auto& [field, control] : kFields) {
-        if (Control* c = page().find(field)) c->redraw = 1;
-    }
+    fields_.key(vk);
 }
 
 RacePrefs::RacePrefs(Resources& resources, Session& session)

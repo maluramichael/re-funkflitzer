@@ -16,10 +16,12 @@ enum class Go {
     kGoOn,       // GoOn (0x430550): `a` the stage
     kGoBack,     // GoBack (0x4304c0): `a` the stage
     kRace,       // ShowTrackSelection (0x430030): puts the field together and runs the race
-    kOpen,       // opens the page `page` (OpenMenu), after the dialog `dialog` if there is one
+    kOpen,       // opens the page `page` (OpenMenu), after the dialog `dialog` if there is one; a dialog without a
+                 // page comes back to the one under it
     kClose,      // a dialog is done
     kSettings,   // the preferences menu (0x42aeb0)
     kPrefsDone,  // the option pages are left, `a` 1 saved, 0 cancelled: the main menu
+    kKeysDone,   // the page before a race against a friend is left, `a` 1 on to the race, 0 to the main menu
     kQuit,       // ShowQuit (0x42bc80)
 };
 

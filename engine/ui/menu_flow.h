@@ -48,7 +48,8 @@ public:
     // it was.
     void ask_quit();
     Session& session() { return session_; }
-    // Called when the option pages are left with "save", with the settings as they are now.
+    // Called when the option pages are left with "save" and when a race against a friend starts, with the settings as
+    // they are now.
     std::function<void(const Prefs&)> on_prefs;
     // Races that were played, for the tests.
     int races() const { return races_; }
@@ -56,6 +57,7 @@ public:
 private:
     void open(const std::string& page);
     void handle(const Request& request);
+    void save_settings();                    // SaveCurrentSettings: preferences and keys, then on_prefs
     void start_game(int mode, int players);  // Unk0x00430350
     void go_on(int stage);                   // GoOn, 0x430550
     void go_back(int stage);                 // GoBack, 0x4304c0
@@ -71,8 +73,8 @@ private:
     std::string page_;
     std::string after_dialog_;
     Prefs prefs_before_;
-    std::array<KeyBindings, 2>
-        keys_before_;  // the settings when the option pages were opened, what "cancel" goes back to
+    std::array<KeyBindings, 2> keys_before_;  // the settings when the option pages were opened, what "cancel" goes back
+                                              // to; the keys also of the page before a race against a friend
     bool quit_ = false;
     int races_ = 0;
     std::optional<Jump> jump_;   // of the race the teleporter started, until the player goes on to another

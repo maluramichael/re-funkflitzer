@@ -221,13 +221,13 @@ void MenuFlow::handle(const Request& request) {
                 auto dialog = open_menu(resources_, session_, request.dialog);
                 if (dialog->ok())
                     menus_.push_back(std::move(dialog));
-                else
+                else if (!request.page.empty())
                     open(request.page);
             }
             break;
         case Go::kClose:
             if (menus_.size() > 1) menus_.pop_back();
-            if (!after_dialog_.empty()) open(after_dialog_);  // ask_quit leaves the page as it is
+            if (!after_dialog_.empty()) open(after_dialog_);  // else the page under the dialog stays
             break;
         case Go::kSettings:  // OpenControlPrefs, 0x42aeb0
             prefs_before_ = session_.prefs;
@@ -236,19 +236,32 @@ void MenuFlow::handle(const Request& request) {
             break;
         case Go::kPrefsDone:
             if (request.a) {
-                session_.prefs.save(session_.save_dir);
-                for (int i = 0; i < 2; i++) save_player_keys(session_.save_dir, i + 1, session_.keys[i]);
-                if (on_prefs) on_prefs(session_.prefs);
+                save_settings();
             } else {
                 session_.prefs = prefs_before_;
                 session_.keys = keys_before_;
             }
             open("MainMenu.tbi");
             break;
+        case Go::kKeysDone:  // OnRaceSetup, 0x42fc60
+            if (request.a) {
+                save_settings();
+                run_race();
+            } else {
+                session_.keys = keys_before_;
+                open("MainMenu.tbi");
+            }
+            break;
         case Go::kQuit:
             quit_ = true;
             break;
     }
+}
+
+void MenuFlow::save_settings() {
+    session_.prefs.save(session_.save_dir);
+    for (int i = 0; i < 2; i++) save_player_keys(session_.save_dir, i + 1, session_.keys[i]);
+    if (on_prefs) on_prefs(session_.prefs);
 }
 
 // 0x00430350
@@ -302,7 +315,11 @@ void MenuFlow::go_on(int stage) {
                 open("upgrade.tbi");
                 break;
             }
-            // against a friend the original asks for the keys of both players first (race_setup.tbi, not ported)
+            if (session_.mode == 2) {  // OpenRaceSetup, 0x42fcf0
+                keys_before_ = session_.keys;
+                open("race_setup.tbi");
+                break;
+            }
             run_race();
             break;
         default:

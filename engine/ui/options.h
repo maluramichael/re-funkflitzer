@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "flow/session.h"
+#include "ui/key_fields.h"
 #include "ui/menu.h"
 
 namespace funk::ui {
@@ -41,17 +42,10 @@ public:
 
 private:
     int on_command(int id, int input) override;
-    std::vector<int>& keys_of(int control);
-    void finish();
+    bool wants_all_keys() const override { return fields_.waiting(); }
 
-    const TbFont* font_ = nullptr;
+    KeyFields fields_;
     int player_ = 0;  // g_bindingPlayer
-    bool wants_all_keys() const override { return capture_ != nullptr; }
-    Control* capture_ = nullptr;  // BindingCapture::m_button: the field waiting for a key
-    int control_ = 0;             // BindingCapture::m_control: 1 accelerate, 2 brake, 3 left, 4 right, 9 fire
-    int steps_left_ = 0;          // m_timeout: five seconds
-    int blink_steps_ = 0;         // m_blinkTime: a third of a second
-    bool blink_ = false;
 };
 
 class RacePrefs : public PrefsPage {

@@ -28,6 +28,7 @@ std::vector<std::pair<const char*, int Prefs::*>> keys() {
             {"computerVehicle", &Prefs::computer_vehicle},
             {"computerOpponents", &Prefs::computer_opponents},
             {"computerOpponentsM", &Prefs::computer_opponents_m},
+            {"flipView", &Prefs::flip_view},
             {"showNames", &Prefs::show_names},
             {"showMap", &Prefs::show_map}};
 }

@@ -5,6 +5,7 @@
 #include "ui/intro.h"
 #include "ui/main_menu.h"
 #include "ui/options.h"
+#include "ui/race_keys.h"
 #include "ui/race_results.h"
 #include "ui/track_select.h"
 #include "ui/vehicle_select.h"
@@ -20,6 +21,8 @@ std::unique_ptr<Menu> open_menu(Resources& resources, Session& session, const st
         if (name == lower(garage_page(car))) return std::make_unique<Garage>(resources, session);
         if (name == lower(paint_page(car))) return std::make_unique<PaintShop>(resources, session);
     }
+    if (name == "about_veh.tbi") return std::make_unique<AboutCars>(resources);
+    if (name == "race_setup.tbi") return std::make_unique<RaceKeys>(resources, session);
     if (name == "exit_rc.tbi") return std::make_unique<ExitDialog>(resources);
     if (name == "sierra.tbi") return std::make_unique<IntroLogo>(resources, session, page_name, "tp_anm.tbi");
     if (name == "tp_anm.tbi") return std::make_unique<IntroLogo>(resources, session, page_name, "Intro.avi");

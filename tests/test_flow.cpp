@@ -727,3 +727,140 @@ RE_TEST_DATA(menu_flow_close_box_asks) {
     for (int i = 0; i < 60 && !flow.quit(); ++i) flow.step(MouseState{});
     check(flow.quit(), "yes quits");
 }
+
+namespace {
+
+// Remembers the keys and the side the players have when the race starts.
+class KeyRunner : public funk::StubRaceRunner {
+public:
+    explicit KeyRunner(const funk::Session& session) : session_(session) {}
+    funk::RaceResult run(const funk::RaceSetup& setup) override {
+        keys = session_.keys;
+        flip_view = session_.prefs.flip_view;
+        return StubRaceRunner::run(setup);
+    }
+    std::array<funk::KeyBindings, 2> keys;
+    int flip_view = -1;
+
+private:
+    const funk::Session& session_;
+};
+
+// From the main menu against a friend through both garages to the page with the keys.
+std::string to_the_keys(funk::ui::MenuFlow& flow) {
+    click(flow, 0x839);
+    for (int i = 0; i < 2 && flow.page() == "enter_name.tbi"; ++i) click(flow, 0x70c);
+    click(flow, 0x9ce);
+    for (int seat = 0; seat < 2; ++seat) {
+        click(flow, 0xa2f);
+        click(flow, seat == 0 ? 0xa8f : 0xa98);
+    }
+    return flow.page();
+}
+
+}  // namespace
+
+// The garage: the button about the cars opens a dialog with a text per car, "Zurück" and Escape lead back.
+RE_TEST_DATA(menu_flow_about_the_cars) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start("main_buggy.tbi");
+    const std::string garage = flow.page();
+    const auto shown = [&flow] {
+        int id = 0, count = 0;
+        for (const int text : {0x1f46, 0x1f47, 0x1f48, 0x1f49}) {
+            const funk::ui::Control* c = flow.current().page().find(text);
+            if (c == nullptr || (c->flags & funk::ui::kFlagHidden)) continue;
+            id = text;
+            ++count;
+        }
+        return count == 1 ? id : 0;
+    };
+    press(flow, 0xa30);
+    for (int i = 0; i < 20 && !flow.dialog_open(); ++i) flow.step({});
+    check(flow.dialog_open() && flow.page() == garage, "the dialog is over the garage");
+    if (!flow.dialog_open()) return;
+    check(shown() == 0x1f49, "the monster truck comes first");
+    shot(flow, "about_veh");
+    for (const auto& [button, text] :
+         {std::pair<int, int>{0x1f41, 0x1f47}, {0x1f42, 0x1f48}, {0x1f44, 0x1f46}, {0x1f43, 0x1f49}}) {
+        press(flow, button);
+        for (int i = 0; i < 20 && shown() != text; ++i) flow.step({});
+        check(shown() == text, "the text of button " + std::to_string(button));
+    }
+    press(flow, 0x1f45);
+    for (int i = 0; i < 20 && flow.dialog_open(); ++i) flow.step({});
+    check(!flow.dialog_open() && flow.page() == garage, "back in the garage");
+    press(flow, 0xa30);
+    for (int i = 0; i < 20 && !flow.dialog_open(); ++i) flow.step({});
+    flow.key(0x1b, 0, false, false);
+    for (int i = 0; i < 20 && flow.dialog_open(); ++i) flow.step({});
+    check(!flow.dialog_open() && flow.page() == garage && !flow.quit(), "Escape leads back too");
+}
+
+// Against a friend: the keys chosen before the race are those of the race and are saved, so is the side.
+RE_TEST_DATA(menu_flow_keys_before_a_race_of_two) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_race_keys").string();
+    std::filesystem::remove_all(save_dir);
+    funk::Session session(game_dir, save_dir);
+    KeyRunner runner(session);
+    funk::ui::MenuFlow flow(resources, session, runner);
+    int told = 0;
+    flow.on_prefs = [&](const funk::Prefs&) { told += flow.races() == 0; };
+    flow.start();
+    check(to_the_keys(flow) == "race_setup.tbi", "the keys come after the paint shop: " + flow.page());
+    if (flow.page() != "race_setup.tbi") return;
+    check(flow.races() == 0, "no race yet");
+
+    session.keys[0].fire = {'Q'};
+    press(flow, 0xc90);  // player 2 fires
+    check(flow.current().wants_all_keys() && session.keys[1].fire.empty(), "the field waits");
+    flow.key('Q', 0, false, false);
+    check(session.keys[1].fire == std::vector<int>{'Q'} && session.keys[0].fire.empty(), "Q changed the player");
+    press(flow, 0xc88);  // player 1 accelerates
+    flow.key(0x0d, 0, false, false);
+    check(session.keys[0].accelerate == std::vector<int>{0x0d} && flow.page() == "race_setup.tbi", "Return is bound");
+    press(flow, 0xc83);
+    check(session.prefs.flip_view == 0, "player 1 on the left");
+    shot(flow, "race_setup");
+
+    check(click(flow, 0xc85) == "race_results.tbi" && flow.races() == 1, "Weiter starts the race: " + flow.page());
+    check(told == 1, "the program hears of the keys before the race");
+    check(runner.keys[1].fire == std::vector<int>{'Q'} && runner.keys[0].accelerate == std::vector<int>{0x0d} &&
+              runner.flip_view == 0,
+          "the race has the keys and the side");
+    check(funk::load_player_keys(game_dir, save_dir, 2).fire == std::vector<int>{'Q'} &&
+              funk::Prefs::load(game_dir, save_dir).flip_view == 0,
+          "both are saved");
+    std::filesystem::remove_all(save_dir);
+}
+
+// "Hauptmenü" takes the keys back; in original mode the fields only show the keys.
+RE_TEST_DATA(menu_flow_keys_before_a_race_cancel_and_original) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    for (const bool original : {false, true}) {
+        funk::Session session(game_dir, "");
+        session.original = original;
+        funk::StubRaceRunner runner;
+        funk::ui::MenuFlow flow(resources, session, runner);
+        flow.start();
+        check(to_the_keys(flow) == "race_setup.tbi", "the page: " + flow.page());
+        if (flow.page() != "race_setup.tbi") return;
+        const std::vector<int> before = session.keys[0].brake;
+        press(flow, 0xc8a);
+        check(flow.current().wants_all_keys() != original, original ? "only shown" : "waits for a key");
+        flow.key('P', 0, false, false);
+        check((session.keys[0].brake == std::vector<int>{'P'}) != original, "the brake");
+        check(click(flow, 0xc86) == "MainMenu.tbi" && flow.races() == 0, "the main menu");
+        check(session.keys[0].brake == before, "the keys are as before");
+    }
+}

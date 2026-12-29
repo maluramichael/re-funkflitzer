@@ -20,7 +20,7 @@ It can be driven without a mouse: `-game <folder>`, `-ini <file>`, `-set <id>=<v
 
 Started without switches, `funkflitzer.exe` opens the main menu, with the game next to it or in the current folder.
 
-The keys are those of the game (`control1.ini` and `control2.ini`); they can be bound on the controls page of the game or on the Controls page of the launcher. Gamepads (XInput on Windows, SDL2 on the Mac) drive as well, with analog throttle, brake and steering like the joysticks of the original, also two against each other: the first pad is player 1 and works the menus, the second is player 2. A or the right trigger accelerates, B or the left trigger brakes, the left stick or the pad steers, X or the right shoulder button fires. The menus also take Tab, the arrows, Return and Escape.
+The keys are those of the game (`control1.ini` and `control2.ini`); they can be bound on the controls page of the game, before a race against a friend or on the Controls page of the launcher. Gamepads (XInput on Windows, SDL2 on the Mac) drive as well, with analog throttle, brake and steering like the joysticks of the original, also two against each other: the first pad is player 1 and works the menus, the second is player 2. A or the right trigger accelerates, B or the left trigger brakes, the left stick or the pad steers, X or the right shoulder button fires. The menus also take Tab, the arrows, Return and Escape.
 
 The mouse and the joystick buttons of the original controls page do nothing yet.
 
@@ -28,7 +28,7 @@ The mouse and the joystick buttons of the original controls page do nothing yet.
 
 The options pages of the game (race, sound, graphics) work, and "Save" writes them into `RCRacers.ini` of the save folder. The picture settings of the launcher set window mode, window size, renderer (Direct3D 9 or GDI), zoom of the race view, the borders around the menus and VSync.
 
-"Skip the intro films" is on by default. With it off, the logos and `Intro.avi` play first; a key or a click skips them. "Original mode" (`original = 1` in `funkflitzer.ini`, or `-original`) turns off what the engine adds: the films play and gamepads do nothing.
+"Skip the intro films" is on by default. With it off, the logos and `Intro.avi` play first; a key or a click skips them. "Original mode" (`original = 1` in `funkflitzer.ini`, or `-original`) turns off what the engine adds: the films play, gamepads do nothing and the page before a race against a friend only shows the keys.
 
 ## The F10 menu
 

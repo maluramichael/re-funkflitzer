@@ -56,8 +56,9 @@ add_library(funk_engine STATIC
 # of a game pad (platform/pad.h), the same for XInput and SDL.
 target_sources(funk_engine PRIVATE
     ui/canvas.cpp ui/cup_screens.cpp ui/cup_screens.h ui/enter_name.cpp ui/enter_name.h ui/canvas.h ui/intro.cpp
-    ui/intro.h ui/internal_menu.cpp ui/internal_menu.h ui/main_menu.cpp ui/main_menu.h ui/options.cpp ui/options.h ui/menu.cpp ui/menu.h ui/menu_flow.cpp
-    ui/menu_flow.h ui/menu_screen.cpp ui/menu_screen.h ui/page.cpp ui/page.h ui/race_results.cpp ui/race_results.h
+    ui/intro.h ui/internal_menu.cpp ui/internal_menu.h ui/key_fields.cpp ui/key_fields.h ui/main_menu.cpp ui/main_menu.h
+    ui/options.cpp ui/options.h ui/menu.cpp ui/menu.h ui/menu_flow.cpp ui/menu_flow.h ui/menu_screen.cpp
+    ui/menu_screen.h ui/page.cpp ui/page.h ui/race_keys.cpp ui/race_keys.h ui/race_results.cpp ui/race_results.h
     ui/resources.cpp ui/resources.h ui/screens.cpp ui/screens.h ui/scroll_bar.cpp ui/scroll_bar.h ui/shot.cpp
     ui/shot.h ui/text.cpp ui/text.h ui/track_select.cpp ui/track_select.h ui/vehicle_select.cpp ui/vehicle_select.h
     ui/widgets.cpp ui/widgets.h platform/input.h platform/pad.cpp platform/pad.h)

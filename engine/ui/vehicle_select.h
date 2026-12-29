@@ -29,6 +29,16 @@ private:
     int blink_ticks_ = 0;  // 300 ms are 19 steps of 16 ms
 };
 
+// The dialog about the four cars (about_veh.tbi): a button per car shows its text.
+class AboutCars : public Menu {
+public:
+    explicit AboutCars(Resources& resources);  // SetupAboutVehicle, 0x4321e0
+
+private:
+    int on_command(int id, int input) override;  // OnAboutVehicle, 0x432270
+    void show(int text);                         // ShowAboutPage, 0x432200
+};
+
 class PaintShop : public Menu {
 public:
     PaintShop(Resources& resources, Session& session);

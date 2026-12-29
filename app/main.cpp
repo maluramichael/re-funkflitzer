@@ -594,6 +594,7 @@ int run_menu(const Options& o) {
         // them
         funk::Session& session = screen.flow().session();
         session.key_down = [&window](int vk) { return window.key_down(vk); };
+        session.original = settings.original;
         runner.keys = session.keys;
         funk::Prefs& prefs = session.prefs;
         prefs.sound_volume = settings.sound.sound;
