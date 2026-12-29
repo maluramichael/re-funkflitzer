@@ -9,7 +9,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(funkflitzer LANGUAGES CXX C)
 
-# The check builds of tools/check.ps1 (RE_CHECK = asan or leak) run with v143 and Ninja.
+# The check builds of tools/check.py (RE_CHECK = asan or leak) run with v143 and Ninja.
 if(MSVC)
   if(NOT RE_CHECK AND (NOT CMAKE_GENERATOR_TOOLSET STREQUAL "v141_xp" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4))
     message(FATAL_ERROR "Configure with Visual Studio 2022, -A Win32 -T v141_xp")

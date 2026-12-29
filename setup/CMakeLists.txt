@@ -15,7 +15,7 @@ string(APPEND payload "2002 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/LICENSE.txt\"\n
 string(APPEND payload "2003 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/NOTICE.txt\"\n")
 set(payload_rc "${CMAKE_CURRENT_BINARY_DIR}/payload-$<CONFIG>.rc")
 file(GENERATE OUTPUT "${payload_rc}" CONTENT "${payload}")
-# The manifest is in the .rc already; as a source Ninja (tools/check.ps1) would embed it a second time (CVT1100).
+# The manifest is in the .rc already; as a source Ninja (tools/check.py) would embed it a second time (CVT1100).
 set_source_files_properties(setup.manifest PROPERTIES HEADER_FILE_ONLY ON)
 add_executable(re-funkflitzer-setup WIN32 setup.cpp setup.rc resource.h setup.manifest "${payload_rc}")
 add_dependencies(re-funkflitzer-setup funkflitzer funkflitzer-launcher)

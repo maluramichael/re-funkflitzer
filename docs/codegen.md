@@ -25,7 +25,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - Kurze Zuweisung im Ausdruck: `a && (v = f(), v < 0.0f)` lädt anders als `(v = f()) < 0.0f` (`fcom` statt `fld st(0); fcomp`).
 - `fld dword [konst]; fcompp` nach `fabs`: Vergleich mit einer `extern const float`-Variable, ein Literal ergibt `fcomp mem`.
 - Globale Objekte erzeugen `$E1` (Konstruktor), `$E3` (`atexit`), `$E2` (Destruktor): als `// SYNTHETIC:` mit Namenszeile `// $E1` annotieren. reccmp ordnet gleiche Namen nach Linkreihenfolge zu, deshalb linkt `build.py` nach Originaladresse.
-- `check.py <adresse>` bricht bei 100 % auf cp1252-Konsolen ab: `PYTHONIOENCODING=utf-8` davorsetzen.
+- `matching.py <adresse>` bricht bei 100 % auf cp1252-Konsolen ab: `PYTHONIOENCODING=utf-8` davorsetzen.
 - Ein `bool`-Array liefert `return m_keys[k]` direkt als `mov al`, ein `unsigned char`-Array erzeugt `setne`.
 - `if (an) F(x); else F(0.0f);` ergibt `push reg; jmp; push 0`, ein Ternär als `float`-Argument legt eine temporäre Variable an.
 - Freie `__fastcall`-Funktionen bekommen `float` auf dem Stack (`ret 4`).
@@ -140,7 +140,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - Zweiter Zeiger, der vor dem Indexzähler im Register liegt und vor der Schleifenprüfung initialisiert wird: eigene Zeigervariablen mit `i++, other++, vehicle++` (`Explode`).
 - `fstp st(3)` nach `fsqrt`: die Inline-Funktion legt das Ergebnis erst in eine benannte lokale Variable (`Distance3d`).
 - `lea ebx,[model+0x28]` für einen Winkel: Referenz `float& rotation` binden (`Weapon::UpdateRocket`).
-- `variants.py` und `climb.py` rechnen ein anderes Verhältnis als reccmp: den besten Stand immer mit `check.py` gegenprüfen.
+- `variants.py` und `climb.py` rechnen ein anderes Verhältnis als reccmp: den besten Stand immer mit `matching.py` gegenprüfen.
 - `m_model->m_poseFrame` direkt wiederholen statt lokalem `VModel* model` kann erst die Registerwahl treffen (`Weapon::UpdateOil`).
 - `test al, al` auf einem `int`-Rückgabewert: `if ((unsigned char) f())` (`Weapon::StartOil`).
 - `__fastcall`-Parameter `unsigned char` lädt `mov dl, imm; xor cl, cl`, `int` lädt `mov edx, imm; xor ecx, ecx` (`GetTrackColor`).
@@ -318,7 +318,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - `Vector2`/`Point` statt loser float/int-Paare, und `x /= n; y /= n; x += 0.5f; y += 0.5f;` als einzelne Anweisungen.
 - Ein eigener `{ }`-Block um eine Hilfsvariable kann die Stackslot-Belegung ändern.
 - Ein `inline void`-Helfer mit Referenzparameter kann die Registerbelegung der ganzen Funktion verschieben, auch wenn sein eigener Code noch abweicht.
-- variants.py bewertet Teiltreffer anders als reccmp: nur `identical` zählt, alles andere mit check.py gegenprüfen.
+- variants.py bewertet Teiltreffer anders als reccmp: nur `identical` zählt, alles andere mit matching.py gegenprüfen.
 - Sprungbaum im switch: leere IDs als einzelne `case X: break;` statt zusammengefasst, `default: return 1;`, `return 0;` dahinter.
 - Konstruktor, der alle Felder nullt und `this` in ecx behält: `memset(this, 0, sizeof(*this));`.
 - Zeigerschleife mit `jge` raus und `jmp` zurück: `while (1) { ...; i++; if (i < 256) continue; break; }`.
@@ -397,7 +397,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - `setl; dec; and` ist `x = x < 0 ? 0 : x;`, ein Inline-`Clamp` mit `if` springt (`DrawToolTip`).
 - `x * (a * b)` mit zwei Feldern: die Klammer lässt VC6 `fld a; fmul b; fmulp` erzeugen, ohne sie wird nacheinander multipliziert (`Vehicle::Ground`, 96,6 auf 97,2 %).
 - Eine Summe von Produkten (Skalarprodukt ausgeschrieben): die Summandenfolge im Quelltext ändert die Ladefolge, alle Permutationen probieren (`Vehicle::Unk0x00425920`, 84,2 auf 84,5 %).
-- `tools/variants.py` hat eine andere Skala als reccmp: den unveränderten Stand als Variante mitlaufen lassen und nur dagegen vergleichen, Treffer mit `check.py` bestätigen.
+- `tools/variants.py` hat eine andere Skala als reccmp: den unveränderten Stand als Variante mitlaufen lassen und nur dagegen vergleichen, Treffer mit `matching.py` bestätigen.
 - WindowProc: bei `case` mit Aufruf `break` statt eigenem `return DefWindowProcA(...)`, das Ende hinter dem switch erzeugt die Kopien selbst (`MenuBarProc`).
 - `mov edi, eax; ...; mov eax, edi` um einen Aufruf und ein totes `mov edi, eax` im anderen Zweig: eine Rückgabevariable `result`, if/else, ein `return` (`TBFile::Seek`).
 - Ein Flag-Bit, das im Original auf dem Stack liegt: `p_event & 1` zweimal ausschreiben statt `int down` (`OnChoice`).
@@ -414,7 +414,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - 15-Bit-Farbindex: `(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)) & 0x7fff` erzeugt die Masken 0x1ff8 und 0x7fff. Die Form mit `& 0xf8` und `<< 2` tut das nicht.
 - Inline-Helfer, der eine Struktur liefert: eine lokale Variable, in beiden Zweigen gesetzt, ein `return` am Ende (statt frühem `return` im ersten Zweig) ändert die Registerwahl im Aufrufer stark. `const int&` als Parameter und das Feld in einer lokalen Variable (`TBPalette* palette = page->m_palette;`) bringen danach noch etwas, allein kaum.
 - Ein ausgeschriebenes Freigeben statt des Aufrufs eines Inline-Helfers kann die Registerwahl der ganzen Funktion treffen (`TBSoundDeviceWave::Unload`).
-- `variants.py` zeigt Verdopplungen von Zweigenden nicht an, das Ergebnis immer mit `check.py` prüfen.
+- `variants.py` zeigt Verdopplungen von Zweigenden nicht an, das Ergebnis immer mit `matching.py` prüfen.
 
 ## Zellschleifen und Klemmen (14.12.2026)
 
@@ -472,7 +472,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 
 - Inline-Setter, der einen Parameter in ein Global und in ein Feld schreibt (`SetDevice(map, 0)`), ergibt zwei Speicherungen mit Immediate 0 und danach ein Neulesen des Globals. Zwei direkte Zuweisungen von 0 tun das nicht (`SelectBindingPlayer`, 100 %).
 - Zeigt der Diff am Funktionsende nur zusätzliche Zeilen (`call`, `delete`, `ret`), ist unsere Funktion meist zu kurz: ohne bekannte Originalgröße liest reccmp vom Original nur so viele Bytes wie bei uns. Das ist kein zusätzlicher Aufruf.
-- Die Note von `tools/variants.py` weicht von reccmp ab (z.B. 99,38 gegen 98,88 %). Vor dem Übernehmen mit `check.py` und dem Diff gegenlesen.
+- Die Note von `tools/variants.py` weicht von reccmp ab (z.B. 99,38 gegen 98,88 %). Vor dem Übernehmen mit `matching.py` und dem Diff gegenlesen.
 
 ## Parameterslot, eigener Zeiger, unrotierte Schleife (14.12.2026)
 
@@ -490,7 +490,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - Stackrahmen um 4 bis 8 Byte daneben: `cl /FAsc` listet die Stackplätze mit Namen (`_x$ = -24`), so ist der falsche Platz schnell gefunden. Eine gemeinsame Ursache gab es nicht.
 - Inline-Kreuzprodukt mit Struktur als Ergebnis macht den Rahmen zu klein, drei lose `float` in Inline-Helfern geben Skalar-Slots (`Grid::GetNormal`).
 - Zusammengehörige Grenzen als Paar (`Span horizontal; Span vertical;`) statt vier `int`: die untere Grenze wird ausgelagert und ihr Slot später wiederverwendet. Endpunkte als `POINT start; POINT end;` vermeiden das Ausweichen in den Parameterslot (`DirtyList::AddLine`).
-- `variants.py` kann die Rangfolge umkehren: ein funktionsweiter Registertausch kostet in reccmp viel. Jeden Kandidaten mit `check.py` prüfen.
+- `variants.py` kann die Rangfolge umkehren: ein funktionsweiter Registertausch kostet in reccmp viel. Jeden Kandidaten mit `matching.py` prüfen.
 
 ## Schreibweise von Hilfsfunktionen, Schleifenzeiger, Ebenen (15.12.2026)
 

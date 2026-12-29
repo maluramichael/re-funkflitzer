@@ -16,7 +16,7 @@ from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM
 
 import build
-import check
+import matching
 import evolve
 from evolve import closing, split_top
 
@@ -400,7 +400,7 @@ def main():
         except (TypeError, ValueError):
             pass
     image = Image()
-    done = check.annotated()
+    done = matching.annotated()
     wanted = [int(a, 16) for a in sys.argv[1:]] or [int(r["address"], 16) for r in rows if r["origin"] == "spiel" and int(r["address"], 16) not in done]
 
     def one(address):

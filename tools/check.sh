@@ -1,10 +1,10 @@
 #!/bin/sh
-# Format and lint of our own C++ code on macOS and Linux, the counterpart of "check.ps1 -Only format,tidy" for the
+# Format and lint of our own C++ code on macOS and Linux, the counterpart of "check.py --only format,tidy" for the
 # pre-push hook:
 #   sh tools/check.sh          clang-format over all files, clang-tidy over the changed .cpp
 #   sh tools/check.sh --all    clang-tidy over all .cpp of the build
 #   sh tools/check.sh --fix    formats all files
-# Folders, extensions and exceptions come from the block "Projekt" of tools/check.ps1, one source for both.
+# Folders, extensions and exceptions are the settings at the top of tools/check.py, one source for both.
 # Only Windows and GitHub check: tests with AddressSanitizer, leaks, 32 bit, and the files that only the Windows build
 # compiles. CHECK_JOBS: clang-tidy processes at once.
 # From re-playbook/templates/tools/check.sh, without its build and its tests.
@@ -28,10 +28,10 @@ TIDY_OFF="$TIDY_OFF,-clang-analyzer-nullability.NullPassedToNonnull,-clang-analy
 TIDY_OFF="$TIDY_OFF,-bugprone-reserved-identifier"
 
 fail() { echo "check.sh: $1" >&2; exit 1; }
-setting() { sed -n "s/^\\\$$1 = \"\\([^\"]*\\)\".*/\\1/p" tools/check.ps1; }
-folders=$(setting Folders)
-extensions=$(setting Extensions)
-if [ -z "$folders" ] || [ -z "$extensions" ]; then fail "\$Folders or \$Extensions missing in tools/check.ps1"; fi
+setting() { sed -n "s/^$1 = \"\\([^\"]*\\)\".*/\\1/p" tools/check.py; }
+folders=$(setting FOLDERS)
+extensions=$(setting EXTENSIONS)
+if [ -z "$folders" ] || [ -z "$extensions" ]; then fail "FOLDERS or EXTENSIONS missing in tools/check.py"; fi
 all=0
 fix=0
 case "${1:-}" in
@@ -48,14 +48,14 @@ format() { printf '%s\n' "$sources" | tr '\n' '\0' | xargs -0 $FORMAT "$@"; }
 
 if [ $fix = 1 ]; then
   format -i
-  format -i  # trailing comments only settle in the second pass, as in check.ps1
+  format -i  # trailing comments only settle in the second pass, as in check.py
   exit 0
 fi
 
 echo "== check: format"
 format --dry-run --Werror || fail "format differs, run: sh tools/check.sh --fix"
 
-# The files changed since origin/master, like check.ps1. Not since @{push}: that is the card's branch, after a rebase far behind.
+# The files changed since origin/master, like check.py. Not since @{push}: that is the card's branch, after a rebase far behind.
 # Pure format commits (.git-blame-ignore-revs) do not count.
 changed_files() {
   from=$(git merge-base HEAD origin/master 2>/dev/null) || from=$(git merge-base HEAD '@{push}' 2>/dev/null) || from=""
@@ -69,7 +69,7 @@ changed_files() {
 }
 
 echo "== check: tidy"
-skip=$(setting TidySkip | sed 's/\[\\\\\/\]/\//g')  # [\\/] of .NET is / here
+skip=$(setting TIDY_SKIP)
 files=$(changed_files | sort -u | grep -E '\.(c|cpp)$' | grep -vE "${skip:-^$}" |
   while read -r f; do if printf '%s\n' "$sources" | grep -qxF "$f"; then printf '%s\n' "$f"; fi; done)
 if [ -z "$files" ]; then

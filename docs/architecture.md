@@ -88,8 +88,8 @@ It keeps the file of the launcher before it: `funkflitzer.ini` beside the progra
 - Only `platform` and `app` include `windows.h` for windows and devices. `platform` is built on Windows only, except `pad` and `input.h`; on the Mac the window, the keys, the gamepads and the picture output come from SDL2 (`anvil::sdl` and `app/`: `main_sdl`, `sdl_input`, `sdl_gamepad`, `sdl_race`), and everything below `app`, the menus included, is the same code on both systems.
 - `d3d9.dll` is loaded at run time, the exe starts without DirectX 9 and falls back to GDI.
 - Background mode (`FUNKFLITZER_BACKGROUND=1` or `-background`): window off all screens, never activated, no borderless mode, no settings file. The test program always runs in it.
-- Format, lint, AddressSanitizer and the leak check: `pwsh -File tools/check.ps1`.
-- Git hooks are in `.githooks/`, switched on once per clone with `git config core.hooksPath .githooks` (also covers its worktrees). They refuse private data in files and commit texts and merge commits (`re-history`, false alarms go into `.re-allow`); before a push they also check format and the lint of the changed files (`tools/check.ps1` on Windows, `tools/check.sh` elsewhere).
+- Format, lint, AddressSanitizer and the leak check: `uv run --no-project python -I tools/check.py`.
+- Git hooks are in `.githooks/`, switched on once per clone with `git config core.hooksPath .githooks` (also covers its worktrees). They refuse private data in files and commit texts and merge commits (`re-history`, false alarms go into `.re-allow`); before a push they also check format and the lint of the changed files (`tools/check.py` on Windows, `tools/check.sh` elsewhere).
 
 ## macOS (Apple Silicon, native arm64)
 

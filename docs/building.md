@@ -37,11 +37,11 @@ funkflitzer ... [-background] [-shot <file.bmp>] [-quit]
 
 ```
 .local/build/tests/Release/funkflitzer_test.exe <game folder>
-pwsh -File tools/check.ps1
+uv run --no-project python -I tools/check.py
 uv run --no-project python -I tools/check_files.py
 ```
 
-Without a game folder the tests that need game data skip themselves. `tools/check.ps1` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `-Full` also for memory leaks. On macOS and Linux `sh tools/check.sh` checks format and lint (needs `uv`), `--fix` formats all files. `tools/check_files.py` refuses game files, programs and decompiled code.
+Without a game folder the tests that need game data skip themselves. `tools/check.py` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `--full` also for memory leaks. On macOS and Linux `sh tools/check.sh` checks format and lint (needs `uv`), `--fix` formats all files. `tools/check_files.py` refuses game files, programs and decompiled code.
 
 ## The matching code
 
@@ -52,8 +52,8 @@ You need Windows, [uv](https://docs.astral.sh/uv/), Visual C++ 6.0 with Service 
 3. Run the comparison:
 
 ```
-uv run tools/check.py              # build everything and compare all functions
-uv run tools/check.py 0x453f80     # show the difference of one function
+uv run tools/matching.py              # build everything and compare all functions
+uv run tools/matching.py 0x453f80     # show the difference of one function
 ```
 
 The comparison uses [reccmp](https://github.com/isledecomp/reccmp).

@@ -20,7 +20,7 @@ import guard
 guard.limit()
 
 import build
-import check
+import matching
 import evolve
 import variants
 
@@ -131,7 +131,7 @@ def make_variants(texts, rng, count=48):
 class Search:
     def __init__(self, address, seed):
         self.rng = random.Random()
-        self.t = t = evolve.Target(address, build.ROOT / check.annotated()[address])
+        self.t = t = evolve.Target(address, build.ROOT / matching.annotated()[address])
         t.include = [build.ROOT / "src", t.source.parent]
         evolve.slimmed(t)
         self.texts = inline_texts(t.head)

@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0  # check.ps1 compares with the state before the push
+          fetch-depth: 0  # check.py compares with the state before the push
 
       # No runner image has v141_xp and the Windows SDK 7.1A; installing takes a few minutes.
       - name: Install toolset v141_xp and SDK 7.1A
@@ -52,8 +52,8 @@ jobs:
           $base = $env:BEFORE
           git cat-file -e "$base^{commit}" 2>$null
           if (-not $base -or $LASTEXITCODE -ne 0) { $base = "HEAD~1" }
-          pwsh -File tools/check.ps1 -Full -Base $base
-          if ($LASTEXITCODE -ne 0) { throw "tools/check.ps1 failed" }
+          python -I tools/check.py --full --base $base
+          if ($LASTEXITCODE -ne 0) { throw "tools/check.py failed" }
 
       - name: Build engine, tests without game data
         shell: pwsh

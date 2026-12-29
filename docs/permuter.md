@@ -9,7 +9,7 @@ uv run tools/permute.py --open --rounds 3           # everything below 100 %, 1 
 
 - The source file is not changed. The result is in `build/permute/<address>/match.cpp` (hit) or `best.cpp`.
 - The ten best variants are kept in `top.json`, the next run continues from them.
-- **A hit only counts after `tools/check.py`.** The permuter blanks addresses and does not see wrong call targets.
+- **A hit only counts after `tools/matching.py`.** The permuter blanks addresses and does not see wrong call targets.
 - Make a hit readable by hand afterwards: names, and remove detours it does not need.
 - Every run is under the memory limit of `tools/guard.py` and at idle priority.
 

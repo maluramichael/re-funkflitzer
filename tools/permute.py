@@ -18,7 +18,7 @@ order, temporaries, types, loops, conditions, inline helpers), compiles and keep
 closer. Hundreds of variants go into one translation unit, so a variant costs milliseconds.
 The source file is never touched. Results: build/permute/<address>/best.cpp (and match.cpp).
 
-A hit compares instructions with addresses blanked. Confirm it with tools/check.py. Rewrites may
+A hit compares instructions with addresses blanked. Confirm it with tools/matching.py. Rewrites may
 change the meaning on the way; only an identical result says anything about the source.
 """
 
@@ -42,7 +42,7 @@ from tree_sitter import Language, Parser
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
-import check  # noqa: E402
+import matching  # noqa: E402
 import guard  # noqa: E402
 import tricks  # noqa: E402
 from libmatch import code_sections, pe_text  # noqa: E402
@@ -1226,11 +1226,11 @@ def search(path, address, minutes, jobs, seed, size, quiet=False, patience=45, t
 
 def open_functions():
     """(source, address, percent) for everything annotated that reccmp does not see at 100 %."""
-    done = subprocess.run(["uv", "run", str(ROOT / "tools/check.py"), "--all"], capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"})
+    done = subprocess.run(["uv", "run", str(ROOT / "tools/matching.py"), "--all"], capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"})
     if done.returncode:
         raise SystemExit(done.stdout[-1500:] + done.stderr[-1500:])
     rows = re.findall(r"^(0x[0-9a-f]{8})\s+([\d.]+)%.*?(\S+\.cpp)\s*$", done.stdout, re.M)
-    return [(ROOT / src, int(address, 16), float(percent)) for address, percent, src in rows if float(percent) < 100 and not check.handwritten(int(address, 16))]
+    return [(ROOT / src, int(address, 16), float(percent)) for address, percent, src in rows if float(percent) < 100 and not matching.handwritten(int(address, 16))]
 
 
 def run_open(a):

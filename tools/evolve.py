@@ -3,10 +3,10 @@
 uv run tools/evolve.py run <seconds> [address ...] [--src <dir>]   search; state in .local/evolve, a restart resumes
                                                    EVOLVE_WORKERS processes (default 14), idle priority
 uv run tools/evolve.py report                                      best score per function
-uv run tools/evolve.py apply                                       take over improvements that tools/check.py confirms
+uv run tools/evolve.py apply                                       take over improvements that tools/matching.py confirms
 uv run tools/evolve.py test                                        self-check of parser and mutations
 
-Scores are our own instruction comparison (one file compiled, addresses blanked), only check.py counts.
+Scores are our own instruction comparison (one file compiled, addresses blanked), only matching.py counts.
 The mutations need not preserve behaviour: a body is taken over only if its code is the original's.
 """
 
@@ -32,7 +32,7 @@ from concurrent.futures import FIRST_COMPLETED, BrokenExecutor, ProcessPoolExecu
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
 import build
-import check
+import matching
 import variants
 
 ROOT = build.ROOT
@@ -1515,7 +1515,7 @@ class Target:
 @functools.cache
 def function_starts():
     lines = (ROOT / "docs/funktionen.csv").read_text(encoding="utf-8").splitlines()[1:]
-    return sorted({int(line.split(",")[0], 16) for line in lines} | set(check.annotated()))
+    return sorted({int(line.split(",")[0], 16) for line in lines} | set(matching.annotated()))
 
 
 def original_code(address):
@@ -1729,7 +1729,7 @@ def open_functions(src):
     if src == ROOT / "src":
         report = json.loads((ROOT / "build/report.json").read_text(encoding="utf-8"))["data"]
         below = {int(e["address"], 16) for e in report if e["matching"] < 1}
-        found = {a: p for a, p in found.items() if a in below and not check.handwritten(a)}
+        found = {a: p for a, p in found.items() if a in below and not matching.handwritten(a)}
     return found
 
 
@@ -2064,9 +2064,9 @@ def minimise(t, body, types, pool):
 
 
 def checked():
-    subprocess.run([sys.executable, str(ROOT / "tools/check.py")], capture_output=True, check=True, timeout=900)
+    subprocess.run([sys.executable, str(ROOT / "tools/matching.py")], capture_output=True, check=True, timeout=900)
     data = json.loads((ROOT / "build/report.json").read_text(encoding="utf-8"))["data"]
-    ours = check.annotated()
+    ours = matching.annotated()
     return {int(e["address"], 16): e["matching"] for e in data if int(e["address"], 16) in ours}
 
 
@@ -2075,7 +2075,7 @@ def apply():
     # only identical bodies: partial gains are full of filler and stay in the state folder for the next run
     better = {a: s for a, s in states() if s["population"][0][0] == 1 and s["start"] < 1 and not HELPER.search(s["population"][0][2])}
     before = checked()
-    where = check.annotated()
+    where = matching.annotated()
     types = header_types(ROOT / "src")
     import guard
 

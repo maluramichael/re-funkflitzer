@@ -8,7 +8,7 @@ A variant that carries its own annotation line (helpers above it) is used as is.
 
 All variants are compiled at once (12 per compiler call, 4 calls in parallel) and ranked by the
 score of tools/evolve.py; relocated operands are ignored. That is a search aid: an "identical"
-still has to be confirmed with tools/check.py (reccmp). The source file is not touched.
+still has to be confirmed with tools/matching.py (reccmp). The source file is not touched.
 """
 
 import os
