@@ -1,4 +1,6 @@
 #include "flow/cup.h"
+#include "flow/opponents.h"
+#include "flow/sort_entries.h"
 #include "re/ci_path.h"
 
 #include <algorithm>
@@ -12,18 +14,6 @@
 namespace funk {
 
 namespace {
-
-struct Opponent {
-    const char* name;
-    int car;
-    int color;
-};
-
-// g_opponents, 0x46a5f8
-const Opponent kOpponents[15] = {{"Servo", 1, 1},   {"Ace", 1, 2},   {"Rayla", 1, 3},     {"Flash", 1, 4},
-                                 {"Ski", 2, 1},     {"Tony", 2, 2},  {"Sarge", 2, 3},     {"Racer XXL", 3, 1},
-                                 {"Cameron", 3, 2}, {"Turlo", 3, 3}, {"CyberFish", 3, 4}, {"Jaz", 4, 1},
-                                 {"Herb", 4, 2},    {"Endo", 4, 3},  {"Louie", 4, 4}};
 
 // by cup kind: the places 1 to 16 of a heat, then 1 to 3 of the cup (g_prizes, 0x463278)
 constexpr int kPrizes[4][19] = {
@@ -126,14 +116,9 @@ int compare_heats(const CupPlayer& a, const CupPlayer& b) {
 std::vector<int> sort_cup(const Cup& cup, int (*compare)(const CupPlayer&, const CupPlayer&)) {
     std::vector<int> order(cup.players.size());
     for (std::size_t i = 0; i < order.size(); ++i) order[i] = static_cast<int>(i);
-    for (int i = static_cast<int>(order.size()) - 1; i >= 0; i--) {
-        for (int j = 1; j <= i; j++) {
-            const auto a = static_cast<std::size_t>(order[static_cast<std::size_t>(j - 1)]);
-            const auto b = static_cast<std::size_t>(order[static_cast<std::size_t>(j)]);
-            if (compare(cup.players[a], cup.players[b]) > 0)
-                std::swap(order[static_cast<std::size_t>(j - 1)], order[static_cast<std::size_t>(j)]);
-        }
-    }
+    sort_entries(order, [&](int a, int b) {
+        return compare(cup.players[static_cast<std::size_t>(a)], cup.players[static_cast<std::size_t>(b)]);
+    });
     return order;
 }
 

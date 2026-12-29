@@ -53,9 +53,11 @@ public:
     // track; then points and prizes. `fixed_laps` is Race::m_unk0x04 == 1 (raceType 0).
     void evaluate(PlayerFile& profile, const RaceSetup& setup, const RaceResult& result, bool fixed_laps);
 
+    // LoadUpgrades (0x41d4b0): tires, shocks and motor of a computer player, `difficulty` 0 is easy.
+    void upgrades(const std::string& name, int difficulty, int levels[3]) const;
+
 private:
     int lap_time(int difficulty, float best, float middle, float worst);
-    void upgrades(const std::string& name, int difficulty, int levels[3]) const;  // LoadUpgrades, 0x41d4b0
 
     const IniFile& ini_;
     std::mt19937& random_;
@@ -65,7 +67,7 @@ private:
 int compare_points(const CupPlayer& a, const CupPlayer& b);
 int compare_times(const CupPlayer& a, const CupPlayer& b);
 int compare_heats(const CupPlayer& a, const CupPlayer& b);
-// SortEntries (0x427c70), the bubble sort of the original, so equal entries keep the order it gives them.
+// The indices of the players in the order of `compare` (sort_entries).
 std::vector<int> sort_cup(const Cup& cup, int (*compare)(const CupPlayer&, const CupPlayer&));
 
 }  // namespace funk

@@ -1,26 +1,63 @@
 #include "flow/field.h"
 
+#include "flow/opponents.h"
+#include "flow/sort_entries.h"
+
 #include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <utility>
 
 namespace funk {
 
 namespace {
 
-struct Opponent {
-    const char* name;
-    int car;
-    int color;
-};
-
-// g_opponents, 0x46a5f8
-const Opponent kOpponents[15] = {{"Servo", 1, 1},   {"Ace", 1, 2},   {"Rayla", 1, 3},     {"Flash", 1, 4},
-                                 {"Ski", 2, 1},     {"Tony", 2, 2},  {"Sarge", 2, 3},     {"Racer XXL", 3, 1},
-                                 {"Cameron", 3, 2}, {"Turlo", 3, 3}, {"CyberFish", 3, 4}, {"Jaz", 4, 1},
-                                 {"Herb", 4, 2},    {"Endo", 4, 3},  {"Louie", 4, 4}};
-
 bool in_field(const std::vector<RacerEntry>& entries, const std::string& name) {
     return std::any_of(entries.begin(), entries.end(), [&](const RacerEntry& e) { return e.name == name; });
+}
+
+RacerEntry computer_entry(const Opponent& opponent) {
+    RacerEntry e;
+    e.name = opponent.name;
+    e.vehicle = opponent.car;
+    e.paint = opponent.color;
+    return e;
+}
+
+// CompareOpponents (0x00430260): all opponents, first those whose upgrades are closest to the ones player 1 races
+// with, so at least the minimum of RaceComputer.
+std::vector<Opponent> closest_opponents(Session& session) {
+    static const char* const kMinimumKeys[3] = {"MinTires", "MinShocks", "MinMotor"};  // g_upgradeKeys, 0x46b518
+    const PlayerFile& player = session.profile(1);
+    std::array<int, 3> mine{};
+    for (std::size_t k = 0; k < mine.size(); ++k) {
+        const int minimum = std::clamp(session.game_ini.get_int("RaceComputer", kMinimumKeys[k], 2), 0, 4);
+        mine[k] = std::max(player.levels[static_cast<std::size_t>(player.car - 1)][k], minimum);
+    }
+    const CupRules rules = session.cup();
+    const auto distance = [&](const Opponent& opponent) {
+        int levels[3];
+        rules.upgrades(opponent.name, player.difficulty, levels);
+        int sum = 0;
+        for (std::size_t k = 0; k < mine.size(); ++k) sum += std::abs(levels[k] - mine[k]);
+        return sum;
+    };
+    std::vector<Opponent> opponents(kOpponents.begin(), kOpponents.end());
+    sort_entries(opponents, [&](const Opponent& a, const Opponent& b) { return distance(a) - distance(b); });
+    return opponents;
+}
+
+// Up to `count` opponents that are not in the field yet, of the car type of the option page.
+void add_random_opponents(Session& session, std::vector<RacerEntry>& field, int count) {
+    const int car = session.prefs.computer_vehicle;
+    for (int k = 0, added = 0; added < count && k < 1000; ++k) {
+        const Opponent& o = kOpponents[session.random() % kOpponents.size()];
+        // 4 allows every car type, else only the one chosen (the type minus one)
+        if (car < 4 && o.car != car + 1) continue;
+        if (in_field(field, o.name)) continue;
+        field.push_back(computer_entry(o));
+        ++added;
+    }
 }
 
 }  // namespace
@@ -46,17 +83,11 @@ void build_field(Session& session) {
     const Prefs& prefs = session.prefs;
     if (session.human_count == 1 || prefs.computer_opponents_m) {
         const int count = std::clamp(prefs.computer_opponents, 0, 3);
-        for (int k = 0, added = 0; added < count && k < 1000; ++k) {
-            const Opponent& o = kOpponents[session.random() % 15];
-            // computer_vehicle 4 allows every car type, else only the one chosen (the type minus one)
-            if (prefs.computer_vehicle < 4 && o.car != prefs.computer_vehicle + 1) continue;
-            if (in_field(field, o.name)) continue;
-            RacerEntry e;
-            e.name = o.name;
-            e.vehicle = o.car;
-            e.paint = o.color;
-            field.push_back(e);
-            ++added;
+        if (session.mode == 0 && difficulty == 0 && prefs.computer_vehicle == 4) {
+            const std::vector<Opponent> closest = closest_opponents(session);
+            for (int k = 0; k < count; ++k) field.push_back(computer_entry(closest[static_cast<std::size_t>(k)]));
+        } else {
+            add_random_opponents(session, field, count);
         }
     }
     session.race.easy = difficulty == 0;
