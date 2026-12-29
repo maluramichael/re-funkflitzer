@@ -14,7 +14,7 @@
 Radio controlled cars, eight tracks and whatever you can pick up on the way.<br>
 Bring your own copy of the game, the engine does the rest.
 
-[Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer)
+[Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer) · [All our games](https://games.devnetik.de)
 
 </div>
 
@@ -23,11 +23,7 @@ Bring your own copy of the game, the engine does the rest.
 >
 > **How far can you play?** Probably the whole circuit mode, from signing in to the winners' podium. There is no release yet, so you have to build it or grab the engine from the latest CI build.
 >
-> **We need testers and helpers.** [Play a bit and tell us what breaks](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-funkflitzer).
-
-## Testers wanted
-
-Do you remember how Funk-Flitzer (or 3-D Ultra Radio Control Racers) drove? Race a track next to the original and tell us what is off: the feel of the car, speeds, weapons, computer drivers or texts. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
+> **Testers and helpers wanted.** Do you remember how Funk-Flitzer (or 3-D Ultra Radio Control Racers) drove? Race a track next to the original and tell us what is off: the feel of the car, speeds, weapons, computer drivers or texts. You need your copy of the game, no code. [How to help with testing](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-funkflitzer).
 
 ## What you get
 
@@ -52,6 +48,17 @@ The numbers count matching code, not how close the game feels to the original. I
 Still missing in the engine: the mouse and joysticks of the original controls page, and the split screen of a race against a friend (both cars drive in one view). Music comes from a copy of the CD tracks.
 
 Names of classes, functions and variables are invented, except where the executable gives them away.
+
+## Your ideas wanted
+
+This is our own engine, so we can build whatever we want. Tell us what you would love to see, on [Discord](https://malura.de/go/discord?ref=re-funkflitzer) or as an [issue](https://github.com/maluramichael/re-funkflitzer/issues/new/choose). No idea is too weird.
+
+The goal: as close to the original as we can get, with cool extras you can switch on if you like, and everything open to extend. What we are aiming for:
+
+- **Mods**: change and extend the game without touching the engine.
+- **Modern systems**: today's screens, controls and hardware.
+- **Quality of life**: the small things you always missed back then.
+- **Runs everywhere**: from Windows XP up to current Windows, plus Linux and macOS.
 
 ## Screenshots
 
@@ -106,6 +113,10 @@ AI tools are welcome, for code, texts and research. The same rules hold as witho
 <td align="center"><a href="docs/testing.md"><b>You?</b></a><br><sub>testing, code,<br>translation</sub></td>
 </tr>
 </table>
+
+## More games
+
+Funk-Flitzer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).
 
 ## Legal
 
