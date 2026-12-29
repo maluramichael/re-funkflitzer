@@ -58,6 +58,8 @@ Values known_values(const Settings& s) {
             {"vsync", s.display.vsync ? "1" : "0"},
             {"zoom", zoom},
             {"borders", s.display.blur_borders ? "blur" : "black"},
+            {re::perf::kLevelKey, re::perf::kLevelNames[static_cast<int>(s.display.performance)]},
+            {re::perf::kCornerKey, re::perf::kCornerNames[static_cast<int>(s.display.performance_corner)]},
             {"skip_intro", s.skip_intro ? "1" : "0"},
             {"original", s.original ? "1" : "0"},
             {"menu_key", s.menu_key},
@@ -103,6 +105,10 @@ void apply(Settings& s, const std::string& key, const std::string& value) {
         d.vsync = value != "0";
     } else if (key == "borders") {
         if (value == "blur" || value == "black") d.blur_borders = value == "blur";
+    } else if (key == "performance_display") {
+        d.performance = re::perf::level_from(value);
+    } else if (key == "performance_corner") {
+        d.performance_corner = re::perf::corner_from(value);
     } else if (key == "zoom") {
         const float v = std::strtof(value.c_str(), &end);
         if (*end == '\0' && v >= 0.25f && v <= 8.0f) d.zoom = v;

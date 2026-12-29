@@ -164,6 +164,17 @@ RE_TEST_DATA(internal_menu_keys_change_settings_and_do_not_reach_the_game) {
     check(std::filesystem::exists(rig.save + "/control1.ini"), "kept in the save folder");
 }
 
+RE_TEST_DATA(internal_menu_sets_the_performance_display) {
+    Rig rig(game_dir, false);
+    rig.press({kF10, kPageDown, kUp, kUp, kRight});  // the picture tab, from its end
+    check(rig.settings.display.performance == re::perf::Level::Small, rig.selected());
+    rig.press({kDown, kRight});
+    check(rig.settings.display.performance_corner == re::perf::Corner::BottomLeft, rig.selected());
+    rig.settings.display.performance = re::perf::Level::Detailed;  // as Ctrl+F11 does while the menu is open
+    rig.press({kUp});
+    check(rig.selected() == "picture/performance_display = detailed", rig.selected());
+}
+
 #if defined(FUNK_PROGRAM) && defined(_WIN32)
 namespace {
 

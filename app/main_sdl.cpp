@@ -56,6 +56,7 @@
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
 #include "ui/menu_screen.h"
+#include "ui/performance.h"
 #include "world/track.h"
 
 namespace {
@@ -367,7 +368,14 @@ int run_menu(const Options& o) {
         width = 800 * scale;
         height = 600 * scale;
     }
+    funk::Performance performance(unattended, o.autopilot);  // before the window that draws it
+    performance.apply(settings.display);
+    performance.store = [&](re::perf::Level level) {
+        settings.display.performance = level;
+        if (!unattended) funk::save_settings(ini, settings);
+    };
     re::sdl::Window window("Funk-Flitzer", width, height, nullptr, "FUNKFLITZER_BACKGROUND");
+    window.set_overlay(&performance.display);
     window.set_presentation(false, false);
     window.set_escape_closes(false);  // Esc is "back" in the menus
     window.set_mode(settings.display.mode == funk::WindowMode::Borderless ? re::WindowMode::Borderless
@@ -382,6 +390,7 @@ int run_menu(const Options& o) {
     if (!settings.original) pad.emplace();
     funk::SdlRaceRunner runner(window, input, sound, o.game, o.autopilot);
     runner.pad = pad ? &*pad : nullptr;
+    runner.performance = &performance;
     using Clock = std::chrono::steady_clock;
     runner.seed = o.seed_given ? o.seed : static_cast<std::uint32_t>(Clock::now().time_since_epoch().count());
     // players, settings of the option pages and bound keys; never the game folder
@@ -403,6 +412,7 @@ int run_menu(const Options& o) {
         window.set_mode(settings.display.mode == funk::WindowMode::Borderless ? re::WindowMode::Borderless
                                                                               : re::WindowMode::Windowed);
         screen.blur_borders = settings.display.blur_borders;
+        performance.apply(settings.display);
         sound.set_volumes(funk::volumes_of(settings.sound));
         if (!unattended) funk::save_settings(ini, settings);
     };
@@ -442,6 +452,7 @@ int run_menu(const Options& o) {
         if (o.seconds > 0 && std::chrono::duration<double>(now - began).count() >= o.seconds) break;
         const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - began).count();
         funk::WindowInput frame_input = input.take(window);
+        performance.take_keys(frame_input);
         if (pad) {
             for (const int vk : pad->menu_keys(window)) frame_input.keys.push_back({vk, 0, false, false});
         }
@@ -454,6 +465,7 @@ int run_menu(const Options& o) {
         }
         const Clock::time_point drawing_began = Clock::now();
         const funk::Image frame = screen.frame(window.width(), window.height());
+        performance.display.frame();
         window.present(frame.pixels.data(), frame.width, frame.height);
         drawing += Clock::now() - drawing_began;
         ++pictures;

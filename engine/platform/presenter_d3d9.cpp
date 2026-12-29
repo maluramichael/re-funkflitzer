@@ -54,6 +54,7 @@ private:
     bool ensure_textures(int picture_w, int picture_h, int w, int h);
     bool upload_view(const IndexedImage& picture, const Palette& palette);
     bool draw_quad();
+    void draw_overlay();
 
     HMODULE dll_ = nullptr;
     IDirect3D9* d3d_ = nullptr;
@@ -74,6 +75,10 @@ private:
     ViewMap uploaded_map_;
     Palette uploaded_palette_{};
     bool on_card_ = false;
+
+    IDirect3DTexture9* overlay_tex_ = nullptr;  // the performance display
+    int overlay_w_ = 0, overlay_h_ = 0;
+    std::uint32_t overlay_revision_ = 0;
 };
 
 PresenterD3D9::PresenterD3D9(HWND hwnd, bool vsync) {
@@ -149,6 +154,7 @@ void PresenterD3D9::drop_textures() {
 
 void PresenterD3D9::drop_surfaces() {
     drop_textures();
+    release(overlay_tex_);
     release(upload_);
     release(gpu_);
     w_ = h_ = 0;
@@ -200,7 +206,9 @@ bool PresenterD3D9::draw(const Image& frame) {
     if (FAILED(dev_->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back))) return false;
     const HRESULT st = dev_->StretchRect(gpu_, nullptr, back, nullptr, D3DTEXF_POINT);
     back->Release();
-    return SUCCEEDED(st) && SUCCEEDED(dev_->Present(nullptr, nullptr, nullptr, nullptr));
+    if (FAILED(st)) return false;
+    draw_overlay();
+    return SUCCEEDED(dev_->Present(nullptr, nullptr, nullptr, nullptr));
 }
 
 bool PresenterD3D9::ensure_textures(int picture_w, int picture_h, int w, int h) {
@@ -295,8 +303,61 @@ bool PresenterD3D9::draw_view(const IndexedImage& picture, const Palette& palett
         return Presenter::draw_view(picture, palette, w, h, center_x, center_y, zoom);
     map_view(map_, picture.width, picture.height, w, h, center_x, center_y, zoom);
     if (!upload_view(picture, palette) || !draw_quad()) return false;
+    draw_overlay();
     on_card_ = SUCCEEDED(dev_->Present(nullptr, nullptr, nullptr, nullptr));
     return on_card_;
+}
+
+// The performance display over the finished back buffer: its own small texture on one rectangle, alpha blended. A card
+// that cannot make the texture shows no display.
+void PresenterD3D9::draw_overlay() {
+    const re::perf::Image* i = overlay_image(w_, h_);
+    if (!i) return;
+    const UINT tw = static_cast<UINT>(i->width), th = static_cast<UINT>(i->height);
+    if (!overlay_tex_ || overlay_w_ != i->width || overlay_h_ != i->height) {
+        release(overlay_tex_);
+        if (FAILED(dev_->CreateTexture(tw, th, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &overlay_tex_, nullptr))) return;
+        overlay_w_ = i->width;
+        overlay_h_ = i->height;
+        overlay_revision_ = 0;
+    }
+    if (overlay_revision_ != i->revision) {
+        D3DLOCKED_RECT lr = {};
+        if (FAILED(overlay_tex_->LockRect(0, &lr, nullptr, 0))) return;
+        for (int y = 0; y < i->height; ++y)
+            std::memcpy(static_cast<char*>(lr.pBits) + static_cast<std::size_t>(y) * lr.Pitch,
+                        i->pixels + static_cast<std::size_t>(y) * i->width, static_cast<std::size_t>(i->width) * 4);
+        overlay_tex_->UnlockRect(0);
+        overlay_revision_ = i->revision;
+    }
+    struct Vertex {
+        float x, y, z, rhw, u, v;
+    };
+    const float left = static_cast<float>(i->x) - 0.5f, top = static_cast<float>(i->y) - 0.5f;
+    const float right = left + static_cast<float>(i->width * i->scale);
+    const float bottom = top + static_cast<float>(i->height * i->scale);
+    const Vertex quad[4] = {
+        {left, top, 0, 1, 0, 0}, {right, top, 0, 1, 1, 0}, {left, bottom, 0, 1, 0, 1}, {right, bottom, 0, 1, 1, 1}};
+    dev_->SetTexture(0, overlay_tex_);
+    dev_->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+    dev_->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+    dev_->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+    dev_->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+    dev_->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    dev_->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    dev_->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    dev_->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    dev_->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    dev_->SetRenderState(D3DRS_DITHERENABLE, FALSE);
+    dev_->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    dev_->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    dev_->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    dev_->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+    if (SUCCEEDED(dev_->BeginScene())) {
+        dev_->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(Vertex));
+        dev_->EndScene();
+    }
+    dev_->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
 }
 
 bool PresenterD3D9::read_back(Image& out) {

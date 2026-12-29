@@ -12,6 +12,7 @@
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "ui/internal_menu.h"
+#include "ui/performance.h"
 
 namespace funk {
 
@@ -32,6 +33,7 @@ public:
     Gamepad* pad = nullptr;
     // the F10 menu; nullptr: none. It may change `zoom` and `keys` during a race.
     ui::InternalMenu* menu = nullptr;
+    Performance* performance = nullptr;  // Ctrl+F11 in the race; the presenter draws it
     float zoom;
 
     // the random state at the start of the next race; the original takes it from the clock

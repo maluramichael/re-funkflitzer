@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "re/perf.h"
+
 namespace funk {
 
 enum class WindowMode { Windowed, Borderless };
@@ -16,6 +18,9 @@ struct DisplaySettings {
     bool vsync = true;
     float zoom = 1.0f;         // 1 = the race view at the original's scale; larger shows less of the track, bigger
     bool blur_borders = true;  // borders = blur|black: around the menus
+    // The performance display (ui/performance.h): performance_display and performance_corner.
+    re::perf::Level performance = re::perf::kDefaultLevel;
+    re::perf::Corner performance_corner = re::perf::kDefaultCorner;
 };
 
 // Percent, 0 to 100, as the sliders of the options menu (g_prefs.m_soundVolume and the others). The original starts

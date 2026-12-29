@@ -32,9 +32,13 @@ The options pages of the game (race, sound, graphics) work, and "Save" writes th
 
 ## The F10 menu
 
-F10 opens a settings menu while the game runs, in the menus and in a race, which stands still meanwhile. It has the settings of the launcher that can change there: the menu key (F1 to F12), intro films, original mode, window mode, zoom, borders, renderer, VSync, the volumes and the keys of both players. Window size and save folder stay in the launcher. Page Up, Page Down or Tab change the tab, the arrows move and change a value, Enter acts, Esc or F10 closes. The mouse works too: a number goes down on the left half of its row and up on the right. Settings are written to `funkflitzer.ini`; renderer, VSync, intro films and original mode count from the next start.
+F10 opens a settings menu while the game runs, in the menus and in a race, which stands still meanwhile. It has the settings of the launcher that can change there: the menu key (F1 to F12), intro films, original mode, window mode, zoom, borders, renderer, VSync, the performance display, the volumes and the keys of both players. Window size and save folder stay in the launcher. Page Up, Page Down or Tab change the tab, the arrows move and change a value, Enter acts, Esc or F10 closes. The mouse works too: a number goes down on the left half of its row and up on the right. Settings are written to `funkflitzer.ini`; renderer, VSync, intro films and original mode count from the next start.
 
 With "Cheats: teleporter for testers" on (launcher, Workshop; `cheats = 1` in `[display]`, or `-cheats`) the menu has one more tab, Teleporter. It starts a single race against the computer on any track of the game folder, from the main menu or out of a race. You choose the car and its upgrades: as carried by the last player, none as in a new game, or all. A jump saves nothing, a cup under way stays as it was. Original mode has no teleporter.
+
+## Performance display
+
+Frames per second and frame time in a corner of the window, off unless you turn it on. Ctrl+F11 goes from off to small (the frame rate) to detailed (median frame time, the slowest 1 % and a curve) and back; the choice is kept in `funkflitzer.ini` as `performance_display` and `performance_corner` and can be set in the launcher and the F10 menu too. In a race the top right corner holds the name and the lap of the player, so pick another corner if you leave the display on. It lies on the window only: videos and test screenshots never contain it, and the autopilot does not show it.
 
 ## Music
 

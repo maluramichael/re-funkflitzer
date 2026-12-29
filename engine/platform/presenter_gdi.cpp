@@ -22,6 +22,8 @@ public:
     bool draw(const Image& frame) override {
         if (frame.width <= 0 || frame.height <= 0) return false;
         last_ = frame;
+        if (const re::perf::Image* i = overlay_image(frame.width, frame.height))
+            re::perf::blend(*i, last_.pixels.data(), frame.width, frame.height, frame.width);
         if (!hwnd_) return true;
         BITMAPINFO bi = {};
         bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
@@ -34,7 +36,7 @@ public:
         if (!dc) return false;
         const int lines =
             SetDIBitsToDevice(dc, 0, 0, static_cast<DWORD>(frame.width), static_cast<DWORD>(frame.height), 0, 0, 0,
-                              static_cast<UINT>(frame.height), frame.pixels.data(), &bi, DIB_RGB_COLORS);
+                              static_cast<UINT>(frame.height), last_.pixels.data(), &bi, DIB_RGB_COLORS);
         ReleaseDC(hwnd_, dc);
         return lines > 0;
     }

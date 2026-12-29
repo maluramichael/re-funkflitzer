@@ -96,8 +96,9 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             break;
         }
         bool paused = false;
+        WindowInput input = window_.take_input();
+        if (performance) performance->take_keys(input);
         if (menu) {
-            WindowInput input = window_.take_input();
             if (menu->is_open() && pad) {
                 for (const int vk : pad->menu_keys(window_.hwnd())) input.keys.push_back({vk, 0, false, false});
             }

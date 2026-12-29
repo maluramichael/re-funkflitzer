@@ -160,7 +160,7 @@ RE_TEST(launcher_every_setting_has_a_control) {
         written.insert(line.key);
         keys.emplace_back(line.section, line.key);
     }
-    check(read == written && read.size() == 15, "the keys the engine reads are the ones it writes");
+    check(read == written && read.size() == 17, "the keys the engine reads are the ones it writes");
     Rig rig;
     const std::vector<std::string> missing = rig.launcher.model.uncovered_keys("game", keys);
     check(missing.empty(), "no control for" + listed(missing));

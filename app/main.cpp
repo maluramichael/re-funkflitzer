@@ -47,6 +47,7 @@
 #include "sim/resync.h"
 #include "sim/sim_dump.h"
 #include "ui/menu_screen.h"
+#include "ui/performance.h"
 #include "ui/shot.h"
 #include "video_race_picture.h"
 #include "window_race.h"
@@ -551,7 +552,14 @@ int run_menu(const Options& o) {
     try {
         const funk::DisplaySettings& d = settings.display;
         funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
+        funk::Performance performance(unattended, o.autopilot);  // before the presenter that draws it
+        performance.apply(d);
+        performance.store = [&](re::perf::Level level) {
+            settings.display.performance = level;
+            if (!unattended) funk::save_settings(ini, settings);
+        };
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
+        presenter->set_overlay(&performance.display);
         // Sound only for a person at the machine: -shot and -quit runs have none, background mode mixes it without a
         // device. The device goes before everything that talks to the system and after nothing that it pulls from.
         std::unique_ptr<funk::audio::SoundSystem> sound;
@@ -567,6 +575,7 @@ int run_menu(const Options& o) {
         // the races of the menus run on the simulation in this window
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
         runner.sound = sound.get();
+        runner.performance = &performance;
         runner.original = settings.original;
         if (!settings.original) runner.pad = &pad;
         if (o.seed_given) runner.seed = o.seed;
@@ -605,6 +614,7 @@ int run_menu(const Options& o) {
             window.set_mode(settings.display.mode);
             screen.blur_borders = settings.display.blur_borders;
             runner.zoom = settings.display.zoom;
+            performance.apply(settings.display);
             runner.keys = session.keys;
             if (sound) sound->set_volumes(volumes_of(settings.sound));
             if (!unattended) funk::save_settings(ini, settings);
@@ -628,6 +638,7 @@ int run_menu(const Options& o) {
             const DWORD now = GetTickCount();
             if (o.seconds > 0 && now - began >= o.seconds * 1000.0) break;
             funk::WindowInput input = window.take_input();
+            performance.take_keys(input);
             if (!settings.original) {
                 for (const int vk : pad.menu_keys(window.hwnd())) input.keys.push_back({vk, 0, false, false});
             }

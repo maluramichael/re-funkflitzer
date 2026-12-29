@@ -7,6 +7,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include "core/background.h"
 #include "core/settings.h"
@@ -107,6 +108,60 @@ RE_TEST(presenter_d3d9_equals_gdi) {
     check(d3d->draw(frame) && d3d->read_back(d3d_back), "Direct3D 9 draws and reads back");
     check(d3d_back.width == 320 && d3d_back.height == 200, "read back 320x200");
     check(d3d_back.pixels == frame.pixels && gdi_back.pixels == frame.pixels, "both pixel-identical to the frame");
+}
+
+// The performance display lies on the shown picture only, in its corner. Off or disallowed (test runs) not one pixel
+// differs.
+RE_TEST(presenter_draws_the_performance_display_on_top) {
+    const funk::Image frame = test_pattern(640, 480);
+    funk::IndexedImage picture;
+    picture.width = 640;
+    picture.height = 480;
+    picture.pixels.assign(640u * 480u, 1);
+    funk::Palette pal{};
+    pal[1] = 0xFF204060u;
+    for (const char* name : {"gdi", "d3d9"}) {
+        std::unique_ptr<funk::Presenter> presenter;
+        try {
+            presenter = funk::make_presenter(name, nullptr);
+        } catch (const std::exception& e) {
+            std::printf("skip  no Direct3D 9 device: %s\n", e.what());  // GitHub runner
+            continue;
+        }
+        re::perf::Display display;
+        presenter->set_overlay(&display);
+        const std::string on = std::string(name) + ": ";
+        funk::Image back;
+        // how many pixels differ from `want`, in the top right quarter and everywhere else
+        const auto differences = [&back](const funk::Image& want) {
+            std::pair<int, int> count{0, 0};
+            for (int y = 0; y < want.height; ++y)
+                for (int x = 0; x < want.width; ++x) {
+                    const std::size_t at = static_cast<std::size_t>(y) * want.width + x;
+                    if (back.pixels[at] != want.pixels[at])
+                        ++(x >= want.width / 2 && y < want.height / 2 ? count.first : count.second);
+                }
+            return count;
+        };
+        const auto shown = [&] {
+            check(presenter->draw(frame) && presenter->read_back(back), on + "draws");
+            return differences(frame);
+        };
+        check(shown() == std::pair(0, 0), on + "off: the frame");
+        display.set_level(re::perf::Level::Small);
+        const auto small = shown();
+        check(small.first > 100 && small.second == 0, on + "small, top right only");
+        display.set_level(re::perf::Level::Detailed);
+        check(shown().first > small.first, on + "detailed is larger");
+
+        const funk::Image want = funk::render_view(picture, pal, 640, 480, 320, 240, 1.0f);
+        check(presenter->draw_view(picture, pal, 640, 480, 320, 240, 1.0f) && presenter->read_back(back), on + "view");
+        const auto race = differences(want);
+        check(race.first > 100 && race.second == 0, on + "on the race view too");
+
+        display.set_allowed(false);
+        check(shown() == std::pair(0, 0), on + "disallowed: the frame");
+    }
 }
 
 // The view on the graphics card shows the pixels of render_view: whole and broken zooms, clamped middles, a picture

@@ -18,6 +18,7 @@
 #include "core/settings.h"
 #include "data/controls.h"
 #include "platform/cd_drive.h"
+#include "re/launcher/performance.h"
 #include "re/log.h"
 
 extern const unsigned char funk_launcher_title[], funk_launcher_lettering[], funk_launcher_spine[],
@@ -210,6 +211,7 @@ void Launcher::declare() {
     stored("picture", Kind::Choice, "borders", "Borders around the menus", "display")
         .with_choices({{"blur", "Blurred picture"}, {"black", "Black"}});
     windows_only(stored("picture", Kind::Check, "vsync", "Wait for the screen (VSync)", "display"));
+    re::launcher::add_performance_display(model, "picture", "game", "display");
 
     model.add_page("sound", "Sound");
     const char* const volumes[][2] = {{"sound_volume", "Sound effects (menus)"},

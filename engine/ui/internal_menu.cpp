@@ -52,6 +52,15 @@ const std::pair<const char*, const char*> kLabels[] = {{"game", "Game"},
                                                        {"borders", "Around the menus"},
                                                        {"renderer", "Renderer"},
                                                        {"vsync", "VSync"},
+                                                       {"performance_display", "Performance display"},
+                                                       {"performance_corner", "Its corner"},
+                                                       {"off", "off"},
+                                                       {"small", "small"},
+                                                       {"detailed", "detailed"},
+                                                       {"top_left", "top left"},
+                                                       {"top_right", "top right"},
+                                                       {"bottom_left", "bottom left"},
+                                                       {"bottom_right", "bottom right"},
                                                        {"sound_volume", "Sound effects"},
                                                        {"engine_volume", "Engines"},
                                                        {"announcer_volume", "Announcer"},
@@ -118,6 +127,7 @@ std::vector<re::menu::Entry> InternalMenu::entries() {
     out.push_back(choice("renderer", "picture", kRenderers, std::size(kRenderers), 0));
     out.push_back({"vsync", "picture", Kind::Toggle});
 #endif
+    for (const re::menu::Entry& e : re::perf::menu_entries("picture", "display")) out.push_back(e);
     for (const char* id : {"sound_volume", "engine_volume", "announcer_volume", "music_volume"}) {
         Entry e{id, "sound", Kind::Number};
         e.max = 100;
@@ -186,6 +196,10 @@ void InternalMenu::changed(const std::string& id, int value) {
         s.display.zoom = std::strtof(kZooms[value], nullptr);
     } else if (id == "borders") {
         s.display.blur_borders = value == 0;
+    } else if (id == re::perf::kLevelKey) {
+        s.display.performance = static_cast<re::perf::Level>(value);
+    } else if (id == re::perf::kCornerKey) {
+        s.display.performance_corner = static_cast<re::perf::Corner>(value);
     } else if (id == "renderer") {
         s.display.renderer = kRenderers[value];
     } else if (id == "vsync") {
@@ -224,6 +238,8 @@ void InternalMenu::open() {
     menu_.set("borders", !s.display.blur_borders);
     menu_.set("renderer", index_of(kRenderers, s.display.renderer, 0));
     menu_.set("vsync", s.display.vsync);
+    menu_.set(re::perf::kLevelKey, static_cast<int>(s.display.performance));
+    menu_.set(re::perf::kCornerKey, static_cast<int>(s.display.performance_corner));
     menu_.set("sound_volume", s.sound.sound);
     menu_.set("engine_volume", s.sound.engine);
     menu_.set("announcer_volume", s.sound.announcer);
@@ -284,6 +300,8 @@ void InternalMenu::click(int x, int y) {
 bool InternalMenu::input(WindowInput& input) {
     const std::string before = selected();
     bool mine = menu_.is_open();
+    // Ctrl+F11 also changes the level while the menu is open
+    if (mine) menu_.set(re::perf::kLevelKey, static_cast<int>(host_.settings().display.performance));
     std::vector<WindowInput::Key> rest;
     for (const WindowInput::Key& k : input.keys) {
         if (k.vk != 0 && k.vk == held_) continue;  // held down it repeats
