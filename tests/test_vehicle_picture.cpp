@@ -31,7 +31,6 @@ struct PictureRace {
             funk::RacerEntry entry;
             entry.name = i < humans ? "Player " + std::to_string(i + 1) : "Servo";
             entry.human = i < humans;
-            entry.seat = i < humans ? i : 0;
             setup.entries.push_back(entry);
         }
         funk::sim::SimOptions options = funk::sim::options_for(setup, game_dir, 0x00dc046e, autopilot);

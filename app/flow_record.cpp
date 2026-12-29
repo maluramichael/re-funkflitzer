@@ -1,7 +1,6 @@
 #include "flow_record.h"
 
 #include <algorithm>
-#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -138,9 +137,8 @@ public:
             race.sound.announcer_done = [sound] { return sound->announcer_done(); };
             sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
         }
-        const unsigned laps = static_cast<unsigned>(race.race.laps);
         int tail = 0;
-        for (int step = 0; step < 63 * 60 * 3 * (static_cast<int>(laps) + 1) && tail < 3 * 63; step++) {
+        for (int step = 0; step < 63 * 60 * 3 * (race.race.laps + 1) && tail < 3 * 63; step++) {
             if (race.is_over()) {
                 tail++;
             } else {
@@ -154,12 +152,8 @@ public:
                 }
             }
             picture.follow();
-            const sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(race.player())];
-            const unsigned lap = car.is_finished() ? laps : std::min(car.lap + 1, laps);
-            char line[80];
-            std::snprintf(line, sizeof line, "Rennen  Runde %u/%u  Platz %u", lap, laps,
-                          car.is_finished() ? static_cast<unsigned>(car.view_rank) : car.rank);
-            const bool ok = recording_.step(line, [&] {
+            // no caption: lap and place are in the picture, in the corner of the captions
+            const bool ok = recording_.step("", [&] {
                 return enlarge_view(video_race_picture(picture, race, track.palette, fonts, setup.show_names), view,
                                     track.palette, kWidth, kHeight);
             });

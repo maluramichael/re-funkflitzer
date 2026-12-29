@@ -273,8 +273,8 @@ RaceSetup CupRules::race(const PlayerFile& profile, const TrackList& tracks, int
     setup.easy = profile.difficulty == 0;
     setup.cup = TrackList::cup_number(track.name);
     setup.cup_track = cup.current;
-    // the group of the player, each car on the grid slot of its position
-    std::vector<std::pair<int, RacerEntry>> group;
+    // Players::SetupViews (0x00427d30): the group of the player in the order of the cup, so the player comes first; the
+    // position is the place on the grid
     for (std::size_t i = 0; i < cup.players.size(); ++i) {
         const CupPlayer& p = cup.players[i];
         if (p.heat != cup.players[0].heat) continue;
@@ -289,10 +289,9 @@ RaceSetup CupRules::race(const PlayerFile& profile, const TrackList& tracks, int
             e.shocks = levels[1];
             e.motor = levels[2];
         }
-        group.emplace_back(p.position, e);
+        e.grid = p.position;
+        setup.entries.push_back(std::move(e));
     }
-    std::stable_sort(group.begin(), group.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
-    for (auto& [position, entry] : group) setup.entries.push_back(std::move(entry));
     return setup;
 }
 

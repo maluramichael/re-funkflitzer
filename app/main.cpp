@@ -26,12 +26,9 @@
 #include <vector>
 
 #include "audio/sound_system.h"
-#include "caption.h"
 #include "core/background.h"
 #include "core/settings.h"
 #include "data/controls.h"
-#include "data/font.h"
-#include "data/resblock.h"
 #include "flow_record.h"
 #include "gfx/camera.h"
 #include "gfx/model_draw.h"
@@ -495,11 +492,6 @@ int run_race_record(const Options& o) {
     funk::sim::RacePicture picture(sim, track, o.game + "/Data", view.width, view.height);
     picture.settle();
 
-    funk::ResBlock main_block;
-    funk::BitmapFont font;
-    if (!main_block.load(o.game + "/Data/main.rbx") || !funk::read_font(main_block.find("font1.fnx"), font, error)) {
-        return fail("font1.fnx: " + error);
-    }
     funk::HudFonts hud;
     if (!hud.load(o.game + "/Data", error)) return fail(error);
 
@@ -529,15 +521,8 @@ int run_race_record(const Options& o) {
         }
         picture.follow();
         if (!pacer.step()) continue;
-        funk::Image image = funk::enlarge_view(funk::video_race_picture(picture, sim, track.palette, hud, true), view,
-                                               track.palette, kWidth, kHeight);
-        const funk::sim::Vehicle& car = sim.vehicles[0];
-        const unsigned laps = static_cast<unsigned>(sim.race.laps);
-        const unsigned lap = car.is_finished() ? laps : std::min(car.lap + 1, laps);
-        char line[64];
-        std::snprintf(line, sizeof line, "Runde %u/%u  Platz %u", lap, laps,
-                      car.is_finished() ? static_cast<unsigned>(car.view_rank) : car.rank);
-        funk::draw_caption(image, font, line, kWidth - 24, 16, kHeight / 480);
+        const funk::Image image = funk::enlarge_view(funk::video_race_picture(picture, sim, track.palette, hud, true),
+                                                     view, track.palette, kWidth, kHeight);
         const std::vector<std::int16_t> pairs = funk::sound_of_picture(recorder, sound);
         if (!recorder.frame(image.pixels.data(), image.pixels.size() * 4, pairs.data())) return fail(recorder.error());
     }

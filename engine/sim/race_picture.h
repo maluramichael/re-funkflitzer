@@ -25,7 +25,7 @@ struct ViewPart {
     int vehicle = 0;  // the one it follows
     int left = 0;
     int width = 0;
-    bool right_half = false;  // of a split picture
+    bool text_right = false;  // name, lap and place at the right edge, else at the left one (DrawStatus 0x00421df0)
 };
 
 class RacePicture {
@@ -60,7 +60,7 @@ public:
     int view_height;
     std::vector<Point> scroll;  // per view: its top left on the backdrop
     bool show_map = true;       // Prefs::m_showMap: the track map at the bottom right
-    bool flip_view = true;      // Prefs::m_flipView: player 1 has the right half
+    bool flip_view = true;      // Prefs::m_flipView: player 1 has the right half, alone only the text at the right
     const Track& track() const { return track_; }
     const std::string& error() { return assets_.error(); }
 

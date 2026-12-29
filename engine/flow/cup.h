@@ -46,8 +46,8 @@ public:
     // Players::GetName (0x428790): "A-HAUPT" to "D-HAUPT" or "QUALIFIZIERUNG".
     static const char* stage_name(const Cup& cup);
 
-    // Players::SetupTrack and SetupViews (0x427cb0, 0x427d30): the race of the player's group; the grid slot of a car
-    // is its position in the group, the player is a human, the others computer players.
+    // Players::SetupTrack and SetupViews (0x427cb0, 0x427d30): the race of the player's group, the player first; the
+    // place on the grid is the position in the group, the player is a human, the others computer players.
     RaceSetup race(const PlayerFile& profile, const TrackList& tracks, int race_length) const;
     // Players::Evaluate (0x428270): times of the own group from `result`, the others from their lap times on the
     // track; then points and prizes. `fixed_laps` is Race::m_unk0x04 == 1 (raceType 0).

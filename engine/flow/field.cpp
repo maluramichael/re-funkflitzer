@@ -1,6 +1,7 @@
 #include "flow/field.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace funk {
 
@@ -33,7 +34,6 @@ void build_field(Session& session) {
         RacerEntry e;
         e.name = profile.name;
         e.human = true;
-        e.seat = seat - 1;
         e.vehicle = profile.car;
         e.paint = profile.colors[static_cast<std::size_t>(profile.car - 1)];
         e.tires = profile.levels[static_cast<std::size_t>(profile.car - 1)][0];
@@ -61,17 +61,21 @@ void build_field(Session& session) {
     }
     session.race.easy = difficulty == 0;
     session.race.laps = prefs.race_length;
-    session.race.power_ups = prefs.power_ups != 0;
-    session.race.show_names = prefs.show_names != 0;
-    session.race.show_map = prefs.show_map != 0;
-    session.race.flip_view = prefs.flip_view != 0;
-    session.race.fixed_laps = prefs.race_type == 0;
+    apply_prefs(session.race, prefs);
 
     // the order on the grid: the first car takes a random place, the others follow
     const std::size_t n = field.size();
     const std::size_t place = n ? session.random() % n : 0;
-    session.race.entries.assign(n, {});
-    for (std::size_t v = 0; v < n; ++v) session.race.entries[(place + v) % n] = field[v];
+    for (std::size_t v = 0; v < n; ++v) field[v].grid = static_cast<int>((place + v) % n);
+    session.race.entries = std::move(field);
+}
+
+void apply_prefs(RaceSetup& race, const Prefs& prefs) {
+    race.power_ups = prefs.power_ups != 0;
+    race.show_names = prefs.show_names != 0;
+    race.show_map = prefs.show_map != 0;
+    race.flip_view = prefs.flip_view != 0;
+    race.fixed_laps = prefs.race_type == 0;
 }
 
 }  // namespace funk

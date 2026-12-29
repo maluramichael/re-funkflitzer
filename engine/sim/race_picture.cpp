@@ -26,7 +26,7 @@ RacePicture::RacePicture(const RaceSim& sim, const Track& track, const std::stri
 }
 
 std::vector<ViewPart> RacePicture::parts() const {
-    if (!is_split()) return {ViewPart{followed_[0], 0, view_width, false}};
+    if (!is_split()) return {ViewPart{followed_[0], 0, view_width, flip_view}};
     std::vector<ViewPart> parts;
     for (std::size_t i = 0; i < followed_.size(); i++) {
         const bool right = (i == 0) == flip_view;
