@@ -32,6 +32,7 @@ add_library(funk_engine STATIC
   gfx/vehicle_display.cpp gfx/vehicle_display.h
   gfx/view.cpp gfx/view.h
   sim/car_type.cpp sim/car_type.h
+  sim/driver_input.cpp sim/driver_input.h
   sim/engine_sound.cpp
   sim/pickups.cpp sim/pickups.h
   sim/grid.cpp sim/grid.h

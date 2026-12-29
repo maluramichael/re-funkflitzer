@@ -42,6 +42,7 @@
 #include "re/log.h"
 #include "re/video_recorder.h"
 #include "record_sound.h"
+#include "sim/driver_input.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
 #include "sim/resync.h"
@@ -801,13 +802,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                 // Vehicle::OnInput once per frame (message 0x1001), then the steps the clock owes (0x1002)
                 if (!sim.vehicles.empty() && sim.vehicles[0].is_human() && sim.vehicles[0].control != 2) {
                     const auto down = [&window](int key) { return window.key_down(key); };
-                    funk::sim::DriverKeys driver;
-                    driver.accelerate = funk::KeyBindings::down(keys.accelerate, down);
-                    driver.brake = funk::KeyBindings::down(keys.brake, down);
-                    driver.left = funk::KeyBindings::down(keys.turn_left, down);
-                    driver.right = funk::KeyBindings::down(keys.turn_right, down);
-                    driver.fire = funk::KeyBindings::down(keys.fire, down);
-                    sim.vehicles[0].on_input(driver);
+                    sim.vehicles[0].on_input(funk::sim::driver_keys(down, &keys, {}));
                 }
                 while (owed >= 16 && !race_over) {
                     sim.step();

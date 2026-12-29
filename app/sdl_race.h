@@ -24,10 +24,6 @@ namespace funk {
 // The race picture with the palette of the track, and over it what Vehicles::DrawStatus and DrawTime show.
 Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& fonts, const sim::RaceSim& sim);
 
-// What one driver holds: the bound keys (nullptr: the arrows or W A S D and Space) and the pad. A held key counts
-// fully, else the pad as far as it is pressed.
-sim::DriverKeys driver_keys(const re::sdl::Window& window, const KeyBindings* keys, const PadButtons& pad);
-
 // Runs the race in the window until it ends. With `keys` (a race of the menus) the humans drive with their bound keys,
 // Escape leaves and the race returns two seconds after the finish. Without (the race of -track) the arrows or W A S D
 // and Space drive and the race stays until the window is closed or `seconds` are over (0: no limit).

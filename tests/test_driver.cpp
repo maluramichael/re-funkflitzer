@@ -5,6 +5,8 @@
 
 #include "data/controls.h"
 #include "re/test.h"
+#include "re/vk.h"
+#include "sim/driver_input.h"
 #include "sim/race_sim.h"
 
 using re::test::check;
@@ -58,6 +60,29 @@ RE_TEST(vehicle_input_like_the_control_messages) {
     v.on_input({});
     check(v.throttle == 0.0f && std::signbit(v.throttle), "the release of Brake leaves -0");
     check(v.wheel == 0.0f && !std::signbit(v.wheel) && !(v.unk0x134 & 0x10), "the release of TurnRight leaves +0");
+}
+
+RE_TEST(driver_keys_from_keyboard_and_pad) {
+    funk::PadButtons pad;
+    pad.accelerate_value = 0.5f;
+    pad.left_value = 0.25f;
+    funk::KeyBindings keys;
+    keys.accelerate = {'I'};
+    keys.fire = {'F'};
+
+    const auto holds_i = [](int key) { return key == 'I'; };
+    funk::sim::DriverKeys d = funk::sim::driver_keys(holds_i, &keys, pad);
+    check(d.accelerate && d.accelerate_value == 1.0f, "a held key counts fully");
+    check(d.left && d.left_value == 0.25f, "else the pad value");
+    check(!d.brake && !d.right && !d.fire && d.brake_value == 0.0f, "nothing held");
+
+    check(funk::sim::driver_keys([](int key) { return key == 'F'; }, &keys, {}).fire, "fire from the key");
+    pad.fire = true;
+    check(funk::sim::driver_keys(holds_i, &keys, pad).fire, "fire from the pad");
+
+    const auto holds_w_and_right = [](int key) { return key == 'W' || key == re::kVkRight || key == re::kVkSpace; };
+    d = funk::sim::driver_keys(holds_w_and_right, nullptr, {});
+    check(d.accelerate && d.right && d.fire && !d.brake && !d.left, "without bound keys: arrows, W A S D, Space");
 }
 
 RE_TEST_DATA(sim_race_with_a_human_car_ends) {

@@ -12,6 +12,7 @@
 #include "gfx/view.h"
 #include "re/log.h"
 #include "sim/blend.h"
+#include "sim/driver_input.h"
 #include "sim/race_hud.h"
 #include "sim/race_picture.h"
 #include "sim/race_runner.h"
@@ -126,19 +127,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             if (car.control == 2) continue;  // the autopilot drives it
             const auto down = [this](int key) { return window_.key_down(key); };
             const PadButtons held = pad ? pad->read(window_.hwnd(), pad_index) : PadButtons{};
-            // a held key counts fully, else the pad as far as it is pressed
-            const auto merge = [](bool key, float pad_value, bool& on, float& value) {
-                on = key || pad_value > 0.0f;
-                value = key ? 1.0f : pad_value;
-            };
-            sim::DriverKeys driver;
-            merge(KeyBindings::down(k.accelerate, down), held.accelerate_value, driver.accelerate,
-                  driver.accelerate_value);
-            merge(KeyBindings::down(k.brake, down), held.brake_value, driver.brake, driver.brake_value);
-            merge(KeyBindings::down(k.turn_left, down), held.left_value, driver.left, driver.left_value);
-            merge(KeyBindings::down(k.turn_right, down), held.right_value, driver.right, driver.right_value);
-            driver.fire = KeyBindings::down(k.fire, down) || held.fire;
-            car.on_input(driver);
+            car.on_input(sim::driver_keys(down, &k, held));
         }
         while (!paused && owed >= kStep && !race.is_over()) {
             blend.remember(race, picture.scroll);

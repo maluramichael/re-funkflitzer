@@ -10,6 +10,7 @@
 #include "re/log.h"
 #include "re/vk.h"
 #include "sim/blend.h"
+#include "sim/driver_input.h"
 #include "sim/race_hud.h"
 #include "sim/race_runner.h"
 
@@ -20,37 +21,16 @@ namespace {
 // OnInput: the keys and pads of the human cars, once per frame before the steps, as in the original
 void steer(const re::sdl::Window& window, sim::RaceSim& race, const std::array<KeyBindings, 2>* keys, SdlGamepad* pad) {
     const std::vector<int> players = race.players();
+    const auto down = [&window](int vk) { return window.key_down(vk); };
     for (std::size_t seat = 0; seat < players.size() && seat < 2; seat++) {
         sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[seat])];
         if (car.control == 2) continue;  // the autopilot drives it
         const PadButtons held = pad != nullptr ? pad->read(window, seat) : PadButtons{};
-        car.on_input(driver_keys(window, keys != nullptr ? &(*keys)[seat] : nullptr, held));
+        car.on_input(sim::driver_keys(down, keys != nullptr ? &(*keys)[seat] : nullptr, held));
     }
 }
 
 }  // namespace
-
-sim::DriverKeys driver_keys(const re::sdl::Window& window, const KeyBindings* keys, const PadButtons& pad) {
-    const auto down = [&window](int vk) { return window.key_down(vk); };
-    const auto merge = [](bool key, float pad_value, bool& held, float& value) {
-        held = key || pad_value > 0.0f;
-        value = key ? 1.0f : pad_value;
-    };
-    const auto pressed = [&](const auto& bound, int arrow, int letter) {
-        return keys != nullptr ? KeyBindings::down(bound(*keys), down) : down(arrow) || down(letter);
-    };
-    sim::DriverKeys driver;
-    merge(pressed([](const KeyBindings& k) { return k.accelerate; }, re::kVkUp, 'W'), pad.accelerate_value,
-          driver.accelerate, driver.accelerate_value);
-    merge(pressed([](const KeyBindings& k) { return k.brake; }, re::kVkDown, 'S'), pad.brake_value, driver.brake,
-          driver.brake_value);
-    merge(pressed([](const KeyBindings& k) { return k.turn_left; }, re::kVkLeft, 'A'), pad.left_value, driver.left,
-          driver.left_value);
-    merge(pressed([](const KeyBindings& k) { return k.turn_right; }, re::kVkRight, 'D'), pad.right_value, driver.right,
-          driver.right_value);
-    driver.fire = (keys != nullptr ? KeyBindings::down(keys->fire, down) : down(re::kVkSpace)) || pad.fire;
-    return driver;
-}
 
 Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& fonts, const sim::RaceSim& sim) {
     const Surface& surface = picture.render();

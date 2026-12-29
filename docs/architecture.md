@@ -104,7 +104,7 @@ The sound of the race is the same as on Windows (`audio::SoundSystem`, pulled by
 | I want to | Look at |
 |---|---|
 | add a command line switch | `app/main.cpp`, `parse` and `apply` (Windows), `app/main_sdl.cpp`, `parse` (Mac and Linux) |
-| change the keys of the Mac race | `app/sdl_race.cpp`, `driver_keys` (`Vehicle::on_input` takes the held keys) |
+| change the keys of the Mac race | `engine/sim/driver_input.cpp`, `driver_keys` for Windows and SDL (`Vehicle::on_input` takes the held keys) |
 | change the layout of the gamepad | `engine/platform/pad.cpp` (Windows and Mac) |
 | add a setting | `engine/core/settings.h`, then `known_values` and `apply` in `settings.cpp` |
 | read another file format | `engine/data/` |
