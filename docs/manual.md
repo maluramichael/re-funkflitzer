@@ -50,7 +50,7 @@ The music of the original comes from the game CD. The engine plays it from `musi
 
 ## macOS
 
-The Mac program is built from source ([building](building.md)). It takes the data files of the game, no `RCRacers.exe`. The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <folder>`. Option+Enter switches full screen. Videos, pictures between the logic steps and the exit question of the close box are missing there. Zoom and VSync work as on Windows; the launcher greys the renderer, the Mac program has only one.
+The Mac program is built from source ([building](building.md)). It takes the data files of the game, no `RCRacers.exe`. The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <folder>`. Option+Enter switches full screen. Videos and the exit question of the close box are missing there. Zoom and VSync work as on Windows; the launcher greys the renderer, the Mac program has only one.
 
 ## Linux
 

@@ -71,10 +71,10 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     re::log_line("race %s: %zu cars, %d laps, view %dx%d", setup.track.c_str(), race.vehicles.size(), race.race.laps,
                  view.width, view.height);
 
-    // the original runs a logic step every 16 ms and reads the keys once per frame before the steps. A picture in
-    // between shows the poses between the last two steps, so a faster monitor sees motion (not with `original`).
+    // the original reads the keys once per frame before the logic steps. A picture between two steps shows the poses
+    // in between, so a faster monitor sees motion (not with `original`).
     using Clock = std::chrono::steady_clock;
-    constexpr std::chrono::microseconds kStep(16000);
+    constexpr auto kStep = sim::Blend::kStep;
     // Sleep(1) below must not take a whole 15.6 ms timer tick
     struct FineTimer {
         FineTimer() { timeBeginPeriod(1); }
@@ -161,15 +161,11 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             blend.remember(race, picture.scroll);
         }
 
-        const bool between = !original && !race.is_over();
-        if (between) {
-            const float t = std::chrono::duration<float>(owed) / std::chrono::duration<float>(kStep);
-            blend.apply(race, t, picture.scroll);
-        }
-        frame.pixels = picture.render().pixels;
-        // before the restore: the names stay on their cars between the steps
-        if (hud) sim::draw_race_texts(frame.pixels, track.palette, fonts, race, picture, setup.show_names);
-        if (between) blend.restore(race, picture.scroll);
+        blend.draw_between(race, picture.scroll, owed, original, [&] {
+            frame.pixels = picture.render().pixels;
+            // the texts too: the names stay on their cars between the steps
+            if (hud) sim::draw_race_texts(frame.pixels, track.palette, fonts, race, picture, setup.show_names);
+        });
         pictures++;
         bool drawn = false;
         if (w > 0 && h > 0) {

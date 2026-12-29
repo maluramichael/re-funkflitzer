@@ -9,6 +9,7 @@
 #include "gfx/view.h"
 #include "re/log.h"
 #include "re/vk.h"
+#include "sim/blend.h"
 #include "sim/race_hud.h"
 #include "sim/race_runner.h"
 
@@ -75,7 +76,10 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
     std::chrono::nanoseconds owed{0}, drawing{0};
     int pictures = 0;
     bool left = false;
-    const std::chrono::milliseconds step_time{16};  // the original runs a logic step every 16 ms
+    constexpr auto kStep = sim::Blend::kStep;
+    const bool original = zoom == nullptr;
+    sim::Blend blend;
+    blend.remember(race, picture.scroll);  // for the pictures before the first step
     while (true) {
         if (!window.pump_messages()) {
             left = true;
@@ -106,14 +110,15 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
         if (seconds > 0 && std::chrono::duration<double>(now - began).count() >= seconds) break;
         if (!paused) owed += now - last;
         last = now;
-        if (owed > step_time * 10) owed = step_time * 10;  // after a pause the race does not run to catch up
+        if (owed > kStep * 10) owed = kStep * 10;  // after a pause the race does not run to catch up
 
         steer(window, race, keys, pad);
         bool stepped = false;
-        while (!paused && owed >= step_time) {
+        while (!paused && owed >= kStep) {
+            blend.remember(race, picture.scroll);
             race.step();
             picture.follow();
-            owed -= step_time;
+            owed -= kStep;
             stepped = true;
             sound.apply(race.sound.take());
         }
@@ -123,16 +128,19 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
         }
         // the view follows the window and the zoom, else the camera keeps the car in the middle of the old size
         const RaceView view = window_view(window.width(), window.height(), track.backdrop.width, track.backdrop.height,
-                                          zoom != nullptr ? *zoom : 1.0f, zoom == nullptr);
+                                          original ? 1.0f : *zoom, original);
         const bool resized = view.width != picture.view_width || view.height != picture.view_height;
         if (resized) {
             picture.view_width = view.width;
             picture.view_height = view.height;
             picture.settle();
+            blend.remember(race, picture.scroll);
         }
-        if (stepped || paused || resized) {
+        if (stepped || paused || resized || sim::Blend::shows_between(race, original)) {
             const Clock::time_point drawing_began = Clock::now();
-            Image image = race_frame(picture, track, fonts, race);
+            Image image;
+            blend.draw_between(race, picture.scroll, owed, original,
+                               [&] { image = race_frame(picture, track, fonts, race); });
             if (paused && window.width() > 0 && window.height() > 0) {
                 // the F10 menu is drawn in window pixels, a zoomed view is too small for it
                 const int w = static_cast<int>(image.width * view.scale);

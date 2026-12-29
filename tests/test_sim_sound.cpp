@@ -195,4 +195,12 @@ RE_TEST_DATA(sim_blend_shows_between_and_restores) {
     funk::sim::write_record(restored, race, true);
     check(state.str() == restored.str(), "the race is as it was");
     check(scroll[0].x == 110 && scroll[0].y == 200 && scroll[1].x == 40 && scroll[1].y == 80, "and the views");
+
+    // a quarter step after the last one; original mode draws the current step
+    const auto quarter = funk::sim::Blend::kStep / 4.0f;
+    int at = 0;
+    blend.draw_between(race, scroll, quarter, false, [&] { at = scroll[0].x; });
+    check(at == 103 && scroll[0].x == 110, "a picture between the steps, restored");
+    blend.draw_between(race, scroll, quarter, true, [&] { at = scroll[0].x; });
+    check(at == 110, "original mode shows the step");
 }

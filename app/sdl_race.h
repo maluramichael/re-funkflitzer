@@ -34,7 +34,8 @@ sim::DriverKeys driver_keys(const re::sdl::Window& window, const KeyBindings* ke
 // The first pad drives with player 1, the second with player 2; `pad` nullptr: no pads (original mode).
 // `menu` is the F10 menu with the input it reads from, nullptr: none.
 // `performance` gets every picture and Ctrl+F11, nullptr: no display.
-// `zoom` is the zoom setting, read for every picture, the F10 menu changes it; nullptr: the original's 800 x 600.
+// `zoom` is the zoom setting, read for every picture, the F10 menu changes it; nullptr: original mode, the original's
+// 800 x 600 and only the pictures of the logic steps.
 // Returns false if it was left before the finish.
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                 const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,

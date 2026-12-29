@@ -2,6 +2,7 @@
 // The picture between two logic steps. The simulation steps every 16 ms, a monitor may show more pictures: a
 // picture blends the poses of the step before with those of the current one, and puts the current ones back bit by
 // bit. The race itself never sees a blended value.
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <vector>
@@ -13,6 +14,22 @@ namespace funk::sim {
 
 class Blend {
 public:
+    // the original runs a logic step every 16 ms
+    static constexpr std::chrono::milliseconds kStep{16};
+
+    // Pictures between the steps: not with `original`, which shows the steps only, nor after the race.
+    static bool shows_between(const RaceSim& sim, bool original) { return !original && !sim.is_over(); }
+
+    // Calls `draw` for a picture `owed` after the last step: on the blended poses if shows_between().
+    template <class Draw>
+    void draw_between(RaceSim& sim, std::vector<Point>& scroll, std::chrono::duration<float> owed, bool original,
+                      Draw draw) {
+        const bool between = shows_between(sim, original);
+        if (between) apply(sim, owed / std::chrono::duration<float>(kStep), scroll);
+        draw();
+        if (between) restore(sim, scroll);
+    }
+
     // Call before every logic step, with the scroll positions of the views.
     void remember(const RaceSim& sim, const std::vector<Point>& scroll) {
         before_.clear();
