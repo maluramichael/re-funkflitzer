@@ -1,8 +1,9 @@
 """Checks the simulation against the recorded runs of the original (.local/oracle), tolerance 0.
 
-uv run tools/oracle_check.py [--exe path/to/funkflitzer.exe] [--game .local/play] [--oracle .local/oracle]
+uv run tools/oracle_check.py [--exe path/to/funkflitzer.exe] [--game .local/play] [--oracle .local/oracle] [--require]
 
 Run it before a push that touches engine/sim. Without the oracle data or the game folder it says so and exits 0.
+With --require a missing oracle folder, game folder, exe or trace.txt is an error (exit 2) instead of a skip.
 
 Why these runs and why -laps 1: -resync takes the number of laps from RCRacers.ini (Prefs/raceLength) unless -laps
 is given, and the game rewrites that file. With raceLength=5 the same code differs in 3000 of 4500 steps. The traces
@@ -45,19 +46,36 @@ def main_folder():
     return Path(common).parent
 
 
+def traces_missing(oracle):
+    """Names of the CASES whose trace.txt is not in the oracle folder."""
+    return [name for name, *_ in CASES if not (oracle / name / "trace.txt").is_file()]
+
+
 def main():
     top = main_folder()
     p = argparse.ArgumentParser()
     p.add_argument("--exe", default=str(top / ".local/build/app/Release/funkflitzer.exe"))
     p.add_argument("--game", default=str(top / ".local/play"))
     p.add_argument("--oracle", default=str(top / ".local/oracle"))
+    p.add_argument("--require", action="store_true", help="a missing oracle, game, exe or trace is an error, not a skip")
     a = p.parse_args()
     exe, game, oracle = Path(a.exe), Path(a.game), Path(a.oracle)
     if not oracle.is_dir() or not game.is_dir():
+        if a.require:
+            gone = [str(q) for q in (oracle, game) if not q.is_dir()]
+            print(f"oracle check failed: missing {', '.join(gone)}")
+            return 2
         print(f"oracle check skipped: no {oracle} or {game} on this machine")
         return 0
     if not exe.is_file():
-        sys.exit(f"{exe} is missing, build the target funkflitzer first")
+        msg = f"{exe} is missing, build the target funkflitzer first"
+        if a.require:
+            print(f"oracle check failed: {msg}")
+            return 2
+        sys.exit(msg)
+    if a.require and traces_missing(oracle):
+        print(f"oracle check failed: no trace.txt in {oracle} for {', '.join(traces_missing(oracle))}")
+        return 2
     guard.limit(process_gb=2, total_gb=8)
     out = top / ".local/oracle-check"
     out.mkdir(exist_ok=True)
