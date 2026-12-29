@@ -1,11 +1,16 @@
 // The race simulation on FROGPOND: one computer buggy from the start line over the first waypoints and into lap 1.
+#include <cinttypes>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
+#include <map>
+#include <sstream>
 
 #include "flow/tracks.h"
 #include "re/test.h"
 #include "sim/race_sim.h"
 #include "sim/random.h"
+#include "sim/sim_dump.h"
 #include "sim/x87.h"
 
 using re::test::check;
@@ -185,5 +190,54 @@ RE_TEST_DATA(sim_every_track_loads_and_runs_its_script) {
         if (!loaded) continue;
         while (sim.frames < 300 && !sim.script.faulted()) sim.step();
         check(!sim.script.faulted(), track.name + " script: " + sim.script.fault());
+    }
+}
+
+// A change of engine/sim must not change the race on any track unnoticed; the recordings of the original cover only
+// two. The hashes belong to the 32 bit MSVC build, where the x87 routines run (sim/x87.cpp). Take new ones only when
+// the change of the simulation is wanted: the failing case prints them.
+RE_TEST_DATA(sim_every_track_keeps_its_state) {
+    const std::map<std::string, std::uint64_t> expected{
+        {"FROGPOND", 0x5b26ef6a97cefa25u}, {"UNDERCON", 0x3cc8e452d65109bau}, {"HILLBILLY", 0xd8ce22dedc97a80bu},
+        {"BACKYARD", 0x54d9f286908b8bf0u}, {"EXTREME", 0x07654cf8f8fea590u},  {"MINIGOLF", 0x954e42766cf684d3u},
+        {"HAUNTED", 0x05b71a6454e65fd7u},  {"ULTIMATE", 0x7cdbbfafcb57f0aeu},
+    };
+    const funk::TrackList tracks(game_dir);
+    check(tracks.all().size() == 8, "eight tracks");
+    for (const funk::TrackInfo& track : tracks.all()) {
+        // given here because load() takes them from [Prefs] of the game's ini otherwise, which the game rewrites
+        funk::sim::SimOptions options;
+        options.game_dir = game_dir;
+        options.track = track.name;
+        options.seed = 0x00dc046e;
+        options.vehicle_count = 4;
+        options.laps = 1;
+        options.race_type = 0;
+        options.power_ups = 1;
+        const auto hash_of_run = [&] {
+            funk::sim::RaceSim sim;
+            std::string error;
+            check(sim.load(options, error), track.name + ": " + error);
+            for (int i = 0; i < 2000; ++i) sim.step();
+            std::ostringstream record;
+            funk::sim::write_record(record, sim, false);
+            std::uint64_t hash = 0xcbf29ce484222325u;  // FNV-1a
+            for (const char c : record.str()) hash = (hash ^ static_cast<unsigned char>(c)) * 0x100000001b3u;
+            return std::make_pair(hash, sim.physics_mode);
+        };
+        const auto [hash, physics_mode] = hash_of_run();
+        char text[64];
+        std::snprintf(text, sizeof text, "{\"%s\", 0x%016" PRIx64 "u},", track.name.c_str(), hash);
+#if defined(_M_IX86) && defined(_MSC_VER) && !defined(__clang__)
+        if (physics_mode != 1) {
+            std::printf("%s: physicsMode %d in the ini, not compared\n", track.name.c_str(), physics_mode);
+            continue;
+        }
+        const auto found = expected.find(track.name);
+        check(found != expected.end() && found->second == hash, std::string("state ") + text);
+#else
+        std::printf("not the 32 bit MSVC build, only two runs compared: %s\n", text);
+        check(hash_of_run().first == hash, track.name + ": two runs differ");
+#endif
     }
 }
