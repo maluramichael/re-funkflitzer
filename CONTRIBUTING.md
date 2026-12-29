@@ -1,6 +1,6 @@
 # Contributing
 
-You do not have to write code. Racing a track and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md).
+You do not have to write code. Racing a track and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md). All documents are listed in [docs/README.md](docs/README.md).
 
 **Play in your language.** We develop against the German version of the game. If you have another release, tell us what is wrong or missing, or fix it in a pull request.
 

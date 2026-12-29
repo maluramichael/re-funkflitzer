@@ -6,9 +6,9 @@
   "original": { "region": "Germany", "revision": "Big Fun Funk-Flitzer, 24 Sep 1999", "sha1": "3a200c9ff3e3e1a1b9322192b2afe6c500b7d437" },
   "project": "re-funkflitzer",
   "status": "in-progress",
-  "targets": ["Windows"],
+  "targets": ["Windows", "macOS", "Linux"],
   "approach": "Matching decompilation: readable C++ that Visual C++ 6.0 compiles to the same instructions as the original executable, checked with reccmp.",
-  "notes": "85 percent of the bytes of the game code match exactly. There is no playable build yet.",
+  "notes": "257,292 of 326,488 bytes of the game code match exactly (78.81 %), 1,500 of 1,741 functions. An own engine in C++ plays the whole circuit mode; there is no release yet.",
   "maintainers": [{ "name": "maluramichael", "link": "https://github.com/maluramichael" }],
   "tags": ["racing", "reverse-engineering", "decompilation"]
 }
