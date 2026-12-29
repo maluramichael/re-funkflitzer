@@ -114,6 +114,18 @@ RE_TEST(field_stays_random_when_hard_or_with_a_chosen_car) {
         check(entry.human || entry.vehicle == 3, "only the chosen car type");
 }
 
+RE_TEST(field_of_two_players_has_four_cars_at_most) {
+    funk::Session session("", "");
+    session.mode = 2;
+    session.human_count = 2;
+    session.profiles = {funk::new_player("One"), funk::new_player("Two")};
+    session.prefs.computer_opponents_m = 1;
+    session.prefs.computer_opponents = 3;
+    funk::build_field(session);
+    check(session.race.entries.size() == 4, "two players and two computer cars");
+    check(full_grid(session.race), "every place on the grid once");
+}
+
 RE_TEST(field_of_a_cup_has_the_player_first) {
     funk::Session session("", "");
     funk::PlayerFile profile = funk::new_player("One");

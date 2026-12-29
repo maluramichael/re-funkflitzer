@@ -12,6 +12,8 @@ namespace funk {
 
 namespace {
 
+constexpr int kMaxCars = 4;  // ViewList::Add (0x004165a0) takes no more
+
 bool in_field(const std::vector<RacerEntry>& entries, const std::string& name) {
     return std::any_of(entries.begin(), entries.end(), [&](const RacerEntry& e) { return e.name == name; });
 }
@@ -82,7 +84,8 @@ void build_field(Session& session) {
 
     const Prefs& prefs = session.prefs;
     if (session.human_count == 1 || prefs.computer_opponents_m) {
-        const int count = std::clamp(prefs.computer_opponents, 0, 3);
+        const int free_places = kMaxCars - static_cast<int>(field.size());
+        const int count = std::min(std::clamp(prefs.computer_opponents, 0, 3), free_places);
         if (session.mode == 0 && difficulty == 0 && prefs.computer_vehicle == 4) {
             const std::vector<Opponent> closest = closest_opponents(session);
             for (int k = 0; k < count; ++k) field.push_back(computer_entry(closest[static_cast<std::size_t>(k)]));
