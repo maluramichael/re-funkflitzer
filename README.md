@@ -18,6 +18,13 @@ Bring your own copy of the game, the engine does the rest.
 
 </div>
 
+> [!WARNING]
+> **Brand new and barely tested.** We are pushing hard to get this playable, so expect bugs, crashes and things that feel wrong.
+>
+> **How far can you play?** Probably the whole circuit mode, from signing in to the winners' podium. There is no release yet, so you have to build it or grab the engine from the latest CI build.
+>
+> **We need testers and helpers.** [Play a bit and tell us what breaks](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-funkflitzer).
+
 ## Testers wanted
 
 Do you remember how Funk-Flitzer (or 3-D Ultra Radio Control Racers) drove? Race a track next to the original and tell us what is off: the feel of the car, speeds, weapons, computer drivers or texts. You need your copy of the game, no code. [How to help with testing](docs/testing.md)
@@ -35,14 +42,14 @@ Do you remember how Funk-Flitzer (or 3-D Ultra Radio Control Racers) drove? Race
 
 **257,292 of 326,488 bytes of game code match exactly (78.81 %), 1,500 of 1,741 functions.** As of 18 December 2026.
 
-The engine plays the game with the original data; there is no release to download yet. What the numbers count:
+The numbers count matching code, not how close the game feels to the original. In detail:
 
 - Only functions whose instructions are identical count. Almost everything else exists as C++ too, but still compiles to something slightly different.
 - 192 drawing and sound routines (28,140 bytes, 8.6 % of the game code) were written in assembly by hand in the original. This repository has them in C++ only, so it contains no machine code of the game. `uv run tools/gen_asm.py <addresses>` writes the assembly back as `__asm` from your own `RCRacers.exe`, byte for byte (`uv run tools/strip_asm.py` removes it again); with it about 87 % of the bytes match.
 - The C runtime and the LZO library inside the executable are not part of these numbers.
 - The matching code also links to a program of its own that runs with the original game data, in C++ only: main menu, a race against the computer from the menu to the results screen, and saving and loading a cup. Where the original reads memory it does not own, the code is fixed and no longer matches (`Particles::Add`). Sound effects work; music does not, because the game plays CD audio tracks. LZO decompression is an own implementation of the format, not the original library.
 
-Still missing in the engine: the mouse and joysticks of the original controls page, the page where two friends set their keys before a race, the page about the cars and deleting a player. Music comes from a copy of the CD tracks.
+Still missing in the engine: the mouse and joysticks of the original controls page, the page where two friends set their keys before a race and the page about the cars. Music comes from a copy of the CD tracks.
 
 Names of classes, functions and variables are invented, except where the executable gives them away.
 
