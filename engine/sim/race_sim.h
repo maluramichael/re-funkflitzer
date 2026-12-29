@@ -123,7 +123,12 @@ public:
     bool collect_pickups = true;  // see SimOptions
     int add_model();              // VModelList::Add(0): the first free slot, -1 if all 32 are taken
     void remove_model(int slot);  // VModelList::Remove
-    void reset_models();          // what Script::Load does before the start code: the sign and the pictures
+    // Vehicle::m_picture: the arrow and the messages above the view of a vehicle. It keeps the flag "hidden", only the
+    // view of its own vehicle draws it (Vehicles::Prepare 0x00421ac0 sets the flag per view).
+    static constexpr std::size_t picture_slot(int vehicle) { return static_cast<std::size_t>(vehicle) + 1; }
+    SimModel& picture_of(const Vehicle& v) { return models[picture_slot(v.index)]; }
+    const SimModel& picture_of(const Vehicle& v) const { return models[picture_slot(v.index)]; }
+    void reset_models();  // what Script::Load does before the start code: the sign and the pictures
 
     // What happens between two steps in the original, where the frame has more or fewer steps than the clock owes:
     // `draws` runs of WeaponList::Draw (once per view and rendered frame) and Vehicle::OnInput (message 0x1001, once at

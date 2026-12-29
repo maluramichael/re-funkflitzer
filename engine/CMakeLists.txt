@@ -48,7 +48,8 @@ add_library(funk_engine STATIC
   sim/track_parts.cpp sim/track_parts.h
   sim/vecmath.h
   sim/vehicle.cpp sim/vehicle.h
-  sim/vehicle_collision.cpp sim/vehicle_draw.cpp sim/vehicle_draw.h sim/vehicle_physics.cpp sim/vehicle_script.cpp
+  sim/vehicle_collision.cpp sim/vehicle_draw.cpp sim/vehicle_draw.h sim/vehicle_physics.cpp
+  sim/vehicle_picture.cpp sim/vehicle_script.cpp
   sim/weapons.cpp sim/weapons.h
   sim/x87.cpp sim/x87.h
 )

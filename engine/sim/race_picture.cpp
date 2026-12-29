@@ -250,10 +250,13 @@ void RacePicture::append_weapon_calls(DrawList& list, Point at) {
 }
 
 // VModel::Draw (0x00413fe0): the parts of the model, then its shadow
-void RacePicture::append_model_calls(DrawList& list, bool overlay) {
+void RacePicture::append_model_calls(DrawList& list, bool overlay, int followed) {
     if (track_archive_.empty()) track_archive_ = sim_.track_name + ".rbx";
-    for (const SimModel& m : sim_.models) {
-        if (!m.used || !m.has_model() || (m.flags & 0xb) != (overlay ? 9u : 1u)) continue;
+    for (std::size_t slot = 0; slot < sim_.models.size(); slot++) {
+        const SimModel& m = sim_.models[slot];
+        std::uint32_t flags = m.flags;
+        if (slot == RaceSim::picture_slot(followed)) flags &= ~2u;
+        if (!m.used || !m.has_model() || (flags & 0xb) != (overlay ? 9u : 1u)) continue;
         const std::string entry = m.model + ".mod";
         const Model* model = assets_.model(track_archive_, entry);
         if (!model) continue;
@@ -341,10 +344,10 @@ Surface RacePicture::render_view(std::size_t view, const ViewPart& part) {
     list.height = view_height;
     list.scroll_x = at.x;
     list.scroll_y = at.y;
-    append_model_calls(list, false);
+    append_model_calls(list, false, part.vehicle);
     for (const Vehicle& v : sim_.vehicles) append_vehicle_calls(sim_, v, list, ground_effects(v, at));
     append_weapon_calls(list, at);
-    append_model_calls(list, true);
+    append_model_calls(list, true, part.vehicle);
     if (!is_split()) append_sign_calls(list);
     // stippled pixels go by their address in the whole picture
     return render_race_view(scene_, assets_, list, part.width, view_height, at.x, at.y, part.left & 1);

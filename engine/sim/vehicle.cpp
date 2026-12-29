@@ -1,7 +1,9 @@
-// The rules, the input and the computer driver of a vehicle (src/sim/vehicle.cpp). Pictures and sounds are left out,
-// but every call of the random generators that picks a sound stays, so the numbers the physics sees are the same.
+// The rules, the input and the computer driver of a vehicle (src/sim/vehicle.cpp). Sounds are only asked for
+// (RaceSim::sound), and every call of the random generators that picks a sound stays, so the numbers the physics sees
+// are the same.
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 
 #include "gfx/camera.h"
 #include "sim/race_sim.h"
@@ -100,6 +102,8 @@ void Vehicle::finish() {
     view_flags |= 1;
     view_rank = static_cast<int>(rank);
     unk0x134 &= ~0x40;
+    static constexpr const char* kRankNames[4] = {"first", "second", "third", "forth"};  // g_rankNames
+    show_picture("finish", kRankNames[(rank - 1) & 3]);
 
     switch (sim->race.type) {
         case 3:
@@ -162,6 +166,13 @@ void Vehicle::count_lap() {
             // the picture and sound of the lap; a spoken number of laps left takes a random one of its sounds
             const unsigned laps = static_cast<unsigned>(sim->race.laps);
             const unsigned left = laps - lap;
+            char name[20] = "lap";  // the picture without a number, from lap 11 on
+            if (left == 1) {
+                std::snprintf(name, sizeof name, "lap_fin");
+            } else if (lap + 1 <= 10) {
+                std::snprintf(name, sizeof name, "lap_%02u", lap + 1);
+            }
+            show_picture("lap", name);
             sim->sound.start(left == 1 ? 0xbbb : 0xbb9);
             if ((left == 1 || lap == laps / 3 || lap == laps / 2) && left >= 1 && left <= 7) {
                 const LapSounds& said = kLapSounds[left - 1];
@@ -220,7 +231,10 @@ void Vehicle::enter_part(int part) {
         case 0:
         case 1:
             if (part == sim->route.points[static_cast<std::size_t>(waypoint) % sim->route.points.size()]) {
-                unk0x134 &= ~0x40;  // the arrow goes
+                if ((unk0x134 & 0x40) == 0x40) {
+                    unk0x134 &= ~0x40;
+                    sim->picture_of(*this).clear();  // the arrow goes
+                }
                 progress_frame = static_cast<int>(sim->frames);
                 drive_frame = static_cast<int>(sim->frames);
                 previous_waypoint = waypoint;
@@ -331,6 +345,8 @@ void Vehicle::on_step() {
         if (!sim->running) progress_frame = static_cast<int>(sim->frames);
         // a human vehicle that has not got on for a while gets the arrow
         if (is_human() && !is_finished() && sim->frames > static_cast<std::uint32_t>(progress_frame + 180)) {
+            show_picture("arrow", nullptr);
+            sim->picture_of(*this).flags &= ~4u;  // it stands in the world, not fixed to the view
             unk0x134 |= 0x40;
         }
     }
@@ -340,6 +356,7 @@ void Vehicle::on_step() {
             sim->sound.start(kLostSounds[sim->random.step() & 1]);
         }
     }
+    step_picture();
 
     const int part = sim->track_parts.find_at(sim->track_model, position);
     if (part) enter_part(part);

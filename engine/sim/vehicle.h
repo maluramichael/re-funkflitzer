@@ -1,8 +1,8 @@
 #pragma once
 // One vehicle of a race (Vehicle and Target, src/sim/vehicle.h and selection.h) with its rules, its computer driver and
 // its physics. Members keep the names of src/ without the m_ prefix; the offset of the original is in the comment.
-// Sounds, particles, the pictures above the view and human input are left out; every call of the
-// random generators of the original stays where it is.
+// Sounds, particles and human input are left out; every call of the random generators of the original stays where it
+// is.
 #include <array>
 #include <cstdint>
 #include <string>
@@ -140,6 +140,8 @@ struct Vehicle {
     void update_progress();                                      // 0x0041fb90
     void update_sway();                                          // 0x0041fd80
     void update_effects();                                       // 0x0041fea0, the state of it
+    void show_picture(const char* model, const char* texture);   // inline in Finish and CountLap
+    void step_picture();                                         // part of OnStep: the arrow and the next pose
     void think(float* throttle, float* wheel, bool* fire);       // 0x00420570
 
     // physics (physics.cpp)

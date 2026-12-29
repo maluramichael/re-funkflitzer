@@ -350,7 +350,11 @@ void RaceSim::reset_models() {
     pickups = Pickups{};
     weapons = WeaponList{};
     add_model();  // g_startSign
-    for (std::size_t i = 0; i < vehicles.size(); i++) add_model();
+    for (std::size_t i = 0; i < vehicles.size(); i++) {
+        SimModel& picture = models[static_cast<std::size_t>(add_model())];
+        picture.flags |= 0xe;
+        picture.transparent_parts = ~0u;
+    }
 }
 
 // Vehicle::OnInput: the fire flag of the computer drivers ends with the frame; a human clears it in on_input

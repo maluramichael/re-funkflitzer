@@ -8,6 +8,7 @@
 #include "data/resblock.h"
 #include "sim/race_sim.h"
 #include "sim/route.h"
+#include "sim/track_parts.h"
 #include "sim/weapons.h"
 
 namespace funk::sim {
@@ -37,6 +38,7 @@ void TrackAssets::load(const ResBlock& block) {
     rocket_min_x = rocket_min_y = 0.0f;
     fuse_parts.clear();
     ring_parts.clear();
+    picture_poses.clear();
     for (std::size_t i = 0; i < block.count(); i++) {
         const std::string& name = block.name(i);
         const std::string key = upper(name);
@@ -45,6 +47,13 @@ void TrackAssets::load(const ResBlock& block) {
             static const char* const kBoxes[] = {"TURBO", "ROCKET", "BOMB", "OIL", "BUBBLE", "MONEY", "OCTOPUS"};
             bool box = false;
             for (const char* box_name : kBoxes) box = box || key == std::string(box_name) + ".MOD";
+            const bool picture = key == "FINISH.MOD" || key == "LAP.MOD" || key == "ARROW.MOD";
+            if (picture) {
+                Model model;
+                std::string error;
+                if (read_model(block.data(i), model, error))
+                    picture_poses[key.substr(0, key.size() - 4)] = static_cast<int>(frame_count_of(model, 1));
+            }
             if (key == "ROCKETX.MOD" || key == "BOMBX.MOD" || box) {
                 Model model;
                 std::string error;
@@ -81,6 +90,11 @@ int TrackAssets::fuse_part(const std::string& name) const {
 int TrackAssets::ring_part(const std::string& name) const {
     const auto it = ring_parts.find(upper(name));
     return it == ring_parts.end() ? 0 : it->second;
+}
+
+int TrackAssets::picture_pose_count(const std::string& name) const {
+    const auto it = picture_poses.find(upper(name));
+    return it == picture_poses.end() ? 0 : it->second;
 }
 
 void SimModel::clear() {

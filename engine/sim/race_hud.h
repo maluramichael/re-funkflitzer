@@ -1,9 +1,8 @@
 #pragma once
 // What the race shows besides the picture, like Vehicles::DrawStatus, DrawNames and DrawTime: the names next to the
-// cars, the name and the lap and place of
-// the driver in the colour of the car at the top left, the time at the top in the middle, "Letzte Runde" blinking in
-// the last lap. The finish is one large message in the middle; the start sign and the track map are part of the race
-// picture.
+// cars, the name and the lap and place of the driver in the colour of the car at the top left, the time at the top in
+// the middle, "Letzte Runde" blinking in the last lap. The start sign, the pictures of lap and finish and the track map
+// are part of the race picture.
 #include <cstdint>
 #include <vector>
 

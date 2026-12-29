@@ -75,7 +75,8 @@ private:
     bool billboard_call(const char* entry, const Vec3& position, float size, int frame, DrawCall& out);
     std::string archive_of(const char* entry);  // the track's archive if it has the entry, else main.rbx
     // VModelList::DrawSolid and DrawOverlay (0x004148c8, 0x004148f0): the boxes and weapons of the simulation
-    void append_model_calls(DrawList& list, bool overlay);
+    // and of these the picture of `followed`, the vehicle of the view
+    void append_model_calls(DrawList& list, bool overlay, int followed);
     int palette_color(int color) const;
 
     const RaceSim& sim_;

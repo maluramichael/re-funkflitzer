@@ -31,6 +31,7 @@ struct TrackAssets {
     std::map<std::string, int> fuse_parts;  // the part "fuse" of BOMBX and ROCKETX (0 = none), only for the drawing
     std::map<std::string, int>
         ring_parts;  // the part "ring" of the models of the boxes (0 = none), the part that turns
+    std::map<std::string, int> picture_poses;  // FINISH, LAP and ARROW: the poses of part 1
 
     void load(const ResBlock& block);
     bool has_model(const std::string& name) const;
@@ -38,6 +39,7 @@ struct TrackAssets {
     int frame_count(const std::string& name) const;
     int fuse_part(const std::string& name) const;
     int ring_part(const std::string& name) const;
+    int picture_pose_count(const std::string& name) const;
 };
 
 // A colour as the original keeps it after FindTrackColor: an index into the palette of the track. The simulation has

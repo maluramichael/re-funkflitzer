@@ -64,11 +64,6 @@ bool in_last_lap(const RaceSim& sim, const Vehicle& car) {
     return car.lap + 1 == static_cast<unsigned>(sim.race.laps) && !car.is_finished();
 }
 
-void draw_finish(Image& image, const HudFonts& fonts, const Vehicle& car) {
-    if (!car.is_finished()) return;
-    print(image, fonts.large, "Ziel! Platz " + std::to_string(car.view_rank), 0, image.height / 4, fixed_color(16));
-}
-
 // The text on a transparent picture into palette indices; what the texts set is only the 17 fixed colours.
 void put_overlay(std::vector<std::uint8_t>& pixels, const Image& overlay, const Palette& palette) {
     std::uint32_t fixed[17];
@@ -123,7 +118,6 @@ void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, cons
                    const std::vector<NameTag>& names) {
     draw_status(image, fonts, sim, car, names, false);
     draw_time(image, fonts, sim, in_last_lap(sim, car));
-    draw_finish(image, fonts, car);
 }
 
 void draw_race_hud(std::vector<std::uint8_t>& pixels, int width, int height, const Palette& palette,
@@ -148,7 +142,6 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, co
         // a picture of its own cuts the texts at the edges of the view
         Image half(part.width, image.height, 0);
         draw_status(half, fonts, sim, car(part), tags(i), part.right_half);
-        draw_finish(half, fonts, car(part));
         for (int y = 0; y < half.height; ++y) {
             for (int x = 0; x < half.width; ++x) {
                 const std::uint32_t color = half.at(x, y);
