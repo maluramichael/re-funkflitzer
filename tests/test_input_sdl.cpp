@@ -1,5 +1,5 @@
-// The input of the menus on the Mac: clicks, keys and typed text pushed as SDL events arrive as the WindowInput the
-// Windows program gets from its window messages.
+// The input of the menus in the SDL program (Mac, Linux): clicks, keys and typed text pushed as SDL events arrive as
+// the WindowInput the Windows program gets from its window messages.
 #include <SDL.h>
 
 #include <cstdlib>

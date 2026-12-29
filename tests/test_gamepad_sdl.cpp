@@ -1,4 +1,5 @@
-// The game pads of the Mac program, with virtual controllers of SDL: what they press in the menus and how they drive.
+// The game pads of the SDL program (Mac, Linux), with virtual controllers of SDL: what they press in the menus and how
+// they drive.
 #include <SDL.h>
 
 #include <cmath>

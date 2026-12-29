@@ -1,5 +1,5 @@
-# Does the code build on Linux, do the launcher tests pass there, and do the tests without game data run clean with the
-# sanitizers of clang? No artifacts. Windows XP is in build.yml. No macOS job: GitHub has too few runners for it, tools/build-mac.sh and the
+# Does the code build on Linux, do the launcher and SDL window tests pass there, and do the tests
+# without game data run clean with the sanitizers of clang? No artifacts. Windows XP is in build.yml. No macOS job: GitHub has too few runners for it, tools/build-mac.sh and the
 # pre-push hook build on a Mac.
 # Template: re-playbook/templates/.github/workflows/platforms.yml.
 name: platforms
@@ -29,6 +29,11 @@ jobs:
       - run: cmake -S . -B .local/build-linux -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
       - run: cmake --build .local/build-linux --parallel "$(nproc)" -- -k
       - run: .local/build-linux/tests/funkflitzer_test /nonexistent launcher
+        env:
+          FUNKFLITZER_BACKGROUND: 1
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+      - run: .local/build-linux/tests/funkflitzer_test /nonexistent sdl_
         env:
           FUNKFLITZER_BACKGROUND: 1
           SDL_VIDEODRIVER: dummy

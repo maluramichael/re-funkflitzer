@@ -15,8 +15,9 @@ target_include_directories(funkflitzer_test PRIVATE ${CMAKE_SOURCE_DIR}/app)
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_CONTROLS_CPP="${CMAKE_SOURCE_DIR}/engine/data/controls.cpp")
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_SETTINGS_CPP="${CMAKE_SOURCE_DIR}/engine/core/settings.cpp")
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_MAIN_CPP="${CMAKE_SOURCE_DIR}/app/main.cpp")
-if(APPLE)
-  # keys, text and clicks come through anvil::sdl and app/sdl_input.cpp, the game pad through app/sdl_gamepad.cpp
+if(NOT WIN32)
+  # the SDL program (Mac, Linux): keys, text and clicks come through anvil::sdl and app/sdl_input.cpp, the
+  # game pad through app/sdl_gamepad.cpp
   target_sources(funkflitzer_test PRIVATE test_keys_sdl.cpp test_input_sdl.cpp test_gamepad_sdl.cpp
     ${CMAKE_SOURCE_DIR}/app/sdl_input.cpp ${CMAKE_SOURCE_DIR}/app/sdl_gamepad.cpp ${CMAKE_SOURCE_DIR}/app/sdl_race.cpp)
   target_include_directories(funkflitzer_test PRIVATE ${CMAKE_SOURCE_DIR}/app)

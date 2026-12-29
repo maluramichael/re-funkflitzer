@@ -28,7 +28,7 @@ cmake -S . -B .local/build-linux -DCMAKE_BUILD_TYPE=Release
 cmake --build .local/build-linux
 ```
 
-On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `funkflitzer-launcher`. The CI (`.github/workflows/platforms.yml`) builds them on Linux and runs the launcher tests.
+On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `funkflitzer-launcher`. The CI (`.github/workflows/platforms.yml`) builds them on Linux and runs the launcher tests and the tests of the SDL window (keys, menus, game pads).
 
 ## Command line
 

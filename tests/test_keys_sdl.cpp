@@ -1,5 +1,6 @@
-// The keys of the Mac race reach the window: arrows and W A S D pushed as SDL events are held keys of re::sdl::Window.
-// Background mode: the window is hidden and never gets the focus, events pushed from here are read all the same.
+// The keys of the race in the SDL program (Mac, Linux): arrows and W A S D pushed as SDL events are held keys of
+// re::sdl::Window. Background mode: the window is hidden and never gets the focus, events pushed from here are read all
+// the same.
 #include <SDL.h>
 
 #include <cstdlib>
