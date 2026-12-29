@@ -41,7 +41,7 @@ uv run --no-project python -I tools/check.py
 uv run --no-project python -I tools/check_files.py
 ```
 
-Without a game folder the tests that need game data skip themselves. `tools/check.py` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `--full` also for memory leaks. On macOS and Linux `sh tools/check.sh` checks format and lint (needs `uv`), `--fix` formats all files. `tools/check_files.py` refuses game files, programs and decompiled code.
+Without a game folder the tests that need game data skip themselves. `tools/check.py` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `--full` also for memory leaks and, if there is a game folder in `.local/game`, the game data cases under AddressSanitizer. The leak check leaves those cases out because they take very long there, `--leak-data` includes them. On macOS and Linux `sh tools/check.sh` checks format and lint (needs `uv`), `--fix` formats all files. `tools/check_files.py` refuses game files, programs and decompiled code.
 
 ## The matching code
 

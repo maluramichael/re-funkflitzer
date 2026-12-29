@@ -5,6 +5,8 @@
     uv run --no-project python -I tools/check.py --full      also leaks and the tests with game data, if there is any (CI)
     uv run --no-project python -I tools/check.py --fix       formats all files
     uv run --no-project python -I tools/check.py --only format,tidy [--all]    single steps; --all: lint over all files
+    --leak-data    the leak step runs the cases with game data too (Debug build, every case twice: takes very long).
+                   Without it --full leaves them to the asan step, which finds no leaks (MSVC has no LeakSanitizer).
     --base <ref>   what "changed" is compared with (default: origin/master, else the last pushed state of the branch)
 
 On macOS and Linux it hands over to tools/check.sh (--fix, --all). Step linux builds the repo in WSL with clang, as
@@ -82,6 +84,13 @@ def leak_problem(output: str) -> str:
     if not found or int(found[-1][1]) == 0:
         return "the leak check measured nothing: the test program has to run every case through re::leaked_bytes"
     return f"leak check: {found[-1][0]} bytes left behind" if int(found[-1][0]) else ""
+
+
+def slowest(starts: list[tuple[str, float]], end: float, count: int = 10) -> list[str]:
+    """The longest cases as "seconds name". starts: name and start time of every case, in the order they ran."""
+    ends = [begin for _, begin in starts[1:]] + [end]
+    times = sorted(((stop - begin, name) for (name, begin), stop in zip(starts, ends)), reverse=True)
+    return [f"{seconds:7.1f} s  {name}" for seconds, name in times[:count] if seconds >= 1]
 
 
 class Check:
@@ -199,8 +208,9 @@ class Check:
         # In a work tree the game data is in the main one.
         data_dir = DATA_DIR if (REPO / DATA_DIR).exists() else str(machine.main_worktree() / DATA_DIR)
         # Without --full an empty folder: the cases with data under ASan are too much for every push.
+        with_data = self.o.full if mode == "asan" else self.o.leak_data
         data = data_dir
-        if not self.o.full:
+        if not with_data:
             data = ".local/build-check/no-game"
             (REPO / data).mkdir(parents=True, exist_ok=True)
         for exe in several(TEST_EXE):
@@ -211,16 +221,20 @@ class Check:
             # Without --full the variable is missing: cases with data are skipped instead of failing on an empty folder.
             if DATA_ENV:
                 os.environ.pop(DATA_ENV, None)
-                if self.o.full and (REPO / data_dir).exists():
+                if with_data and (REPO / data_dir).exists():
                     os.environ[DATA_ENV] = str((REPO / data_dir).resolve())
             begin = time.monotonic()
             output = []
+            starts = []
             command = [REPO / exe.format(mode), *(arg.replace("{data}", data) for arg in TEST_ARGS)]
             with subprocess.Popen(command, cwd=REPO, stdout=subprocess.PIPE, encoding="utf-8", errors="replace") as test:
                 for line in test.stdout:
                     print(line, end="")
                     output.append(line)
-            print(f"tests ({mode}): {time.monotonic() - begin:.0f} s")
+                    if line.startswith("== "):  # the test program flushes this line before each case
+                        starts.append((line[3:].strip(), time.monotonic()))
+            end = time.monotonic()
+            print(f"tests ({mode}): {end - begin:.0f} s", *slowest(starts, end), sep="\n")
             if test.returncode:
                 sys.exit(f"tests ({mode}) failed, exit {test.returncode}")
             if mode == "leak" and (problem := leak_problem("".join(output))):
@@ -283,6 +297,7 @@ def options(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--full", action="store_true")
     p.add_argument("--fix", action="store_true")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--leak-data", action="store_true")
     p.add_argument("--base", default="", metavar="REF")
     o = p.parse_args(argv)
     if o.fix:
@@ -299,7 +314,7 @@ def options(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     o = options(argv)
     if not machine.WINDOWS:
-        if o.only or o.full or o.base:
+        if o.only or o.full or o.leak_data or o.base:
             sys.exit("only --fix and --all here, see tools/check.sh")
         run("sh", "tools/check.sh", *(["--fix"] if o.fix else ["--all"] if o.all else []))
         return
@@ -310,10 +325,12 @@ def main(argv: list[str] | None = None) -> None:
     check = Check(o)
     for step in o.steps:
         print(f"== check: {step}")
+        begin = time.monotonic()
         if step in ("asan", "leak"):
             check.tests(step)
         else:
             getattr(check, step)()
+        print(f"step {step}: {time.monotonic() - begin:.0f} s")
     print("check: all good")
 
 
