@@ -253,15 +253,19 @@ RE_TEST_DATA(internal_menu_teleports_in_the_real_program) {
     check(program.logged("race HILLBILLY: "), "from a race: " + program.text());
     check(program.count("race UNDERCON: ") == 2, "the race before was left, its pictures are logged");
 
+    // The menu logs its row once per picture, keys of one picture give one line: a slow build (Debug) has fewer lines,
+    // so count before each key.
+    const std::size_t opened = program.count("internal menu: teleporter/go");
     program.press({VK_F10});
-    check(program.logged("internal menu: teleporter/go", 3), "open in the second race: " + program.text());
+    check(program.logged("internal menu: teleporter/go", opened + 1), "open in the second race: " + program.text());
     const std::size_t closed = program.count("internal menu: closed");
     program.post(WM_KEYDOWN, VK_ESCAPE);
     program.post(WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(0x40000001u));  // held down
     program.post(WM_KEYUP, VK_ESCAPE, static_cast<LPARAM>(0xC0000001u));
     check(program.logged("internal menu: closed", closed + 1), "Escape closed the menu: " + program.text());
+    const std::size_t reopened = program.count("internal menu: teleporter/go");
     program.press({VK_F10});
-    check(program.logged("internal menu: teleporter/go", 4), "and it opens again: " + program.text());
+    check(program.logged("internal menu: teleporter/go", reopened + 1), "and it opens again: " + program.text());
     check(program.count("race HILLBILLY: ") == 1, "the race still runs: " + program.text());
 
     PostMessageW(program.window, WM_CLOSE, 0, 0);
