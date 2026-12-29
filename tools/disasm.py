@@ -7,7 +7,7 @@ from pathlib import Path
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import ORIG as EXE  # noqa: E402
+from build_match import ORIG as EXE  # noqa: E402
 
 
 def main():

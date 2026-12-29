@@ -24,7 +24,7 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - `if (c == ' ') return w;` als eigene Anweisung: spätere `return w;` springen in diesen Block zurück.
 - Kurze Zuweisung im Ausdruck: `a && (v = f(), v < 0.0f)` lädt anders als `(v = f()) < 0.0f` (`fcom` statt `fld st(0); fcomp`).
 - `fld dword [konst]; fcompp` nach `fabs`: Vergleich mit einer `extern const float`-Variable, ein Literal ergibt `fcomp mem`.
-- Globale Objekte erzeugen `$E1` (Konstruktor), `$E3` (`atexit`), `$E2` (Destruktor): als `// SYNTHETIC:` mit Namenszeile `// $E1` annotieren. reccmp ordnet gleiche Namen nach Linkreihenfolge zu, deshalb linkt `build.py` nach Originaladresse.
+- Globale Objekte erzeugen `$E1` (Konstruktor), `$E3` (`atexit`), `$E2` (Destruktor): als `// SYNTHETIC:` mit Namenszeile `// $E1` annotieren. reccmp ordnet gleiche Namen nach Linkreihenfolge zu, deshalb linkt `build_match.py` nach Originaladresse.
 - `matching.py <adresse>` bricht bei 100 % auf cp1252-Konsolen ab: `PYTHONIOENCODING=utf-8` davorsetzen.
 - Ein `bool`-Array liefert `return m_keys[k]` direkt als `mov al`, ein `unsigned char`-Array erzeugt `setne`.
 - `if (an) F(x); else F(0.0f);` ergibt `push reg; jmp; push 0`, ein Ternär als `float`-Argument legt eine temporäre Variable an.
@@ -35,9 +35,9 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - Welchen toten Parameter-Slot ein lokales Byte bekommt, hängt am Parametertyp: `unsigned int p_device` statt `unsigned char` legt den Zähler in den Slot des zweiten Parameters.
 - `call 0x44e3b0` ist `__ftol`: das Original hat ein eigenes mit reinem `fistp`, der Name steht in `data/manual.csv`.
 - reccmp: `// GLOBAL:` auf einem `char`-Array mit String-Literal wird als String gelesen, dann besser das Literal direkt benutzen.
-- Das Original ist mit `/GR` gebaut (RTTI-Zeiger vor der vtable), `build.py` setzt das noch nicht.
+- Das Original ist mit `/GR` gebaut (RTTI-Zeiger vor der vtable), `build_match.py` setzt das noch nicht.
 - Offen: bei Zeigertabellen mit String-Initialisierern legt unser `.obj` `.data` vor die Strings, im Original liegen die Strings davor (`Binding::Parse`).
-- Das Original ist mit `/GR` (RTTI) gebaut, `build.py` nutzt es.
+- Das Original ist mit `/GR` (RTTI) gebaut, `build_match.py` nutzt es.
 - Ein `bool`-artiger Parameter, den das Original mit `mov al, byte ptr` prüft, ist kein `int`: `Assert` nimmt `p_fatal` als `unsigned char`.
 - `bool failed = 1; ... return !failed;` ergibt `mov bl,1` und `test bl,bl; sete al`, VC6 nutzt `bl` auch als Konstante 1 (`test bl,dl` für `p_mode & 1`).
 - `unsigned char pressed = flags & 1;` ergibt `mov al,bl; and al,1`, `!pressed` dann `sete cl`.
@@ -83,10 +83,10 @@ Automatic search for spellings: [permuter.md](permuter.md).
 - `x - x / 36000u * 36000` behält die Multiplikation mit dem Kehrwert, `x %= 36000u` wird zu `div`.
 - `if (fehler) { release; zeiger = 0; } else if (zeiger) {...} return zeiger;` behält den eigenen Block `mov eax, ecx`, ein `return 0;` faltet VC6 zusammen.
 - Zeiger als Ausgabeparameter vorher auf 0 setzen und den zweiten erst im `if` anlegen ergibt die zwei Stores des Originals (`DiCreateDevice`).
-- Daten aus `dinput.lib` (`c_dfDIJoystick`) liegen mitten in `.text`, `build.py` linkt `dinput.lib` und `dxguid.lib`.
+- Daten aus `dinput.lib` (`c_dfDIJoystick`) liegen mitten in `.text`, `build_match.py` linkt `dinput.lib` und `dxguid.lib`.
 - Ein zusätzliches Datenfeld in einer Klasse kann die Registerwahl in fremden Funktionen ändern, die nur den Header einbinden. Nach Header-Änderungen auch die Prozentwerte der offenen Funktionen vergleichen.
 - Eine lokale Variable für eine mehrfach benutzte Summe (`int bottom = height + extra;`) kann die Registerwahl verschieben: dieselbe Summe über eine `inline`-Funktion brachte `TextLayout::Arrange` von 69 auf 84 %.
-- Original ohne Unwind-Tabelle trotz lokalem Objekt mit Destruktor: Zeile `// NO-EH` in die Datei, `build.py` lässt dann `/GX` weg.
+- Original ohne Unwind-Tabelle trotz lokalem Objekt mit Destruktor: Zeile `// NO-EH` in die Datei, `build_match.py` lässt dann `/GX` weg.
 - Lese-Zwischenwerte in eigenen Blöcken (`{ unsigned int value; Read(&value, 2); ... }`) lassen VC6 Stack-Slots wiederverwenden (`TBBitmapTable::Load`).
 - Eigener Lesepuffer statt eines wiederverwendeten Parameters, dessen Adresse genommen wird, hält den Parameter im Register; gleiche Aufrufe in `if`/`else` legt VC6 am Ende zusammen (`LoadFrame`).
 - `int rest = p_capacity;` je Durchlauf und danach `p_capacity = rest - length;` ergibt die LZ-Schleife des Originals (`Decompress`).

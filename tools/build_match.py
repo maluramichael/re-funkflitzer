@@ -1,6 +1,6 @@
 """Compile src/ with Visual C++ 6 and link build/RCRacers.exe + .pdb for reccmp.
 
-Toolchain: .local/tc/sp3 (override with RCR_TC). Run: uv run tools/build.py
+Toolchain: .local/tc/sp3 (override with RCR_TC). Run: uv run tools/build_match.py
 """
 
 import hashlib

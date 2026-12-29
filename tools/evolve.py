@@ -31,7 +31,7 @@ from concurrent.futures import FIRST_COMPLETED, BrokenExecutor, ProcessPoolExecu
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
-import build
+import build_match as build
 import matching
 import variants
 

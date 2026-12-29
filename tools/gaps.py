@@ -11,7 +11,7 @@ import sys
 
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 
-import build
+import build_match as build
 from libmatch import pe_text
 
 PADDING = (0x90, 0xCC)

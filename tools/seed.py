@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM
 
-import build
+import build_match as build
 import matching
 import evolve
 from evolve import closing, split_top

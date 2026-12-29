@@ -41,7 +41,7 @@ from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 from tree_sitter import Language, Parser
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build  # noqa: E402
+import build_match as build  # noqa: E402
 import matching  # noqa: E402
 import guard  # noqa: E402
 import tricks  # noqa: E402

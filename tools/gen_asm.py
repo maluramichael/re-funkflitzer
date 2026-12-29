@@ -19,7 +19,7 @@ from capstone import CS_ARCH_X86, CS_MODE_32, Cs
 from capstone.x86 import X86_GRP_BRANCH_RELATIVE
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build  # noqa: E402
+import build_match as build  # noqa: E402
 from libmatch import pe_text  # noqa: E402
 
 ROOT = build.ROOT
