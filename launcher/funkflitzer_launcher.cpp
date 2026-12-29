@@ -4,6 +4,8 @@
 #include <windows.h>
 #elif defined(__APPLE__)
 #include <CoreGraphics/CoreGraphics.h>
+#else
+#include <SDL.h>
 #endif
 
 #include <algorithm>
@@ -64,6 +66,14 @@ std::vector<Choice> window_sizes() {
         }
         CFRelease(all);
     }
+#else
+    // Asked before the launcher has a window, so SDL's video is started for this alone.
+    if (SDL_InitSubSystem(SDL_INIT_VIDEO) == 0) {
+        SDL_DisplayMode mode;
+        for (int i = 0; SDL_GetDisplayMode(0, i, &mode) == 0; ++i)
+            if (mode.w >= 640 && mode.h >= 480) sizes.emplace(mode.w, mode.h);
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    }
 #endif
     std::vector<Choice> out;
     out.reserve(sizes.size());
@@ -102,6 +112,15 @@ std::string needs_video(const re::launcher::Model& m) {
     return m.value("record").empty() ? kOnlyVideo : "";
 }
 #endif
+
+// A display setting only the Windows program reads (app/main_sdl.cpp has its own window and renderer).
+void windows_only(Control& c) {
+#ifdef _WIN32
+    static_cast<void>(c);
+#else
+    c.disabled_when([](const re::launcher::Model&) { return "Only in the Windows program."; });
+#endif
+}
 
 }  // namespace
 
@@ -174,8 +193,9 @@ void Launcher::declare() {
                                                                  : "Window size: width x height, each from 320.";
         });
     size.editable = true;
-    stored("picture", Kind::Choice, "renderer", "Renderer", "display")
-        .with_choices({{"auto", "Automatic"}, {"d3d9", "Direct3D 9"}, {"gdi", "GDI (software)"}});
+    Control& renderer = stored("picture", Kind::Choice, "renderer", "Renderer", "display")
+                            .with_choices({{"auto", "Automatic"}, {"d3d9", "Direct3D 9"}, {"gdi", "GDI (software)"}});
+    windows_only(renderer);
     Control& zoom = stored("picture", Kind::Choice, "zoom", "Zoom", "display");
     for (const char* value : {"0.5", "0.75", "1", "1.25", "1.5", "2", "3", "4"}) zoom.choices.push_back({value, value});
     zoom.editable = true;
@@ -186,9 +206,10 @@ void Launcher::declare() {
             return !v.empty() && *end == '\0' && z >= 0.25 && z <= 8.0 ? std::string()
                                                                        : "Zoom: a number from 0.25 to 8.";
         });
+    windows_only(zoom);
     stored("picture", Kind::Choice, "borders", "Borders around the menus", "display")
         .with_choices({{"blur", "Blurred picture"}, {"black", "Black"}});
-    stored("picture", Kind::Check, "vsync", "Wait for the screen (VSync)", "display");
+    windows_only(stored("picture", Kind::Check, "vsync", "Wait for the screen (VSync)", "display"));
 
     model.add_page("sound", "Sound");
     const char* const volumes[][2] = {{"sound_volume", "Sound effects (menus)"},

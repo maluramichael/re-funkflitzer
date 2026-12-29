@@ -21,17 +21,17 @@ if(APPLE)
   target_include_directories(funkflitzer_test PRIVATE ${CMAKE_SOURCE_DIR}/app)
   target_link_libraries(funkflitzer_test PRIVATE anvil::sdl)
 endif()
+target_sources(funkflitzer_test PRIVATE test_launcher.cpp)
+target_link_libraries(funkflitzer_test PRIVATE funk_launcher)
+target_compile_definitions(funkflitzer_test PRIVATE FUNK_LAUNCHER="$<TARGET_FILE:funkflitzer-launcher>"
+  FUNK_SDL_MAIN_CPP="${CMAKE_SOURCE_DIR}/app/main_sdl.cpp")
+add_dependencies(funkflitzer_test funkflitzer funkflitzer-launcher)
 # test_film_sound.cpp starts the program itself
-if(APPLE OR WIN32)
-  add_dependencies(funkflitzer_test funkflitzer)
-  target_compile_definitions(funkflitzer_test PRIVATE FUNK_PROGRAM="$<TARGET_FILE:funkflitzer>")
-endif()
+target_compile_definitions(funkflitzer_test PRIVATE FUNK_PROGRAM="$<TARGET_FILE:funkflitzer>")
 if(WIN32)
-  # the window, the launcher and the setup exist on Windows only
-  target_sources(funkflitzer_test PRIVATE test_display.cpp test_launcher.cpp
-    test_setup.cpp test_sound_system.cpp test_vehicle_display.cpp)
-  target_link_libraries(funkflitzer_test PRIVATE funk_launcher funk_setup_check)
-  target_compile_definitions(funkflitzer_test PRIVATE FUNK_LAUNCHER="$<TARGET_FILE:funkflitzer-launcher>")
-  add_dependencies(funkflitzer_test funkflitzer-launcher)
+  # the window and the setup exist on Windows only
+  target_sources(funkflitzer_test PRIVATE test_display.cpp test_setup.cpp test_sound_system.cpp
+    test_vehicle_display.cpp)
+  target_link_libraries(funkflitzer_test PRIVATE funk_setup_check)
   set_target_properties(funkflitzer_test PROPERTIES LINK_FLAGS "/SUBSYSTEM:CONSOLE,5.01 /LARGEADDRESSAWARE")
 endif()

@@ -6,6 +6,7 @@
 # macOS (Apple Silicon, native arm64): Apple clang, SDL2 from Homebrew, the window and input come from anvil::sdl.
 #   cmake -S . -B .local/build-mac -DCMAKE_BUILD_TYPE=Release
 #   cmake --build .local/build-mac
+# Linux: the same SDL program and launcher as on the Mac (docs/building.md).
 cmake_minimum_required(VERSION 3.20)
 project(funkflitzer LANGUAGES CXX C)
 
@@ -69,9 +70,7 @@ set(FUNKFLITZER_VERSION "dev" CACHE STRING "Version shown by the launcher, the s
 
 add_subdirectory(engine)
 add_subdirectory(app)
-if(WIN32 OR APPLE)
-  add_subdirectory(launcher)
-endif()
+add_subdirectory(launcher)
 if(WIN32)
   add_subdirectory(setup)
 endif()

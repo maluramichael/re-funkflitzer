@@ -1,8 +1,11 @@
 // The launcher: a control for every setting and switch, funkflitzer.ini as the engine reads it (also the ones of the
 // launcher before), the keys of control<n>.ini both ways, and the game started with what was chosen.
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <regex>
@@ -22,6 +25,11 @@ using namespace re::launcher;
 namespace ui = re::launcher::ui;
 
 namespace {
+
+#ifndef _WIN32
+// The engine uses the virtual key codes of Windows on every system.
+constexpr int VK_CONTROL = 0x11, VK_PRIOR = 0x21, VK_F1 = 0x70, VK_OEM_COMMA = 0xBC;
+#endif
 
 std::string content(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
@@ -108,6 +116,12 @@ const std::vector<std::pair<std::string, const char*>> kNoControl = {
     {"-every", "other mode"},
     {"-tol", "other mode"},
     {"-seconds", "test switch: ends a hidden run of the menus"},
+#ifndef _WIN32  // the Mac and Linux program records no videos
+    {"-record", "Windows only"},
+    {"-record-music", "Windows only"},
+    {"-laps", "Windows only, for videos"},
+    {"-cup", "Windows only, for videos"},
+#endif
 };
 
 // The settings and [launcher] as the launcher before this one left them: spaces around "=", a comment, a key of the
@@ -167,9 +181,16 @@ RE_TEST(launcher_keeps_ini_files_of_players) {
               rig.value("renderer") == "gdi" && rig.value("vsync") == "0" && rig.value("zoom") == "1.5" &&
               rig.value("borders") == "black" && rig.value("skip_intro") == "0" && rig.value("sound_volume") == "33",
           "settings: " + rig.value("window") + " " + rig.value("window_size") + " " + rig.value("zoom"));
-    check(rig.value("save_dir") == "E:\\Sp\xC3\xA4le" && rig.value("laps") == "3" && rig.value("cup") == "1" &&
-              rig.value("seed") == "0xdc046e",
-          "[launcher]: " + rig.value("save_dir") + " " + rig.value("laps"));
+#ifdef _WIN32
+    const char* const stored_save = "E:\\Sp\xC3\xA4le";  // the ini is in the ANSI code page, the launcher shows UTF-8
+#else
+    const char* const stored_save = "E:\\Sp\xE4le";  // no code pages: the bytes as they are
+#endif
+    check(rig.value("save_dir") == stored_save && rig.value("seed") == "0xdc046e",
+          "[launcher]: " + rig.value("save_dir") + " " + rig.value("seed"));
+#ifdef _WIN32  // video controls
+    check(rig.value("laps") == "3" && rig.value("cup") == "1", "[launcher]: " + rig.value("laps"));
+#endif
     check(rig.launcher.save() && content(rig.ini) == kOldIni, "nothing changed, nothing written: " + content(rig.ini));
     rig.launcher.set("zoom", "2");
     rig.launcher.set("music_volume", "40");
@@ -195,9 +216,17 @@ RE_TEST(launcher_command_line_and_greyed_controls) {
     Rig rig;
     check(rig.launcher.command_preview().find("-menu") != std::string::npos, rig.launcher.command_preview());
     check(rig.disabled("skip_intro").empty() && rig.disabled("window_size").empty(), "all free at first");
-    check(!rig.disabled("laps").empty() && !rig.disabled("cup").empty() && !rig.disabled("record_music").empty() &&
-              !rig.disabled("quit").empty() && !rig.disabled("background").empty(),
-          "video and screenshot things need a file");
+#ifdef _WIN32
+    for (const char* id : {"renderer", "zoom", "vsync"}) check(rig.disabled(id).empty(), id);
+#else
+    // app/main_sdl.cpp reads none of these
+    for (const char* id : {"renderer", "zoom", "vsync"}) check(!rig.disabled(id).empty(), id);
+#endif
+#ifdef _WIN32  // video controls
+    check(!rig.disabled("laps").empty() && !rig.disabled("cup").empty() && !rig.disabled("record_music").empty(),
+          "video things need a file");
+#endif
+    check(!rig.disabled("quit").empty() && !rig.disabled("background").empty(), "screenshot things need a file");
     rig.launcher.set("original", "1");
     rig.launcher.set("window", "borderless");
     check(!rig.disabled("skip_intro").empty() && !rig.disabled("window_size").empty(),
@@ -210,43 +239,86 @@ RE_TEST(launcher_command_line_and_greyed_controls) {
     for (const auto& [id, value] : std::vector<std::pair<const char*, const char*>>{{"game_dir", "E:\\my games"},
                                                                                     {"save_dir", "E:\\saves"},
                                                                                     {"autopilot", "1"},
-                                                                                    {"record", "race.mp4"},
-                                                                                    {"laps", "3"},
-                                                                                    {"cup", "1"},
-                                                                                    {"record_music", "1"},
                                                                                     {"seed", "0xdc046e"},
                                                                                     {"background", "1"}})
         rig.launcher.set(id, value);
     const std::string line = rig.launcher.command_preview();
-    for (const char* part :
-         {"-menu", "-game \"E:\\my games\"", "-save E:\\saves", "-autopilot", "-record race.mp4", "-laps 3", "-cup",
-          "-record-music", "-seed 0xdc046e", "-shot menu.bmp", "-quit", "-background"})
+    for (const char* part : {"-menu", "-game", "E:\\my games", "-save", "E:\\saves", "-autopilot", "-seed 0xdc046e",
+                             "-shot menu.bmp", "-quit", "-background"})
         check(line.find(part) != std::string::npos, std::string(part) + " in " + line);
+#ifdef _WIN32  // video controls
+    for (const auto& [id, value] : std::vector<std::pair<const char*, const char*>>{
+             {"record", "race.mp4"}, {"laps", "3"}, {"cup", "1"}, {"record_music", "1"}})
+        rig.launcher.set(id, value);
+    const std::string video = rig.launcher.command_preview();
+    for (const char* part : {"-game \"E:\\my games\"", "-record race.mp4", "-laps 3", "-cup", "-record-music"})
+        check(video.find(part) != std::string::npos, std::string(part) + " in " + video);
     rig.launcher.set("record", "");
     const std::string without = rig.launcher.command_preview();
     check(without.find("-laps") == std::string::npos && without.find("-cup") == std::string::npos,
           "laps and cup only with a video: " + without);
+#endif
+}
+
+#ifndef _WIN32
+// What the launcher hands on has to be known by the program of this system (app/main_sdl.cpp).
+RE_TEST(launcher_switches_are_known_to_the_sdl_program) {
+    const std::set<std::string> read = matches(FUNK_SDL_MAIN_CPP, "a == \"(-[a-z-]+)\"");
+    check(read.size() > 15, "the parser of the game was read: " + std::to_string(read.size()));
+    Rig rig;
+    for (const Control& control : rig.launcher.model.controls()) {
+        if (!control.has_arg) continue;
+        const std::string name = control.arg.form == Form::Flag ? control.arg.on.at(0) : control.arg.name;
+        check(read.count(name) == 1, "the game does not know " + name);
+    }
+}
+#endif
+
+#ifdef __linux__
+// The sizes come from SDL there; its dummy screen has the one mode 1024 x 768.
+RE_TEST(launcher_lists_the_screen_sizes) {
+    setenv("SDL_VIDEODRIVER", "dummy", 1);
+    Rig rig;
+    bool listed_size = false;
+    for (const Choice& choice : rig.launcher.model.find("window_size")->choices)
+        listed_size = listed_size || choice.value == "1024x768";
+    check(listed_size, "no mode of the screen");
+}
+#endif
+
+// Copies from a CD or another system spell the data folder in capitals.
+RE_TEST(launcher_finds_the_game_data_in_any_case) {
+    Rig rig;
+    const std::string folder = join_path(rig.dir, "capitals");
+    check(write_file(join_path(folder, "DATA/MAIN.RBX"), "x"), "MAIN.RBX");
+    rig.launcher.set("game_dir", folder);
+    check(rig.launcher.folder_state().ok, rig.launcher.folder_state().text);
 }
 
 RE_TEST(launcher_refuses_what_the_game_would_misread) {
     const std::string before = "[display]\r\nzoom = 1\r\n";
     Rig rig(before);
-    for (const auto& [id, value] : std::vector<std::pair<const char*, const char*>>{{"zoom", "9"},
-                                                                                    {"zoom", "1,5"},
-                                                                                    {"window_size", "100x100"},
-                                                                                    {"window_size", "400x300"},
-                                                                                    {"seed", "123456789"}}) {
+    for (const auto& [id, value] : std::vector<std::pair<const char*, const char*>>{
+#ifdef _WIN32  // greyed elsewhere, so not checked there
+             {"zoom", "9"},
+             {"zoom", "1,5"},
+#endif
+             {"window_size", "100x100"},
+             {"window_size", "400x300"},
+             {"seed", "123456789"}}) {
         rig.launcher.model.reset("*");
         rig.launcher.set(id, value);
         check(!rig.launcher.problems(false).empty(), std::string(id) + " = " + value);
     }
+#ifdef _WIN32  // video controls
     rig.launcher.set("record", "race.mp4");
     for (const char* laps : {"1000", "-1", "2.5", "x"}) {
         rig.launcher.set("laps", laps);
         check(!rig.launcher.problems(false).empty(), std::string("laps = ") + laps);
     }
+#endif
     rig.launcher.model.reset("*");
-    rig.launcher.set("zoom", "9");
+    rig.launcher.set("window_size", "100x100");
     check(!rig.launcher.save() && content(rig.ini) == before, "Save writes nothing while a value is wrong");
 
     Rig nothing;
@@ -380,31 +452,25 @@ RE_TEST_DATA(launcher_shows_the_keys_of_the_installed_game) {
 namespace {
 
 // Starts the launcher copied to `folder` and waits for it; its exit code.
-DWORD run_launcher(const std::string& folder, const std::string& arguments) {
-    std::string command = "\"" + join_path(folder, "funkflitzer-launcher.exe") + "\" " + arguments;
-    STARTUPINFOA start = {};
-    start.cb = sizeof(start);
-    PROCESS_INFORMATION process = {};
-    if (!CreateProcessA(nullptr, &command[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &start, &process))
-        return static_cast<DWORD>(-1);
-    if (WaitForSingleObject(process.hProcess, 120000) != WAIT_OBJECT_0) TerminateProcess(process.hProcess, 2);
-    DWORD code = static_cast<DWORD>(-1);
-    GetExitCodeProcess(process.hProcess, &code);
-    CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
-    return code;
+int run_launcher(const std::string& folder, const std::vector<std::string>& arguments) {
+    Run r;
+    r.exe = join_path(folder, file_name(FUNK_LAUNCHER));
+    r.args = arguments;
+    r.wait = true;
+    r.timeout_ms = 120000;
+    const RunResult result = run(r);
+    return result.started && !result.timed_out ? result.exit_code : -1;
 }
 
 // Launcher and game in a folder of their own, without settings: the ones next to the build stay as they are.
 std::string fresh_install() {
     const std::string folder = fresh_folder("install");
-    for (const char* source : {FUNK_PROGRAM, FUNK_LAUNCHER})
-        check(CopyFileA(source, join_path(folder, file_name(source)).c_str(), FALSE) != FALSE, source);
+    for (const char* source : {FUNK_PROGRAM, FUNK_LAUNCHER}) {
+        std::error_code error;
+        std::filesystem::copy_file(source, join_path(folder, file_name(source)), error);
+        check(!error, std::string(source) + ": " + error.message());
+    }
     return folder;
-}
-
-std::string quoted(const std::string& text) {
-    return "\"" + text + "\"";
 }
 
 }  // namespace
@@ -413,20 +479,20 @@ RE_TEST(launcher_window_takes_its_picture) {
     const std::string folder = fresh_install();
     const std::string picture = join_path(folder, "window.png");
     for (const char* page : {"game", "picture", "sound", "controls", "workshop"}) {
-        DeleteFileA(picture.c_str());
-        const DWORD code = run_launcher(folder, std::string("-tab ") + page + " -shot " + quoted(picture));
+        std::error_code ignored;
+        std::filesystem::remove(picture, ignored);
+        const int code = run_launcher(folder, {"-tab", page, "-shot", picture});
         check(code == 0 && content(picture).compare(1, 3, "PNG") == 0, std::string(page) + ": " + std::to_string(code));
     }
-    check(run_launcher(folder, "-set nothing=1 -quit") == 2, "an unknown control is an error");
+    check(run_launcher(folder, {"-set", "nothing=1", "-quit"}) == 2, "an unknown control is an error");
 }
 
 // The game starts with the folder and the switches chosen in the launcher, the settings go to its ini file.
 RE_TEST_DATA(launcher_starts_the_game_as_chosen) {
     const std::string folder = fresh_install();
     const std::string ini = join_path(folder, "funkflitzer.ini"), shot = join_path(folder, "menu.bmp");
-    const DWORD code = run_launcher(folder, "-ini " + quoted(ini) + " -game " + quoted(game_dir) +
-                                                " -set zoom=2 -set renderer=gdi -set " + quoted("shot=" + shot) +
-                                                " -set quit=1 -play -background");
+    const int code = run_launcher(folder, {"-ini", ini, "-game", game_dir, "-set", "zoom=2", "-set", "renderer=gdi",
+                                           "-set", "shot=" + shot, "-set", "quit=1", "-play", "-background"});
     check(code == 0, "exit code " + std::to_string(code));
     check(content(shot).size() > 100000, "the picture of the menu");
     const funk::Settings stored = funk::load_settings(ini);

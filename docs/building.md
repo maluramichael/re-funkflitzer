@@ -20,7 +20,15 @@ cmake -S . -B .local/build-mac -DCMAKE_BUILD_TYPE=Release
 cmake --build .local/build-mac
 ```
 
-Linux builds too (`.github/workflows/platforms.yml`), without tests.
+Linux: clang or gcc, CMake 3.20 or newer, git and SDL2 with its development headers. The packages the CI installs on Ubuntu 24.04:
+
+```
+sudo apt-get install -y cmake libsdl2-dev libgl1-mesa-dev libfreetype-dev libfontconfig1-dev libpng-dev
+cmake -S . -B .local/build-linux -DCMAKE_BUILD_TYPE=Release
+cmake --build .local/build-linux
+```
+
+On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `funkflitzer-launcher`. The CI (`.github/workflows/platforms.yml`) builds them on Linux and runs the launcher tests.
 
 ## Command line
 

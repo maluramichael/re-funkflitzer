@@ -1,6 +1,6 @@
-// funkflitzer on the Mac (native arm64, SDL2 through anvil): the menus of the original and its races, the same engine
-// as the Windows program (app/main.cpp); the window, the keys and the clock come from anvil::sdl and the C++ standard
-// library.
+// funkflitzer on the Mac (native arm64) and Linux (SDL2 through anvil): the menus of the original and its races, the
+// same engine as the Windows program (app/main.cpp); the window, the keys and the clock come from anvil::sdl and the
+// C++ standard library.
 //   funkflitzer [-game <dir>]
 //               [-menu [-save <dir>] [-skipintro] [-original] [-autopilot] [-press <list>]]
 //               [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly]
@@ -359,7 +359,9 @@ int run_menu(const Options& o) {
     if (o.skipintro) settings.skip_intro = true;
     if (o.cheats) settings.cheats = true;
 
+    // the window size of funkflitzer.ini as in the Windows program; unattended runs keep the multiple of 800 x 600
     int width = o.width, height = o.height;
+    if (width <= 0 && !unattended) width = settings.display.width, height = settings.display.height;
     if (width <= 0) {
         const int scale = re::sdl::Window::fitting_scale(800, 600, "FUNKFLITZER_BACKGROUND");
         width = 800 * scale;
@@ -486,9 +488,13 @@ int main(int argc, char** argv) {
     Options o;
     std::string error;
     if (!parse(argc, argv, o, error)) return fail(error);
+#ifdef __APPLE__
     // the log goes where the Mac keeps logs, not into the game folder (the installation test reads every file in there)
     const char* home = std::getenv("HOME");
     re::log_open(std::string(home ? home : ".") + "/Library/Logs/funkflitzer.log");
+#else
+    re::log_open(program_dir() + "/funkflitzer.log");  // beside the program, as on Windows
+#endif
     if (!o.import_music.empty()) {
         const funk::audio::CdImport done = funk::audio::import_cue(o.import_music, o.game);
         re::log_line("music from %s: %d tracks copied, %d already there", o.import_music.c_str(), done.written,

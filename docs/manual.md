@@ -46,4 +46,12 @@ The music of the original comes from the game CD. The engine plays it from `musi
 
 ## macOS
 
-The Mac program is built from source ([building](building.md)). It takes the data files of the game, no `RCRacers.exe`. The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <folder>`. Option+Enter switches full screen. Videos, pictures between the logic steps and the exit question of the close box are missing there; the race picture is 800 x 600.
+The Mac program is built from source ([building](building.md)). It takes the data files of the game, no `RCRacers.exe`. The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <folder>`. Option+Enter switches full screen. Videos, pictures between the logic steps and the exit question of the close box are missing there; the race picture is 800 x 600. The launcher greys renderer, zoom and VSync, which only the Windows program has.
+
+## Linux
+
+The game and its launcher are built from source ([building](building.md)). Copy `funkflitzer` and `funkflitzer-launcher` from the `app` folder of the build into a copy of your game folder and start the launcher: it finds the data beside it and Play starts the game from there. Upper and lower case of the data file names does not matter.
+
+Window mode, window size, the borders around the menus, the volumes, intro films, original mode, keys and cheats work as on Windows. Renderer, zoom and VSync are greyed, and the other limits are those of macOS above. "Browse" opens the folder dialog of `zenity` or `kdialog`; without either, type the folder. The music CD is not read from a drive: choose the `.cue` of a CD image.
+
+Tried without a real desktop only (virtual display, no sound card). Not tried: a real screen and graphics card, Wayland, sound output, gamepads, the folder dialog.

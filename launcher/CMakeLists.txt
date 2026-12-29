@@ -6,6 +6,8 @@ target_compile_definitions(funk_launcher PRIVATE FUNKFLITZER_VERSION="${FUNKFLIT
 target_link_libraries(funk_launcher PUBLIC anvil::launcher_ui funk_engine)
 if(APPLE)
   target_link_libraries(funk_launcher PRIVATE "-framework CoreGraphics" "-framework CoreFoundation")  # screen sizes
+elseif(NOT WIN32)
+  target_link_libraries(funk_launcher PRIVATE anvil::sdl)  # screen sizes
 endif()
 anvil_embed(funk_launcher funk_launcher_title art/title.png)
 anvil_embed(funk_launcher funk_launcher_lettering art/lettering.png)
@@ -19,8 +21,9 @@ if(WIN32)
 endif()
 set_source_files_properties(launcher.manifest PROPERTIES HEADER_FILE_ONLY ON)
 target_link_libraries(funkflitzer-launcher PRIVATE funk_launcher)
-# next to funkflitzer.exe, which it starts from its own folder
-if(NOT WIN32)
-  return()
+# next to funkflitzer, which it starts from its own folder
+if(WIN32)
+  set_target_properties(funkflitzer-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/app/$<CONFIG>")
+else()
+  set_target_properties(funkflitzer-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/app")
 endif()
-set_target_properties(funkflitzer-launcher PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/app/$<CONFIG>")

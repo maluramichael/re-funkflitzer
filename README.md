@@ -87,7 +87,7 @@ The pictures are from the engine itself and show data of the original game.
 2. Point it to your game: the folder with `Data` and `RCRacers.tbv`, for example `funkflitzer.exe -menu -game "E:\Funk Flitzer"`.
 3. Play. The launcher sets everything with the mouse.
 
-It is made for Windows XP and later and builds on macOS. It is developed against the German version, `RCRacers.exe` with SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`; other releases are not tested. An XP machine has not been tried yet. Everything else is in the [manual](docs/manual.md).
+It is made for Windows XP and later and builds on macOS and Linux (there is no download for those yet; on Linux it has not been tried on a real desktop). It is developed against the German version, `RCRacers.exe` with SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`; other releases are not tested. An XP machine has not been tried yet. Everything else is in the [manual](docs/manual.md).
 
 ## Documentation
 
