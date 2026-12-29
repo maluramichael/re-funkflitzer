@@ -44,9 +44,8 @@ void TrackAssets::load(const ResBlock& block) {
         const std::string key = upper(name);
         if (key.size() > 4 && key.compare(key.size() - 4, 4, ".MOD") == 0) {
             models.insert(key);
-            static const char* const kBoxes[] = {"TURBO", "ROCKET", "BOMB", "OIL", "BUBBLE", "MONEY", "OCTOPUS"};
             bool box = false;
-            for (const char* box_name : kBoxes) box = box || key == std::string(box_name) + ".MOD";
+            for (const char* box_name : kPickupNames) box = box || (box_name && key == std::string(box_name) + ".MOD");
             const bool picture = key == "FINISH.MOD" || key == "LAP.MOD" || key == "ARROW.MOD";
             if (picture) {
                 Model model;
@@ -129,7 +128,6 @@ void Pickups::clear() {
 // 0x00416710
 bool Pickups::add(RaceSim& sim, const Vec3& position, int type) {
     if (type > 0 && type < 8 && sim.power_ups) {
-        static const char* const names[8] = {nullptr, "TURBO", "ROCKET", "BOMB", "OIL", "BUBBLE", "MONEY", "OCTOPUS"};
         for (Pickup& pickup : items) {
             if (pickup.type) continue;
             pickup.type = type;
@@ -139,9 +137,9 @@ bool Pickups::add(RaceSim& sim, const Vec3& position, int type) {
             pickup.model = sim.add_model();
             if (pickup.model >= 0) {
                 SimModel& m = sim.models[static_cast<std::size_t>(pickup.model)];
-                m.load(sim.track_assets, names[type], nullptr, nullptr);
+                m.load(sim.track_assets, kPickupNames[type], nullptr, nullptr);
                 m.position = pickup.position;
-                m.own_part = sim.track_assets.ring_part(names[type]);
+                m.own_part = sim.track_assets.ring_part(kPickupNames[type]);
                 // g_pickupTypes[type].m_color (0x00469838) as a COLORREF, looked up in the palette by the picture
                 static const int colors[8] = {0, 0xffff, 0xffff00, 0xffffff, 0xffff00, 0xff00, 0xff00, 0xffffff};
                 m.part_color = rgb_color(colors[type] & 0xff, (colors[type] >> 8) & 0xff, (colors[type] >> 16) & 0xff);

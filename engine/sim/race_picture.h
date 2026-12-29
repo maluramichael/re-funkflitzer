@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "gfx/camera.h"
+#include "gfx/image.h"
 #include "gfx/race_scene.h"
 #include "sim/race_sim.h"
 #include "world/track.h"
@@ -47,6 +48,9 @@ public:
     int loudness(const Vec3& position) const;
     // The names next to the cars in a view, in pixels of its part. The own name blinks until the start.
     std::vector<NameTag> name_tags(std::size_t view = 0) const;
+    // PickupSlot::GetIcon (0x004168c0): what the vehicle carries as the status text shows it, 32 x 32 in the colours of
+    // the track, 0 where nothing is drawn. Without a pickup an empty picture.
+    Image pickup_icon(const Vehicle& vehicle);
     // The picture at the current scroll positions, 8 bit palette indices and depth (none in a split picture).
     Surface render();
     // Whether the last split picture has something at this pixel that lies over the texts of the views: the line

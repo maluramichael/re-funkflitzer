@@ -1,7 +1,9 @@
 #include "sim/race_hud.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <iterator>
 #include <string>
 
 #include "gfx/model_draw.h"
@@ -11,6 +13,7 @@ namespace funk::sim {
 namespace {
 
 constexpr int kVehicleColors[4] = {11, 15, 10, 12};  // g_vehicleColors
+constexpr int kStatusMargin = 5;                     // of the status text from the edges (GetStatusPositions)
 
 // FormatTime of the original: the race time is counted in frames of 1/60 s.
 std::string clock_text(std::uint32_t frames) {
@@ -27,15 +30,37 @@ std::string clock_text(std::uint32_t frames) {
     return text;
 }
 
-// Vehicles::DrawStatus and DrawNames: the names next to the cars, then name, lap and place of the driver in the corner
-void draw_status(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
-                 const std::vector<NameTag>& names, bool at_right) {
-    for (const NameTag& tag : names) {
-        draw_text(image, fonts.small, tag.x, tag.y, tag.name, fixed_color(kVehicleColors[tag.vehicle & 3]));
+// The second half of Vehicles::DrawStatus (0x00421df0): the carried weapon beside the name, on the side of the middle
+// of the view, and from two shots on their number in the corner of the icon.
+void draw_pickup(Image& image, const HudFonts& fonts, const Vehicle& car, const Image& icon, bool at_right) {
+    if (icon.pixels.empty()) return;
+    const int name_width = text_width(fonts.name, car.view_name);
+    const int left = at_right ? image.width - kStatusMargin - name_width - 37 : name_width + kStatusMargin + 5;
+    const int top = kStatusMargin + 5;
+    const auto set = [&image](int x, int y, std::uint32_t color) {
+        if (x < 0 || y < 0 || x >= image.width || y >= image.height) return;
+        image.pixels[static_cast<std::size_t>(y) * image.width + x] = color;
+    };
+    for (int y = 0; y < icon.height; ++y) {
+        for (int x = 0; x < icon.width; ++x) {
+            if (icon.at(x, y) >> 24) set(left + x, top + y, icon.at(x, y));
+        }
     }
+    if (car.pickup.count <= 1) return;
+    // Surface::FillBox (0x0044c260) of 10 x 10 fills its last row and column too
+    for (int y = 0; y <= 10; ++y) {
+        for (int x = 0; x <= 10; ++x) set(left + x, top + y, fixed_color(0));
+    }
+    const std::string number = std::to_string(car.pickup.count);
+    print(image, fonts.small, number, (10 - text_width(fonts.small, number)) / 2 + left + 2,
+          (10 - fonts.small.height) / 2 + top, fixed_color(kVehicleColors[car.index & 3]));
+}
+
+// Name, lap and place of the driver in the corner
+void draw_driver(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car, bool at_right) {
     const std::uint32_t color = fixed_color(kVehicleColors[car.index & 3]);
-    const int x = at_right ? -5 : 5;
-    print(image, fonts.name, car.view_name, x, 5, color);
+    const int x = at_right ? -kStatusMargin : kStatusMargin;
+    print(image, fonts.name, car.view_name, x, kStatusMargin, color);
     if (car.is_finished()) return;
     const int laps = sim.race.laps;
     char text[64];
@@ -45,7 +70,17 @@ void draw_status(Image& image, const HudFonts& fonts, const RaceSim& sim, const 
         std::snprintf(text, sizeof text, "Runde: %u/%d  Pos.: %u/%zu", car.lap + 1, laps, car.rank,
                       sim.vehicles.size());
     }
-    print(image, fonts.status, text, x, 5 + fonts.name.height - 2, color);
+    print(image, fonts.status, text, x, kStatusMargin + fonts.name.height - 2, color);
+}
+
+// Vehicles::DrawStatus, which ends with DrawNames: the names next to the cars lie over the rest
+void draw_status(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
+                 const std::vector<NameTag>& names, bool at_right, const Image& icon) {
+    draw_driver(image, fonts, sim, car, at_right);
+    draw_pickup(image, fonts, car, icon, at_right);
+    for (const NameTag& tag : names) {
+        draw_text(image, fonts.small, tag.x, tag.y, tag.name, fixed_color(kVehicleColors[tag.vehicle & 3]));
+    }
 }
 
 // Vehicles::DrawTime; `last_lap`: a human drives the last one
@@ -64,7 +99,16 @@ bool in_last_lap(const RaceSim& sim, const Vehicle& car) {
     return car.lap + 1 == static_cast<unsigned>(sim.race.laps) && !car.is_finished();
 }
 
-// The text on a transparent picture into palette indices; what the texts set is only the 17 fixed colours.
+// The entry of the palette with exactly this colour, 0 if it has none.
+std::uint8_t exact_palette_index(const Palette& palette, std::uint32_t color) {
+    for (std::size_t i = 0; i < palette.size(); ++i) {
+        if (((palette[i] ^ color) & 0xffffffu) == 0) return static_cast<std::uint8_t>(i);
+    }
+    return 0;
+}
+
+// The text on a transparent picture into palette indices: the texts set the 17 fixed colours, the icon of the carried
+// weapon has colours of the palette.
 void put_overlay(std::vector<std::uint8_t>& pixels, const Image& overlay, const Palette& palette) {
     std::uint32_t fixed[17];
     std::uint8_t index[17];
@@ -74,12 +118,9 @@ void put_overlay(std::vector<std::uint8_t>& pixels, const Image& overlay, const 
     }
     for (std::size_t i = 0; i < overlay.pixels.size() && i < pixels.size(); ++i) {
         if ((overlay.pixels[i] >> 24) == 0) continue;
-        for (int c = 0; c < 17; ++c) {
-            if (overlay.pixels[i] == fixed[c]) {
-                pixels[i] = index[c];
-                break;
-            }
-        }
+        const auto* const found = std::find(std::begin(fixed), std::end(fixed), overlay.pixels[i]);
+        pixels[i] = found != std::end(fixed) ? index[found - std::begin(fixed)]
+                                             : exact_palette_index(palette, overlay.pixels[i]);
     }
 }
 
@@ -115,8 +156,8 @@ void draw_race_map(Surface& view, const IndexedImage& map, const RaceSim& sim, c
 }
 
 void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
-                   const std::vector<NameTag>& names, bool text_right) {
-    draw_status(image, fonts, sim, car, names, text_right);
+                   const std::vector<NameTag>& names, bool text_right, const Image& icon) {
+    draw_status(image, fonts, sim, car, names, text_right, icon);
     draw_time(image, fonts, sim, in_last_lap(sim, car));
 }
 
@@ -128,13 +169,17 @@ void draw_race_hud(std::vector<std::uint8_t>& pixels, int width, int height, con
     put_overlay(pixels, overlay, palette);
 }
 
-void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, const RacePicture& picture, bool names) {
+void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, RacePicture& picture, bool names) {
     const std::vector<ViewPart> views = picture.parts();
     const auto tags = [&](std::size_t view) { return names ? picture.name_tags(view) : std::vector<NameTag>{}; };
     const auto car = [&](const ViewPart& part) -> const Vehicle& {
         return sim.vehicles[static_cast<std::size_t>(part.vehicle)];
     };
-    if (!picture.is_split()) return draw_race_hud(image, fonts, sim, car(views[0]), tags(0), views[0].text_right);
+    if (!picture.is_split()) {
+        const Vehicle& followed = car(views[0]);
+        draw_race_hud(image, fonts, sim, followed, tags(0), views[0].text_right, picture.pickup_icon(followed));
+        return;
+    }
 
     bool last_lap = false;
     for (std::size_t i = 0; i < views.size(); ++i) {
@@ -142,7 +187,7 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, co
         last_lap = last_lap || in_last_lap(sim, car(part));
         // a picture of its own cuts the texts at the edges of the view
         Image half(part.width, image.height, 0);
-        draw_status(half, fonts, sim, car(part), tags(i), part.text_right);
+        draw_status(half, fonts, sim, car(part), tags(i), part.text_right, picture.pickup_icon(car(part)));
         for (int y = 0; y < half.height; ++y) {
             for (int x = 0; x < half.width; ++x) {
                 const std::uint32_t color = half.at(x, y);
@@ -155,7 +200,7 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, co
 }
 
 void draw_race_texts(std::vector<std::uint8_t>& pixels, const Palette& palette, const HudFonts& fonts,
-                     const RaceSim& sim, const RacePicture& picture, bool names) {
+                     const RaceSim& sim, RacePicture& picture, bool names) {
     Image overlay(picture.view_width, picture.view_height, 0);
     draw_race_texts(overlay, fonts, sim, picture, names);
     put_overlay(pixels, overlay, palette);

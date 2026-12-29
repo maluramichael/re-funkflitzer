@@ -29,8 +29,6 @@ inline float F(double v) {
     return static_cast<float>(v);
 }
 
-const char* const kNames[8] = {nullptr, "TURBO", "ROCKET", "BOMB", "OIL", "BUBBLE", "MONEY", "OCTOPUS"};
-
 // g_oilSounds, g_trapSounds, g_explosionSounds (0x00462e30)
 constexpr int kOilSounds[3] = {0xcf9, 0xcfa, 0xcfb};
 constexpr int kTrapSounds[6] = {0xbd3, 0xbd4, 0xbd5, 0xbd6, 0xbd7, 0xbd8};
@@ -67,7 +65,7 @@ SimModel& model_of(RaceSim& sim, int slot) {
 // 0x00418ec0: the bomb falls behind the vehicle
 void Weapon::drop(RaceSim& sim) {
     SimModel& m = model_of(sim, model);
-    const std::string name = std::string(kNames[type]) + "X";
+    const std::string name = std::string(kPickupNames[type]) + "X";
     m.load(sim.track_assets, name.c_str(), nullptr, nullptr);
     m.rotation = Vec3{0.0f, 0.0f, 0.0f};
     timer = -1;
@@ -268,7 +266,7 @@ void Weapon::update_turbo(RaceSim& sim) {
 // 0x00419820
 void Weapon::fire_rocket(RaceSim& sim) {
     SimModel& m = model_of(sim, model);
-    const std::string name = std::string(kNames[type]) + "X";
+    const std::string name = std::string(kPickupNames[type]) + "X";
     m.load(sim.track_assets, name.c_str(), nullptr, nullptr);
     timer = 600;
     state = 1;

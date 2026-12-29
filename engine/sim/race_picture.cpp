@@ -111,6 +111,27 @@ std::vector<NameTag> RacePicture::name_tags(std::size_t view) const {
     return tags;
 }
 
+Image RacePicture::pickup_icon(const Vehicle& vehicle) {
+    const int type = vehicle.pickup.type;
+    if (type <= 0 || type >= 8) return {};
+    const std::string archive = sim_.track_name + ".rbx";  // the original has no other place for the icons
+    const std::string entry = std::string(kPickupNames[type]) + "I.bmx";
+    const int count = assets_.frame_count(archive, entry);
+    if (count <= 0) return {};
+    const int index = static_cast<int>(static_cast<unsigned>(sim_.pickups.frame) % static_cast<unsigned>(count));
+    const IndexedImage* frame = assets_.frame(archive, entry, index);
+    if (!frame) return {};
+
+    constexpr int kSize = 32;
+    Surface scaled(kSize, kSize);
+    scaled.draw_scaled(*frame, 0, 0, kSize, kSize);
+    Image icon(kSize, kSize, 0);
+    for (std::size_t i = 0; i < icon.pixels.size(); i++) {
+        if (scaled.pixels[i]) icon.pixels[i] = track_.palette[scaled.pixels[i]] | 0xFF000000u;
+    }
+    return icon;
+}
+
 void RacePicture::settle() {
     for (int i = 0; i < 400; i++) {
         const std::vector<Point> before = scroll;

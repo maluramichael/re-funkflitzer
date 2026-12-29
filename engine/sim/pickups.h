@@ -80,6 +80,10 @@ struct PickupType {
     int duration = 300;  // frames until the box is back
 };
 
+// g_pickupNames (0x00469818): the names of the files of a type, 0 = none
+inline constexpr const char* kPickupNames[8] = {nullptr, "TURBO",  "ROCKET", "BOMB",
+                                                "OIL",   "BUBBLE", "MONEY",  "OCTOPUS"};
+
 // Pickup, SIZE 0x18: one box lying on the track
 struct Pickup {
     int type = 0;    // 0x00, 0 = free
