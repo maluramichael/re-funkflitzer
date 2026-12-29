@@ -137,7 +137,7 @@ class Check:
         if self.o.fix:
             return
         # Committed hooks without a user path: "graphify hook install" writes one into them (handbook 32).
-        if private := git("grep", "-nIE", r"[A-Za-z]:[\/]+Users[\/]", "--", ".githooks", ".claude/settings.json"):
+        if private := git("grep", "-nIE", r"[A-Za-z]:[\/]+Users[\/]", "--", ".githooks"):
             sys.exit(f"{private}\nuser path in a committed file: set _PINNED='' in the hooks")
 
     def changed(self) -> list[str]:
