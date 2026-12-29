@@ -1,6 +1,7 @@
 #include "sim/race_sim.h"
 #include "re/ci_path.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
