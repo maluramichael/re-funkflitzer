@@ -19,7 +19,8 @@ namespace {
 
 constexpr int kWidth = 800, kHeight = 600;
 
-// Two humans and two computer cars, all of them steered by the computer driver. Player 2 stands before player 1.
+// Two humans and two computer cars, all of them steered by the computer driver. Player 2 stands first on the grid,
+// player 1 last.
 struct FriendRace {
     funk::sim::RaceSim sim;
     funk::Track track;
@@ -29,11 +30,12 @@ struct FriendRace {
         funk::RaceSetup setup;
         setup.kind = funk::RaceKind::Friend;
         setup.track = "FROGPOND";
-        for (const char* name : {"Two", "Servo", "Ace", "One"}) {
+        const int grid[4] = {3, 0, 1, 2};
+        for (const char* name : {"One", "Two", "Servo", "Ace"}) {
             funk::RacerEntry entry;
             entry.name = name;
-            entry.human = entry.name == "Two" || entry.name == "One";
-            entry.seat = entry.name == "Two" ? 1 : 0;
+            entry.human = setup.entries.size() < 2;
+            entry.grid = grid[setup.entries.size()];
             setup.entries.push_back(entry);
         }
         if (sim.load(funk::sim::options_for(setup, game_dir, 0x00dc046e, true), error))
@@ -69,7 +71,7 @@ RE_TEST_DATA(split_screen_follows_both_players) {
     FriendRace race(game_dir);
     check(race.error.empty(), "load: " + race.error);
     if (!race.error.empty()) return;
-    check(race.sim.players() == std::vector<int>({3, 0}), "player 1 comes first, wherever the car stands");
+    check(race.sim.players() == std::vector<int>({0, 1}), "player 1 comes first, wherever the car stands");
 
     funk::sim::RacePicture right(race.sim, race.track, game_dir + "/Data", kWidth, kHeight);
     funk::sim::RacePicture left(race.sim, race.track, game_dir + "/Data", kWidth, kHeight);
@@ -89,7 +91,7 @@ RE_TEST_DATA(split_screen_follows_both_players) {
         check(parts.size() == 2, "two views");
         if (parts.size() != 2) return;
         const bool flipped = picture == &right;
-        check(parts[0].vehicle == 3 && parts[1].vehicle == 0, "the first view is that of player 1");
+        check(parts[0].vehicle == 0 && parts[1].vehicle == 1, "the first view is that of player 1");
         check(parts[0].left == (flipped ? kWidth / 2 : 0) && parts[1].left == (flipped ? 0 : kWidth / 2), "the sides");
         for (std::size_t view = 0; view < parts.size(); ++view) {
             const auto tags = picture->name_tags(view);
@@ -141,7 +143,8 @@ RE_TEST_DATA(split_screen_texts_of_both_players) {
     check(over_the_line == 0, "the line stays free of names");
 }
 
-// One human among computer cars has the whole picture, whatever flip_view says.
+// One human among computer cars has the whole picture, whatever flip_view says. Only the status text changes its edge:
+// at the right by default, at the left without flip_view (DrawStatus 0x00421df0).
 RE_TEST_DATA(split_screen_only_for_two_humans) {
     funk::sim::SimOptions options;
     options.game_dir = game_dir;
@@ -157,6 +160,16 @@ RE_TEST_DATA(split_screen_only_for_two_humans) {
     const auto parts = picture.parts();
     check(!picture.is_split() && parts.size() == 1 && parts[0].left == 0 && parts[0].width == kWidth, "one view");
     const std::vector<std::uint8_t> before = picture.render().pixels;
-    picture.flip_view = false;
-    check(picture.render().pixels == before, "the same picture on both settings");
+    funk::HudFonts fonts;
+    check(fonts.load(game_dir + "/Data", error), "fonts: " + error);
+    for (const bool flip : {true, false}) {
+        picture.flip_view = flip;
+        std::vector<std::uint8_t> with = picture.render().pixels;
+        check(with == before, "the same picture on both settings");
+        funk::sim::draw_race_texts(with, track.palette, fonts, sim, picture, false);
+        const int left = changed_at_top(with, before, 0, 150);
+        const int right = changed_at_top(with, before, kWidth - 150, kWidth);
+        check(flip ? right > 100 && left == 0 : left > 100 && right == 0,
+              "the status text: " + std::to_string(left) + " left, " + std::to_string(right) + " right");
+    }
 }

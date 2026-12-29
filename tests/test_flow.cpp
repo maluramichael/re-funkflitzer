@@ -737,8 +737,8 @@ public:
     funk::RaceResult run(const funk::RaceSetup& setup) override {
         keys = session_.keys;
         flip_view = setup.flip_view ? 1 : 0;
-        for (const funk::RacerEntry& entry : setup.entries) {
-            if (entry.human) names[static_cast<std::size_t>(entry.seat)] = entry.name;
+        for (std::size_t i = 0; i < names.size() && i < setup.entries.size(); ++i) {
+            if (setup.entries[i].human) names[i] = setup.entries[i].name;
         }
         return StubRaceRunner::run(setup);
     }

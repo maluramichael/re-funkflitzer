@@ -21,7 +21,7 @@ SimOptions options_for(const RaceSetup& setup, const std::string& game_dir, std:
         SimDriver driver;
         driver.name = entry.name;
         driver.human = entry.human;
-        driver.seat = entry.seat;
+        driver.grid = entry.grid;
         driver.type = entry.vehicle - 1;
         driver.paint = entry.paint;
         driver.normal = !setup.easy;

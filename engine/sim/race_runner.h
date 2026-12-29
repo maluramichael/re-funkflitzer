@@ -9,7 +9,7 @@
 
 namespace funk::sim {
 
-// The options of a race of the menus: the entries in grid order, the human first (ShowTrackSelection puts the
+// The options of a race of the menus: the entries in their order, the human first (ShowTrackSelection puts the
 // players before the computer cars).
 SimOptions options_for(const RaceSetup& setup, const std::string& game_dir, std::uint32_t seed, bool autopilot);
 

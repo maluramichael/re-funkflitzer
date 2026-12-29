@@ -134,11 +134,10 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         v.type = driver.type & 3;
         v.unk0x08 = driver.paint;
         v.unk0x0c = driver.normal ? 1 : 0;
-        v.view_number = i;
+        v.view_number = driver.grid < 0 ? i : driver.grid;
         v.view_name = driver.name;
         const bool human = driver.human;
         v.view_flags = human ? 0 : 2;
-        v.seat = driver.seat;
         for (int& level : v.levels) level = 4;
         if (human) {
             // race mode 0: the levels of the profile, at least the minimum of RaceComputer, then clamped to 0..4
@@ -379,9 +378,6 @@ std::vector<int> RaceSim::players() const {
     for (const Vehicle& v : vehicles) {
         if (v.is_human()) humans.push_back(v.index);
     }
-    std::stable_sort(humans.begin(), humans.end(), [this](int a, int b) {
-        return vehicles[static_cast<std::size_t>(a)].seat < vehicles[static_cast<std::size_t>(b)].seat;
-    });
     return humans;
 }
 

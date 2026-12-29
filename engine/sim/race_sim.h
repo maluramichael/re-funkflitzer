@@ -42,12 +42,12 @@ struct CarAssets {
 // One car of the field as the menus set it up (the View of a player or an opponent, ShowTrackSelection).
 struct SimDriver {
     std::string name;                    // View::m_name; a computer reads its upgrades and AI under this section
-    bool human = false;                  // a player; the menus put one on a random place of the grid
+    bool human = false;                  // a player; they come before the computer cars, player 1 first
     int type = 0;                        // Vehicle::m_type: 0 buggy, 1 stadium truck, 2 monster truck, 3 baja
     int paint = 1;                       // Vehicle::m_unk0x08
     bool normal = true;                  // Vehicle::m_unk0x0c, false = easy
     std::array<int, 3> levels{0, 0, 0};  // of a human: the profile's levels of the type
-    int seat = 0;                        // of a human: 0 player 1, 1 player 2
+    int grid = -1;                       // View::m_number: the place on the grid, -1 the index of the car
 };
 
 struct SimOptions {
@@ -92,8 +92,8 @@ public:
     // Vehicles::IsOver (0x00423040): every vehicle has finished and the end delay ran out; the race (Race::Update,
     // state 5) then ends.
     bool is_over() const;
-    // the vehicles of the humans, player 1 first: whose keys and whose view (the original keeps them in this order and
-    // only gives them another place on the grid, View::m_number)
+    // the vehicles of the humans, player 1 first: whose keys and whose view. They are the first vehicles, wherever they
+    // stand on the grid (Vehicle::view_number)
     std::vector<int> players() const;
     // the vehicle of player 1, else 0
     int player() const;

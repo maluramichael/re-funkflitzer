@@ -5,7 +5,7 @@ add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp tes
     test_sim.cpp test_surface.cpp test_tbfile.cpp test_track.cpp test_volume.cpp test_wave.cpp test_audio.cpp
     test_avi.cpp test_sim_sound.cpp test_flow.cpp test_menu.cpp
     test_broken_files.cpp test_cd_import.cpp test_pad.cpp test_film_sound.cpp test_internal_menu.cpp
-    test_split_screen.cpp)
+    test_split_screen.cpp test_field.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
 # test_hud.cpp draws the race picture of the videos (app/video_race_picture.h).

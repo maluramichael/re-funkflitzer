@@ -120,16 +120,17 @@ void draw_race_map(Surface& view, const IndexedImage& map, const RaceSim& sim, c
 }
 
 void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
-                   const std::vector<NameTag>& names) {
-    draw_status(image, fonts, sim, car, names, false);
+                   const std::vector<NameTag>& names, bool text_right) {
+    draw_status(image, fonts, sim, car, names, text_right);
     draw_time(image, fonts, sim, in_last_lap(sim, car));
     draw_finish(image, fonts, car);
 }
 
 void draw_race_hud(std::vector<std::uint8_t>& pixels, int width, int height, const Palette& palette,
-                   const HudFonts& fonts, const RaceSim& sim, const Vehicle& car, const std::vector<NameTag>& names) {
+                   const HudFonts& fonts, const RaceSim& sim, const Vehicle& car, const std::vector<NameTag>& names,
+                   bool text_right) {
     Image overlay(width, height, 0);
-    draw_race_hud(overlay, fonts, sim, car, names);
+    draw_race_hud(overlay, fonts, sim, car, names, text_right);
     put_overlay(pixels, overlay, palette);
 }
 
@@ -139,7 +140,7 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, co
     const auto car = [&](const ViewPart& part) -> const Vehicle& {
         return sim.vehicles[static_cast<std::size_t>(part.vehicle)];
     };
-    if (!picture.is_split()) return draw_race_hud(image, fonts, sim, car(views[0]), tags(0));
+    if (!picture.is_split()) return draw_race_hud(image, fonts, sim, car(views[0]), tags(0), views[0].text_right);
 
     bool last_lap = false;
     for (std::size_t i = 0; i < views.size(); ++i) {
@@ -147,7 +148,7 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, co
         last_lap = last_lap || in_last_lap(sim, car(part));
         // a picture of its own cuts the texts at the edges of the view
         Image half(part.width, image.height, 0);
-        draw_status(half, fonts, sim, car(part), tags(i), part.right_half);
+        draw_status(half, fonts, sim, car(part), tags(i), part.text_right);
         draw_finish(half, fonts, car(part));
         for (int y = 0; y < half.height; ++y) {
             for (int x = 0; x < half.width; ++x) {

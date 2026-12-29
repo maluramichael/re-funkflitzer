@@ -15,7 +15,8 @@ enum class RaceKind {
     Cup,     // a track of a cup (circuit); the points of the cup are kept by the flow
 };
 
-// One car on the grid. Index in RaceSetup::entries is the grid slot and what RacerResult::entry refers to.
+// One car of the race. The entries are in the order of the players: player 1, player 2 (against a friend), then the
+// computer cars. The index is that of the vehicle, which gives it its colour, and what RacerResult::entry refers to.
 struct RacerEntry {
     std::string name;
     bool human = false;
@@ -25,7 +26,7 @@ struct RacerEntry {
     int tires = 0;
     int shocks = 0;
     int motor = 0;
-    int seat = 0;  // of a human: 0 player 1, 1 player 2, wherever the car stands on the grid
+    int grid = -1;  // View::m_number: the place on the grid from 0, -1 the index of the entry
 };
 
 struct RaceSetup {
@@ -36,7 +37,7 @@ struct RaceSetup {
     bool power_ups = true;    // Prefs::m_powerUps: boxes on the track
     bool show_names = true;   // Prefs::m_showNames: the drivers' names next to the cars
     bool show_map = true;     // Prefs::m_showMap: the track map at the bottom right
-    bool flip_view = true;    // Prefs::m_flipView: with two humans player 1 has the right half of the screen
+    bool flip_view = true;    // Prefs::m_flipView: player 1 at the right (half of the screen, else the status text)
     bool fixed_laps = true;   // Race::m_unk0x04 == 1: the race is over after `laps` laps (raceType 0)
     bool easy = true;         // difficulty (PlayerFile::difficulty == 0)
     int cup = 0;              // 1 to 8 when kind is Cup, else 0
