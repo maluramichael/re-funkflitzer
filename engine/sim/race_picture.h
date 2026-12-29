@@ -1,6 +1,7 @@
 #pragma once
-// The race picture of a simulation: the camera that follows the player like Vehicles::SetView does, and the
-// draw calls of the vehicles over the backdrop of the track.
+// The race picture of a simulation: the views that follow the players like Vehicles::SetView does, and the draw calls
+// of the vehicles over the backdrop of the track. One player has the whole picture, two have one half each
+// (AssignViews 0x00412e30, SelectView 0x00412f20).
 #include <string>
 #include <vector>
 
@@ -19,38 +20,58 @@ struct NameTag {
     std::string name;
 };
 
+// The part of the picture that belongs to one view, over its whole height.
+struct ViewPart {
+    int vehicle = 0;  // the one it follows
+    int left = 0;
+    int width = 0;
+    bool right_half = false;  // of a split picture
+};
+
 class RacePicture {
 public:
     // `track` and `sim` must outlive the picture. `data_dir` is the Data folder of the game.
     RacePicture(const RaceSim& sim, const Track& track, const std::string& data_dir, int view_width = 800,
                 int view_height = 600);
 
-    // One call of Vehicles::SetView: the view moves at most 20 pixels towards the vehicle. Once per logic step, after
+    // The views, player 1 first. Two for a race of two humans, else one.
+    std::vector<ViewPart> parts() const;
+    bool is_split() const { return followed_.size() > 1; }
+
+    // One call of Vehicles::SetView: a view moves at most 20 pixels towards its vehicle. Once per logic step, after
     // it: the start sign moves on to its next pose like in Vehicles::OnStep.
     void follow();
-    // SetView until the view stays (the start of a race has the view on the first vehicle).
+    // SetView until the views stay (the start of a race has the views on their vehicles).
     void settle();
-    // GetLoudness (0x00412bc0) for the one view of the picture: 0 outside of it, 100 near its middle, then less.
+    // GetLoudness (0x00412bc0): 0 outside of the views, 100 near the middle of the closest one, then less.
     int loudness(const Vec3& position) const;
-    // The names next to the cars at the current scroll position. The own name blinks until the start.
-    std::vector<NameTag> name_tags() const;
-    // The view at the current scroll position, 8 bit palette indices and depth.
+    // The names next to the cars in a view, in pixels of its part. The own name blinks until the start.
+    std::vector<NameTag> name_tags(std::size_t view = 0) const;
+    // The picture at the current scroll positions, 8 bit palette indices and depth (none in a split picture).
     Surface render();
+    // Whether the last split picture has something at this pixel that lies over the texts of the views: the line
+    // between the halves, the start sign, the map (FinishView 0x00413090, Vehicles::DrawOverlay 0x00422530).
+    bool covered(int x, int y) const {
+        return !covered_.empty() && covered_[static_cast<std::size_t>(y) * static_cast<std::size_t>(view_width) +
+                                             static_cast<std::size_t>(x)];
+    }
 
     int view_width;
     int view_height;
-    int scroll_x = 0;
-    int scroll_y = 0;
-    bool show_map = true;  // Prefs::m_showMap: the track map at the bottom right
+    std::vector<Point> scroll;  // per view: its top left on the backdrop
+    bool show_map = true;       // Prefs::m_showMap: the track map at the bottom right
+    bool flip_view = true;      // Prefs::m_flipView: player 1 has the right half
     const Track& track() const { return track_; }
     const std::string& error() { return assets_.error(); }
 
 private:
+    Surface render_view(std::size_t view, const ViewPart& part);
+    void draw_map(Surface& surface);
     void append_sign_calls(DrawList& list);
     // Vehicle::OnDraw and WeaponList::Draw: dust, splash, the trail and marker of a rocket, lightning and sparks
-    std::vector<DrawCall> ground_effects(const Vehicle& v);
-    void append_weapon_calls(DrawList& list);
-    bool trail_call(const Trail& trail, const char* entry, float size, DrawCall& out);
+    std::vector<DrawCall> ground_effects(const Vehicle& v, Point at);
+    void append_weapon_calls(DrawList& list, Point at);
+    bool trail_call(const Trail& trail, const char* entry, float size, Point at, DrawCall& out);
     bool billboard_call(const char* entry, const Vec3& position, float size, int frame, DrawCall& out);
     std::string archive_of(const char* entry);  // the track's archive if it has the entry, else main.rbx
     // VModelList::DrawSolid and DrawOverlay (0x004148c8, 0x004148f0): the boxes and weapons of the simulation
@@ -62,6 +83,8 @@ private:
     Camera camera_;
     Assets assets_;
     RaceScene scene_;
+    std::vector<int> followed_;  // the vehicle of each view
+    std::vector<bool> covered_;
     // g_startSign: the sign shown (1 ready, 2 set, 3 go, else none), its pose frame and the archive of start.mod
     int sign_ = -1;
     int sign_pose_ = 0;

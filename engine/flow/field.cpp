@@ -33,6 +33,7 @@ void build_field(Session& session) {
         RacerEntry e;
         e.name = profile.name;
         e.human = true;
+        e.seat = seat - 1;
         e.vehicle = profile.car;
         e.paint = profile.colors[static_cast<std::size_t>(profile.car - 1)];
         e.tires = profile.levels[static_cast<std::size_t>(profile.car - 1)][0];
@@ -63,6 +64,7 @@ void build_field(Session& session) {
     session.race.power_ups = prefs.power_ups != 0;
     session.race.show_names = prefs.show_names != 0;
     session.race.show_map = prefs.show_map != 0;
+    session.race.flip_view = prefs.flip_view != 0;
     session.race.fixed_laps = prefs.race_type == 0;
 
     // the order on the grid: the first car takes a random place, the others follow

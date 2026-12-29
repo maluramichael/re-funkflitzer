@@ -114,4 +114,8 @@ struct RaceScene {
 Surface render_race_view(const RaceScene& scene, Assets& assets, const DrawList& list, int width, int height,
                          int scroll_x, int scroll_y, int stipple_phase);
 
+// Draws the calls over what is already in `surface`, a view with its top left at (scroll_x, scroll_y).
+void draw_race_calls(const RaceScene& scene, Assets& assets, const DrawList& list, Surface& surface, int scroll_x,
+                     int scroll_y);
+
 }  // namespace funk

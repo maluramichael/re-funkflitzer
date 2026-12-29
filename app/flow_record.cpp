@@ -124,6 +124,7 @@ public:
         const RaceView view = race_view(kWidth, kHeight, track.backdrop.width, track.backdrop.height, 1.0f);
         sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
         picture.show_map = setup.show_map;
+        picture.flip_view = setup.flip_view;
         picture.settle();
         HudFonts fonts;
         if (!fonts.load(game_dir_ + "/Data", error)) {

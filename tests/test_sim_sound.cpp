@@ -173,25 +173,26 @@ RE_TEST_DATA(sim_blend_shows_between_and_restores) {
     for (int i = 0; i < 400; i++) race.step();
 
     funk::sim::Blend blend;
-    int x = 100, y = 200;
-    blend.remember(race, x, y);
+    std::vector<funk::Point> scroll{{100, 200}, {40, 60}};
+    blend.remember(race, scroll);
     const auto before = race.vehicles[0].position;
     race.step();
-    x += 10;
+    scroll[0].x += 10;
+    scroll[1].y += 20;
     const auto after = race.vehicles[0].position;
     std::ostringstream state, restored;
     funk::sim::write_record(state, race, true);
 
-    blend.apply(race, 0.5f, x, y);
+    blend.apply(race, 0.5f, scroll);
     const auto& shown = race.vehicles[0].position;
     check(before.x != after.x || before.y != after.y, "the vehicle moves");
     check(
         std::abs(shown.x - (before.x + after.x) / 2) < 0.001f && std::abs(shown.y - (before.y + after.y) / 2) < 0.001f,
         "half way between the two steps");
-    check(x == 105 && y == 200, "the view too");
+    check(scroll[0].x == 105 && scroll[0].y == 200 && scroll[1].x == 40 && scroll[1].y == 70, "both views too");
 
-    blend.restore(race, x, y);
+    blend.restore(race, scroll);
     funk::sim::write_record(restored, race, true);
     check(state.str() == restored.str(), "the race is as it was");
-    check(x == 110 && y == 200, "and the view");
+    check(scroll[0].x == 110 && scroll[0].y == 200 && scroll[1].x == 40 && scroll[1].y == 80, "and the views");
 }

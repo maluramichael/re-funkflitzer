@@ -13,10 +13,10 @@ struct Prefs {
     int computer_opponents_m = 0;  // computer cars in a race of two humans
     int power_ups = 1;             // boxes on the track
     int show_names = 1;            // the names over the cars
-    int flip_view = 1;           // race of two humans: player 1 has the right side; kept for the file, one view so far
-    int show_map = 1;            // the track map in the race; the original toggles it in the window menu
-    int ambient = 0;             // the second choice of the graphics page (m_ambient)
-    int resolution = 0x2580320;  // ddmode: width in the low, height in the high word; the engine has its own size
+    int flip_view = 1;             // race of two humans: player 1 has the right side
+    int show_map = 1;              // the track map in the race; the original toggles it in the window menu
+    int ambient = 0;               // the second choice of the graphics page (m_ambient)
+    int resolution = 0x2580320;    // ddmode: width in the low, height in the high word; the engine has its own size
     int gamma = 50;
     int engine_volume = 100;
     int sound_volume = 100;

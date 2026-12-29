@@ -118,6 +118,7 @@ struct Vehicle {
     int view_time = 0;        // View::m_unk0x20, the race time at the finish
     unsigned view_laps = 0;   // View::m_unk0x24
     std::string view_name;    // View::m_name, the driver
+    int seat = 0;             // of a human: 0 player 1, 1 player 2
 
     // the car model
     int model_index = 0;  // which of the models of RaceSim::models

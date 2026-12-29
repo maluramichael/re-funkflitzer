@@ -19,11 +19,36 @@ RacePicture::RacePicture(const RaceSim& sim, const Track& track, const std::stri
       assets_(data_dir),
       scene_{track.backdrop, track.depth, camera_, find_color(track.palette, 0, 0, 0)} {
     camera_.set_model(track.model, track.backdrop.width, track.backdrop.height);
+    followed_ = sim.players();
+    if (followed_.size() > 2) followed_.resize(2);
+    if (followed_.size() < 2) followed_ = {sim.player()};
+    scroll.resize(followed_.size());
+}
+
+std::vector<ViewPart> RacePicture::parts() const {
+    if (!is_split()) return {ViewPart{followed_[0], 0, view_width, false}};
+    std::vector<ViewPart> parts;
+    for (std::size_t i = 0; i < followed_.size(); i++) {
+        const bool right = (i == 0) == flip_view;
+        const int middle = view_width / 2;
+        parts.push_back({followed_[i], right ? middle : 0, right ? view_width - middle : middle, right});
+    }
+    return parts;
 }
 
 namespace {
 
 const char* const kSignNames[3] = {"ready", "set", "go"};  // g_startNames
+
+// FinishView (0x00413090): four lines from top to bottom, white, light grey, dark grey and black
+void draw_middle_line(Surface& surface, const Palette& palette) {
+    constexpr int kColors[4] = {16, 7, 8, 0};
+    int x = (surface.width >> 1) - 2;
+    for (const int fixed : kColors) {
+        surface.draw_line(x, 0, x, surface.height - 1, fixed_palette_index(palette, fixed));
+        x++;
+    }
+}
 
 }  // namespace
 
@@ -43,36 +68,43 @@ void RacePicture::follow() {
         sign_pose_ = 0xb;
     }
     if (sim_.vehicles.empty()) return;
-    follow_vehicle(camera_, sim_.vehicles[static_cast<std::size_t>(sim_.player())], view_width, view_height,
-                   track_.backdrop.width, track_.backdrop.height, scroll_x, scroll_y);
+    const std::vector<ViewPart> views = parts();
+    for (std::size_t i = 0; i < views.size(); i++) {
+        follow_vehicle(camera_, sim_.vehicles[static_cast<std::size_t>(views[i].vehicle)], views[i].width, view_height,
+                       track_.backdrop.width, track_.backdrop.height, scroll[i].x, scroll[i].y);
+    }
 }
 
-// GetLoudness (0x00412bc0), with one view
+// GetLoudness (0x00412bc0)
 int RacePicture::loudness(const Vec3& position) const {
     LinePoint point;
     if (!camera_.project_point(position, 0, 0, point)) return 0;  // the point on the backdrop
-    const int dx = point.x - (scroll_x + view_width / 2);
-    const int dy = point.y - (scroll_y + view_height / 2);
-    if (point.x < scroll_x || point.x >= scroll_x + view_width || point.y < scroll_y ||
-        point.y >= scroll_y + view_height)
-        return 0;
-    const int distance = static_cast<int>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
-    const int reach =
-        static_cast<int>(std::sqrt(static_cast<double>(view_height * view_height + view_width * view_width))) >> 2;
+    const std::vector<ViewPart> views = parts();
+    const int width = views[0].width;
+    int distance = -1;
+    for (const Point& at : scroll) {
+        if (point.x < at.x || point.x >= at.x + width || point.y < at.y || point.y >= at.y + view_height) continue;
+        const int dx = point.x - (at.x + width / 2);
+        const int dy = point.y - (at.y + view_height / 2);
+        const int here = static_cast<int>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
+        if (distance < 0 || here < distance) distance = here;
+    }
+    if (distance < 0) return 0;
+    const int reach = static_cast<int>(std::sqrt(static_cast<double>(view_height * view_height + width * width))) >> 2;
     if (distance < reach) return 100;
     const int percent = (reach - distance) * 100 / reach + 100;
     return percent <= 0 ? 0 : (percent >= 100 ? 100 : percent);
 }
 
 // Vehicles::DrawNames (0x00421c90)
-std::vector<NameTag> RacePicture::name_tags() const {
+std::vector<NameTag> RacePicture::name_tags(std::size_t view) const {
     std::vector<NameTag> tags;
     const bool blink = (sim_.frames >> 4) & 1;
     for (const Vehicle& v : sim_.vehicles) {
         if (v.unk0x134 & 3) continue;  // off screen or held
-        if (!sim_.running && v.index == sim_.player() && !blink) continue;
+        if (!sim_.running && v.index == followed_[view] && !blink) continue;
         Projection p;
-        if (!camera_.project(v.position, 5.0f, scroll_x, scroll_y, p)) continue;
+        if (!camera_.project(v.position, 5.0f, scroll[view].x, scroll[view].y, p)) continue;
         tags.push_back({static_cast<int>(p.x + p.size), p.y, v.index, v.view_name});
     }
     return tags;
@@ -80,10 +112,11 @@ std::vector<NameTag> RacePicture::name_tags() const {
 
 void RacePicture::settle() {
     for (int i = 0; i < 400; i++) {
-        const int x = scroll_x;
-        const int y = scroll_y;
+        const std::vector<Point> before = scroll;
         follow();
-        if (x == scroll_x && y == scroll_y) break;
+        if (std::equal(before.begin(), before.end(), scroll.begin(),
+                       [](const Point& a, const Point& b) { return a.x == b.x && a.y == b.y; }))
+            break;
     }
 }
 
@@ -146,7 +179,7 @@ bool RacePicture::billboard_call(const char* entry, const Vec3& position, float 
 }
 
 // Trail::Prepare (0x0040ffb0): where puff i, which shows picture i - 1, is on screen
-bool RacePicture::trail_call(const Trail& trail, const char* entry, float size, DrawCall& out) {
+bool RacePicture::trail_call(const Trail& trail, const char* entry, float size, Point at, DrawCall& out) {
     if (!(trail.visible & 0xfeu)) return false;
     out = DrawCall{};
     out.kind = DrawCall::Kind::trail;
@@ -163,7 +196,7 @@ bool RacePicture::trail_call(const Trail& trail, const char* entry, float size, 
         if (!(trail.visible & (1u << i))) continue;
         const IndexedImage* bitmap = assets_.frame(out.archive, out.entry, i - 1);
         Projection p;
-        camera_.project(trail.positions[static_cast<std::size_t>(i)], size, scroll_x, scroll_y, p);
+        camera_.project(trail.positions[static_cast<std::size_t>(i)], size, at.x, at.y, p);
         if (!bitmap) continue;
         const float scale = p.size / static_cast<float>(set_width);
         const int left = p.x + static_cast<int>(static_cast<float>(bitmap->origin_x - (set_width >> 1)) * scale);
@@ -174,11 +207,11 @@ bool RacePicture::trail_call(const Trail& trail, const char* entry, float size, 
     return true;
 }
 
-std::vector<DrawCall> RacePicture::ground_effects(const Vehicle& v) {
+std::vector<DrawCall> RacePicture::ground_effects(const Vehicle& v, Point at) {
     std::vector<DrawCall> calls;
     DrawCall c;
     for (const Trail& trail : v.trails) {
-        if (trail_call(trail, "dirtpoof.bmx", 5.0f, c)) calls.push_back(c);
+        if (trail_call(trail, "dirtpoof.bmx", 5.0f, at, c)) calls.push_back(c);
     }
     if ((v.unk0x134 & 0x80) == 0x80 && billboard_call("splash.bmx", v.splash_position, 8.0f, v.splash_frame, c))
         calls.push_back(c);
@@ -186,11 +219,11 @@ std::vector<DrawCall> RacePicture::ground_effects(const Vehicle& v) {
 }
 
 // WeaponList::Draw (0x0041ac50). The marker and the sparks run through their pictures with the logic steps.
-void RacePicture::append_weapon_calls(DrawList& list) {
+void RacePicture::append_weapon_calls(DrawList& list, Point at) {
     DrawCall c;
     for (const Weapon& w : sim_.weapons.items) {
         if (w.type != 2) continue;
-        if (trail_call(w.trail, "rocket2x.bmx", 1.0f, c)) list.calls.push_back(c);
+        if (trail_call(w.trail, "rocket2x.bmx", 1.0f, at, c)) list.calls.push_back(c);
         if (w.target < 0) continue;
         Vec3 above = sim_.vehicles[static_cast<std::size_t>(w.target)].position;
         above.z += 0.5f;
@@ -301,25 +334,61 @@ void RacePicture::append_model_calls(DrawList& list, bool overlay) {
     }
 }
 
-Surface RacePicture::render() {
+Surface RacePicture::render_view(std::size_t view, const ViewPart& part) {
+    const Point at = scroll[view];
     DrawList list;
-    list.width = view_width;
+    list.width = part.width;
     list.height = view_height;
-    list.scroll_x = scroll_x;
-    list.scroll_y = scroll_y;
+    list.scroll_x = at.x;
+    list.scroll_y = at.y;
     append_model_calls(list, false);
-    for (const Vehicle& v : sim_.vehicles) append_vehicle_calls(sim_, v, list, ground_effects(v));
-    append_weapon_calls(list);
+    for (const Vehicle& v : sim_.vehicles) append_vehicle_calls(sim_, v, list, ground_effects(v, at));
+    append_weapon_calls(list, at);
     append_model_calls(list, true);
-    append_sign_calls(list);
-    Surface view = render_race_view(scene_, assets_, list, view_width, view_height, scroll_x, scroll_y, 0);
-    // Vehicles::DrawOverlay (0x00422530): the map lies over the race; a track without map.bmx has none
-    if (show_map) {
-        if (const IndexedImage* map = assets_.frame(archive_of("map.bmx"), "map.bmx", 0)) {
-            draw_race_map(view, *map, sim_, camera_, track_.palette, track_.backdrop.width, track_.backdrop.height);
+    if (!is_split()) append_sign_calls(list);
+    // stippled pixels go by their address in the whole picture
+    return render_race_view(scene_, assets_, list, part.width, view_height, at.x, at.y, part.left & 1);
+}
+
+// Vehicles::DrawOverlay (0x00422530): the map lies over the race; a track without map.bmx has none
+void RacePicture::draw_map(Surface& surface) {
+    if (!show_map) return;
+    if (const IndexedImage* map = assets_.frame(archive_of("map.bmx"), "map.bmx", 0)) {
+        draw_race_map(surface, *map, sim_, camera_, track_.palette, track_.backdrop.width, track_.backdrop.height);
+    }
+}
+
+Surface RacePicture::render() {
+    const std::vector<ViewPart> views = parts();
+    if (!is_split()) {
+        Surface view = render_view(0, views[0]);
+        draw_map(view);
+        return view;
+    }
+    Surface screen(view_width, view_height);
+    const std::size_t pitch = static_cast<std::size_t>(view_width);
+    for (std::size_t i = 0; i < views.size(); i++) {
+        const Surface half = render_view(i, views[i]);
+        const std::size_t width = static_cast<std::size_t>(views[i].width);
+        for (std::size_t y = 0; y < static_cast<std::size_t>(view_height); y++) {
+            std::copy_n(half.pixels.begin() + static_cast<std::ptrdiff_t>(y * width), width,
+                        screen.pixels.begin() + static_cast<std::ptrdiff_t>(y * pitch) + views[i].left);
         }
     }
-    return view;
+    // against a friend the sign and the map are there once, over both halves
+    const std::vector<std::uint8_t> below = screen.pixels;
+    draw_middle_line(screen, track_.palette);
+    DrawList sign;
+    append_sign_calls(sign);
+    draw_race_calls(scene_, assets_, sign, screen, 0, 0);
+    draw_map(screen);
+    covered_.resize(below.size());
+    for (std::size_t i = 0; i < below.size(); i++) covered_[i] = screen.pixels[i] != below[i];
+    const std::size_t line = pitch / 2 - 2;
+    for (std::size_t y = 0; y < static_cast<std::size_t>(view_height); y++) {
+        for (std::size_t x = line; x < line + 4; x++) covered_[y * pitch + x] = true;
+    }
+    return screen;
 }
 
 }  // namespace funk::sim

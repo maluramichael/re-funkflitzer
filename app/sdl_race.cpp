@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdio>
 #include <thread>
+#include <vector>
 
 #include "re/log.h"
 #include "re/vk.h"
@@ -15,10 +16,9 @@ namespace {
 
 // OnInput: the keys and pads of the human cars, once per frame before the steps, as in the original
 void steer(const re::sdl::Window& window, sim::RaceSim& race, const std::array<KeyBindings, 2>* keys, SdlGamepad* pad) {
-    std::size_t human = 0;
-    for (sim::Vehicle& car : race.vehicles) {
-        if (!car.is_human() || human >= 2) continue;
-        const std::size_t seat = human++;
+    const std::vector<int> players = race.players();
+    for (std::size_t seat = 0; seat < players.size() && seat < 2; seat++) {
+        sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[seat])];
         if (car.control == 2) continue;  // the autopilot drives it
         const PadButtons held = pad != nullptr ? pad->read(window, seat) : PadButtons{};
         car.on_input(driver_keys(window, keys != nullptr ? &(*keys)[seat] : nullptr, held));
@@ -55,7 +55,7 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& 
     for (std::size_t i = 0; i < image.pixels.size(); ++i) {
         image.pixels[i] = track.palette[surface.pixels[i]] | 0xFF000000u;
     }
-    sim::draw_race_hud(image, fonts, sim, sim.vehicles[sim.player()], picture.name_tags());
+    sim::draw_race_texts(image, fonts, sim, picture, true);
     return image;
 }
 
@@ -149,6 +149,7 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     }
     sim::RacePicture picture(race, track, game_dir_ + "/Data");
     picture.show_map = setup.show_map;
+    picture.flip_view = setup.flip_view;
     picture.settle();
     sound_.begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
     re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);

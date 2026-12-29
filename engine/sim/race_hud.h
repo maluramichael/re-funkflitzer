@@ -15,12 +15,23 @@
 
 namespace funk::sim {
 
+// The entry of the palette nearest to one of the 17 fixed colours of the original.
+std::uint8_t fixed_palette_index(const Palette& palette, int fixed);
+
 // Vehicles::DrawMap (0x00422370): the small map of the track at the bottom right of the view, a dot per car on it.
 // `map` is the frame of the track's map.bmx (the backdrop of backdrop_width x backdrop_height as 128 x 96), stippled.
 void draw_race_map(Surface& view, const IndexedImage& map, const RaceSim& sim, const Camera& camera,
                    const Palette& palette, int backdrop_width, int backdrop_height);
 
-// Into a 32-bit picture.
+// The texts of the whole picture: name, lap, place and the names next to the cars (`names`) of every view in its part
+// of the picture, the time once in the middle. In a split picture the text of the right half is at its right edge
+// (Vehicles::DrawStatus 0x00421df0). `picture` has rendered what the texts go onto.
+void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, const RacePicture& picture, bool names);
+// The same into palette indices of the size of `picture`.
+void draw_race_texts(std::vector<std::uint8_t>& pixels, const Palette& palette, const HudFonts& fonts,
+                     const RaceSim& sim, const RacePicture& picture, bool names);
+
+// One view alone, into a 32-bit picture.
 void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
                    const std::vector<NameTag>& names = {});
 

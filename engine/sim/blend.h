@@ -6,22 +6,22 @@
 #include <cstddef>
 #include <vector>
 
+#include "gfx/surface.h"
 #include "sim/race_sim.h"
 
 namespace funk::sim {
 
 class Blend {
 public:
-    // Call before every logic step, with the scroll position of the view.
-    void remember(const RaceSim& sim, int scroll_x, int scroll_y) {
+    // Call before every logic step, with the scroll positions of the views.
+    void remember(const RaceSim& sim, const std::vector<Point>& scroll) {
         before_.clear();
         each(sim, [this](const Vec3& p, const Matrix3* m) { before_.push_back({p, m ? *m : Matrix3{}}); });
-        scroll_x_ = scroll_x;
-        scroll_y_ = scroll_y;
+        scroll_ = scroll;
     }
 
-    // Moves vehicles, models and the view to `t` (0: the step before, 1: the current one). Pair with restore().
-    void apply(RaceSim& sim, float t, int& scroll_x, int& scroll_y) {
+    // Moves vehicles, models and the views to `t` (0: the step before, 1: the current one). Pair with restore().
+    void apply(RaceSim& sim, float t, std::vector<Point>& scroll) {
         saved_.clear();
         std::size_t i = 0;
         each(sim, [this, t, &i](Vec3& p, Matrix3* m) {
@@ -35,21 +35,22 @@ public:
             if (!m) return;
             for (std::size_t k = 0; k < 9; k++) (*m)[k] = from.matrix[k] + ((*m)[k] - from.matrix[k]) * t;
         });
-        saved_x_ = scroll_x;
-        saved_y_ = scroll_y;
-        scroll_x = scroll_x_ + static_cast<int>(std::lround(static_cast<float>(scroll_x - scroll_x_) * t));
-        scroll_y = scroll_y_ + static_cast<int>(std::lround(static_cast<float>(scroll_y - scroll_y_) * t));
+        saved_scroll_ = scroll;
+        for (std::size_t v = 0; v < scroll.size() && v < scroll_.size(); v++) {
+            const Point from = scroll_[v];
+            scroll[v].x = from.x + static_cast<int>(std::lround(static_cast<float>(scroll[v].x - from.x) * t));
+            scroll[v].y = from.y + static_cast<int>(std::lround(static_cast<float>(scroll[v].y - from.y) * t));
+        }
     }
 
-    void restore(RaceSim& sim, int& scroll_x, int& scroll_y) const {
+    void restore(RaceSim& sim, std::vector<Point>& scroll) const {
         std::size_t i = 0;
         each(sim, [this, &i](Vec3& p, Matrix3* m) {
             p = saved_[i].position;
             if (m) *m = saved_[i].matrix;
             i++;
         });
-        scroll_x = saved_x_;
-        scroll_y = saved_y_;
+        scroll = saved_scroll_;
     }
 
 private:
@@ -69,8 +70,8 @@ private:
 
     std::vector<Pose> before_;
     std::vector<Pose> saved_;
-    int scroll_x_ = 0, scroll_y_ = 0;
-    int saved_x_ = 0, saved_y_ = 0;
+    std::vector<Point> scroll_;
+    std::vector<Point> saved_scroll_;
 };
 
 }  // namespace funk::sim

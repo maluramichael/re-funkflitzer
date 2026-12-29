@@ -736,11 +736,15 @@ public:
     explicit KeyRunner(const funk::Session& session) : session_(session) {}
     funk::RaceResult run(const funk::RaceSetup& setup) override {
         keys = session_.keys;
-        flip_view = session_.prefs.flip_view;
+        flip_view = setup.flip_view ? 1 : 0;
+        for (const funk::RacerEntry& entry : setup.entries) {
+            if (entry.human) names[static_cast<std::size_t>(entry.seat)] = entry.name;
+        }
         return StubRaceRunner::run(setup);
     }
     std::array<funk::KeyBindings, 2> keys;
     int flip_view = -1;
+    std::array<std::string, 2> names;  // of player 1 and 2
 
 private:
     const funk::Session& session_;
@@ -836,6 +840,8 @@ RE_TEST_DATA(menu_flow_keys_before_a_race_of_two) {
     check(runner.keys[1].fire == std::vector<int>{'Q'} && runner.keys[0].accelerate == std::vector<int>{0x0d} &&
               runner.flip_view == 0,
           "the race has the keys and the side");
+    check(runner.names[0] == session.profile(1).name && runner.names[1] == session.profile(2).name,
+          "and knows who is which player");
     check(funk::load_player_keys(game_dir, save_dir, 2).fire == std::vector<int>{'Q'} &&
               funk::Prefs::load(game_dir, save_dir).flip_view == 0,
           "both are saved");

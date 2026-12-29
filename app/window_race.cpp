@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <utility>
+#include <vector>
 
 #include "gfx/hud.h"
 #include "gfx/view.h"
@@ -55,6 +56,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     RaceView view = view_of(window_.client_width(), window_.client_height());
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
     picture.show_map = setup.show_map;
+    picture.flip_view = setup.flip_view;
     picture.settle();
     if (sound) {
         race.sound.enabled = true;
@@ -81,7 +83,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         ~FineTimer() { timeEndPeriod(1); }
     } fine_timer;
     sim::Blend blend;
-    blend.remember(race, picture.scroll_x, picture.scroll_y);  // for the pictures before the first step
+    blend.remember(race, picture.scroll);  // for the pictures before the first step
     const Clock::time_point start = Clock::now();
     Clock::time_point last_tick = start;
     Clock::duration owed{};
@@ -116,13 +118,12 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         if (!paused) owed = std::min<Clock::duration>(owed + (tick - last_tick), 10 * kStep);
         last_tick = tick;
         const DWORD now = GetTickCount();
-        // every human car: the first with the keys of player 1 and the first pad, the second (against a friend) with
-        // those of player 2 and the second pad
-        std::size_t human = 0;
-        for (sim::Vehicle& car : race.vehicles) {
-            if (!car.is_human() || human >= keys.size()) continue;
+        // every human car: player 1 with the first keys and the first pad, player 2 (against a friend) with the second
+        const std::vector<int> players = race.players();
+        for (std::size_t human = 0; human < players.size() && human < keys.size(); human++) {
+            sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[human])];
             const KeyBindings& k = keys[human];
-            const int pad_index = static_cast<int>(human++);
+            const int pad_index = static_cast<int>(human);
             if (car.control == 2) continue;  // the autopilot drives it
             const auto down = [this](int key) { return window_.key_down(key); };
             const PadButtons held = pad ? pad->read(window_.hwnd(), pad_index) : PadButtons{};
@@ -141,7 +142,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             car.on_input(driver);
         }
         while (!paused && owed >= kStep && !race.is_over()) {
-            blend.remember(race, picture.scroll_x, picture.scroll_y);
+            blend.remember(race, picture.scroll);
             race.step();
             picture.follow();
             owed -= kStep;
@@ -158,22 +159,18 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
             picture.view_width = frame.width = view.width;
             picture.view_height = frame.height = view.height;
             picture.settle();
-            blend.remember(race, picture.scroll_x, picture.scroll_y);
+            blend.remember(race, picture.scroll);
         }
 
         const bool between = !original && !race.is_over();
         if (between) {
             const float t = std::chrono::duration<float>(owed) / std::chrono::duration<float>(kStep);
-            blend.apply(race, t, picture.scroll_x, picture.scroll_y);
+            blend.apply(race, t, picture.scroll);
         }
         frame.pixels = picture.render().pixels;
         // before the restore: the names stay on their cars between the steps
-        if (hud) {
-            sim::draw_race_hud(frame.pixels, frame.width, frame.height, track.palette, fonts, race,
-                               race.vehicles[race.player()],
-                               setup.show_names ? picture.name_tags() : std::vector<sim::NameTag>{});
-        }
-        if (between) blend.restore(race, picture.scroll_x, picture.scroll_y);
+        if (hud) sim::draw_race_texts(frame.pixels, track.palette, fonts, race, picture, setup.show_names);
+        if (between) blend.restore(race, picture.scroll);
         pictures++;
         bool drawn = false;
         if (w > 0 && h > 0) {

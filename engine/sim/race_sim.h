@@ -47,6 +47,7 @@ struct SimDriver {
     int paint = 1;                       // Vehicle::m_unk0x08
     bool normal = true;                  // Vehicle::m_unk0x0c, false = easy
     std::array<int, 3> levels{0, 0, 0};  // of a human: the profile's levels of the type
+    int seat = 0;                        // of a human: 0 player 1, 1 player 2
 };
 
 struct SimOptions {
@@ -91,7 +92,10 @@ public:
     // Vehicles::IsOver (0x00423040): every vehicle has finished and the end delay ran out; the race (Race::Update,
     // state 5) then ends.
     bool is_over() const;
-    // the vehicle of the first human (the one the camera follows, Vehicles::SetView), else 0
+    // the vehicles of the humans, player 1 first: whose keys and whose view (the original keeps them in this order and
+    // only gives them another place on the grid, View::m_number)
+    std::vector<int> players() const;
+    // the vehicle of player 1, else 0
     int player() const;
 
     // the track

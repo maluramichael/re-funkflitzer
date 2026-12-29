@@ -391,9 +391,14 @@ Surface render_race_view(const RaceScene& scene, Assets& assets, const DrawList&
         std::copy_n(backdrop.pixels.begin() + from, count, surface.pixels.begin() + at + left);
         if (has_depth) std::copy_n(scene.depth.begin() + from, count, surface.depth.begin() + at + left);
     }
+    draw_race_calls(scene, assets, list, surface, scroll_x, scroll_y);
+    return surface;
+}
+
+void draw_race_calls(const RaceScene& scene, Assets& assets, const DrawList& list, Surface& surface, int scroll_x,
+                     int scroll_y) {
     Renderer renderer(scene, assets, surface, scroll_x, scroll_y, list.tint);
     for (const DrawCall& c : list.calls) renderer.draw(c);
-    return surface;
 }
 
 }  // namespace funk
