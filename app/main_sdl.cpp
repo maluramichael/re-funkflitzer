@@ -302,8 +302,13 @@ int run_window(const Options& o) {
     std::optional<funk::SdlGamepad> pad;
     const bool original = o.original || settings.original;
     if (!original) pad.emplace();
-    funk::drive_race(window, sim, picture, track, &fonts, true, sound, nullptr, pad ? &*pad : nullptr, o.seconds,
-                     nullptr, nullptr, nullptr, original ? nullptr : &settings.display.zoom);
+    funk::SdlRaceWindow race_window(window, nullptr, pad ? &*pad : nullptr, nullptr);
+    funk::RaceLoopOptions options;
+    options.sound = &sound;
+    options.zoom = original ? nullptr : &settings.display.zoom;
+    options.fonts = &fonts;
+    options.seconds = o.seconds;
+    funk::run_race_loop(race_window, sim, picture, track, options);
     re::log_line("sound: peak %d of 32768", peak.load());
     return 0;
 }

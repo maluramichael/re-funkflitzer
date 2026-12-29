@@ -6,10 +6,10 @@ add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp tes
     test_avi.cpp test_sim_sound.cpp test_flow.cpp test_menu.cpp
     test_broken_files.cpp test_cd_import.cpp test_pad.cpp test_film_sound.cpp test_internal_menu.cpp
     test_split_screen.cpp test_vehicle_picture.cpp test_field.cpp
-    test_performance.cpp)
+    test_performance.cpp test_race_loop.cpp ${CMAKE_SOURCE_DIR}/app/race_loop.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
-# test_hud.cpp draws the race picture of the videos (app/video_race_picture.h).
+# test_hud.cpp draws the race picture of the videos (app/video_race_picture.h), test_race_loop.cpp runs app/race_loop.
 target_include_directories(funkflitzer_test PRIVATE ${CMAKE_SOURCE_DIR}/app)
 # test_launcher.cpp and test_film_sound.cpp read the source of the Windows program.
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_CONTROLS_CPP="${CMAKE_SOURCE_DIR}/engine/data/controls.cpp")

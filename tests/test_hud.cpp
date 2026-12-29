@@ -97,7 +97,7 @@ RE_TEST_DATA(race_names_next_to_the_cars) {
 }
 
 #ifndef _WIN32
-// The SDL program's picture follows the option 'Namen', as the Windows race does.
+// The picture of -shot follows the option 'Namen'; that of the race window is in test_race_loop.cpp.
 RE_TEST_DATA(sdl_race_frame_follows_the_names_option) {
     funk::HudFonts fonts;
     std::string error;

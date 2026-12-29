@@ -1,15 +1,17 @@
 #pragma once
-// The race in the SDL window: the logic steps of the original every 16 ms, the race picture with the status text, the
-// sounds. Both ways into a race use it: the menus (SdlRaceRunner) and -track (main_sdl.cpp).
+// The race in the SDL window: what run_race_loop needs from it. Both ways into a race use it: the menus (SdlRaceRunner)
+// and -track (main_sdl.cpp).
 #include <array>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "audio/sound_system.h"
 #include "data/controls.h"
 #include "flow/race_setup.h"
 #include "gfx/hud.h"
 #include "gfx/image.h"
+#include "race_loop.h"
 #include "re/sdl/window.h"
 #include "sdl_gamepad.h"
 #include "sdl_input.h"
@@ -21,25 +23,36 @@
 
 namespace funk {
 
-// The race picture with the palette of the track, and over it what Vehicles::DrawStatus and DrawTime show.
+// The race picture of -shot with the palette of the track, and over it what Vehicles::DrawStatus and DrawTime show.
 // `names`: also the names next to the cars (RaceSetup::show_names). `fonts` nullptr: no text at all.
 Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts* fonts, const sim::RaceSim& sim,
                  bool names);
 
-// Runs the race in the window until it ends. With `keys` (a race of the menus) the humans drive with their bound keys,
-// Escape leaves and the race returns two seconds after the finish. Without (the race of -track) the arrows or W A S D
-// and Space drive and the race stays until the window is closed or `seconds` are over (0: no limit).
-// The first pad drives with player 1, the second with player 2; `pad` nullptr: no pads (original mode).
-// `menu` is the F10 menu with the input it reads from, nullptr: none.
-// `performance` gets every picture and Ctrl+F11, nullptr: no display.
-// `zoom` is the zoom setting, read for every picture, the F10 menu changes it; nullptr: original mode, the original's
-// 800 x 600 and only the pictures of the logic steps.
-// `fonts` and `names` as for race_frame.
-// Returns false if it was left before the finish.
-bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
-                const HudFonts* fonts, bool names, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
-                SdlGamepad* pad, double seconds, ui::InternalMenu* menu = nullptr, SdlInput* input = nullptr,
-                Performance* performance = nullptr, const float* zoom = nullptr);
+// The SDL window with its keys and pads for run_race_loop. What it is given must outlive it.
+class SdlRaceWindow : public RaceWindow {
+public:
+    // `input` nullptr: no pressed keys, so nothing for the F10 menu (-track). `pad` nullptr: no pads (original mode).
+    // `performance` counts every picture shown, nullptr: no display.
+    SdlRaceWindow(re::sdl::Window& window, SdlInput* input, SdlGamepad* pad, Performance* performance)
+        : window_(window), input_(input), pad_(pad), performance_(performance) {}
+
+    bool pump() override { return window_.pump_messages(); }
+    WindowInput take_input() override { return input_ != nullptr ? input_->take(window_) : WindowInput{}; }
+    bool key_down(int vk) const override { return window_.key_down(vk); }
+    int width() const override { return window_.width(); }
+    int height() const override { return window_.height(); }
+    PadButtons pad(int seat) override;
+    std::vector<int> pad_menu_keys() override;
+    bool show(const IndexedImage& frame, const Palette& palette, const RaceView& view,
+              ui::InternalMenu* open_menu) override;
+    void wait(bool drawn, bool paused) override;
+
+private:
+    re::sdl::Window& window_;
+    SdlInput* input_;
+    SdlGamepad* pad_;
+    Performance* performance_;
+};
 
 // The races of the menus. What it is given must outlive it.
 class SdlRaceRunner : public RaceRunner {

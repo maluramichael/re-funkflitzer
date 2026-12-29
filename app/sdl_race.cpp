@@ -1,36 +1,17 @@
 #include "sdl_race.h"
 
+#include <algorithm>
 #include <chrono>
-#include <cstdio>
+#include <cstddef>
 #include <thread>
 #include <vector>
 
 #include "gfx/letterbox.h"
-#include "gfx/view.h"
 #include "re/log.h"
-#include "re/vk.h"
-#include "sim/blend.h"
-#include "sim/driver_input.h"
 #include "sim/race_hud.h"
 #include "sim/race_runner.h"
 
 namespace funk {
-
-namespace {
-
-// OnInput: the keys and pads of the human cars, once per frame before the steps, as in the original
-void steer(const re::sdl::Window& window, sim::RaceSim& race, const std::array<KeyBindings, 2>* keys, SdlGamepad* pad) {
-    const std::vector<int> players = race.players();
-    const auto down = [&window](int vk) { return window.key_down(vk); };
-    for (std::size_t seat = 0; seat < players.size() && seat < 2; seat++) {
-        sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[seat])];
-        if (car.control == 2) continue;  // the autopilot drives it
-        const PadButtons held = pad != nullptr ? pad->read(window, seat) : PadButtons{};
-        car.on_input(sim::driver_keys(down, keys != nullptr ? &(*keys)[seat] : nullptr, held));
-    }
-}
-
-}  // namespace
 
 Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts* fonts, const sim::RaceSim& sim,
                  bool names) {
@@ -43,108 +24,34 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts* 
     return image;
 }
 
-bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
-                const HudFonts* fonts, bool names, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
-                SdlGamepad* pad, double seconds, ui::InternalMenu* menu, SdlInput* input, Performance* performance,
-                const float* zoom) {
-    race.sound.enabled = true;
-    race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
-    race.sound.announcer_done = [&sound] { return sound.announcer_done(); };
+PadButtons SdlRaceWindow::pad(int seat) {
+    return pad_ != nullptr ? pad_->read(window_, static_cast<std::size_t>(seat)) : PadButtons{};
+}
 
-    using Clock = std::chrono::steady_clock;
-    const Clock::time_point began = Clock::now();
-    Clock::time_point last = began, over_at{};
-    std::chrono::nanoseconds owed{0}, drawing{0};
-    int pictures = 0;
-    bool left = false;
-    constexpr auto kStep = sim::Blend::kStep;
-    const bool original = zoom == nullptr;
-    sim::Blend blend;
-    blend.remember(race, picture.scroll);  // for the pictures before the first step
-    while (true) {
-        if (!window.pump_messages()) {
-            left = true;
-            break;
-        }
-        bool paused = false;
-        if (menu != nullptr && input != nullptr) {
-            WindowInput pressed = input->take(window);
-            if (performance != nullptr) performance->take_keys(pressed);
-            if (menu->is_open() && pad != nullptr) {
-                for (const int vk : pad->menu_keys(window)) pressed.keys.push_back({vk, 0, false, false});
-            }
-            menu->input(pressed);
-            if (menu->has_jump()) {  // the teleporter leaves this race for another
-                left = true;
-                break;
-            }
-            paused = menu->is_open();
-        }
-        sound.set_paused(paused);
-        // the Escape that closed the F10 menu does not leave the race, also while it is held down
-        if (!paused && keys != nullptr && window.key_down(re::kVkEscape) &&
-            !(menu != nullptr && menu->swallows(re::kVkEscape))) {
-            left = true;
-            break;
-        }
-        const Clock::time_point now = Clock::now();
-        if (seconds > 0 && std::chrono::duration<double>(now - began).count() >= seconds) break;
-        if (!paused) owed += now - last;
-        last = now;
-        if (owed > kStep * 10) owed = kStep * 10;  // after a pause the race does not run to catch up
+std::vector<int> SdlRaceWindow::pad_menu_keys() {
+    return pad_ != nullptr ? pad_->menu_keys(window_) : std::vector<int>{};
+}
 
-        steer(window, race, keys, pad);
-        bool stepped = false;
-        while (!paused && owed >= kStep) {
-            blend.remember(race, picture.scroll);
-            race.step();
-            picture.follow();
-            owed -= kStep;
-            stepped = true;
-            sound.apply(race.sound.take());
-        }
-        if (keys != nullptr && race.is_over()) {
-            if (over_at == Clock::time_point{} || paused) over_at = now;
-            if (now - over_at > std::chrono::seconds(2)) break;  // the finish stays on screen for a moment
-        }
-        // the view follows the window and the zoom, else the camera keeps the car in the middle of the old size
-        const RaceView view = window_view(window.width(), window.height(), track.backdrop.width, track.backdrop.height,
-                                          original ? 1.0f : *zoom, original);
-        const bool resized = view.width != picture.view_width || view.height != picture.view_height;
-        if (resized) {
-            picture.view_width = view.width;
-            picture.view_height = view.height;
-            picture.settle();
-            blend.remember(race, picture.scroll);
-        }
-        if (stepped || paused || resized || sim::Blend::shows_between(race, original)) {
-            const Clock::time_point drawing_began = Clock::now();
-            Image image;
-            blend.draw_between(race, picture.scroll, owed, original,
-                               [&] { image = race_frame(picture, track, fonts, race, names); });
-            if (paused && window.width() > 0 && window.height() > 0) {
-                // the F10 menu is drawn in window pixels, a zoomed view is too small for it
-                const int w = static_cast<int>(image.width * view.scale);
-                const int h = static_cast<int>(image.height * view.scale);
-                const Placement at{view.scale, (window.width() - w) / 2, (window.height() - h) / 2, w, h};
-                image = letterbox(image, window.width(), window.height(), at, false);
-            }
-            if (paused) menu->draw(image);
-            if (performance != nullptr) performance->display.frame();
-            window.present(image.pixels.data(), image.width, image.height);
-            drawing += Clock::now() - drawing_began;
-            ++pictures;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+bool SdlRaceWindow::show(const IndexedImage& frame, const Palette& palette, const RaceView& view,
+                         ui::InternalMenu* open_menu) {
+    Image image(frame.width, frame.height);
+    std::transform(frame.pixels.begin(), frame.pixels.end(), image.pixels.begin(),
+                   [&palette](std::uint8_t index) { return palette[index] | 0xFF000000u; });
+    if (open_menu != nullptr) {
+        // the F10 menu is drawn in window pixels, a zoomed view is too small for it
+        const int w = static_cast<int>(static_cast<float>(image.width) * view.scale);
+        const int h = static_cast<int>(static_cast<float>(image.height) * view.scale);
+        const Placement at{view.scale, (width() - w) / 2, (height() - h) / 2, w, h};
+        image = letterbox(image, width(), height(), at, false);
+        open_menu->draw(image);
     }
-    sound.set_paused(false);
-    if (pictures > 0) {
-        re::log_line("%d pictures in %.1f s, %.2f ms each; player: lap %u, place %u", pictures,
-                     std::chrono::duration<double>(Clock::now() - began).count(),
-                     std::chrono::duration<double, std::milli>(drawing).count() / pictures,
-                     race.vehicles[race.player()].lap, race.vehicles[race.player()].rank);
-    }
-    return !left || race.is_over();
+    if (performance_ != nullptr) performance_->display.frame();
+    window_.present(image.pixels.data(), image.width, image.height);
+    return true;
+}
+
+void SdlRaceWindow::wait(bool /*drawn*/, bool /*paused*/) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
 }
 
 RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
@@ -167,8 +74,16 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);
     window_.set_content_size(picture.view_width, picture.view_height);
 
-    const bool finished = drive_race(window_, race, picture, track, hud ? &fonts : nullptr, setup.show_names, sound_,
-                                     keys, pad, 0, menu, &input_, performance, original ? nullptr : &zoom);
+    SdlRaceWindow race_window(window_, &input_, pad, performance);
+    RaceLoopOptions options;
+    options.keys = keys;
+    options.menu = menu;
+    options.performance = performance;
+    options.sound = &sound_;
+    options.zoom = original ? nullptr : &zoom;
+    options.fonts = hud ? &fonts : nullptr;
+    options.names = setup.show_names;
+    const bool finished = run_race_loop(race_window, race, picture, track, options);
     sound_.end_race(false);
     input_.take(window_);                         // the keys of the race are not for the menus
     if (pad != nullptr) pad->menu_keys(window_);  // nor is a button still held at the finish
