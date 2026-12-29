@@ -1,4 +1,7 @@
-# Engine library. Dependencies only downwards: platform -> gfx, audio -> data, world -> data, sim -> data, world, gfx, audio (commands only), ui -> audio, everything -> core.
+# Engine library. What each folder includes, dependencies only downwards (docs/architecture.md, "Layers"):
+# ui -> flow, platform, gfx, audio, data, core; sim -> world, gfx, audio (commands only), data;
+# platform -> gfx, audio, data, core; audio -> data, core; world, flow, gfx -> data.
+# Meant exceptions: sim/race_runner.h -> flow/race_setup.h, sim/driver_input.h -> platform/pad.h, data/avi.h -> gfx/image.h.
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
   audio/cd_import.cpp audio/cd_import.h audio/effects.cpp audio/effects.h audio/mixer.cpp audio/mixer.h audio/music.cpp audio/music.h audio/sound_bank.cpp audio/sound_bank.h audio/sound_command.h audio/sound_system.cpp audio/sound_system.h
