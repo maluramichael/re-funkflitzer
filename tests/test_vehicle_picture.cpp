@@ -140,3 +140,27 @@ RE_TEST_DATA(vehicle_picture_only_in_the_own_half) {
         check(changed_by_picture(race, view, vehicle, parts[1 - own]) == 0, "not in the other");
     }
 }
+
+// Vehicles::OnStep (0x00422df0): the start sign needs ten poses of four steps to come up, then it stands still.
+RE_TEST_DATA(start_sign_comes_up_in_forty_steps) {
+    PictureRace race(game_dir, 1, 3, false);
+    if (!race.error.empty()) return;
+    funk::sim::RacePicture view(race.sim, race.track, game_dir + "/Data", kWidth, kHeight);
+    view.settle();
+    // the upper part of the view: nothing but the sign moves there before the start
+    const auto after = [&](int steps) {
+        for (int i = 0; i < steps; ++i) {
+            race.sim.step();
+            view.follow();
+        }
+        std::vector<std::uint8_t> pixels = view.render().pixels;
+        pixels.resize(static_cast<std::size_t>(kWidth) * 200);
+        return pixels;
+    };
+    while (race.sim.sign_no < 1) after(1);
+    after(33);
+    const std::vector<std::uint8_t> rising = after(1), up = after(8), still = after(20);
+    check(race.sim.sign_no == 1, "still the first sign");
+    check(rising != up, "after 34 steps it still rises");
+    check(up == still, "after 42 it stands");
+}

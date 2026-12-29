@@ -53,8 +53,9 @@ void draw_middle_line(Surface& surface, const Palette& palette) {
 }  // namespace
 
 void RacePicture::follow() {
-    // Vehicles::OnStep (0x00422df0): the pose runs on to frame 0x15, "go" to its last frame; a new sign starts at 0xb
-    if (sign_ >= 1 && sign_ <= 3) {
+    // Vehicles::OnStep (0x00422df0): every fourth step the pose runs on to frame 0x15, "go" to its last frame; a new
+    // sign starts at 0xb
+    if (sign_ >= 1 && sign_ <= 3 && sim_.frame_flag(4)) {
         const Model* model = assets_.model(sign_archive_, "start.mod");
         int last = 0x15;
         if (sign_ == 3 && model && model->parts.size() > 1) {
