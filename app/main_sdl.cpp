@@ -259,6 +259,13 @@ re::sdl::AudioOutput::RenderFn mixer_of(funk::audio::SoundSystem& sound, std::at
     };
 }
 
+// VSync of funkflitzer.ini. anvil's set_vsync is for its OpenGL windows, this one shows images with the SDL renderer.
+void set_vsync(re::sdl::Window& window, bool on) {
+    if (funk::background_mode()) return;
+    SDL_Renderer* renderer = SDL_GetRenderer(static_cast<SDL_Window*>(window.native_handle()));
+    if (SDL_RenderSetVSync(renderer, on ? 1 : 0) != 0) re::log_line("vsync: %s", SDL_GetError());
+}
+
 int run_window(const Options& o) {
     funk::sim::RaceSim sim;
     std::string error;
@@ -269,6 +276,7 @@ int run_window(const Options& o) {
     if (!fonts.load(o.game + "/Data", error)) return fail(error);
     funk::sim::RacePicture picture(sim, track, o.game + "/Data");
     picture.settle();
+    const funk::Settings settings = funk::load_settings(user_dir() + "/funkflitzer.ini");
 
     int width = o.width, height = o.height;
     if (width <= 0) {
@@ -283,8 +291,8 @@ int run_window(const Options& o) {
                  picture.view_height);
     window.set_presentation(false, false);  // the whole picture at the window size, black borders
     window.set_content_size(picture.view_width, picture.view_height);
+    set_vsync(window, settings.display.vsync);
 
-    const funk::Settings settings = funk::load_settings(user_dir() + "/funkflitzer.ini");
     funk::audio::SoundSystem sound(o.game, funk::volumes_of(settings.sound));
     sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
     std::atomic<int> peak{0};  // of everything mixed, for the log
@@ -292,8 +300,10 @@ int run_window(const Options& o) {
     const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak), "FUNKFLITZER_BACKGROUND");
 
     std::optional<funk::SdlGamepad> pad;
-    if (!o.original && !settings.original) pad.emplace();
-    funk::drive_race(window, sim, picture, track, fonts, sound, nullptr, pad ? &*pad : nullptr, o.seconds);
+    const bool original = o.original || settings.original;
+    if (!original) pad.emplace();
+    funk::drive_race(window, sim, picture, track, fonts, sound, nullptr, pad ? &*pad : nullptr, o.seconds, nullptr,
+                     nullptr, nullptr, original ? nullptr : &settings.display.zoom);
     re::log_line("sound: peak %d of 32768", peak.load());
     return 0;
 }
@@ -376,6 +386,7 @@ int run_menu(const Options& o) {
     };
     re::sdl::Window window("Funk-Flitzer", width, height, nullptr, "FUNKFLITZER_BACKGROUND");
     window.set_overlay(&performance.display);
+    set_vsync(window, settings.display.vsync);
     window.set_presentation(false, false);
     window.set_escape_closes(false);  // Esc is "back" in the menus
     window.set_mode(settings.display.mode == funk::WindowMode::Borderless ? re::WindowMode::Borderless
@@ -391,6 +402,8 @@ int run_menu(const Options& o) {
     funk::SdlRaceRunner runner(window, input, sound, o.game, o.autopilot);
     runner.pad = pad ? &*pad : nullptr;
     runner.performance = &performance;
+    runner.zoom = settings.display.zoom;
+    runner.original = settings.original;
     using Clock = std::chrono::steady_clock;
     runner.seed = o.seed_given ? o.seed : static_cast<std::uint32_t>(Clock::now().time_since_epoch().count());
     // players, settings of the option pages and bound keys; never the game folder
@@ -412,6 +425,7 @@ int run_menu(const Options& o) {
         window.set_mode(settings.display.mode == funk::WindowMode::Borderless ? re::WindowMode::Borderless
                                                                               : re::WindowMode::Windowed);
         screen.blur_borders = settings.display.blur_borders;
+        runner.zoom = settings.display.zoom;
         performance.apply(settings.display);
         sound.set_volumes(funk::volumes_of(settings.sound));
         if (!unattended) funk::save_settings(ini, settings);

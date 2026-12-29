@@ -217,11 +217,11 @@ RE_TEST(launcher_command_line_and_greyed_controls) {
     check(rig.launcher.command_preview().find("-menu") != std::string::npos, rig.launcher.command_preview());
     check(rig.disabled("skip_intro").empty() && rig.disabled("window_size").empty(), "all free at first");
 #ifdef _WIN32
-    for (const char* id : {"renderer", "zoom", "vsync"}) check(rig.disabled(id).empty(), id);
+    check(rig.disabled("renderer").empty(), "renderer");
 #else
-    // app/main_sdl.cpp reads none of these
-    for (const char* id : {"renderer", "zoom", "vsync"}) check(!rig.disabled(id).empty(), id);
+    check(!rig.disabled("renderer").empty(), "the SDL program has one renderer");
 #endif
+    for (const char* id : {"zoom", "vsync"}) check(rig.disabled(id).empty(), id);
 #ifdef _WIN32  // video controls
     check(!rig.disabled("laps").empty() && !rig.disabled("cup").empty() && !rig.disabled("record_music").empty(),
           "video things need a file");

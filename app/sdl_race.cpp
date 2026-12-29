@@ -5,6 +5,8 @@
 #include <thread>
 #include <vector>
 
+#include "gfx/letterbox.h"
+#include "gfx/view.h"
 #include "re/log.h"
 #include "re/vk.h"
 #include "sim/race_hud.h"
@@ -61,7 +63,8 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& 
 
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                 const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
-                SdlGamepad* pad, double seconds, ui::InternalMenu* menu, SdlInput* input, Performance* performance) {
+                SdlGamepad* pad, double seconds, ui::InternalMenu* menu, SdlInput* input, Performance* performance,
+                const float* zoom) {
     race.sound.enabled = true;
     race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
     race.sound.announcer_done = [&sound] { return sound.announcer_done(); };
@@ -118,9 +121,25 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
             if (over_at == Clock::time_point{} || paused) over_at = now;
             if (now - over_at > std::chrono::seconds(2)) break;  // the finish stays on screen for a moment
         }
-        if (stepped || paused) {
+        // the view follows the window and the zoom, else the camera keeps the car in the middle of the old size
+        const RaceView view = window_view(window.width(), window.height(), track.backdrop.width, track.backdrop.height,
+                                          zoom != nullptr ? *zoom : 1.0f, zoom == nullptr);
+        const bool resized = view.width != picture.view_width || view.height != picture.view_height;
+        if (resized) {
+            picture.view_width = view.width;
+            picture.view_height = view.height;
+            picture.settle();
+        }
+        if (stepped || paused || resized) {
             const Clock::time_point drawing_began = Clock::now();
             Image image = race_frame(picture, track, fonts, race);
+            if (paused && window.width() > 0 && window.height() > 0) {
+                // the F10 menu is drawn in window pixels, a zoomed view is too small for it
+                const int w = static_cast<int>(image.width * view.scale);
+                const int h = static_cast<int>(image.height * view.scale);
+                const Placement at{view.scale, (window.width() - w) / 2, (window.height() - h) / 2, w, h};
+                image = letterbox(image, window.width(), window.height(), at, false);
+            }
             if (paused) menu->draw(image);
             if (performance != nullptr) performance->display.frame();
             window.present(image.pixels.data(), image.width, image.height);
@@ -157,8 +176,8 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);
     window_.set_content_size(picture.view_width, picture.view_height);
 
-    const bool finished =
-        drive_race(window_, race, picture, track, fonts, sound_, keys, pad, 0, menu, &input_, performance);
+    const bool finished = drive_race(window_, race, picture, track, fonts, sound_, keys, pad, 0, menu, &input_,
+                                     performance, original ? nullptr : &zoom);
     sound_.end_race(false);
     input_.take(window_);                         // the keys of the race are not for the menus
     if (pad != nullptr) pad->menu_keys(window_);  // nor is a button still held at the finish

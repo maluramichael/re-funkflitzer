@@ -119,14 +119,12 @@ std::vector<re::menu::Entry> InternalMenu::entries() {
     out.push_back({"skip_intro", "game", Kind::Toggle});
     out.push_back({"original", "game", Kind::Toggle});
     out.push_back(choice("window", "picture", kWindowModes, std::size(kWindowModes), 0));
-#ifdef _WIN32  // the Mac program has no zoom and one renderer
     out.push_back(choice("zoom", "picture", kZooms, std::size(kZooms), 2));
-#endif
     out.push_back(choice("borders", "picture", kBorders, std::size(kBorders), 0));
-#ifdef _WIN32
+#ifdef _WIN32  // the SDL program has one renderer
     out.push_back(choice("renderer", "picture", kRenderers, std::size(kRenderers), 0));
-    out.push_back({"vsync", "picture", Kind::Toggle});
 #endif
+    out.push_back({"vsync", "picture", Kind::Toggle});
     for (const re::menu::Entry& e : re::perf::menu_entries("picture", "display")) out.push_back(e);
     for (const char* id : {"sound_volume", "engine_volume", "announcer_volume", "music_volume"}) {
         Entry e{id, "sound", Kind::Number};

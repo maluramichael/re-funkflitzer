@@ -240,6 +240,15 @@ RE_TEST(race_view_keeps_the_original_scale) {
     }
 }
 
+RE_TEST(window_view_original_and_zoomed) {
+    const funk::RaceView zoomed = funk::window_view(1920, 1080, 2400, 1800, 2.0f, false);
+    check(zoomed.width == 533 && zoomed.height == 300, "zoom shows less of the track");
+    const funk::RaceView original = funk::window_view(1920, 1080, 2400, 1800, 2.0f, true);
+    check(original.width == 800 && original.height == 600 && original.scale == 1.8f, "original: 800 x 600, no zoom");
+    const funk::RaceView none = funk::window_view(0, 0, 2400, 1800, 2.0f, false);
+    check(none.width == 800 && none.height == 600 && none.scale == 1.0f, "a window without a size");
+}
+
 // A video frame is the race view enlarged like in a window of that size, so the cars are as big there (FUN-5621).
 RE_TEST(enlarge_view_fills_the_video) {
     const funk::RaceView view = funk::race_view(1920, 1080, 2400, 1800, 1.0f);

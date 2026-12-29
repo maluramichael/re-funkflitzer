@@ -21,6 +21,10 @@ struct RaceView {
 };
 RaceView race_view(int w, int h, int backdrop_w, int backdrop_h, float zoom);
 
+// What the race in a w x h window shows: race_view, with `original` the original's 800 x 600 enlarged to fit, bars
+// around it. 800 x 600 at 1 for a window without a size.
+RaceView window_view(int w, int h, int backdrop_w, int backdrop_h, float zoom, bool original);
+
 // Which backdrop column every target column shows (x, w entries) and which row every target row (y, h entries), -1
 // where the backdrop does not reach. The target has its middle at (center_x, center_y) of the backdrop, nearest
 // neighbour, and is pushed back inside the backdrop.

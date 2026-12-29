@@ -42,6 +42,12 @@ RaceView race_view(int w, int h, int backdrop_w, int backdrop_h, float zoom) {
     return {view_w, view_h, fill_zoom(w, h, view_w, view_h, scale)};  // no black line where the view was rounded down
 }
 
+RaceView window_view(int w, int h, int backdrop_w, int backdrop_h, float zoom, bool original) {
+    if (w <= 0 || h <= 0) return {800, 600, 1.0f};
+    if (original) return {800, 600, std::min(w / 800.0f, h / 600.0f)};
+    return race_view(w, h, backdrop_w, backdrop_h, zoom);
+}
+
 void map_view(ViewMap& map, int backdrop_w, int backdrop_h, int w, int h, int center_x, int center_y, float zoom) {
     source_index(map.x, w, backdrop_w, center_x, zoom);
     source_index(map.y, h, backdrop_h, center_y, zoom);

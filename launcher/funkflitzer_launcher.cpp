@@ -207,10 +207,9 @@ void Launcher::declare() {
             return !v.empty() && *end == '\0' && z >= 0.25 && z <= 8.0 ? std::string()
                                                                        : "Zoom: a number from 0.25 to 8.";
         });
-    windows_only(zoom);
     stored("picture", Kind::Choice, "borders", "Borders around the menus", "display")
         .with_choices({{"blur", "Blurred picture"}, {"black", "Black"}});
-    windows_only(stored("picture", Kind::Check, "vsync", "Wait for the screen (VSync)", "display"));
+    stored("picture", Kind::Check, "vsync", "Wait for the screen (VSync)", "display");
     re::launcher::add_performance_display(model, "picture", "game", "display");
 
     model.add_page("sound", "Sound");

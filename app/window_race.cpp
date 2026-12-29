@@ -49,9 +49,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     }
     // the original's 800x600 around the car, enlarged to the window; original mode shows exactly that, with bars
     const auto view_of = [&](int w, int h) {
-        if (w <= 0 || h <= 0) return RaceView{800, 600, 1.0f};
-        if (original) return RaceView{800, 600, std::min(w / 800.0f, h / 600.0f)};
-        return race_view(w, h, track.backdrop.width, track.backdrop.height, zoom);
+        return window_view(w, h, track.backdrop.width, track.backdrop.height, zoom, original);
     };
     RaceView view = view_of(window_.client_width(), window_.client_height());
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);

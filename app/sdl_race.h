@@ -34,11 +34,12 @@ sim::DriverKeys driver_keys(const re::sdl::Window& window, const KeyBindings* ke
 // The first pad drives with player 1, the second with player 2; `pad` nullptr: no pads (original mode).
 // `menu` is the F10 menu with the input it reads from, nullptr: none.
 // `performance` gets every picture and Ctrl+F11, nullptr: no display.
+// `zoom` is the zoom setting, read for every picture, the F10 menu changes it; nullptr: the original's 800 x 600.
 // Returns false if it was left before the finish.
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                 const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
                 SdlGamepad* pad, double seconds, ui::InternalMenu* menu = nullptr, SdlInput* input = nullptr,
-                Performance* performance = nullptr);
+                Performance* performance = nullptr, const float* zoom = nullptr);
 
 // The races of the menus. What it is given must outlive it.
 class SdlRaceRunner : public RaceRunner {
@@ -54,6 +55,8 @@ public:
     ui::InternalMenu* menu = nullptr;                  // the F10 menu
     Performance* performance = nullptr;                // Ctrl+F11; the window draws it
     std::uint32_t seed = 0;                            // g_random at the start of the next race
+    float zoom = 1.0f;                                 // of the race view; the F10 menu changes it during a race
+    bool original = false;                             // the original's 800 x 600, no zoom
 
 private:
     re::sdl::Window& window_;
