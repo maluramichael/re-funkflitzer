@@ -244,7 +244,7 @@ int run_shot(const Options& o) {
         sim.step();
         picture.follow();
     }
-    const funk::Image image = funk::race_frame(picture, track, fonts, sim);
+    const funk::Image image = funk::race_frame(picture, track, &fonts, sim, true);
     if (!funk::save_bmp(image, o.shot)) return fail("cannot write " + o.shot);
     const funk::sim::Vehicle& car = sim.vehicles[sim.player()];
     re::log_line("shot %s: step %d, lap %u, waypoint %d, place %u, position %.1f %.1f %.1f", o.shot.c_str(), o.steps,
@@ -302,8 +302,8 @@ int run_window(const Options& o) {
     std::optional<funk::SdlGamepad> pad;
     const bool original = o.original || settings.original;
     if (!original) pad.emplace();
-    funk::drive_race(window, sim, picture, track, fonts, sound, nullptr, pad ? &*pad : nullptr, o.seconds, nullptr,
-                     nullptr, nullptr, original ? nullptr : &settings.display.zoom);
+    funk::drive_race(window, sim, picture, track, &fonts, true, sound, nullptr, pad ? &*pad : nullptr, o.seconds,
+                     nullptr, nullptr, nullptr, original ? nullptr : &settings.display.zoom);
     re::log_line("sound: peak %d of 32768", peak.load());
     return 0;
 }

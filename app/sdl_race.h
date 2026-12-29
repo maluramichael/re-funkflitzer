@@ -22,7 +22,9 @@
 namespace funk {
 
 // The race picture with the palette of the track, and over it what Vehicles::DrawStatus and DrawTime show.
-Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& fonts, const sim::RaceSim& sim);
+// `names`: also the names next to the cars (RaceSetup::show_names). `fonts` nullptr: no text at all.
+Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts* fonts, const sim::RaceSim& sim,
+                 bool names);
 
 // Runs the race in the window until it ends. With `keys` (a race of the menus) the humans drive with their bound keys,
 // Escape leaves and the race returns two seconds after the finish. Without (the race of -track) the arrows or W A S D
@@ -32,9 +34,10 @@ Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& 
 // `performance` gets every picture and Ctrl+F11, nullptr: no display.
 // `zoom` is the zoom setting, read for every picture, the F10 menu changes it; nullptr: original mode, the original's
 // 800 x 600 and only the pictures of the logic steps.
+// `fonts` and `names` as for race_frame.
 // Returns false if it was left before the finish.
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
-                const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
+                const HudFonts* fonts, bool names, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
                 SdlGamepad* pad, double seconds, ui::InternalMenu* menu = nullptr, SdlInput* input = nullptr,
                 Performance* performance = nullptr, const float* zoom = nullptr);
 

@@ -12,6 +12,9 @@
 #include "sim/race_sim.h"
 #include "video_race_picture.h"
 #include "world/track.h"
+#ifndef _WIN32
+#include "sdl_race.h"
+#endif
 
 using re::test::check;
 
@@ -92,6 +95,39 @@ RE_TEST_DATA(race_names_next_to_the_cars) {
     sim.frames = 16;
     check(picture.name_tags().size() == 4, "and on in the other");
 }
+
+#ifndef _WIN32
+// The SDL program's picture follows the option 'Namen', as the Windows race does.
+RE_TEST_DATA(sdl_race_frame_follows_the_names_option) {
+    funk::HudFonts fonts;
+    std::string error;
+    check(fonts.load(game_dir + "/Data", error), "fonts: " + error);
+    funk::sim::SimOptions options;
+    options.game_dir = game_dir;
+    options.seed = 0x00dc046e;
+    options.vehicle_count = 4;
+    funk::sim::RaceSim sim;
+    check(sim.load(options, error), "load: " + error);
+    funk::Track track;
+    check(funk::load_track(game_dir + "/Data", sim.track_name, track, error), "track: " + error);
+    funk::sim::RacePicture picture(sim, track, game_dir + "/Data");
+    picture.settle();
+    for (int step = 0; step < 100; ++step) {
+        sim.step();
+        picture.follow();
+    }
+
+    const funk::Image with = funk::race_frame(picture, track, &fonts, sim, true);
+    const funk::Image without = funk::race_frame(picture, track, &fonts, sim, false);
+    check(with.pixels != without.pixels, "the names change the picture");
+
+    const funk::Image bare = funk::race_frame(picture, track, nullptr, sim, true);
+    funk::Image expected = bare;
+    funk::sim::draw_race_texts(expected, fonts, sim, picture, false);
+    check(without.pixels == expected.pixels, "names off: the other texts, no names");
+    check(bare.pixels != without.pixels, "no fonts: no text");
+}
+#endif
 
 // The race of the Windows program draws its picture as palette indices: the status text has to land in them, in the
 // colours of the 32-bit picture, and leave everything else alone.

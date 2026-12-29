@@ -32,18 +32,19 @@ void steer(const re::sdl::Window& window, sim::RaceSim& race, const std::array<K
 
 }  // namespace
 
-Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts& fonts, const sim::RaceSim& sim) {
+Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts* fonts, const sim::RaceSim& sim,
+                 bool names) {
     const Surface& surface = picture.render();
     Image image(surface.width, surface.height);
     for (std::size_t i = 0; i < image.pixels.size(); ++i) {
         image.pixels[i] = track.palette[surface.pixels[i]] | 0xFF000000u;
     }
-    sim::draw_race_texts(image, fonts, sim, picture, true);
+    if (fonts != nullptr) sim::draw_race_texts(image, *fonts, sim, picture, names);
     return image;
 }
 
 bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
-                const HudFonts& fonts, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
+                const HudFonts* fonts, bool names, audio::SoundSystem& sound, const std::array<KeyBindings, 2>* keys,
                 SdlGamepad* pad, double seconds, ui::InternalMenu* menu, SdlInput* input, Performance* performance,
                 const float* zoom) {
     race.sound.enabled = true;
@@ -120,7 +121,7 @@ bool drive_race(re::sdl::Window& window, sim::RaceSim& race, sim::RacePicture& p
             const Clock::time_point drawing_began = Clock::now();
             Image image;
             blend.draw_between(race, picture.scroll, owed, original,
-                               [&] { image = race_frame(picture, track, fonts, race); });
+                               [&] { image = race_frame(picture, track, fonts, race, names); });
             if (paused && window.width() > 0 && window.height() > 0) {
                 // the F10 menu is drawn in window pixels, a zoomed view is too small for it
                 const int w = static_cast<int>(image.width * view.scale);
@@ -151,11 +152,13 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     Track track;
     HudFonts fonts;
     std::string error;
-    if (!load_track(game_dir_ + "/Data", setup.track, track, error) || !fonts.load(game_dir_ + "/Data", error) ||
+    if (!load_track(game_dir_ + "/Data", setup.track, track, error) ||
         !race.load(sim::options_for(setup, game_dir_, seed, autopilot_), error)) {
         re::log_line("race %s: %s", setup.track.c_str(), error.c_str());
         return {};
     }
+    const bool hud = fonts.load(game_dir_ + "/Data", error);  // without the fonts the race has only the picture
+    if (!hud) re::log_line("race %s: no text: %s", setup.track.c_str(), error.c_str());
     sim::RacePicture picture(race, track, game_dir_ + "/Data");
     picture.show_map = setup.show_map;
     picture.flip_view = setup.flip_view;
@@ -164,8 +167,8 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     re::log_line("race %s: %zu cars, %d laps", setup.track.c_str(), race.vehicles.size(), race.race.laps);
     window_.set_content_size(picture.view_width, picture.view_height);
 
-    const bool finished = drive_race(window_, race, picture, track, fonts, sound_, keys, pad, 0, menu, &input_,
-                                     performance, original ? nullptr : &zoom);
+    const bool finished = drive_race(window_, race, picture, track, hud ? &fonts : nullptr, setup.show_names, sound_,
+                                     keys, pad, 0, menu, &input_, performance, original ? nullptr : &zoom);
     sound_.end_race(false);
     input_.take(window_);                         // the keys of the race are not for the menus
     if (pad != nullptr) pad->menu_keys(window_);  // nor is a button still held at the finish
