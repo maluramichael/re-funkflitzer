@@ -34,6 +34,16 @@ class Check(unittest.TestCase):
         self.assertIn("nothing", check.leak_problem("all tests passed\n"))
         self.assertIn("nothing", check.leak_problem("leaks: 0 bytes in 0 measurements\n"))
 
+    def test_slowest_cases(self):
+        starts = [("a", 0.0), ("b", 5.0), ("c", 5.5)]
+        self.assertEqual([line.split()[-1] for line in check.slowest(starts, 25.0)], ["c", "a"])  # b is under 1 s
+        self.assertEqual(len(check.slowest(starts, 25.0, 1)), 1)
+        self.assertEqual(check.slowest([], 25.0), [])
+
+    def test_leak_step_takes_game_data_only_on_request(self):
+        self.assertFalse(check.options(["--full"]).leak_data)
+        self.assertTrue(check.options(["--full", "--leak-data"]).leak_data)
+
     def test_settings_are_lines_that_check_sh_can_read(self):
         text = (TOOLS / "check.py").read_text(encoding="utf-8")
         for name in ("FOLDERS", "EXTENSIONS", "TIDY_SKIP"):
