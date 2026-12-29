@@ -22,9 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard  # noqa: E402
 
 # name, race, vehicles, extra switches, most steps allowed to differ
-# olap single step: step 4025 (a script sets the velocity) and 4269 (1 ulp of the position) are known.
+# The olap, olap3, o4car, u4car and h1 traces were recorded without picking up boxes, so they need -nocollect.
 CASES = [
-    ("olap", "FROGPOND", 1, [], 2),
+    ("olap", "FROGPOND", 1, ["-nocollect"], 0),
     ("olap", "FROGPOND", 1, ["-free", "-nocollect"], 0),
     ("olap3", "FROGPOND", 1, ["-free", "-nocollect"], 0),
     ("o4car", "FROGPOND", 4, ["-free", "-nocollect"], 0),
