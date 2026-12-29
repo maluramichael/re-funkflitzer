@@ -1,0 +1,152 @@
+# Funde aus dem Nachtlauf 13./14.12.2026
+
+Part of [codegen.md](../codegen.md).
+
+## Nachtlauf 13./14.12.2026
+
+- Nur `inc`/`add` am Schleifenende vertauscht: Reihenfolge im Schleifenkopf drehen (`y += 0x1c, i++` bzw. `channel++, i++`). Brachte sechs Funktionen auf 100 %.
+- Liegt ein `return 1` aus einer Schleife im Original ganz am Funktionsende: den anderen Zweig zuerst schreiben (`if (p_id & HANDLE_FLAG) {...}` vor dem Treffertest), ohne `else` (`IsPlaying`).
+- Eine Kopie des Schleifenindex (`int found = i;`) kostet die Registerzuteilung, `i` selbst ändern und zurückgeben (`FindSound`).
+- Reihenfolge unabhängiger Zuweisungsblöcke prüfen, auch wenn der Code im Diff nur verschoben wirkt (`UpdateInput`).
+- `DWORD status;` aus dem inneren Block vor den ersten Aufruf davor gezogen ändert die Registerwahl der ganzen Funktion (`TBSoundDeviceDirect::Play` 82 auf 91 %).
+- `sound < 0 && j < COUNT` statt `j < COUNT && sound < 0` bestimmt, welche Bedingung am Schleifenende steht (`TBSoundDeviceDirectStream::Play`).
+- `((X*) p)->feld->f(a, b)`: das Original wertet erst die Argumente aus, dann das Objekt. Eine Inline-Funktion um den ganzen Aufruf trifft das (`MyScrollBar::Measure`).
+- Register von `x |= bit` / `x &= ~bit` getauscht: die Zeile vor die davorstehende Zuweisung ziehen (`MyScrollBar::Measure`).
+- `push ebp` am Funktionsanfang, `push ebx/edi` erst im Block: das Aufräumen am Ende steht im `if`, nicht dahinter. Am Sprungziel des `je` prüfen, welche `pop` übersprungen werden (`MyEditButton::Draw`).
+- Ein `int`-Feld, das als `mov eax, [..]` an einen `unsigned short`-Parameter geht: der Parameter ist `int` (`FillSpans16`).
+- `int bottom = ...;` erst nach dem Aufruf, der denselben Ausdruck benutzt, verschiebt den Spill-Store (`TBBuffer::DrawRect`).
+- `dest = bits + x * m_bytesPerPixel + y * m_pitch;` vor `int depth` / `int pitch` lädt in Originalreihenfolge (`TBBuffer::DrawRect`).
+- Eine Zwischenvariable `right = x + width` kann viel kosten: den Ausdruck in beide Bedingungen schreiben (`DropButton::HideCovered`, 86 auf 100 %).
+- `for (; *p; p++) { char* arg = *p; }` gegen `for (int i = 0; p[i]; i++) { char* arg = p[i]; }`: nur der Index trifft das zweite Laden über `eax` (`ParseCommandLine`, Schleife damit deckungsgleich).
+- Ein `RECT`, das das Original mit 0 füllt und als x/y/Breite/Höhe benutzt, als `TBRect` schreiben: andere Registerwahl (`MainWindow::OnViewMessage` 95 auf 100 %).
+- `Show(&TBRect(0, 0, m_buffer->m_width, m_buffer->m_height))` lädt vor den Nullen, mit `TBBuffer* buffer = m_buffer;` danach (`SetColorDepth`).
+- Zwei Importzeiger in vertauschten Registern (`ebx`/`ebp`): eines der Ergebnisse in eine benannte `ATOM`-Variable legen (`DialogChildProc`).
+- Liest das Original ein Global nach jedem Aufruf neu, das ein Inline-Helfer als Parameter bekommt: Parameter `const HWND&` (`LibraryDialogProc`).
+- Rahmengröße nachrechnen: zwei nacheinander gefüllte `RECT` können im Original eines sein, ein `POINT` aus einem `case` oben in der Funktion deklariert (`LibraryDialogProc` 83 auf 92 %).
+- Ein Aufruf auf eine Adresse, die nur `jmp` ist, braucht eine eigene weiterreichende Methode (`Surface::Shutdown`).
+- Fehlt nur der Vergleichsbaum eines `switch` (anderer Pivot), hat das Original einen `case` mehr, dessen Code wegoptimiert wurde. Ein `case X: break;` zählt dabei nicht (`MainWindow::OnFrameMessage`, offen).
+- Pusht das Original die Argumente erst nach einem Aufruf, der eines davon berechnet, steht das Ergebnis vorher in einer Variable (`int x = (800 - GetWidth(...)) / 2;`, `const char* relative = MakeRelativePath(0, path);`).
+- Die Reihenfolge im `for`-Kopf zählt: `y += 0x1c, row++` und `row++, y += 0x1c` erzeugen verschiedenen Code.
+- `xor; test; setle; dec; and` ist `max(wert, 0)` aus `windows.h`.
+- Zweimal derselbe Aufruf am Ende (`SetScrollBarValue`) kommt aus `if / else if` mit Zuweisung an die Variable und einem Aufruf dahinter.
+- Heißt ein String-Literal im Diff plötzlich `??_R0...+24`, ist der Klassenname zu lang: die Länge des Typdeskriptors verrät den echten Namen (`TBText`).
+- Unbenanntes `<OFFSET>` kurz vor einer Tabelle: die Tabelle beginnt früher und wird ohne `- 1` indiziert.
+- `push esi/edi` erst hinter dem ersten Test statt am Eingang: die Ausgänge umbauen. `return;` beim fehlgeschlagenen Öffnen und je ein eigenes `Close(); return;` statt gemeinsamem `goto`-Ende (`TBBitmapTable::Load`), oder `if/else` mit einem `return` am Ende statt frühem `return` (`TBFrameList::GetRect`).
+- `ATOM atom = FindAtomA(...)` in eigener Zeile: der Aufruf liegt dann vor den `push` des äußeren Aufrufs.
+- Zähler im Stack-Slot eines Parameters: der Parameter wird selbst als Schleifenzähler benutzt.
+- `cmp byte ptr [stack], 'T'` direkt nach `Read`: Inline-Helfer `ReadChar(file)` im Vergleich, keine eigene `char`-Variable.
+- `shr eax,0xf; and eax,1`: Inline-Funktion `bool IsFilled(unsigned short)`, derselbe Ausdruck direkt verliert das `and`.
+- `count = rest; if (count >= 0x20) count = 0x20;` ergibt `cmp; mov eax; jl; mov eax,0x20`, der Ternär nicht.
+- Zwei Zeiger je Schleifendurchlauf (`unsigned char* color = &a[i * 4];`) treffen die Induktionsvariablen eines Palettenvergleichs.
+- Inline-Budget trifft nur einzelne Kopien: das Original ruft `SetIdentity` in zwei von vier expandierten `SetRotation`. Eine eigene `__forceinline`-Kopie mit `#pragma inline_depth(0)` um genau den Aufruf trifft das (`Vehicle::OnDraw`). `inline_depth(1)` oder ein Pragma um den äußeren Aufruf wirken nicht so.
+- Bei x87 ändert Vertauschen im Ausdruck die Operandenfolge oft nicht. Teilschritte tun es: `m = a; m *= b;` oder `float t = x * s; t += c * y;` (`OnDraw`, `Rotate`, `Tilt`). Jede Kopie einer Zeile einzeln probieren, die Folge kann je Kopie verschieden sein.
+- `float + (unsigned int) int_feld` legt eine andere Umwandlung an als `float + int_feld` (`Vehicle::UpdateProgress`).
+- `const Vector2* last = (const Vector2*) &f(); Vector2 from = *last;` speichert x vor dem nächsten `push`, die direkte Kopie `Vector2 from = *(Vector2*) &f();` danach.
+- `variants.py` und `climb.py` melden bei Sprungversatz höhere Noten für schlechtere Stände. Verlässlich war `difflib` über die Befehle mit ausgeblendeten Sprungzielen.
+- `variants.py` meldet in `physics.cpp` "does not compile", wenn zwischen Funktionsende und nächster Annotation noch Helfer stehen: die Variante muss diese Zeilen mitbringen.
+- Springt ein frühes `return` im Original hinter den letzten Block statt ans erste Funktionsende: `do { ...; break; ... } while (0);` um den Rumpf (`Vehicle::Unk0x00427a70`).
+- Matrixtausch mit verschränkten Ladebefehlen: ein gemeinsames `float v;` mit ausgeschriebenen Zuweisungen statt `Swap(float&, float&)` (`Prop::Draw`).
+- Speichert das Original zwei von drei Feldern über `eax+4`/`eax+8`: `Vector3& position = objekt.m_position;` (`VehicleDisplay::Begin`).
+- Liest das Original nach einem Store dasselbe Global neu: Ziel als Referenz auf das Element binden (`ControlMap& map = g_controls[i];`, `SelectDevice`).
+- `mov eax, 2; jne; mov eax, edi` entsteht aus `if (a) type = 1; else if (b) type = 2; return type;` (`GetFontType`).
+- `return control` am Schleifenende und gemeinsames `xor eax, eax`: `if (control && passt) return control;` und außen `return 0;` (`FindNextControl`).
+- `inc` erst nach `add esi, n` am Schleifenende: `channel++, i++` statt `i++, channel++` (`IsPlaying`, `Stop`).
+- `sum = parity = 0;` als eigene Kettenzuweisung nach den Zeigern bestimmt die `xor`-Reihenfolge (`TBVolume::Hash`).
+- Stehen `fld`-Ladebefehle hinter dem Laden eines Index-Globals: den Zeiger mit diesem Index vor den `float`-Werten deklarieren (`OnTuningSpin`).
+- `test bp, bp` und später `and ebp, 0xffff`: lokale Größe ist `unsigned short`, nicht `int` (`Bitmap::Draw`).
+- Inline-Helfer, der ein Rechteck füllt: Reihenfolge der Schreibzugriffe (`left`, `right = Breite`, `top`, `bottom`) und vorher berechnete lokale `width`/`height` bestimmen die Auswertungsreihenfolge (PlayVideo auf 100 %).
+- Schleifenzähler als Struct-Member (`Point step; for (step.y ...)`) verhindern die Strength Reduction von `step.y + cell.y`.
+- Schleifengrenzen direkt als `type->m_maskSize` statt über eine lokale `size`, wenn das Original den Wert jedes Mal neu lädt.
+- `Vector2`/`Point` statt loser float/int-Paare, und `x /= n; y /= n; x += 0.5f; y += 0.5f;` als einzelne Anweisungen.
+- Ein eigener `{ }`-Block um eine Hilfsvariable kann die Stackslot-Belegung ändern.
+- Ein `inline void`-Helfer mit Referenzparameter kann die Registerbelegung der ganzen Funktion verschieben, auch wenn sein eigener Code noch abweicht.
+- variants.py bewertet Teiltreffer anders als reccmp: nur `identical` zählt, alles andere mit matching.py gegenprüfen.
+- Sprungbaum im switch: leere IDs als einzelne `case X: break;` statt zusammengefasst, `default: return 1;`, `return 0;` dahinter.
+- Konstruktor, der alle Felder nullt und `this` in ecx behält: `memset(this, 0, sizeof(*this));`.
+- Zeigerschleife mit `jge` raus und `jmp` zurück: `while (1) { ...; i++; if (i < 256) continue; break; }`.
+- Zwei float-Member sollen per `mov` kopiert und erst danach verrechnet werden: Kopie über einen Helfer mit Referenzen (`Copy(Vector3&, const Vector3&)`). `Set(v, x, y, z)` mit Wertparametern verschmilzt Kopie und `-=` auf der FPU (`Vehicle::Think`).
+- Zwei FPU-Werte einmal laden und mit sich selbst multiplizieren (`fld y; fld z; fld st(0); fmul st(1)`): `double y = v.y; double z = v.z;` vor `Sq(y) + Sq(z) + Sq(v.x)`.
+- Bleibt die Summandenfolge an einer einzelnen Aufrufstelle falsch: dort ausschreiben und schrittweise summieren (`double sum = z * z; sum += x * x; sum += y * y;`).
+- `fld konst_member; fsubr [ziel]` und später `fld member; fadd st(1)`: das Member über einen Inline-Getter lesen, beide Male, keine lokale Variable.
+- `Magnitude(a) < Distance(b, c)`, bei dem das Original zuerst `Distance` rechnet: Inline-Helfer, der `float distance = Distance(b, c);` in eine Variable legt und dann vergleicht.
+- Kopie eines Vektors in ein lokales Ziel mit früh geladenem y: `Vector3& position = m_position; ground.x = position.x; ...` (`Vehicle::DrawDebugBox`, 90 auf 100 %).
+- Vertauschte Operanden an ganz anderer Stelle (`fld a; fadd b`) verschwinden oft erst, wenn ein entfernter Ausdruck stimmt: zuletzt behandeln.
+- Verändern sich viele Varianten gleich, den Befehlsbereich der Stelle getrennt zählen (difflib je Indexbereich), die Gesamtnote verdeckt Teiltreffer durch Stack-Versatz.
+- `T* p = 0; if (x) { p = Lock(x); } if (!p) {...}` legt den Fehlerblock direkt hinter den Test.
+- `bool unchanged = a && b; if (!unchanged) {...} else if (!flags) return;` ergibt eine andere Blockreihenfolge als `if (!a || !b)`.
+- Rechteckkanten über Inline-Helfer `Right(rect)` / `Bottom(rect)` vergleichen.
+- Speichert das Original einen Zeiger zweimal: `p = base; p += offset;` schreiben.
+- Listen abräumen mit `for (b = first; b; b = remaining) { remaining = b->next; delete b; }` verdoppelt das `mov ecx, esi` am Schleifenende.
+- Uninitialisiertes `const char* directory;` lädt den Parameter neu vom Stack.
+- `GetColors(this)[i]` wiederholt aufrufen statt lokalen Zeiger halten ändert die Basis der Induktionsvariablen.
+- Schleife mit zwei Fehlercodes als Abbruch: beide in die `for`-Bedingung.
+- `char* end = text + sprintf(...)` ergibt `lea` direkt nach dem Call.
+- `if (*text) count++; while (...)` ungeschachtelt behält den doppelten Test.
+- Mehrfaches "Textbreite messen und zentrieren" ist ein Inline-Helfer `CenterText(text)` mit dem Messaufruf im Ausdruck (DrawTime 90 % auf 100 %).
+- Ein Klemm-Makro durch Inline-Funktion mit zwei `if` ersetzen: Parameter werden Register-Konstanten, Zuweisung nur einmal (Application::Init).
+
+
+- `g_array[strlen(s) - 1]` erzeugt die Adresse array-1, die reccmp nach dem Symbol davor benennt. Das Lückenglobal davor annotieren und die aufeinanderfolgenden Globals mit `= {0}` in einer Datei definieren, dann gilt die Deklarationsreihenfolge.
+- x bleibt auf der FPU, y läuft über ein Integerregister in einen Stackslot: `Vector2 to; Copy(to, vec3); Subtract(to, position); atan2(to.y, to.x)` mit Inline-Helfern auf Referenzen (elementweise, `-=`).
+- Struct-Zuweisung gegen elementweise `Copy(Vector3&, const Vector3&)` verschiebt die Registerrotation im nachfolgenden Code.
+- Operandenreihenfolge `velocity + position`: `float x = v.x; p.x = x + p.x;`.
+- Rect aus Position und optionaler Größe: erst `rect.right = pos.x; rect.bottom = pos.y;`, dann im `if`/`else` `+=`.
+
+
+- Liegt ein Store im Original vor Stores, die im Quelltext davor stehen: die Zuweisung im Quelltext nach vorn ziehen, auch wenn sie unabhängig ist (`ResizeView`, `showCmd`).
+- Zwei Globals aus demselben Element, das zweite Laden kommt im Original früh: Inline-Setter mit `const T&` (`SelectView`, `SetScroll`).
+- `push 0` vor dem Sprung einer Argumentwahl: `if/else` mit zwei Aufrufen statt `button` vorher zu wählen (`SetupPaintShop`).
+- `this` vor den übrigen `push` geladen und ein Aggregat erst hinter dem ersten `push` gefüllt: `T* p = obj->m_palette;` als Local und den inneren Aufruf direkt als Argument, `x->SetColor(p->FindNearest(&c, 10, 0xec))` (`DrawRankingList`).
+- Byteweiser Vergleich zweier Farbtabellen, Induktionszeiger in der Reihenfolge des Originals: Struktur mit `operator!=` und Cast im Ausdruck, keine Zeiger- oder Referenz-Locals (`PaletteData::IsEqual`).
+- `fld st(0); fmul mem` statt `fld mem; fmul st(1)` bei nur einer Komponente: eine Kopie des Faktors vor genau dieser Komponente (`float factor = p_factor; v.y *= factor;`) in einem eigenen Inline (`Vehicle::Tilt`).
+- `mov word ptr [stack], dx` und `cmp word ptr [stack], 1`, obwohl der Wert aus einem Feld kommt: `const short& depth = p_image->m_bytesPerPixel;` (`TBBuffer::DrawImage`).
+- Ein überzähliges Neuladen eines Flag-Worts nach `if (mode & 1) index = 1;` verschwindet, wenn das Feld per `const unsigned int&` gebunden wird (geprüft als `BlitIndex(const unsigned int&)`, `TBBuffer::DrawImage`; die Form mit lokaler Referenz ist nicht mit reccmp geprüft).
+
+
+- Vertauschte Reloads oder Operanden ohne sichtbare Ursache: die Zahl der Deklarationen der Datei proben (N mal `extern int` vor die Funktion). Kippt der Diff ab einem N, hilft ein passendes `#include` (`HandleKeyMessage`, ab 6).
+- `add eax, ecx` statt `add ecx, eax`: eine früh deklarierte Referenz auf ein Member (`unsigned int& frameCount = m_frameCount;`) dreht die Operanden, ohne Code zu erzeugen (`TBIButton`).
+- Scratch-Register eax/ecx/edx nach einem Aufruf um eins verschoben: weiter vorn ein Member als Argument in eine lokale Variable lesen (`AllocateImage`).
+- Loop-invariant gezogene Globals in falscher Folge: Punkt als `const MousePoint&` an einen Inline-Helfer geben (`FindControlUnderMouse`).
+- Zwei Null-Zuweisungen nacheinander drehen (`left = 0; top = 0;` wurde `top = 0; left = 0;`), auch wenn der Diff ganz woanders liegt, danach die Kettenzuweisung erneut probieren (`TBInterface::Load`).
+
+
+- Auswahlschleife mit Minimum: `weakest = &g_channels[i]; lowest = weakest->m_priority;` statt zuerst `lowest = g_channels[i].m_priority;`. Danach stimmt die Registerwahl der ganzen Schleife.
+- Ein Wert, der über einen Byte-Store hinweg im Register bleibt: in eine lokale Variable legen und dieselbe Variable weiterrechnen (`range -= m_visibleLines;`).
+- `jmp` mitten in eine Rechnung hinein (`lea eax, [eax+eax*4]`): beide Zweige setzen nur den Zwischenwert, die Rechnung steht einmal dahinter.
+- Ist der Stackrahmen 4 Byte zu groß, endet eine Dateistruktur vielleicht in `m_data[1]` statt `m_data[0]`.
+- Fehlt nur ein Store `mov [x], ecx` vor einem Ausgang: den Ausgang ausschreiben statt `goto` auf das gemeinsame Ende.
+- Skalierung eines Vektors, bei der das Original den Faktor einmal lädt (`fld faktor; fld x; fmul st(1)`): Inline-Helfer mit `double`-Faktor (`ScaleByDouble`, `PushOutOfWall` 81 auf 92 % zusammen mit komponentenweisen Kopien).
+- Skaliert und verschiebt das Original ein Rechteck, direkt in `rect.m_x`/`m_y` rechnen und am Ende `+=` statt eigener Locals `x`/`y`: traf die Registerwahl (`TBAnim::DrawFrame`).
+- `mov edx, eax` nach einem Aufruf vor einer Zentrierung: Aufruf direkt im Ausdruck `x = left + ((width - f()) >> 1)` und `int top` danach, ein Local für `f()` lässt den Wert in `eax` (`DrawCredits`).
+- `call timeGetTime` vor dem Store eines anderen Feldes: erst `DWORD until = timeGetTime() + n;`, dann beide Zuweisungen. Die Reihenfolge stimmt danach, die Prozentzahl von `DropButton::OnInput` blieb gleich.
+- Vektorlänge mit `fld [ecx+8]; fld [ecx+4]; fld [ecx]` und `fstp st(3)` nach `fsqrt`: `inline float Size(const Vector3&)` mit `float result = (float) sqrt(x*x + y*y + z*z); return result;`. Brachte alle sechs Längen näher (45 auf 50 %), die zwei Längen von `pull` am Ende weichen noch ab (Original speichert und lädt vor `fld st(2); fmul st(3)`).
+- Dieselbe Länge mit y und z auf der FPU und x aus dem Speicher (`fld z; fld y; fld st(0); fmul st(1)`): `double z = v.z; double y = v.y;` und `sqrt((y * y + z * z) + v.x * v.x)` (`SlipSize`).
+- Kopie vor `Transform` ohne `mov ecx, esi`: in der Inline-Hilfe `Vector3 in; Copy(in, p_vector);` statt `Vector3 in = p_vector;`.
+- Zufallswinkel über `Set(v, x, y, z)` statt `v = MakeVector(...)`: spart die 12-Byte-Temporäre, tauscht `matrix`/`orientation` im Rahmen in die Originalreihenfolge (50 auf 55 %).
+- `SetRotation` mit dem Identitätsfall als echtem `call`, der mit dem `else`-Zweig zusammengelegt wird: eigene `__forceinline`-Kopie mit `#pragma inline_depth(0)` um `SetIdentity`; im Fall 1 `sin`/`cos` vor den Null-Stores, im Fall 2/3 `m[5] = sx` hinter `m[3]`.
+- `p_amount < 0 ? a : b` gegen `p_amount >= 0 ? b : a` dreht die Blockfolge (`jne` statt `je`) bei gleichem Ergebnis (`Toward`).
+- `cmp dl, cl` nach `sete cl`: Vergleichsergebnisse in eigene `bool`-Locals legen, ein Ausdruck vergleicht als `int`.
+- Mittelpunkt zweier Ecken mit Zwischen-Store: `Middle(Vector2&, a, b)` mit `x = a.x + b.x; y = ...; x *= 0.5f; y *= 0.5f;`. Die Null-Initialisierung von Summen, die auf der FPU bleiben, steht vor diesem Block.
+- `float grip = a * b * c; grip *= cond ? x : y;` wertet das Produkt vor dem Test aus, der Ternär im selben Ausdruck kommt zuerst.
+- `Copy(forces[i], slip)` statt Strukturzuweisung entfernte eine zusätzliche Induktionsvariable (`sub eax, ecx`) aus der Schleife.
+- Hier änderte das Vertauschen zweier `Matrix3`-Deklarationen gleicher Lebensdauer die Stack-Anordnung nicht; Blockgrenzen und Temporäre (`MakeVector`) verschieben die Slots, Variablen in getrennten Blöcken teilen sich Slots. Zum Prüfen: Datei mit `/FAs` übersetzen, die `_name$ = -N`-Zeilen vor `PROC` zeigen die eigene Anordnung.
+- Rechtecke, die im Original je einen eigenen Stackplatz haben (Rahmen größer als bei uns), sind namenlose Temporaries: `DrawRect(&TBRect(0, 0, w, h))`. Benannte Block-Locals teilen sich den Platz (`EditPropertiesProc`).
+- Welcher Puffer näher an `esp` liegt, folgt nicht Namen oder Deklaration: Statement-Reihenfolge um `memset`/`CHOOSECOLORA` hat die Gruppen getauscht.
+- `and ecx,0xff; ... and ecx,0xfffffff8` ist `x & ~7`, nicht `x & 0xf8`.
+- `for (i = 0;; i++) { if (i >= 8) return 0; if (treffer) break; }` hält das `return 0` direkt hinter der Schleife.
+- `mov [point.x]; mov [spill]; mov [point.y]`: erst `POINT point;`, dann `int x = ...; point.x = x; int y = ...; point.y = y;`.
+- Zwei Tabellen parallel als `esi` und `esi+ebp`: zwei eigene Zeiger mit `i++, english++, german++`, Deklarationsreihenfolge zählt (`TranslateText`).
+- `setl; dec; and` ist `x = x < 0 ? 0 : x;`, ein Inline-`Clamp` mit `if` springt (`DrawToolTip`).
+- `x * (a * b)` mit zwei Feldern: die Klammer lässt VC6 `fld a; fmul b; fmulp` erzeugen, ohne sie wird nacheinander multipliziert (`Vehicle::Ground`, 96,6 auf 97,2 %).
+- Eine Summe von Produkten (Skalarprodukt ausgeschrieben): die Summandenfolge im Quelltext ändert die Ladefolge, alle Permutationen probieren (`Vehicle::Unk0x00425920`, 84,2 auf 84,5 %).
+- `tools/variants.py` hat eine andere Skala als reccmp: den unveränderten Stand als Variante mitlaufen lassen und nur dagegen vergleichen, Treffer mit `matching.py` bestätigen.
+- WindowProc: bei `case` mit Aufruf `break` statt eigenem `return DefWindowProcA(...)`, das Ende hinter dem switch erzeugt die Kopien selbst (`MenuBarProc`).
+- `mov edi, eax; ...; mov eax, edi` um einen Aufruf und ein totes `mov edi, eax` im anderen Zweig: eine Rückgabevariable `result`, if/else, ein `return` (`TBFile::Seek`).
+- Ein Flag-Bit, das im Original auf dem Stack liegt: `p_event & 1` zweimal ausschreiben statt `int down` (`OnChoice`).
+- `xor al, al` vor der Schleife und `mov al, 1` vor dem Ausgang: `bool hit`, `break`, ein `return hit`. `Add(Vector3&, const Vector3&)` verhindert das Weiterreichen der FPU-Werte, das `m.x = other.x + m.x` erzeugt (`FindOverlap`).
+- Zwei Mischdurchgänge mit Zwischen-Stores in dieselben Bytes: zwei Inline-Helfer (`ScaleColor`, `AddScaledColor`), Kanäle rückwärts (`DrawGlyphAlpha8`).
+- Rahmen 8 Byte zu klein bei einem `Size`: Inline `MakeSize(w, h)`, das per Wert zurückgibt (`Trail::Draw`).
+- `m_glyphs[(unsigned char) *p_text]` statt eines Alias-Zeigers `text` spart ein Register; `int remaining = p_length - 1;` ergibt das frühe `lea esi, [ecx-1]` (`GetWidth`).
+- Mittelpunkt eines Controls als `POINT from;` statt zweier `int` x/y ergibt die Originalslots (`FindControlInDirection`, 84 auf 94 %).
+- Wird ein Global im Original schon vor einer Verzweigung in ein Register geladen (dafür wandern Parameter in andere Register): vor dem `if` in eine lokale Variable lesen, `int id = g_focusControl;` (`FindControlInDirection`, 94,5 auf 100 %).
+- Derselbe Block in zwei Zweigen, dessen `inc`/Store-Folge in keiner Anweisungsfolge passt: als `inline`-Helfer mit `int&`-Zähler schreiben (`TakeCorner` in `Vehicle::Ground`).

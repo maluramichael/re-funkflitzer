@@ -99,6 +99,7 @@ It is made for Windows XP and later and builds on macOS and Linux (there is no d
 | [Architecture](docs/architecture.md) | how the engine and the decompilation fit together |
 | [Installer](docs/installer.md) | the setup |
 | [Code generation](docs/codegen.md) | which spelling makes Visual C++ 6.0 emit which code (German) |
+| [All documents](docs/README.md) | index of the docs |
 
 ## Contributors
 

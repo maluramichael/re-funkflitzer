@@ -1,0 +1,200 @@
+# Gesammelte Funde
+
+Part of [codegen.md](../codegen.md).
+
+- Freie Funktionen sind `__fastcall` (`/Gr`), Varargs `__cdecl`, Methoden `__thiscall`.
+- `inline`-Funktionen für Min/Max verteilen Register anders als die Makros aus `windows.h`.
+- Bitfeld `unsigned int x : 1` mit `== 1` ergibt `mov edx; and edx,1; cmp dl,1`.
+- Die Stelle von `return 0` (am Ende statt früh) bestimmt, wo `xor eax,eax` steht.
+- Ein lokales `result = 0` vor einem Aufruf erscheint als `xor edi,edi` und `mov eax,edi` (`ResBlock::Find`).
+- `while (!data && i < count)` und `for` mit `break` erzeugen verschiedenen Code (`Resources::Find`).
+- Gibt eine Funktion den neuen Wert zurück (`eax`), ändert das die Registerwahl (`Random::Step`).
+- `delete p` ruft `??3@YAXPAX@Z` (0x455097), `new` ruft `??2@YAPAXI@Z` (0x4551a6).
+- Konstruktor oder Destruktor mit `push -1; push handler`: Klasse mit Elementen, die selbst einen Destruktor haben.
+- Leerer String `""` braucht den Eintrag in `data/manual.csv`, sonst meldet reccmp eine Abweichung.
+- Funktionen einer Quelldatei stehen in aufsteigender Adressreihenfolge.
+- Byte-Füllschleife `for (x = l; x <= r; x++) *p++ = c;` wird zum Inline-`memset` mit vorgeschaltetem `l <= r`-Test, ein direkter `memset`-Aufruf trifft das nicht.
+- `memset` und Füllwert: ein `int`-Parameter wird je Zeile als Byte neu geladen, `unsigned char` wird vor die Schleife gezogen und erweitert.
+- `int h = ...; while (h-- > 0)` ergibt `mov ecx,eax; dec eax; test ecx,ecx; jle; inc eax`.
+- Feldweise Kopien über Inline-Methoden (`SetOrigin`, `SetEnd`, `CopyFrom`) verhindern, dass VC6 gespeicherte Werte weiterreicht oder Ladebefehle vorzieht.
+- Ein lokales Rect, dessen Adresse vorher an eine Funktion ging, gilt als alias-bar: `rect.x` wird in Schreibschleifen neu geladen, ein By-Value-Parameter einer Inline-Funktion ändert die Induktionsvariablen.
+- Impliziter Copy-Konstruktor mit Basisklasse: die Basis per Aufruf (`Point::Point`), die eigenen Felder inline.
+- `if (c == ' ') return w;` als eigene Anweisung: spätere `return w;` springen in diesen Block zurück.
+- Kurze Zuweisung im Ausdruck: `a && (v = f(), v < 0.0f)` lädt anders als `(v = f()) < 0.0f` (`fcom` statt `fld st(0); fcomp`).
+- `fld dword [konst]; fcompp` nach `fabs`: Vergleich mit einer `extern const float`-Variable, ein Literal ergibt `fcomp mem`.
+- Globale Objekte erzeugen `$E1` (Konstruktor), `$E3` (`atexit`), `$E2` (Destruktor): als `// SYNTHETIC:` mit Namenszeile `// $E1` annotieren. reccmp ordnet gleiche Namen nach Linkreihenfolge zu, deshalb linkt `build_match.py` nach Originaladresse.
+- `matching.py <adresse>` bricht bei 100 % auf cp1252-Konsolen ab: `PYTHONIOENCODING=utf-8` davorsetzen.
+- Ein `bool`-Array liefert `return m_keys[k]` direkt als `mov al`, ein `unsigned char`-Array erzeugt `setne`.
+- `if (an) F(x); else F(0.0f);` ergibt `push reg; jmp; push 0`, ein Ternär als `float`-Argument legt eine temporäre Variable an.
+- Freie `__fastcall`-Funktionen bekommen `float` auf dem Stack (`ret 4`).
+- Zeiger auf eine Basisklasse mit Offset ungleich 0 ergibt `neg; sbb; and` (Nulltest beim Cast).
+- Store-Reihenfolge im Konstruktor: über einen lokalen Zeiger geschrieben (`int* mouse = m_mouse`) bleiben die Stores vor dem Laden für das folgende `memset`.
+- Zwei lokale `float` aus `int` ergeben `fild; fild; fdivp`, ein `int`-Teiler direkt im Ausdruck ergibt `fidiv`.
+- Welchen toten Parameter-Slot ein lokales Byte bekommt, hängt am Parametertyp: `unsigned int p_device` statt `unsigned char` legt den Zähler in den Slot des zweiten Parameters.
+- `call 0x44e3b0` ist `__ftol`: das Original hat ein eigenes mit reinem `fistp`, der Name steht in `data/manual.csv`.
+- reccmp: `// GLOBAL:` auf einem `char`-Array mit String-Literal wird als String gelesen, dann besser das Literal direkt benutzen.
+- Das Original ist mit `/GR` gebaut (RTTI-Zeiger vor der vtable), `build_match.py` setzt das noch nicht.
+- Offen: bei Zeigertabellen mit String-Initialisierern legt unser `.obj` `.data` vor die Strings, im Original liegen die Strings davor (`Binding::Parse`).
+- Das Original ist mit `/GR` (RTTI) gebaut, `build_match.py` nutzt es.
+- Ein `bool`-artiger Parameter, den das Original mit `mov al, byte ptr` prüft, ist kein `int`: `Assert` nimmt `p_fatal` als `unsigned char`.
+- `bool failed = 1; ... return !failed;` ergibt `mov bl,1` und `test bl,bl; sete al`, VC6 nutzt `bl` auch als Konstante 1 (`test bl,dl` für `p_mode & 1`).
+- `unsigned char pressed = flags & 1;` ergibt `mov al,bl; and al,1`, `!pressed` dann `sete cl`.
+- Methodenaufruf auf einem globalen Objekt wird direkt aufgerufen, auch wenn die Methode virtuell ist (`g_inputListeners.OnMessage`).
+- Fehlerflag im `if` setzen und danach testen (`bool failed = 0; if (...) { failed = r == -1; } CountError(failed);`) ergibt `sete cl; test cl,cl`, der direkte Test `cmp; jne`.
+- Inline `CountError(bool)` mit `!ok | (len != n)` ergibt `sete; setne; or dl,cl`, dafür `bool failed = !ReadFile(...)` statt `BOOL ok` und später `!ok`.
+- `GetFreeSpace` ist ein Makro aus windows.h und darf kein eigener Funktionsname sein.
+- Kettenzuweisung `m[1] = m[4] = 0.0f;` speichert von rechts nach links.
+- `unsigned short` als `int`-Argument ergibt `and edx,0xffff`.
+- Feldweise Kopie (`from.x = p.x; ...`) statt Struct-Zuweisung traf `DrawLine` auf 100 %.
+- `while (length-- >= 0)` ergibt `mov eax,edi; dec edi; test eax,eax; jl` und Zähler `length + 2`.
+- `if (minX > x)` und `if (x < minX)` tauschen die Operanden im `cmp`.
+- `memset` mit `char`-Füllwert erweitert per `movsx`, mit `unsigned char` per `and eax,0xff`, mit `int` lädt es nur das Byte.
+- `while (1) { lesen; if (count) { ...; continue; } break; }` wird nicht rotiert, `for (;;) { ...; if (!count) break; ... }` schon.
+- Überspring-Schleife als ein `do { if (count) {...} else if (!--skip) break; } while (1);` bleibt unrotiert.
+- Große Blitter: `height += y; for (int line = y; line < height; line++)` und Byte-Variablen am Funktionsanfang heben die Übereinstimmung stark (30 auf 78 %), die Registerzuteilung bleibt der Rest.
+- Rect-Aufbau in `Bitmap::Draw`: `rect.right = x + w; rect.SetEnd(rect.right, y + h);` mit `width`/`height` in Variablen traf am besten (75 auf 94 %).
+- Ab etwa 500 Byte lohnt eine automatische Suche über Schreibvarianten (parallele CL-Läufe, etwa 30 Varianten je Sekunde) mehr als Handversuche.
+- Statische Variable in einer Funktion: VC6 schreibt dafür kein Symbol ins PDB, reccmp kann sie nicht zuordnen. In eine `inline`-Funktion gelegt wird sie öffentlich, dann Wächter (`??_B...`), Variable (`...@4U2@A`) und `atexit`-Thunk (`...@$AU1@A`) mit Symbolnamen in `data/manual.csv` eintragen (`ControlMap::NextMessage`).
+- Tabellenschleife mit Zähler und eigenem Zeiger (`info++`) behält `cmp zähler, n`; mit `g_table[i]` ersetzt VC6 den Zähler durch den Zeigervergleich.
+- `new T(x)` mit eigenem `operator new` prüft auf Null, auch beim impliziten Copy-Konstruktor. Ohne Test im Original: Knoten über eine Hilfsfunktion holen und zuweisen (`*node = x`).
+- Freiliste entnehmen: erst `T** next = &s_free->m_next;`, dann `result = s_free; s_free = *next;` ergibt das `lea` auf den Next-Zeiger.
+- `if (liste) { ans Ende hängen } else { kopf = knoten }` legt den else-Block hinter die Schleife, die umgekehrte Bedingung nicht.
+- Objekte mit byteweiser Kopie: Felder einzeln im Konstruktor zuweisen, die implizite Kopie lädt ganze Dwords.
+- Zwei benachbarte Byte-Schalter in `&&`/`||` liest VC6 mit einem Wort-Load (`test ah, ah`), auch bei `bool`, Inline-Zugriff oder `#pragma pack(1)`. Als Mini-Klasse mit Konstruktor und `operator unsigned char` (`Flag`) bleiben es einzelne Byte-Loads wie im Original.
+- Differenzvektoren über eine Inline-Funktion mit Ausgabeparameter (`Subtract(u, b, a)`) trafen `IsClockwise` auf 100 %, lokale `int`-Differenzen nur 34 %.
+- Schreiben beide Zweige eines `if` dasselbe Feld und hat das Original nur einen Store dahinter: lokale Variable setzen und danach einmal zuweisen (`NextEdge`).
+- `int` als `bool` zurückgeben (`return m_frames % 60;`) ergibt `neg; sbb; neg`.
+- Zwei Null-Initialisierungen: die Deklarationsreihenfolge bestimmt die `xor`-Reihenfolge, der Schleifenzähler dafür vor die Schleife (`SimGroup::Remove`).
+- `for (i = 0; p[i]; i++)` wird zur Zeigerschleife, die den Test über `mov eax, esi` neu aufbaut, `for (; *p; p++)` nicht.
+- Fehlt an einer Klasse `// VTABLE:`, bleibt ihr Konstruktor unter 100 %.
+- Vergleicht das Original 16 Bit (`cmp ax, word ptr [...]`), speichert den Wert aber als 32 Bit: `unsigned int value = (unsigned short) (z >> 16);` statt `unsigned short value` (`DrawTexturedPolygon`).
+- Skalierende Blitter: eigener Zeiger `unsigned char* pixel = row;` mit `pixel++` statt `row[x - p_x]`. VC6 zieht dann `row - p_x` vor die Schleife, mit Index-Schreibweise bleibt die Übereinstimmung weit unter 100 % (`DrawTinted` 32 auf 100 %).
+- Stack-Slots lokaler Variablen folgen teils der Deklaration: `int right; int y; int length;` am Funktionsanfang traf `DrawRunsPart`, Deklaration bei der ersten Zuweisung nicht.
+- Byte-Füllschleife mit `unsigned char`-Zähler (`for (; count > 0; count--) *out++ = color;`) wird zu `rep stosd`/`rep stosb`, `memset` legt hier eine Variable anders.
+- Zeiger-Parameter, die getauscht werden, sind im Original Zeiger, keine Referenzen mit Zeigerkopien: `ClipLine(Point* p_from, Point* p_to)` traf, `Point&` blieb bei 82 %.
+- Binärsuche: `while (result == -1) { if (low > high) break; ... }`.
+- `void* result = 0;` vor dem Aufruf und `return result;` ergibt `mov eax,ebp` als Rückgabe (`ReadWholeFile`).
+- `GetFileSize` in eine lokale Variable vor `CreateFileMappingA`, sonst wandert das `push 0` davor.
+- reccmp zeigt die Adresse hinter einem Array-Ende als Rohwert, gleicher Code zählt dann nicht als 100 % (`DiOpen`).
+- Fließkomma-Negation `-atan2(y, x) * k + c` wird zu `fsubr`; erst `double angle = -atan2(y, x);` ergibt `fchs; fmul; fadd`.
+- Clamp als Inline-Funktion, die den Parameter selbst ändert (`if (v < 0) v = 0; else if (v > max) v = max; return v;`): das Ergebnis bleibt in `eax`, mehrere `return` darin landen direkt im Zielregister (`DiSetVectorEffect`).
+- `x - x / 36000u * 36000` behält die Multiplikation mit dem Kehrwert, `x %= 36000u` wird zu `div`.
+- `if (fehler) { release; zeiger = 0; } else if (zeiger) {...} return zeiger;` behält den eigenen Block `mov eax, ecx`, ein `return 0;` faltet VC6 zusammen.
+- Zeiger als Ausgabeparameter vorher auf 0 setzen und den zweiten erst im `if` anlegen ergibt die zwei Stores des Originals (`DiCreateDevice`).
+- Daten aus `dinput.lib` (`c_dfDIJoystick`) liegen mitten in `.text`, `build_match.py` linkt `dinput.lib` und `dxguid.lib`.
+- Ein zusätzliches Datenfeld in einer Klasse kann die Registerwahl in fremden Funktionen ändern, die nur den Header einbinden. Nach Header-Änderungen auch die Prozentwerte der offenen Funktionen vergleichen.
+- Eine lokale Variable für eine mehrfach benutzte Summe (`int bottom = height + extra;`) kann die Registerwahl verschieben: dieselbe Summe über eine `inline`-Funktion brachte `TextLayout::Arrange` von 69 auf 84 %.
+- Original ohne Unwind-Tabelle trotz lokalem Objekt mit Destruktor: Zeile `// NO-EH` in die Datei, `build_match.py` lässt dann `/GX` weg.
+- Lese-Zwischenwerte in eigenen Blöcken (`{ unsigned int value; Read(&value, 2); ... }`) lassen VC6 Stack-Slots wiederverwenden (`TBBitmapTable::Load`).
+- Eigener Lesepuffer statt eines wiederverwendeten Parameters, dessen Adresse genommen wird, hält den Parameter im Register; gleiche Aufrufe in `if`/`else` legt VC6 am Ende zusammen (`LoadFrame`).
+- `int rest = p_capacity;` je Durchlauf und danach `p_capacity = rest - length;` ergibt die LZ-Schleife des Originals (`Decompress`).
+- Frühes `return` nach einem fehlgeschlagenen Aufruf: VC6 schiebt `push esi/edi` hinter den Test, obwohl das Original alles am Eingang sichert (`Load`, `LoadNames`, noch offen).
+- Ein Teil einer Struktur, der als Ganzes kopiert wird (`rect.max = p_rect->max;`), liegt im Stack, der Rest der Struktur bekommt Platz ohne Stores. `rect = *p_rect;` speichert alle vier Werte (`RestoreDirtyRect`).
+- Globale Objekte mit Konstruktor erzeugen `$E`-Initialisierer und verschieben die Zuordnung der `// SYNTHETIC` in später gelinkten Dateien: nur `extern` deklarieren und in `stubs.cpp` definieren, oder die eigenen Initialisierer mit annotieren.
+- Implizite Konstruktoren mit leeren Member-Konstruktoren bettet VC6 unter `/GX` nicht ein, mit `// NO-EH` springen `$E1`/`$E2` direkt zum Basiskonstruktor.
+- `DIEFFECT effect = {sizeof(effect)};` ergibt `mov 0x34` und `rep stosd`; die Reihenfolge der Deklarationen und Zuweisungen bestimmt die Stores, `climb.py` mit Anweisungs-Permutation trifft sie.
+- `m_laps = a == 1 ? f() : g;` und `if`/`else` mit zwei Zuweisungen planen die folgende Rechnung anders: nur `if`/`else` lässt das Laden von `ecx` für den nächsten Aufruf hinter dem Store (`Race::Start`).
+- Stimmt fast alles außer `sub esp` und den Offsets, ist eine lokale Struktur im Original größer: ungenutzte Felder anhängen oder entfernen (`PartTransform`, `VModel::Draw` 56 auf 100 %).
+- Größere Hilfsfunktionen bettet VC6 trotz `inline` nicht ein, `__forceinline` erzwingt es (Rotationsmatrix in `VModel::Draw`).
+- `m[1] = sin(a); m[0] = cos(a); m[2] = -m[1];` hält den Sinus auf der FPU wie das Original, Zwischenvariablen `s`/`c` speichern ihn in den Stack.
+- Ghidra schneidet Funktionen an der Sprungtabelle eines `switch` ab (`funktionen.csv` nennt 154 statt 1754 Byte): in der `climb.py`-Spec `SIZE` setzen, bei überladenen Namen `SYMBOL`.
+- `Point cell; cell.x = ...; cell.y = ...;` rechnet x vor y, zwei freie `int`-Variablen nicht (`Grid::GetIndex` 62 auf 100 %).
+- Summe dreier Ausdehnungen als Member einer lokalen Struktur mit inline `Length()` speichert den dritten Wert in den Stack (`VModel::Load`).
+- Suchschleife mit Elementzeiger: `VModel* model = m_models; for (...; i++, model++)` initialisiert den Zeiger vor `xor eax, eax` (`VModelList::Add`).
+- `mov dl, 1; jmp` ist ein Wrapper um eine Funktion mit ungenutztem zweiten Parameter (`UpdateDirtyRect`).
+- Zusammengelegte leere Funktionen (ICF) haben nur einen Namen: nicht überladen, Aufruf ohne Argument über einen Funktionszeiger-Cast (`DoNothing`).
+- Eine eigene `// GLOBAL:`-Annotation mitten in einem großen Objekt verhindert den Treffer `g_track+N`: als Member deklarieren.
+- `DrawText` ist ein Makro aus `windows.h` (wie `GetFreeSpace`), eigene Methoden anders nennen.
+- Tauschen zweier Array-Elemente über `inline void Swap(Sprite*& a, Sprite*& b)` trifft den Combsort, ausgeschrieben nicht (81 auf 100 %). Dazu `if (gap) {...} else gap = 1;` in dieser Reihenfolge.
+- Wird bei einer Vektorkopie nur x direkt auf die FPU geladen und y, z als Ganzzahlen auf den Stack kopiert, steht im Quelltext eine komponentenweise Zuweisung (`v.x = a.x; v.y = a.y; v.z = a.z;`), keine Strukturzuweisung (`DrawPart` 46 auf 73 %, `IsInside`).
+- `switch` mit `int result = 0;`, `break` und `return result;` erzeugt anderen Code als `return` in jedem Fall (`Sprite::GetValue`, `TrackPart::GetValue`).
+- `shr eax,4; test al,1` statt `test byte ptr,0x10`: `(unsigned char) (x >> 4) & 1`.
+- `static`-Objekt mit leerem Destruktor in einer `inline`-Funktion erzeugt Wächter-Variable und `atexit`-Thunk; alle drei Namen kommen nach `data/manual.csv` (`ModelData::GetCenter`).
+- reccmp zeigt `_stricmp` des Originals als `__strcmpi`: der Name in `manual.csv` muss `__strcmpi` sein, sonst fallen bisherige Treffer.
+- Vektorkopie in ein Member ohne `lea` und ohne vorgezogene Ladebefehle: über eine Referenz `Vector3& position = m_position;` schreiben (`TrackPart::SetFrame`, `Particle::Update`).
+- `if (g_table[i]) return ptr + g_table[i];` hält das Byte in `al`, eine lokale `unsigned char`-Variable landet im Stack (`TrackPartList::Get`).
+- Schleife, die nur Felder eines Elements nullt: `View* view = &m_views[i];` trifft die Store-Reihenfolge, `m_views[i].x` oder eine Referenz nicht.
+- Hat ein Objekt Konstruktor, Destruktor und die Datei `static`-Variablen in Inline-Funktionen, heißen die Initialisierer `$E2`, `$E4`, `$E3` statt `$E1`, `$E3`, `$E2`: Namen aus dem `.obj` lesen.
+- Drei Skalierungen mit demselben Faktor: `fmul dword [z]` als letzte (Faktor danach tot) kam erst mit `double f = p_factor; z *= f;` (`Particle::Draw`).
+- `new T[n]` mit leerem Destruktor: das Original pusht die per ICF zusammengelegte leere Funktion, unser Symbol heißt `??1T`, reccmp bleibt unter 100 % (`Particles::Create`, `Release`).
+- Die `$E`-Nummern der Initialisierer und Wrapper hängen an allen Objekten: fehlt in einem früher gelinkten `.obj` die `// SYNTHETIC:`-Annotation, greift reccmp dessen gleichnamigen Wrapper und bisherige Treffer fallen (`particles.cpp`).
+- Destruktor-Thunk eines globalen Objekts trifft nur, wenn der Destruktor nicht inline ist (`Script::~Script`).
+- Eine eigene Funktion darf nicht `FreeResource` heißen, sobald `windows.h` in derselben Übersetzung liegt.
+- `and ecx,0xfffffff0` statt `and ecx,0xfff0`: im Quelltext steht `code & ~0xf`, nicht `code & 0xfff0` (`Script::Call`).
+- `unsigned short`-Parameter, dessen Kopie in `eax` die Vergleiche trägt: `int code = p_opcode & 0xffff; switch (code)` (`Script::Call`).
+- Wird in einem `switch`-Fall erst `p_args[0]` und dann `p_args[1]` geladen: Objekt zuerst als Referenz binden (`TrackPart& object = ...; object.GetValue(p_args[1]);`).
+- Liest das Original `[esi+8]` vor `add esi,8`: `p_stack += 2;` und danach `*p_stack`, nicht `p_stack[2]` vor dem Erhöhen. Davon hängt auch ab, ob `this` oder der Zeiger in `esi` landet (`Script::Operate`).
+- Die Reihenfolge der `case`-Blöcke im Quelltext ist die im Binary, auch `default` kann in der Mitte stehen. Gleiche Enden (`next = p_end; break;`) legt der Compiler zusammen (`Script::Execute`).
+- Eine Methode, die nur eine andere ruft (`void Load() { Sort(); }`), ist im Original ein `jmp` von 5 Byte mit eigener Adresse.
+- Derselbe Inline-Aufruf einmal ganz, einmal teilweise expandiert und dann nur noch gerufen: VC6-Inline-Budget, die Inline-Funktion muss die Rümpfe selbst enthalten (`props.cpp`).
+- Ein COMDAT einer Inline-Funktion, das ungenutzt außerhalb steht, wird mit `// SYNTHETIC:` und einer Namenszeile annotiert.
+- Stores aufsteigend x, y, z bei drei Nullen: `z = y = x = 0.0f`.
+- Init-Reihenfolge eines Rechtecks trifft erst mit einem Konstruktor im Struct statt Zuweisungen am Aufrufort (`Bounds`, `PropList::MarkDirty`).
+- Parameter `unsigned short` beim Gerufenen: der Aufrufer schiebt `eax` nach `mov ax` ohne `and eax,0xffff` (`Script::Operate`).
+- Vektorrechnung, die `this` nicht in ein callee-saved Register zieht: Struct mit eigenem elementweisem `operator=`, `*=` und `+=` (`Coord` in `weapons.h`).
+- `not cl` statt `not ecx`: `return (unsigned char) ~(flags >> 1) & 1;` (`View::IsHuman`).
+- `fld a; fmul st(1) ... fstp st(0)` für einen konstanten Faktor: den Wert aus einer Inline-Funktion holen (`Gravity()` in `weapons.cpp`).
+- Alte Werte per `mov` mitten zwischen `fld` und `fadd` gesichert: Kopie über eine Inline-Funktion, die ein `Vector2` zurückgibt (`Weapon::UpdateDrop`).
+- Zweiter Zeiger, der vor dem Indexzähler im Register liegt und vor der Schleifenprüfung initialisiert wird: eigene Zeigervariablen mit `i++, other++, vehicle++` (`Explode`).
+- `fstp st(3)` nach `fsqrt`: die Inline-Funktion legt das Ergebnis erst in eine benannte lokale Variable (`Distance3d`).
+- `lea ebx,[model+0x28]` für einen Winkel: Referenz `float& rotation` binden (`Weapon::UpdateRocket`).
+- `variants.py` und `climb.py` rechnen ein anderes Verhältnis als reccmp: den besten Stand immer mit `matching.py` gegenprüfen.
+- `m_model->m_poseFrame` direkt wiederholen statt lokalem `VModel* model` kann erst die Registerwahl treffen (`Weapon::UpdateOil`).
+- `test al, al` auf einem `int`-Rückgabewert: `if ((unsigned char) f())` (`Weapon::StartOil`).
+- `__fastcall`-Parameter `unsigned char` lädt `mov dl, imm; xor cl, cl`, `int` lädt `mov edx, imm; xor ecx, ecx` (`GetTrackColor`).
+- Ruf-Ergebnis als Argument vor einer float-Konstante: erst in eine lokale Variable, dann wird die Konstante nach dem `call` geschoben (`Billboard::Set`-Aufrufer).
+- Schleife über zwei parallele Arrays: eigene Zeiger mit `i++, view++, vehicle++` treffen die Reihenfolge der `push` im Prolog (`Weapon::DrawOil`, `WeaponList::Draw`).
+- `mov eax,100; mov [mem],eax; ret` in eigenem Block: Begrenzung als Inline mit `if (v >= 100) return 100; return v > 0 ? v : 0;` (`TrackSound::SetVolume`).
+- `lea ecx` an der richtigen Stelle vor einem Ruf mit Vektorkopie: Kopie als elementweise Inline-Funktion (`TrackSound::Update`).
+- Nur bei x `fld [this]; fadd [other]`: elementweise Inline-Funktion `Add(a, b)` statt `Coord::operator+=` (`Weapon::StartOil`).
+- `sqrt(y*y + x*x)` mit beiden Differenzen auf dem FPU-Stack: das erste Quadrat in eine lokale Variable (`float squared = x * x;`), sonst kippt die Reihenfolge (`Weapon::DrawOctopus`).
+- Zeiger in `edi`, der neben dem Zähler um 12 wächst: eigene Variable `LinePoint* point` im `for`-Kopf; Linienzug mit `lea esi,[points+0xc]`: `from`-Zeiger und Index ab 1 (`Weapon::DrawOctopus`).
+- Schleife über `m_tasks[1..count]` mit `mov ebx,1` und getrenntem Zeiger: `Task* task = &m_tasks[1];` und `for (...; i++, task++)` (`TaskList::RunAll` 23 auf 100 %).
+- `imul eax, [mem]; mov ecx, eax` vor der Division: `int volume = f(); volume *= x; y = volume / 100;`, ein einzelner Ausdruck ergibt `mov ecx, eax; imul ecx, [mem]` (`ScaleVolume`).
+- Hat ein Global mitten in einem angenommenen Objekt einen eigenen `$E`-Initialisierer, ist das Objekt kleiner als angenommen: die Felder dahinter sind eigene Globals. Sonst zeigt reccmp bei bisherigen Treffern `<OFFSET>` statt `g_x+N` (`Track` endet bei 0x558).
+- Mehrere Globals mit Konstruktor in einer Datei: je Objekt Wrapper, Konstruktor, `atexit`, Destruktor-Thunk (`$E4 $E1 $E3 $E2`, dann `$E9 $E6 $E8 $E7`); alle annotieren, Namen mit `DUMPBIN -disasm` aus dem `.obj` lesen.
+- Je Global ohne Destruktor belegt VC6 die Nummern trotzdem: Wrapper `$E2`, Rumpf `$E1`, beim zweiten Objekt der Datei `$E5` und `$E4`; nach einem Objekt mit Destruktor (`$E4 $E1 $E3 $E2`) folgen `$E7` und `$E6`.
+- Kette aus zwei Inline-Funktionen (`Zoom(a, b, t)` ruft `Mix(a, b, t, 1.0f - t)`) lädt anders als dieselbe Rechnung in einer Funktion oder direkt im Aufrufer (`Track::OnLoading` 95 auf 100 %).
+- Kommutative Operanden zweier Globals (`g_scrollX + g_screen.m_first.m_width`) kann allein eine weitere Inline-Funktion in der Datei vertauschen, Umstellen im Ausdruck hilft dann nicht.
+- `bool pressed; if (a || b || c) pressed = 1; else pressed = 0;` legt `pressed` in den Speicher und `this` nach `ebx` (`Track::OnLoading`).
+- Meldung als `const char*&`-Parameter einer Inline-Funktion hält die Variable am Leben; `if (a && !b) X else if (!a) Y else Z` setzt den Fehlerblock hinter X (`Track::OpenTrackCopy`).
+- `const char* message = 0;` am Anfang und `if (!message) { ...; return 1; }` am Ende schiebt die `MessageBoxA` ans Funktionsende (`Track::CopyTrackChunk`).
+- Globals hinter einem Array (`g_route` nach `g_carTypes`, beide mit `= {0}`) bestimmen den Vergleich auf das Array-Ende (`Track::Reload`).
+- Getter erst in eine lokale Variable, dann als Argument: trifft die Reihenfolge der Argumente (`Track::DrawRaceTitle`).
+- Vektor elementweise mit Ganzzahl-`mov` kopieren und danach in der FPU abziehen: zwei Inline-Funktionen `Copy(a, b)` und `Subtract(a, b)`, Strukturzuweisung und `Set(v, x, y, z)` ergeben anderen Code (`CarType::Init`).
+- Liegt ein `int`-Farbwert statt `unsigned char` auf dem Stack, ist der Parameter von `DrawLine` `int`.
+- `??_H` (Vektor-Konstruktor-Iterator) steht in `manual.csv`; der Zeiger auf den leeren Konstruktor trifft nicht, der Original-Linker hat leere Funktionen zusammengelegt (`Vehicle::Vehicle`).
+- `inline`-Skalierung mit `double`-Faktor ergibt `fld mem; fmul st(1)`, mit `float`-Faktor `fld st(0); fmul mem` (`Vehicle::UpdateEffects`).
+- `goto` auf einen gemeinsamen Store hält eine Variable im Register, wo jeder andere Aufbau sie zurückschreibt (`Vehicle::CountLap`).
+- `m[5] = sx;` hinter `m[3]` in der Rotationsmatrix: bei nicht konstantem Winkel bleibt der Sinus bis dahin auf der FPU (`Matrix3::SetRotation`).
+- `Swap(float&, float&)` statt ausgeschriebener Zwischenvariable ändert, welche verschachtelten Inline-Aufrufe ins Inline-Budget passen (`Vehicle::OnDraw`).
+- Inline-Budget: eine zusätzliche lokale Variable in einer Hilfsfunktion (`Square` gegen `Sq`) kann das Ergebnis einer großen Funktion um 16 Prozentpunkte ändern (`Vehicle::Think`).
+- Regression durch neue Header: die Reihenfolge der `#include` in der betroffenen Datei tauschen, bis die kommutativen Operanden wieder stimmen (`track.cpp`).
+- `float y = ...; float x = ...; sqrt(y * y + x * x)` mit beiden Werten als lokale Variablen holt `fld st(0); fmulp` näher ans Original als `v.y * v.y` aus dem Speicher (`Vehicle::UpdateSway`).
+- Methode mit `return *this` endet auf `mov eax,ecx` (`Matrix3::Rotate`).
+- Inline-Schleife auf einem Teilobjekt (`((Levels*) p)->Fill(v)`, `((Forces*) p)->Clear()`) ergibt `lea reg,[this+off]` plus Stores (`Vehicles::Init`, `Vehicles::Load`).
+- `.bss` ist nach dem Hash des Namens sortiert, im selben Bucket nach Deklarationsreihenfolge: ein zusätzliches `extern` im Header kann ein Schleifenende wie `&g_controls[4]` umbenennen.
+- Liegt ein statisches Local mitten in einem angenommenen Struct, ist das Struct kleiner; reccmp benennt sonst die folgenden Member falsch (`g_vehicles`).
+- Ein neues Array mit ungerader Länge verschiebt die `.data`-Ausrichtung der folgenden Tabellen: ans Dateiende setzen (`g_lostSounds`, `g_startNames`).
+- Welche Werte ein Register bekommen, hängt an der Reihenfolge der lokalen Variablen: erst Bildschirmwerte, dann `Point scroll` (`Vehicles::DrawOverlay`).
+- `&m_vehicles[i]` im Schleifenrumpf ergibt `xor; test; jbe; lea` (Zeiger erst nach dem Test), ein eigener Zeiger vor der Schleife nicht (`Vehicles::DrawOverlay`).
+- Punkt über eine Inline-Funktion `SetPoint(point, x, y)` setzen: die Argumente werden rechts nach links ausgewertet, y zuerst (`Vehicles::DrawMap`).
+- `const int edge = g_fixedColorIndex[0];` vor Schreibzugriffen über `unsigned char*` lädt das Global nur einmal (`Vehicles::DrawMap`).
+- `p_time / 60`, daraus `/ 60` und `% 60` als eigene Schritte ergibt andere Divisionen als `p_time / 3600` (`FormatTime`).
+- Verschachtelte Inline-Helfer verbrauchen das Inline-Budget: spätere Aufrufe (`SetColumn`, `SetIdentity`) bleiben dann wie im Original echte `call`s. Ein `GetColumn` mit if-Kette wie `SetColumn` zählt dabei mit.
+- Quadratsumme über `double`-Locals ergibt `fld st(0); fmul st(1)`; die Deklarationsreihenfolge von y und z bestimmt, welcher Wert auf der FPU bleibt.
+- Konstanten wie `PI * 0.02f` sind nicht dasselbe `qword` wie `PI / 50.0`.
+- `Matrix3 matrix = m_matrix;` vor `SetRotation` deklariert zieht das `rep movsd` vor den `switch`.
+- Schwerkraft mit `if (v.z > 0.0f) v.z += g * 0.69f; else v.z += g;` hält `g` auf der FPU, `if (...) g *= 0.69f;` schreibt es auf den Stack.
+- Ein `int`-Local kann dem Nullregister (`xor edi,edi`) das Register wegnehmen: ohne das Local (Ausdruck dreimal) stimmen die `mov [x], edi`.
+- `limit = g; limit *= a; limit *= b;` und `g * a * b` in einem Ausdruck laden die Faktoren in verschiedener Reihenfolge, bei Abweichung beide Formen probieren.
+- Zwei Vergleiche, die in dasselbe `sub` münden, brauchen den Gleichheitsfall zuerst in der Verschachtelung.
+- Bubblesort `for (j = 1; j <= i; j++)` über `[j - 1]` und `[j]` trifft die Induktionsvariable.
+- `LapTime` mit `const float&`-Parametern: By-Value-`float` einer Inline-Funktion wird in eine Kopie geladen und vergrößert den Rahmen.
+- `1.0f / 1500.0f` ergibt eine andere Konstante als `0.000666667f`.
+- `cup < 9` und `cup <= 8` erzeugen verschiedene `cmp`; eine Schleife über ein Array kann auf der Adresse des folgenden Globals enden, das dann deklariert sein muss.
+- `&array[i++]` legt den Induktionszeiger erst hinter dem Schleifenwächter an.
+- Braucht eine Datei nur eine Methode einer Klasse, vertauscht eine lokale Minimaldeklaration statt des ganzen Headers keine Operanden in fremden Funktionen.
+- Ruft das Original Methoden auf, die wir noch expandieren (Inline-Budget erschöpft), erzwingt `#pragma inline_depth(0)` um genau diese Aufrufe den `call`.
+- `Toward(const float&, const float&)` spart die Kopien, die By-Value-Parameter auf dem Stack anlegen.
+- Oben in der Funktion deklarierte statt blocklokale `Vector3` ändern die Größe des Stackrahmens (`Unk0x004260f0`).

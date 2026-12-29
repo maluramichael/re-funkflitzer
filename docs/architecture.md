@@ -1,5 +1,7 @@
 # Architecture
 
+All documents are listed in the [index](README.md).
+
 This repository has two ways to the same game.
 `src/` is the matching decompilation: C++ that Visual C++ 6.0 compiles to the same machine code as the original `RCRacers.exe`, checked function by function with `tools/matching.py` (`tools/check.py` checks the engine).
 `engine/`, `app/` and `tests/` are an own engine in modern C++17 that reads the data files of an installed copy of the game and takes the game's rules from `src/`, rewritten for readability.
@@ -55,98 +57,7 @@ Three includes go against this order and are meant:
 
 ## Data flow
 
-### Backdrop and view
-
-`<track>.rbx` in the game's `Data` folder is a resource block.
-`track.bmx` in it is one 8-bit frame of 2400 x 1800 pixels, LZO-packed, and `track.plx` its palette.
-`world/track` loads both, `gfx/view` cuts the part around the view centre at the window size (zoom 1 is one backdrop pixel per screen pixel) and converts it to 32 bit.
-In a race `race_view` (`gfx/view`) sizes the race picture: the original's 800 x 600 enlarged by the factor of the menu pages (`fit_scale`: whole numbers where they keep three quarters of the size) times the zoom setting, so the cars keep the original's size on screen and a bigger or wider window has somewhat more around them (2576 x 1378: 1288 x 689 at factor 2).
-Original mode shows exactly 800 x 600 with black bars.
-
-### Names, map and texts over the race
-
-`sim/race_hud` draws the drivers' names next to the cars (`Vehicles::DrawNames`, option `showNames`) and the track map (`Vehicles::DrawMap` 0x00422370, option `showMap`): the track's `map.bmx` (the backdrop as 128 x 96, drawn stippled) at the bottom right of the view with a 5 x 5 dot per car in its colour; `RacePicture::render` draws it, so the window, the Mac and the videos have it.
-The texts over the race (names, lap and place, time) are `draw_race_hud`; the window, the Mac and the videos (`app/video_race_picture.h`) draw them on top.
-
-### Presenters
-
-The presenter (Direct3D 9 when available, GDI otherwise) shows menu pages, finished 32-bit images, 1:1.
-The race view goes to it as the 8-bit picture (`draw_view`): `gfx/view` computes which picture column and row every window column and row shows (`ViewMap`), Direct3D 9 uploads the picture, that map and the palette and a pixel shader (`platform/view_ps.hlsl`, ps_2_0, compiled into `view_ps.h`) looks the colours up.
-GDI, and cards without pixel shader 2.0 or textures of any size, do the same in software (`render_view`).
-All ways give the same pixels, checked by `presenter_view_equals_software`.
-
-### Race picture
-
-The race picture is drawn in 8 bit like the original: `gfx/race_scene` copies the backdrop and its depth image (`track.zbx`, 16 bit per pixel) into a `Surface`, then draws the calls of a draw list in order.
-`gfx/camera` takes the camera the backdrop was rendered from out of `track.mod` and projects world points onto backdrop pixels with a depth in the same units as `track.zbx`; `gfx/model_draw` turns, places and projects the vertices of a model part and hands the triangles to `gfx/surface`, the rasterizer ported from the original with the same integer stepping.
-A model behind a bridge or a pipe fails the depth test against the backdrop's depth and stays hidden.
-The finished 8-bit picture then goes through `gfx/view` like the plain backdrop.
-
-### Split screen
-
-`sim/race_picture` makes the draw list of a race and holds its views: one over the whole picture, or two halves side by side when two people race (`AssignViews` 0x00412e30, `SelectView` 0x00412f20).
-Each view follows its own car, and `flip_view` (`flipView` of the page before the race, on by default) puts player 1 on the right.
-As in the original, name, lap, place and the names next to the cars are drawn per view, with the status text at the outer edge of the half.
-A player alone has it at the right edge too, and at the left one with `flipView` 0: `Vehicles::DrawStatus` 0x00421df0 takes the side from the lowest bit of the vehicle index and `flipView` turns it round.
-A recording of the original (one player, a race of a cup) shows it at the right, in the first car colour (cyan).
-The weapon a car carries stands beside the name, towards the middle of the view, as a picture of 32 x 32 (`PickupSlot::GetIcon` 0x004168c0: `<name>I.bmx` of the track, its frame counted by `Pickups::frame`), from two shots on with their number in a black box.
-The line in the middle, the start sign, the time and the map are there once, over both halves (`FinishView` 0x00413090, `Vehicles::DrawOverlay` 0x00422530).
-The turning pictures above a view (`finish.mod` with the place, `lap.mod` with the lap, `arrow.mod` for a player who has reached no waypoint for 180 steps) belong to the vehicle (`sim/vehicle_picture`, from `Finish` 0x0041deb0, `CountLap` 0x0041e2b0 and `OnStep` 0x0041e9f0) and are drawn only in its own view (`Vehicles::Prepare` 0x00421ac0).
-Like the start sign they take their next pose every fourth step.
-`sim/race_hud` writes the texts (`draw_race_texts`).
-The window on Windows, the one on the Mac and the video all use these two.
-The original can also show three and four views, the engine cannot.
-
-### Simulation
-
-The simulation (`engine/sim`) reads `RCRacers.ini`, `<track>.rbx` (`track.mod`, `track.grd`), `<track>.cs` and `main.rbx` once in `RaceSim::load` and then only runs `RaceSim::step`.
-Names, formulas and the order of every update follow `src/` with the address of the original function in a comment.
-It computes bit for bit like the original, which runs the x87 with control word 0x27f: a value the machine code keeps in a register is a `double` here, a value it stores is rounded to float (`F()`), float-to-int conversions round to nearest (`x87::ftol`, the original `__ftol` is a bare `fistp`), and `fsin`, `fcos` and `fpatan` run as x87 instructions (`sim/x87.cpp`).
-A step is 16 ms of race time, as in the original (62.5 steps a second).
-It moves the clock, updates the vehicles in index order (vehicle i sees the already updated vehicles below it, vehicle collisions included), runs the start sign and ranks the vehicles.
-Random numbers are stepped at every place the original steps them, the sounds of a human driver included, so the random state stays the same.
-A vehicle can be a human driver (vehicle 0 with `-human`, any place of the grid from the menus; keys from `control1.ini` through `data/controls`, applied once per frame before the steps like the original's message 0x1001) or the computer driver in the human car (`-autopilot`); the race ends when every vehicle has finished and the end delay has run out (`RaceSim::is_over`).
-
-### Track script
-
-The track script (`sim/script_vm`, `script_objects`, `script_functions`, `vehicle_script`) runs the start code in `RaceSim::load`, the tasks of the parts the vehicles touch and the values of vehicles, parts, props, sprites and sounds in the same order as the original, one frame later than the vehicles of the same step because a recorded frame already holds its script.
-Props and sprites only keep their values, the sound calls go into the sound command list (below), a script that leaves the known instructions stops (`ScriptVm::fault`).
-
-### Pickups and weapons
-
-`AddPickup` of the script puts a box on the track (`sim/pickups`: `Pickups`, `PickupSlot`, `TrackAssets`, `SimModel`); a vehicle that touches a box takes its type into `Vehicle::pickup`, and `PickupSlot::use` starts the weapon when the computer driver (or the human fire key) asks for it (`sim/weapons`: rocket, bomb, oil, turbo, bubble, octopus, in `WeaponList`).
-Each weapon and box owns one of the 32 `SimModel` slots of `RaceSim::models`, the picture draws them after the original `VModel::Draw`.
-The original steps the random numbers of its drawing too (the flicker of a bubble in `Vehicle::OnDraw`, the splash of oil and the arcs of the octopus in `WeaponList::Draw`), and it draws once per rendered frame, not once per step; `RaceSim::Gap` says how many draw passes and flicker draws follow a step (`-resync` takes them from the counters of the trace; without a trace one pass per step).
-Not simulated: whether a vehicle is inside the view (bit 1 of the flags that `Vehicles::Prepare` sets from the camera, which decides whether the flicker draws a number), the cheats of `g_cheats`.
-
-### Picture of the simulated race
-
-`sim/race_picture` follows the player (`RaceSim::player`) like the original (`SetView`) and builds the draw calls of the vehicles from their state for the same race scene as above.
-It also draws what `Vehicle::OnDraw` and `WeaponList::Draw` add (wheel dust, splash, the trail and target marker of a rocket, the lightning of the octopus, sparks); weapons and boxes play their sounds.
-The race in the window draws as many pictures as the machine and the monitor allow: each one blends the positions of the last two steps (`sim/blend.h`) and puts the current ones back, so the simulation never sees a blended value; `-original` shows the steps only.
-The log names the number of pictures of a race.
-Drawing the 8-bit picture in software is the largest part of a picture, not the step.
-Left out: mouse and joystick driving.
-
-### Switches
-
-- `-race FROGPOND -aionly` shows a race in a window.
-- `-count <n>` sets the number of vehicles, `-laps <n>` the laps.
-- `-simdump <file> -steps <n>` writes the state of every step as text.
-- `-frames <dir> -every <n>` saves the race picture.
-- `-showcase-record <file.mp4>` (also `-record`) renders the race offscreen in 1920x1080 into a video.
-- `-resync <trace>` replays a recorded run step by step from the recorded state (`-tol`, default 0.001).
-  `-free [-from <n>]` loads the state once and runs freely.
-  `-nocollect` leaves the pickups lying, for traces recorded with `PickupSlot::Collect` cut off.
-  `-inject <record>:<vehicle>:<type>,...` gives a vehicle a pickup like the trace of the original did.
-  `-frames` takes `-inject <step>:<vehicle>:<type>` too, for pictures of the weapons.
-- `-fncheck <calls> -fn <hex>` checks one function against its recorded calls.
-- `-seed <hex>` sets the random state at the start.
-
-### Draw list files
-
-A draw list is plain text (format in `gfx/race_scene.h`).
-`funkflitzer -scene <list>` shows one, `-oracle <dir>` compares the engine's picture with a dump of the original game's screen and depth taken at the same moment, pixel by pixel.
+How a race is built up, step by step, is in [architecture/race.md](architecture/race.md): Backdrop and view, Names, map and texts over the race, Presenters, Race picture, Split screen, Simulation, Track script, Pickups and weapons, Picture of the simulated race, Switches, Draw list files.
 
 ## Sound
 
@@ -182,90 +93,7 @@ Videos (`-record`, `-menu -record`) carry the effects, mixed per picture (`sampl
 
 ## Menus
 
-### Pages and drawing
-
-The menus follow the original's GUI.
-A page (`.tbi` in `RCRacers.tbv`) is a list of controls with a rectangle and a run of frames of an animation (`.tba`, bitmaps in `.tbb`, palette `.pal`); `data/tbpage` and `data/tbanim` read them, `ui/page` runs them like `TBIButton` (draw in id order, input in descending id order, flags and control types as in `src/chaos/gui`).
-Pages draw into an 8-bit `Canvas` at the page's own size (800 x 600 for the main menu); `ui/menu_screen` shows it centred in the window through `gfx/letterbox` (one factor for both axes, whole numbers where they keep three quarters of the size, never rounded up because the pages have buttons at their edges.
-Around the page the page itself averaged to 32 x 24, stretched and darkened, or black with `borders = black` / `-borders black`).
-The pointer is mapped back by `to_picture`, the rule `letterbox` draws with too: the page pixel under the middle of the window pixel.
-Each screen is one `Menu` subclass in its own file with the handlers of the original (`OnMainMenu`, `OnTrackSelect`, ...), named with the address of the original function.
-Fonts are the 1-bit `.tbf` files (`data/tbfont`, `ui/text`).
-
-### Flow of a single race
-
-`MenuFlow` is the original's `GoOn` and `GoBack`: a screen puts a `Request` and the flow opens the next page.
-The path of a single race is main menu, name (`enter_name`), track, car, paint, race, results, main menu.
-A race is described by `RaceSetup` and answered by `RaceResult` (`flow/race_setup.h`).
-`RaceRunner` is the one interface to the simulation: `sim/race_runner` turns the field into `SimOptions` (one `SimDriver` per car, in the same order) and the places back into a `RaceResult`.
-`SimRaceRunner` plays a race without a window, `app/window_race` in the window with the keys of `control1.ini`, and `app/flow_record` records the whole way into a video, clicking the controls like a player.
-`StubRaceRunner` returns a plausible result for tests of the menus alone.
-
-### Race field
-
-`flow/field` puts the cars of a race together like `ShowTrackSelection` (0x00430030), `CupRules::race` those of a cup like `Players::SetupViews` (0x00427d30).
-The computer cars of a single race are drawn at random, except in an easy race with all car types: there the ones whose upgrades are closest to those of player 1 drive (`CompareOpponents` 0x00430260), always the same for the same upgrades.
-In both the players come first, player 1 always with index 0, then the computer cars.
-The index is that of the vehicle in the simulation and decides its colour (`g_vehicleColors` 0x0046a208) and the side of its status text.
-The place on the grid is a value of its own, `RacerEntry::grid` (`View::m_number`), and only says where the car starts and which car the track script means (`Track::SetValue` 0x0041b640).
-
-### Cup
-
-A cup ("Streckenrennen", mode 1) goes sign-in (`circ_signin`), the question whether a cup under way goes on (`cont_circuit`), the cup kind (`circuit_sel`), car and paint.
-Then on every track come the upgrade shop (`upgrade`), the ranking (`NextRace`), the qualifying of the player's group, its list, the heat and its list (`heat_results`).
-At the end come the final list and the rostrum (`circuit_results`).
-`flow/cup` is `Players` of `src/sim/players.cpp` on `PlayerFile::cup`: sixteen players, groups of four, the qualifying at 6/10 of the laps, points and prizes by place, lap times from `EASY<name>`/`HARD<name>` of `RCRacers.ini` for the groups nobody watches.
-The cup is saved with the player after every step, so a cup can be left and continued.
-The menus draw their random numbers from the session's generator, not the original's `g_random`.
-A player can be deleted at the sign-in (`delete_player.tbi`, `DeletePlayer` in `ui/cup_screens`, 0x42e260); a file of the game folder stays, the engine never writes there.
-`funkflitzer -menu -cup -record <mp4>` plays a whole amateur cup into a video.
-The lists of the cup pages have the scroll bars of the original (`ui/scroll_bar`, MyScrollBar): arrows and track move them, the thumb cannot be dragged since the menus see only presses.
-
-### Option pages
-
-The option pages (`ui/options`: race, sound, graphics, with tabs between them) change `flow/prefs`, the `[Prefs]` keys of the original.
-"Save" writes them into `RCRacers.ini` of the save folder (`-save`, in the window by default `save` next to the exe; unattended runs write nothing without `-save`), which is read over the game's own file at the next start; "cancel" takes back what changed since the options were opened.
-The race takes laps, race type and boxes from them (`RaceSetup`, `SimOptions::race_type` and `power_ups`).
-The volumes of the sound page are those of `funkflitzer.ini` `[sound]` in the window and apply when the options are left.
-
-### Controls page
-
-The controls page (`prefs_controls.tbi`, opened by the main menu like the original) binds the keys of player 1 and 2 (`Session::keys`): a click on a field waits five seconds for a key, which then leaves every other control.
-"Save" writes `control<n>.ini` into the save folder, which `load_player_keys` reads over the game's own file; the race in the window gives the first human car the keys of player 1 and the second (against a friend) those of player 2.
-Only the keyboard: the mouse and joystick buttons of the page stay on the keyboard, the gamepad switches and the tuning page are hidden, a chord ("Control 1") can only come from the file since the menus see no key releases.
-The bars, the steering and the lamp of the page show the bound keys as they are held (`Session::key_down`, set by the window).
-
-### Game pads
-
-Besides the keys the race in the window reads XInput gamepads, the first for player 1 and the second for player 2 (`platform/gamepad`, loaded at run time, so the XP build runs without it): A or the right trigger accelerates, B or the left trigger brakes, the left stick or the pad steers, X or the right shoulder fires; only while the window has the focus and never in background mode.
-
-### Race against a friend
-
-Before a race against a friend the flow opens `race_setup.tbi` (`ui/race_keys`, `OnRaceSetup` 0x0042fc60) with the names and keys of both players.
-In the original its key fields only show the keys: they carry the flag that ignores clicks (0x400) and `OnRaceSetup` has no case for them.
-Here a click binds a key as on the controls page (both use `ui/key_fields`), original mode leaves that out (`Session::original`).
-"Weiter" saves keys and preferences and starts the race, "Hauptmenü" takes the keys back.
-The two choices below set `flipView` (0 player 1 on the left, 1 on the right, the default), which places the two views of the original's split screen (0x0042fb80, `src/sim/splitview.cpp`); `RacePicture` draws these two views (`sim/race_picture`).
-
-### Player files and car dialog
-
-The dialog about the cars (`about_veh.tbi`, `AboutCars`, 0x004321e0 to 0x00432270) opens over the garage.
-Player files are read and written in the original format (`data/playerfile`, an unchanged file is written back byte for byte); new players are only written into the folder given with `-save`.
-
-### Turning car models
-
-The turning car models of the results page and the cup sign-in (`VehicleDisplay`, `src/menus/vdraw.cpp`) are `gfx/vehicle_display`: each car is drawn into its own 100 x 100 `Surface` with the fixed menu camera (`Camera::set`) and the palette `vehicle.plx` of `results.rbx` or `c_signin.rbx` (the models come from `main.rbx`).
-It comes out as a picture with a mask of the covered pixels.
-`Menu::overlay` puts it on the page picture in `flow_picture` after the 8-bit canvas has become colours, so the cars show in the window and in recordings but not in `-menushot`.
-All cars turn by 2 pi / 60 once per 50 ms of menu time (`VehicleDisplay::advance`): the original draws the controls in the idle pass of its dialog (message 0x2403), which `g_nextDialogIdle` lets run at most every 50 ms, so a turn takes 3 s (the real interval depends on the message traffic of the dialog and is not measured).
-
-### Comparing pages and intro film
-
-Pages are compared with the original pixel by pixel: `funkflitzer -menushot <page>[:<id>=<frame>,...][,steps=<n>] -out <bmp>` renders a page offscreen and writes the 8-bit indices next to the image; `tools/menucmp.py` compares them with the index buffer the original draws, so palette dithering of window screenshots does not matter.
-Animated controls depend on time in the original, so the frame of those is given in the page argument.
-`funkflitzer -menu [-skipintro] [-save <dir>]` runs the whole flow in the window.
-After the logos `MenuScreen` plays the intro film `Intro.avi` (`start_film` in `ui/menu_screen`, PlayIntroVideo 0x405080).
-The setting `skip_intro` (on by default) and `-skipintro` leave both out, `-original` turns the setting off.
+The menus are in [architecture/menus.md](architecture/menus.md): Pages and drawing, Flow of a single race, Race field, Cup, Option pages, Controls page, Game pads, Race against a friend, Player files and car dialog, Turning car models, Comparing pages and intro film.
 
 ## Launcher
 

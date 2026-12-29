@@ -39,7 +39,7 @@ funkflitzer -menushot <page> -out <file.bmp>
 funkflitzer ... [-background] [-shot <file.bmp>] [-quit]
 ```
 
-`-autopilot` lets the computer drive your car. All switches for pictures, videos and comparisons with the original are in [architecture.md](architecture.md).
+`-autopilot` lets the computer drive your car. All switches for pictures, videos and comparisons with the original are in [architecture/race.md](architecture/race.md).
 
 ## Tests and checks
 
