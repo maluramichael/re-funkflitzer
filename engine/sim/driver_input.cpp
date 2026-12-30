@@ -1,24 +1,108 @@
 #include "sim/driver_input.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <optional>
+#include <sstream>
+#include <string>
+
 #include "re/vk.h"
 
 namespace funk::sim {
 
-DriverKeys driver_keys(const std::function<bool(int)>& key_down, const KeyBindings* keys, const PadButtons& pad) {
-    const auto merge = [](bool key, float pad_value, bool& held, float& value) {
-        held = key || pad_value > 0.0f;
-        value = key ? 1.0f : pad_value;
+namespace {
+
+constexpr int kMouse = 1;  // index into kDeviceNames
+
+// A control as ControlMap sees it: down or not, and how far.
+struct Held {
+    bool down = false;
+    float value = 0;
+};
+
+// Binding::GetAxisValue (0x0044cc10): the deflection in the direction of the binding, else 0
+float axis_value(const DeviceInput& input, int device, const Binding& binding) {
+    if (device != kMouse || binding.code > 1) return 0;
+    const float value = binding.code == 0 ? input.mouse.x : input.mouse.y;
+    return (value < 0) == (binding.direction < 0) ? value : 0;
+}
+
+// Binding::IsDown (0x0044cc80)
+bool is_down(const DeviceInput& input, int device, const Binding& binding) {
+    constexpr float kAxisDeadZone = 0.1f;  // g_axisDeadZone (0x0046382c)
+    switch (binding.type) {
+        case Binding::Type::kKey:
+            return input.key_down(binding.code);
+        case Binding::Type::kButton:
+            return device == kMouse &&
+                   ((binding.code == 0 && input.mouse_left) || (binding.code == 1 && input.mouse_right));
+        case Binding::Type::kAxis:
+            return std::fabs(axis_value(input, device, binding)) > kAxisDeadZone;
+        case Binding::Type::kHat:
+            break;  // the mouse has none
+    }
+    return false;
+}
+
+// ControlMap::ScaleAxis (0x0044f810) with the 10 % and 100 % of g_controlInfo: nothing in the dead zone, 1 at the end.
+// Only the dead zone is stored as a float, the rest stays in registers.
+float scale_axis(float value) {
+    constexpr double kPercent = 0.01f;
+    constexpr float kDeadZone = static_cast<float>(10 * kPercent);
+    constexpr double kScale = 1.0 / (100 * kPercent - kDeadZone);
+    return static_cast<float>(std::max(0.0, std::fabs(static_cast<double>(value)) - kDeadZone) * kScale);
+}
+
+// ControlMap::GetControlValue (0x0044f8d0): every word of the active device has to be down, the first axis among them
+// gives the value.
+Held held_control(const DeviceInput& input, const ControlBindings& bindings, DriveControl control) {
+    std::istringstream words(
+        bindings.words[static_cast<std::size_t>(bindings.device)][static_cast<std::size_t>(control)]);
+    std::optional<float> axis;
+    bool any = false;
+    for (std::string word; words >> word;) {
+        const std::optional<Binding> binding = parse_binding(bindings.device, word);
+        // ControlMap::AddBinding (0x0044fca0) does not take the centre of a hat
+        if (!binding || (binding->type == Binding::Type::kHat && binding->code == 0)) continue;
+        if (!is_down(input, bindings.device, *binding)) return {};
+        any = true;
+        if (!axis && binding->type == Binding::Type::kAxis)
+            axis = scale_axis(axis_value(input, bindings.device, *binding));
+    }
+    return any ? Held{true, axis.value_or(1.0f)} : Held{};
+}
+
+}  // namespace
+
+void MouseStick::move(int dx, int dy) {
+    // MoveAxis first stores the offset from the middle of the window and then overwrites it with this sum
+    const auto push = [](float axis, int pixels) {
+        const double moved = pixels * static_cast<double>(0.01f) + axis;
+        return std::clamp(static_cast<float>(moved), -1.0f, 1.0f);
     };
-    const auto pressed = [&](std::vector<int> KeyBindings::* control, int arrow, int letter) {
-        return keys != nullptr ? KeyBindings::down(keys->*control, key_down) : key_down(arrow) || key_down(letter);
+    x = push(x, dx);
+    y = push(y, dy);
+}
+
+DriverKeys driver_keys(const DeviceInput& input, const ControlBindings* bindings) {
+    const auto held = [&](DriveControl control, int arrow, int letter) {
+        if (bindings != nullptr) return held_control(input, *bindings, control);
+        return input.key_down(arrow) || input.key_down(letter) ? Held{true, 1.0f} : Held{};
     };
+    const auto merge = [](const Held& own, float pad_value, bool& down, float& value) {
+        down = own.down || pad_value > 0.0f;
+        value = own.down ? own.value : pad_value;
+    };
+    const PadButtons& pad = input.pad;
     DriverKeys driver;
-    merge(pressed(&KeyBindings::accelerate, re::kVkUp, 'W'), pad.accelerate_value, driver.accelerate,
+    merge(held(DriveControl::kAccelerate, re::kVkUp, 'W'), pad.accelerate_value, driver.accelerate,
           driver.accelerate_value);
-    merge(pressed(&KeyBindings::brake, re::kVkDown, 'S'), pad.brake_value, driver.brake, driver.brake_value);
-    merge(pressed(&KeyBindings::turn_left, re::kVkLeft, 'A'), pad.left_value, driver.left, driver.left_value);
-    merge(pressed(&KeyBindings::turn_right, re::kVkRight, 'D'), pad.right_value, driver.right, driver.right_value);
-    driver.fire = (keys != nullptr ? KeyBindings::down(keys->fire, key_down) : key_down(re::kVkSpace)) || pad.fire;
+    merge(held(DriveControl::kBrake, re::kVkDown, 'S'), pad.brake_value, driver.brake, driver.brake_value);
+    merge(held(DriveControl::kTurnLeft, re::kVkLeft, 'A'), pad.left_value, driver.left, driver.left_value);
+    merge(held(DriveControl::kTurnRight, re::kVkRight, 'D'), pad.right_value, driver.right, driver.right_value);
+    // Vehicle::OnInput (0x0041e7f0) fires at exactly 1, so an axis has to be at its end
+    driver.fire = held(DriveControl::kFire, re::kVkSpace, re::kVkSpace).value == 1.0f || pad.fire;
     return driver;
 }
 

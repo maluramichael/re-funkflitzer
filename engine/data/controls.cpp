@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <string_view>
 #include <utility>
 
 namespace funk {
@@ -143,6 +144,13 @@ constexpr KeyboardControl kKeyboardView[] = {{"Accelerate", &KeyBindings::accele
                                              {"TurnLeft", &KeyBindings::turn_left},
                                              {"TurnRight", &KeyBindings::turn_right},
                                              {"Fire", &KeyBindings::fire}};
+
+constexpr bool named(DriveControl control, std::string_view name) {
+    return kControlNames[static_cast<std::size_t>(control)] == name;
+}
+static_assert(named(DriveControl::kAccelerate, "Accelerate") && named(DriveControl::kBrake, "Brake") &&
+              named(DriveControl::kTurnLeft, "TurnLeft") && named(DriveControl::kTurnRight, "TurnRight") &&
+              named(DriveControl::kFire, "Fire"));
 
 std::size_t control_index(const std::string& name) {
     std::size_t i = 0;
@@ -323,21 +331,28 @@ KeyBindings load_player_keys(const std::string& game_dir, const std::string& sav
     return load_key_bindings_file(player_file(game_dir, save_dir, player));
 }
 
-bool save_player_keys(const std::string& game_dir, const std::string& save_dir, int player, const KeyBindings& keys) {
+ControlBindings load_player_controls(const std::string& game_dir, const std::string& save_dir, int player) {
     IniFile ini;
-    ControlBindings all = read_ini(player_file(game_dir, save_dir, player), ini) ? load_control_bindings(ini)
-                                                                                 : default_control_bindings(player);
+    return read_ini(player_file(game_dir, save_dir, player), ini) ? load_control_bindings(ini)
+                                                                  : default_control_bindings(player);
+}
+
+void set_keys(ControlBindings& bindings, const KeyBindings& keys) {
     bool any = false;
     for (const KeyboardControl& control : kKeyboardView) any = any || !(keys.*control.keys).empty();
     // With another active device the callers hold no keys (load_key_bindings): that must not clear [Keyboard].
-    if (any || all.device == 0) {
-        all.device = 0;
-        for (const KeyboardControl& control : kKeyboardView) {
-            std::string& words = all.words[0][control_index(control.name)];
-            // the same keys keep the text of the file, with the words the engine does not know
-            if (parse_keys(words) != keys.*control.keys) words = binding_text(keys.*control.keys);
-        }
+    if (!any && bindings.device != 0) return;
+    bindings.device = 0;
+    for (const KeyboardControl& control : kKeyboardView) {
+        std::string& words = bindings.words[0][control_index(control.name)];
+        // the same keys keep the text of the file, with the words the engine does not know
+        if (parse_keys(words) != keys.*control.keys) words = binding_text(keys.*control.keys);
     }
+}
+
+bool save_player_keys(const std::string& game_dir, const std::string& save_dir, int player, const KeyBindings& keys) {
+    ControlBindings all = load_player_controls(game_dir, save_dir, player);
+    set_keys(all, keys);
     return save_control_bindings(save_dir, player, all);
 }
 

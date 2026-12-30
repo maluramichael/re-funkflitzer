@@ -198,7 +198,7 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
         v.splash_frames = splash_count;
 
         if (human && !options.autopilot) {
-            v.control = 0;  // the keyboard; 1 is the direction of a mouse, which this port does not read
+            v.control = 0;  // throttle and wheel; 1 (Trick1) steers by screen direction, which this port does not do
             continue;
         }
         v.control = 2;

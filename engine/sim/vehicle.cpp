@@ -317,7 +317,7 @@ void Vehicle::on_step() {
             wheel_in = -wheel;
             break;
         default:
-            break;  // 1, the direction of a mouse, is not read
+            break;  // 1, steering by screen direction with any device (Trick1), is not built
     }
 
     set_throttle(throttle_in);

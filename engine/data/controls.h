@@ -1,7 +1,8 @@
 #pragma once
 // control<n>.ini: the game controls of one player (VehicleControls::Load 0x00421630, ControlMap::Load 0x0044fff0 and
 // Save 0x00450170). One section per device, each with the binding words of every control; the engine drives by
-// [Keyboard] only (KeyBindings), the rest is kept for a save. Several words ("Control 1") are a chord.
+// [Keyboard] or [Mouse], the rest is kept for a save. KeyBindings is the keyboard as the menus change it. Several words
+// ("Control 1") are a chord.
 #include <array>
 #include <functional>
 #include <optional>
@@ -51,6 +52,9 @@ inline constexpr std::array<const char*, 35> kControlNames{"Accelerate",
                                                            "ReloadINIConfigs",
                                                            "SavePointText",
                                                            "PauseGame"};
+
+// the controls the engine drives by, index into kControlNames
+enum class DriveControl { kAccelerate = 0, kBrake = 1, kTurnLeft = 2, kTurnRight = 3, kFire = 8 };
 
 struct ControlBindings {
     int device = 0;  // the active one, index into kDeviceNames
@@ -107,12 +111,16 @@ KeyBindings load_key_bindings(const IniFile& ini);
 KeyBindings load_key_bindings_file(const std::string& path);
 // The keys of player 1 or 2: control<n>.ini of the save folder (what the controls page saved), else of the game.
 KeyBindings load_player_keys(const std::string& game_dir, const std::string& save_dir, int player);
+// All sections of the same file; the defaults if it cannot be read.
+ControlBindings load_player_controls(const std::string& game_dir, const std::string& save_dir, int player);
+// Takes over the keys of the five controls. Keys make the keyboard the active device; without any key the device stays.
+void set_keys(ControlBindings& bindings, const KeyBindings& keys);
 // The keys of PauseGame in game.ini of the game folder ([Keyboard], loaded by Race::Start 0x00413800). P, as in the
 // file of the game, if it cannot be read or does not bind the control.
 std::vector<int> load_pause_keys(const std::string& game_dir);
 // The five controls of [Keyboard] into control<n>.ini of the save folder, everything else as the file of the save
-// folder has it, else the game's own (which stays as it is), else the defaults. Keys make the keyboard the active
-// device; without any key the device stays. false without a save folder or on a write error.
+// folder has it, else the game's own (which stays as it is), else the defaults (set_keys). false without a save folder
+// or on a write error.
 bool save_player_keys(const std::string& game_dir, const std::string& save_dir, int player, const KeyBindings& keys);
 
 }  // namespace funk

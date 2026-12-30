@@ -15,6 +15,7 @@
 #include "re/sdl/window.h"
 #include "sdl_gamepad.h"
 #include "sdl_input.h"
+#include "sim/driver_input.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
 #include "ui/internal_menu.h"
@@ -64,13 +65,14 @@ public:
     RaceResult run(const RaceSetup& setup) override;
     bool racing() const { return racing_; }  // inside run()
 
-    const std::array<KeyBindings, 2>* keys = nullptr;  // of the session: what the controls page changes
-    SdlGamepad* pad = nullptr;                         // nullptr: no pads (original mode)
-    ui::InternalMenu* menu = nullptr;                  // the F10 menu
-    Performance* performance = nullptr;                // Ctrl+F11; the window draws it
-    std::uint32_t seed = 0;                            // g_random at the start of the next race
-    float zoom = 1.0f;                                 // of the race view; the F10 menu changes it during a race
-    bool original = false;                             // the original's 800 x 600, no zoom
+    std::array<ControlBindings, 2> controls;  // of the session: what the controls page changes
+    sim::MouseStick mouse;                    // the menus move it too
+    SdlGamepad* pad = nullptr;                // nullptr: no pads (original mode)
+    ui::InternalMenu* menu = nullptr;         // the F10 menu
+    Performance* performance = nullptr;       // Ctrl+F11; the window draws it
+    std::uint32_t seed = 0;                   // g_random at the start of the next race
+    float zoom = 1.0f;                        // of the race view; the F10 menu changes it during a race
+    bool original = false;                    // the original's 800 x 600, no zoom
 
 private:
     re::sdl::Window& window_;

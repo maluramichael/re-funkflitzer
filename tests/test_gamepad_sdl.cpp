@@ -84,8 +84,10 @@ RE_TEST(sdl_pads_drive_and_work_the_menus) {
     one.axis(SDL_CONTROLLER_AXIS_LEFTX, -20308);    // halfway between the dead zone and the end
     one.button(SDL_CONTROLLER_BUTTON_X, true);
     window.pump_messages();
-    const auto down = [&window](int vk) { return window.key_down(vk); };
-    funk::sim::DriverKeys driver = funk::sim::driver_keys(down, nullptr, pads.state(first));
+    funk::sim::DeviceInput devices;
+    devices.key_down = [&window](int vk) { return window.key_down(vk); };
+    devices.pad = pads.state(first);
+    funk::sim::DriverKeys driver = funk::sim::driver_keys(devices, nullptr);
     check(driver.accelerate && near(driver.accelerate_value, 0.5f), "half the trigger, half the throttle");
     check(driver.left && near(driver.left_value, 0.5f) && !driver.right, "half the stick, half the steering");
     check(driver.fire && !driver.brake, "X fires, no brake");
@@ -95,7 +97,8 @@ RE_TEST(sdl_pads_drive_and_work_the_menus) {
     e.key.keysym.sym = SDLK_UP;
     SDL_PushEvent(&e);
     window.pump_messages();
-    driver = funk::sim::driver_keys(down, nullptr, pads.state(first));
+    devices.pad = pads.state(first);
+    driver = funk::sim::driver_keys(devices, nullptr);
     check(driver.accelerate_value == 1.0f && near(driver.left_value, 0.5f), "a held key counts fully next to the pad");
 
     one.axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, -32768);

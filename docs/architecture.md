@@ -11,7 +11,7 @@ The engine reads every file format of the game and draws the race picture (backd
 The sprites and props of the track scripts become draw calls in `engine/sim/script_draw`; the graphics options set the brightness of the track palette and leave out the ambient sprites.
 Escape and the pause key of a race are `RacePause` in `app/race_loop`.
 The simulation (`engine/sim`), the pickup boxes, the six weapons and the sound run, and so does the whole circuit mode (`flow/cup`).
-Mouse and joystick driving are missing.
+The mouse drives as a stick (`sim/driver_input`, [race](architecture/race.md)); joystick driving through the bindings is missing.
 
 ## Layers
 

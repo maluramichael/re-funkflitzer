@@ -590,7 +590,7 @@ int run_menu(const Options& o) {
         funk::Session& session = screen.flow().session();
         session.key_down = [&window](int vk) { return window.key_down(vk); };
         session.original = settings.original;
-        runner.keys = session.keys;
+        runner.controls = session.controls();
         funk::Prefs& prefs = session.prefs;
         prefs.sound_volume = settings.sound.sound;
         prefs.engine_volume = settings.sound.engine;
@@ -599,7 +599,7 @@ int run_menu(const Options& o) {
         screen.flow().on_prefs = [&](const funk::Prefs& p) {
             settings.sound = {p.sound_volume, p.engine_volume, p.announcer_volume, p.music_volume};
             if (sound) sound->set_volumes(volumes_of(settings.sound));
-            runner.keys = session.keys;
+            runner.controls = session.controls();
             if (!unattended) funk::save_settings(ini, settings);
         };
         screen.blur_borders = d.blur_borders;
@@ -616,7 +616,7 @@ int run_menu(const Options& o) {
             screen.blur_borders = settings.display.blur_borders;
             runner.zoom = settings.display.zoom;
             performance.apply(settings.display);
-            runner.keys = session.keys;
+            runner.controls = session.controls();
             if (sound) sound->set_volumes(volumes_of(settings.sound));
             if (!unattended) funk::save_settings(ini, settings);
         };
@@ -639,6 +639,7 @@ int run_menu(const Options& o) {
             const DWORD now = GetTickCount();
             if (o.seconds > 0 && now - began >= o.seconds * 1000.0) break;
             funk::WindowInput input = window.take_input();
+            runner.mouse.move(input.mouse_dx, input.mouse_dy);
             performance.take_keys(input);
             if (!settings.original) {
                 for (const int vk : pad.menu_keys(window.hwnd())) input.keys.push_back({vk, 0, false, false});
@@ -786,6 +787,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         DWORD last_tick = GetTickCount();
         DWORD owed = 0;
         const funk::KeyBindings keys = funk::load_key_bindings_file(o.game + "/control1.ini");
+        funk::ControlBindings bindings;  // the keyboard only, whatever device the file has
+        funk::set_keys(bindings, keys);
         if (o.human && !o.autopilot) {
             re::log_line("control1.ini: %zu keys for Accelerate, Brake, TurnLeft, TurnRight, Fire",
                          keys.accelerate.size() + keys.brake.size() + keys.turn_left.size() + keys.turn_right.size() +
@@ -801,8 +804,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                 if (owed > 160) owed = 160;
                 // Vehicle::OnInput once per frame (message 0x1001), then the steps the clock owes (0x1002)
                 if (!sim.vehicles.empty() && sim.vehicles[0].is_human() && sim.vehicles[0].control != 2) {
-                    const auto down = [&window](int key) { return window.key_down(key); };
-                    sim.vehicles[0].on_input(funk::sim::driver_keys(down, &keys, {}));
+                    funk::sim::DeviceInput devices;
+                    devices.key_down = [&window](int key) { return window.key_down(key); };
+                    sim.vehicles[0].on_input(funk::sim::driver_keys(devices, &bindings));
                 }
                 while (owed >= 16 && !race_over) {
                     sim.step();

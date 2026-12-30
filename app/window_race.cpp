@@ -76,7 +76,7 @@ WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::st
       game_dir_(std::move(game_dir)),
       autopilot_(autopilot) {
     // after game_dir_, which is declared later
-    keys = {load_key_bindings_file(game_dir_ + "/control1.ini"), load_key_bindings_file(game_dir_ + "/control2.ini")};
+    controls = {load_player_controls(game_dir_, "", 1), load_player_controls(game_dir_, "", 2)};
 }
 
 RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
@@ -113,7 +113,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
 
     Win32RaceWindow race_window(window_, presenter_, pad);
     RaceLoopOptions loop;
-    loop.keys = &keys;
+    loop.controls = &controls;
+    loop.mouse = &mouse;
     loop.pause_keys = load_pause_keys(game_dir_);
     loop.menu = menu;
     loop.performance = performance;

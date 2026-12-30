@@ -1,5 +1,6 @@
 #pragma once
-// What one human driver holds, from the keyboard and the game pad. Both race windows (Windows, SDL) use it.
+// What one human driver holds, from the active device of the player and the game pad. Both race windows (Windows, SDL)
+// use it.
 #include <functional>
 
 #include "data/controls.h"
@@ -8,8 +9,27 @@
 
 namespace funk::sim {
 
-// `key_down` answers for a virtual key code. `keys` are the bound keys, nullptr: the arrows or W A S D and Space. A
-// held key counts fully, else the pad as far as it is pressed.
-DriverKeys driver_keys(const std::function<bool(int)>& key_down, const KeyBindings* keys, const PadButtons& pad);
+// The mouse as a stick that stays where it was pushed (GameInputManager::MoveAxis 0x0044d7e0, axis x and y of device
+// 1). The original clears it only when the program starts: it also moves in the menus and in a pause, and a race begins
+// with the deflection it has.
+struct MouseStick {
+    float x = 0;  // -1 to 1, right is positive
+    float y = 0;  // -1 to 1, down is positive
+    // 100 pixels are a full deflection.
+    void move(int dx, int dy);
+};
+
+// The state of the devices in this pass.
+struct DeviceInput {
+    std::function<bool(int)> key_down;  // answers for a virtual key code
+    MouseStick mouse;
+    bool mouse_left = false;  // button1
+    bool mouse_right = false;
+    PadButtons pad;
+};
+
+// `bindings` nullptr: the arrows or W A S D and Space. What the active device holds counts, else the pad as far as it
+// is pressed.
+DriverKeys driver_keys(const DeviceInput& input, const ControlBindings* bindings);
 
 }  // namespace funk::sim

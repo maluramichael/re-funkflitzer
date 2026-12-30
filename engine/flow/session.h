@@ -2,6 +2,7 @@
 // What the menus know while the program goes from the main menu to a race and back (g_unk0x010dac60 and g_profile in
 // the original, src/menus/signin.h).
 #include <array>
+#include <cstddef>
 #include <functional>
 #include <random>
 #include <string>
@@ -37,6 +38,13 @@ struct Session {
     bool original = false;                        // original mode: the menus leave out what the engine adds
     std::function<bool(int)> key_down;            // whether a virtual key is held, set by the window; none: no key
     std::mt19937 random{std::random_device{}()};  // the grid and the computer cars; tests seed it
+    // What the players drive with: control<n>.ini with the keys of now, which may not be saved.
+    std::array<ControlBindings, 2> controls() const {
+        std::array<ControlBindings, 2> all{load_player_controls(game_dir, save_dir, 1),
+                                           load_player_controls(game_dir, save_dir, 2)};
+        for (std::size_t i = 0; i < all.size(); ++i) set_keys(all[i], keys[i]);
+        return all;
+    }
     CupRules cup() { return CupRules(game_ini, random); }
     int cup_kind = 0x6a7;              // g_trackKind: the button of the cup kind chosen last
     bool play_intro_film = false;      // the logos ran without a skip: Intro.avi comes before the main menu

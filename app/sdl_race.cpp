@@ -84,7 +84,8 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
 
     SdlRaceWindow race_window(window_, &input_, pad, performance);
     RaceLoopOptions options;
-    options.keys = keys;
+    options.controls = &controls;
+    options.mouse = &mouse;
     options.pause_keys = load_pause_keys(game_dir_);
     options.menu = menu;
     options.performance = performance;

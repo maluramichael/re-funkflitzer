@@ -159,26 +159,118 @@ RE_TEST(vehicle_input_like_the_control_messages) {
 }
 
 RE_TEST(driver_keys_from_keyboard_and_pad) {
-    funk::PadButtons pad;
-    pad.accelerate_value = 0.5f;
-    pad.left_value = 0.25f;
+    funk::sim::DeviceInput input;
+    input.pad.accelerate_value = 0.5f;
+    input.pad.left_value = 0.25f;
     funk::KeyBindings keys;
     keys.accelerate = {'I'};
-    keys.fire = {'F'};
+    keys.fire = {0x11, 'F'};
+    funk::ControlBindings bindings;
+    funk::set_keys(bindings, keys);
 
-    const auto holds_i = [](int key) { return key == 'I'; };
-    funk::sim::DriverKeys d = funk::sim::driver_keys(holds_i, &keys, pad);
+    input.key_down = [](int key) { return key == 'I' || key == 'F'; };
+    funk::sim::DriverKeys d = funk::sim::driver_keys(input, &bindings);
     check(d.accelerate && d.accelerate_value == 1.0f, "a held key counts fully");
     check(d.left && d.left_value == 0.25f, "else the pad value");
-    check(!d.brake && !d.right && !d.fire && d.brake_value == 0.0f, "nothing held");
+    check(!d.brake && !d.right && !d.fire && d.brake_value == 0.0f, "nothing held, half a chord does not fire");
 
-    check(funk::sim::driver_keys([](int key) { return key == 'F'; }, &keys, {}).fire, "fire from the key");
-    pad.fire = true;
-    check(funk::sim::driver_keys(holds_i, &keys, pad).fire, "fire from the pad");
+    input.pad.fire = true;
+    check(funk::sim::driver_keys(input, &bindings).fire, "fire from the pad");
+    input.pad = {};
+    input.key_down = [](int key) { return key == 0x11 || key == 'F'; };
+    check(funk::sim::driver_keys(input, &bindings).fire, "fire from the chord");
 
-    const auto holds_w_and_right = [](int key) { return key == 'W' || key == re::kVkRight || key == re::kVkSpace; };
-    d = funk::sim::driver_keys(holds_w_and_right, nullptr, {});
-    check(d.accelerate && d.right && d.fire && !d.brake && !d.left, "without bound keys: arrows, W A S D, Space");
+    input.key_down = [](int key) { return key == 'W' || key == re::kVkRight || key == re::kVkSpace; };
+    d = funk::sim::driver_keys(input, nullptr);
+    check(d.accelerate && d.right && d.fire && !d.brake && !d.left, "without bindings: arrows, W A S D, Space");
+}
+
+RE_TEST(mouse_stick_adds_up_and_stays) {
+    funk::sim::MouseStick stick;
+    stick.move(100, -100);
+    check(stick.x == 1.0f && stick.y == -1.0f, "100 pixels are a full deflection");
+    stick.move(500, 0);
+    check(stick.x == 1.0f, "not more than 1");
+    stick.move(0, 0);
+    check(stick.x == 1.0f && stick.y == -1.0f, "it does not centre itself");
+    stick.move(-50, 150);
+    check(std::fabs(stick.x - 0.5f) < 1e-6f && std::fabs(stick.y - 0.5f) < 1e-6f, "back from the end at once");
+}
+
+namespace {
+
+// Player 1 with the default bindings and the mouse as the active device.
+funk::ControlBindings mouse_bindings() {
+    funk::ControlBindings bindings = funk::default_control_bindings(1);
+    bindings.device = 1;
+    return bindings;
+}
+
+std::string& mouse_words(funk::ControlBindings& bindings, funk::DriveControl control) {
+    return bindings.words[1][static_cast<std::size_t>(control)];
+}
+
+}  // namespace
+
+RE_TEST(driver_keys_from_the_mouse) {
+    const funk::ControlBindings bindings = mouse_bindings();
+    funk::sim::DeviceInput input;
+    input.key_down = [](int) { return true; };
+    funk::sim::DriverKeys d = funk::sim::driver_keys(input, &bindings);
+    check(!d.accelerate && !d.brake && !d.left && !d.right && !d.fire, "the keyboard is not the device");
+
+    input.mouse.move(0, -100);
+    d = funk::sim::driver_keys(input, &bindings);
+    check(d.accelerate && d.accelerate_value == 1.0f && !d.brake && !d.left && !d.right, "up accelerates");
+
+    input.mouse = {};
+    input.mouse.move(-55, 100);
+    d = funk::sim::driver_keys(input, &bindings);
+    check(d.brake && d.brake_value == 1.0f && !d.accelerate, "down brakes");
+    check(d.left && std::fabs(d.left_value - 0.5f) < 1e-5f && !d.right, "half the way after the dead zone");
+
+    input.mouse = {};
+    input.mouse.move(9, -9);
+    d = funk::sim::driver_keys(input, &bindings);
+    check(!d.right && !d.accelerate, "the dead zone");
+
+    input.mouse_right = true;
+    check(!funk::sim::driver_keys(input, &bindings).fire, "button2 does not fire");
+    input.mouse_left = true;
+    check(funk::sim::driver_keys(input, &bindings).fire, "button1 fires");
+}
+
+RE_TEST(driver_keys_from_changed_mouse_bindings) {
+    funk::ControlBindings bindings = mouse_bindings();
+    mouse_words(bindings, funk::DriveControl::kAccelerate) = "button2 hat-center banana";
+    mouse_words(bindings, funk::DriveControl::kBrake) = "button1 yaxis+";
+    mouse_words(bindings, funk::DriveControl::kTurnLeft) = "zaxis- hat-up";
+    mouse_words(bindings, funk::DriveControl::kFire) = "xaxis+";
+    funk::sim::DeviceInput input;
+    input.key_down = [](int) { return false; };
+    input.mouse_right = true;
+    input.mouse.move(60, 55);
+    funk::sim::DriverKeys d = funk::sim::driver_keys(input, &bindings);
+    check(d.accelerate && d.accelerate_value == 1.0f, "a button counts fully, words without a meaning are left out");
+    check(!d.brake && !d.left && !d.fire, "half a chord, what a mouse does not have, an axis before its end");
+
+    input.mouse_left = true;
+    input.mouse.move(100, 0);
+    d = funk::sim::driver_keys(input, &bindings);
+    check(d.brake && std::fabs(d.brake_value - 0.5f) < 1e-5f, "the axis of a chord gives the value");
+    check(d.fire, "an axis at its end fires");
+}
+
+RE_TEST(key_bindings_reach_the_driving_device) {
+    funk::ControlBindings bindings = mouse_bindings();
+    funk::set_keys(bindings, {});
+    check(bindings.device == 1, "without keys the mouse stays");
+    funk::KeyBindings keys;
+    keys.accelerate = {'Q'};
+    funk::set_keys(bindings, keys);
+    funk::sim::DeviceInput input;
+    input.key_down = [](int key) { return key == 'Q'; };
+    check(bindings.device == 0 && funk::sim::driver_keys(input, &bindings).accelerate, "a bound key takes over");
 }
 
 RE_TEST_DATA(sim_race_with_a_human_car_ends) {

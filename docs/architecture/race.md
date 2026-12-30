@@ -56,6 +56,13 @@ It moves the clock, updates the vehicles in index order (vehicle i sees the alre
 Random numbers are stepped at every place the original steps them, the sounds of a human driver included, so the random state stays the same.
 A vehicle can be a human driver (vehicle 0 with `-human`, any place of the grid from the menus; keys from `control1.ini` through `data/controls`, applied once per frame before the steps like the original's message 0x1001) or the computer driver in the human car (`-autopilot`); the race ends when every vehicle has finished and the end delay has run out (`RaceSim::is_over`).
 
+The controls of a human come from the active device of `control<n>.ini` (`sim/driver_input`): the keyboard, or the mouse as a stick that never centres itself.
+`MoveAxis` (`0x0044d7e0`) gets the pointer position from `ForwardMouse` (`0x004066c0`) through `SetMouseState` (`0x0044da30`). It first stores the offset from the middle of the window, then overwrites it with `clamp(old + (position - last position) * 0.01, -1, 1)`; only this sum remains, so 100 pixels are a full deflection.
+Nothing resets the axes after the constructor of the input manager (`0x0044cfc0`): the pointer moves the stick in the menus and in a pause too, and a race begins with the deflection it has. So the race runners keep one `MouseStick` for the whole program.
+The first position of the original counts from (0, 0), which usually pushes the stick to the lower right end; here the first position is no movement.
+A binding holds from 10 % deflection on, and `ScaleAxis` (`0x0044f810`) stretches the rest to 0 to 1. Fire needs exactly 1 (`Vehicle::OnInput`, `0x0041e7f0`), so an axis fires only at its end.
+Control mode 1 of a vehicle (toggled by `Trick1`) is steering by screen direction with any device; the engine does not have it.
+
 ### Track script
 
 The track script (`sim/script_vm`, `script_objects`, `script_functions`, `vehicle_script`) runs the start code in `RaceSim::load`, the tasks of the parts the vehicles touch and the values of vehicles, parts, props, sprites and sounds in the same order as the original, one frame later than the vehicles of the same step because a recorded frame already holds its script.

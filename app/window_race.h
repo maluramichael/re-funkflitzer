@@ -11,6 +11,7 @@
 #include "platform/gamepad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
+#include "sim/driver_input.h"
 #include "ui/internal_menu.h"
 #include "ui/performance.h"
 
@@ -31,7 +32,7 @@ public:
     bool original = false;
     // the pads, shared with the menus; nullptr: no pads (original mode)
     Gamepad* pad = nullptr;
-    // the F10 menu; nullptr: none. It may change `zoom` and `keys` during a race.
+    // the F10 menu; nullptr: none. It may change `zoom` and `controls` during a race.
     ui::InternalMenu* menu = nullptr;
     Performance* performance = nullptr;  // Ctrl+F11 in the race; the presenter draws it
     float zoom;
@@ -39,9 +40,10 @@ public:
     // the random state at the start of the next race; the original takes it from the clock
     std::uint32_t seed;
 
-    // the keys of the human cars, player 1 and 2: control<n>.ini of the game until the menus set those of the controls
-    // page
-    std::array<KeyBindings, 2> keys;
+    // the bindings of the human cars, player 1 and 2: control<n>.ini of the game until the menus set those of the
+    // controls page
+    std::array<ControlBindings, 2> controls;
+    sim::MouseStick mouse;  // the menus move it too
 
 private:
     bool racing_ = false;

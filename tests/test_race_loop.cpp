@@ -39,6 +39,10 @@ public:
 
     milliseconds elapsed() const { return std::chrono::duration_cast<milliseconds>(now - Time{}); }
     void press(int vk) { input_.keys.push_back({vk, 0, false, false}); }
+    void move_mouse(int dx, int dy) {
+        input_.mouse_dx += dx;
+        input_.mouse_dy += dy;
+    }
 
     bool pump() override {
         ++passes;
@@ -81,6 +85,7 @@ struct Race {
     funk::sim::RacePicture picture;
     FakeWindow window;
     funk::Session session;
+    std::array<funk::ControlBindings, 2> controls;
     funk::ui::InternalMenu menu;
     funk::RaceLoopOptions options;
     float zoom = 1.0f;
@@ -89,10 +94,11 @@ struct Race {
     explicit Race(const std::string& game_dir, int cars = 1)
         : picture(loaded(game_dir, cars), track, game_dir + "/Data"),
           session(game_dir, ""),
+          controls(session.controls()),
           menu(game_dir, session, default_settings(), true) {
         picture.settle();
         session.key_down = [this](int vk) { return window.key_down(vk); };
-        options.keys = &session.keys;
+        options.controls = &controls;
         options.menu = &menu;
         options.zoom = &zoom;
         options.fonts = &fonts;
@@ -333,7 +339,7 @@ RE_TEST_DATA(race_loop_pause_is_silent) {
 
 RE_TEST_DATA(race_loop_escape_does_nothing_in_a_race_of_track) {
     Race race(game_dir);
-    race.options.keys = nullptr;
+    race.options.controls = nullptr;
     race.window.held.insert('P');
     race.press_at(0, re::kVkEscape);
     race.play(100);
@@ -364,7 +370,7 @@ RE_TEST_DATA(race_loop_shows_the_finish_for_two_seconds) {
     check(race.sim.frames == frames, "no step after the end");
 
     race.window.now = {};
-    race.options.keys = nullptr;
+    race.options.controls = nullptr;
     check(race.run(), "-track: closed after the finish");
     check(race.window.elapsed() == milliseconds(10000), "-track: stays until the window is closed");
 }
@@ -431,6 +437,37 @@ RE_TEST_DATA(race_loop_view_follows_the_window_and_the_zoom) {
     race.run();
     const std::vector<std::pair<int, int>> expected = {{800, 600}, {1200, 600}, {600, 300}, {600, 300}};
     check(sizes == expected, "the last one is a window without a size");
+}
+
+// The stick is moved in every pass, also in a pause, and keeps its deflection for the next race.
+RE_TEST_DATA(race_loop_mouse_drives_the_player_who_chose_it) {
+    funk::sim::MouseStick stick;
+    {
+        Race race(game_dir, 2);
+        race.sim.vehicles[0].control = 0;  // the player instead of the computer driver
+        race.controls[0].device = 1;
+        race.options.mouse = &stick;
+        race.press_at(400, re::kVkEscape);
+        float throttle = 0, wheel = 0;
+        race.play(800, [&](long long ms) {
+            if (ms == 100) race.window.move_mouse(-300, -100);
+            if (ms == 400) throttle = race.sim.vehicles[0].throttle, wheel = race.sim.vehicles[0].wheel;
+            if (ms == 600) race.window.move_mouse(100, 0);
+        });
+        race.run();
+        check(throttle == 1.0f && wheel == -1.0f, "up and left: full throttle, full left");
+        check(std::abs(stick.x) < 1e-6f && stick.y == -1.0f, "moved in the pause too");
+    }
+    for (const int device : {0, 1}) {
+        Race race(game_dir);
+        race.sim.vehicles[0].control = 0;
+        race.controls[0].device = device;
+        race.options.mouse = &stick;
+        race.play(100);
+        race.run();
+        check(race.sim.vehicles[0].throttle == (device == 1 ? 1.0f : 0.0f),
+              device == 1 ? "a race begins with the deflection" : "the keyboard is the device, the mouse does nothing");
+    }
 }
 
 RE_TEST_DATA(race_loop_ends_after_the_given_seconds) {
