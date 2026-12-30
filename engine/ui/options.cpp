@@ -168,6 +168,10 @@ void ControlPrefs::key(int vk, int, bool, bool) {
     fields_.key(vk);
 }
 
+void ControlPrefs::key_up(int vk) {
+    fields_.key_up(vk);
+}
+
 RacePrefs::RacePrefs(Resources& resources, Session& session)
     : PrefsPage(resources, session, "prefs_race.tbi", {0x57b, 0, 0x57a, 0x59d, 0x59c, 0x59b, 0x59a}) {
     if (!ok()) return;

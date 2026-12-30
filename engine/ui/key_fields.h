@@ -34,8 +34,11 @@ public:
     bool waiting() const { return capture_ != nullptr; }
     // One step of time: the field blinks, the time runs out.
     void step();
-    // The key goes to the waiting field and leaves every other control of both players.
+    // A key went down (BindingCapture::OnInput, 0x42a150): it goes to the waiting field and leaves every other control
+    // of both players. After Shift, Control or Alt the field waits on: a second key makes the chord.
     void key(int vk);
+    // A key went up: a modifier that still waits is bound alone.
+    void key_up(int vk);
     // BindingCapture::Finish, 0x429ff0
     void finish();
 

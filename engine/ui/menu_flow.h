@@ -41,6 +41,7 @@ public:
     // A key for the current menu; Return and Escape then press its default or cancel control (HandleMenuKeys,
     // 0x409660).
     void key(int vk, int ch, bool shift, bool ctrl);
+    void key_up(int vk);
     bool quit() const { return quit_; }
     // From any page straight into a single race against the computer. It saves nothing.
     void jump(const Jump& to);

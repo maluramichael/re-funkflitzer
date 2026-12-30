@@ -105,6 +105,10 @@ MouseState MenuFlow::pointer() const {
 // else the first one marked default (0x10); Escape the first one marked cancel (0x20) (FindControls, which asks for
 // nothing else). Tab and the arrows take the focus on (NextControl, FindControlInDirection) and ShowControl puts the
 // pointer over it, which shows the control the way the mouse would.
+void MenuFlow::key_up(int vk) {
+    if (!menus_.empty()) current().key_up(vk);
+}
+
 void MenuFlow::key(int vk, int ch, bool shift, bool ctrl) {
     if (menus_.empty()) return;
     const bool all = current().wants_all_keys();

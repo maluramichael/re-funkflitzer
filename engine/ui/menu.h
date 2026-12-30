@@ -50,6 +50,8 @@ public:
     virtual void step(const MouseState& state) { page_->step(state); }
     // A key went down: `vk` the virtual key, `ch` the character it types (0 if none).
     virtual void key(int /*vk*/, int /*ch*/, bool /*shift*/, bool /*ctrl*/) {}
+    // A key went up.
+    virtual void key_up(int /*vk*/) {}
     // The menu takes every key itself (a field waiting for a key to bind): Return and Escape press nothing.
     virtual bool wants_all_keys() const { return false; }
     void draw(Canvas& canvas) { page_->draw(canvas); }

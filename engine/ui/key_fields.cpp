@@ -9,6 +9,11 @@ namespace funk::ui {
 namespace {
 constexpr int kStepMs = 16;
 constexpr int kControls[] = {1, 2, 3, 4, 9};
+
+// g_modifierKeys (0x463430): Shift, Control and Alt may be the first key of a chord
+bool is_modifier(int vk) {
+    return vk >= 0x10 && vk <= 0x12;
+}
 }  // namespace
 
 std::vector<int>& keys_of(KeyBindings& keys, int control) {
@@ -92,6 +97,7 @@ bool KeyFields::start(int id) {
 void KeyFields::step() {
     if (capture_ == nullptr) return;
     if (--steps_left_ <= 0) {
+        keys(waiting_).clear();  // a modifier that still waits is not bound either
         finish();
         return;
     }
@@ -102,12 +108,20 @@ void KeyFields::step() {
     }
 }
 
-// The original also takes a chord of a modifier and a key ("Control 1") by waiting for the release; the menus get no
-// releases, so Shift and Control are bound alone. A chord still works from control<n>.ini.
+// While the field waits, its keys are empty or the one modifier that was pressed first.
 void KeyFields::key(int vk) {
     if (capture_ == nullptr || vk == 0 || reserved_key(vk) || key_name(vk).empty()) return;
-    keys(waiting_) = {vk};
-    finish();
+    std::vector<int>& bound = keys(waiting_);
+    if (!bound.empty() && bound.front() == vk) return;  // the modifier repeats
+    const bool wait = bound.empty() && is_modifier(vk);
+    bound.push_back(vk);
+    if (!wait) finish();
+}
+
+void KeyFields::key_up(int vk) {
+    if (capture_ == nullptr) return;
+    const std::vector<int>& bound = keys(waiting_);
+    if (!bound.empty() && bound.front() == vk) finish();
 }
 
 void KeyFields::finish() {

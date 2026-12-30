@@ -75,6 +75,7 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
     // over the F10 menu the menus stand still
     if (internal_ && internal_->input(rest) && !internal_->has_jump()) return;
     for (const WindowInput::Key& k : rest.keys) flow_->key(k.vk, k.ch, k.shift, k.ctrl);
+    for (const int vk : rest.released) flow_->key_up(vk);
     MouseState mouse;
     mouse.valid = to_page(rest.mouse_x, rest.mouse_y, mouse.x, mouse.y);
     if (mouse.valid && flow_->dialog_open()) {  // a dialog takes the pointer in its own pixels, nothing outside it

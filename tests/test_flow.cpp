@@ -40,6 +40,11 @@ void shot(funk::ui::MenuFlow& flow, const std::string& name) {
           "write " + name);
 }
 
+// A key goes down that types nothing.
+void key_down(funk::ui::MenuFlow& flow, int vk) {
+    flow.key(vk, 0, false, false);
+}
+
 std::string click(funk::ui::MenuFlow& flow, int id) {
     const std::string before = flow.page();
     const int races = flow.races();
@@ -432,11 +437,11 @@ RE_TEST_DATA(menu_flow_controls_page_binds_a_key) {
     const std::vector<int> w = {'W'};
     check(session.keys[0].accelerate == w, "W accelerates (control1.ini of the game)");
     press(flow, 0x4c4);
-    flow.key('W', 0, false, false);
+    key_down(flow, 'W');
     check(session.keys[0].brake == w && session.keys[0].accelerate.empty(), "W brakes now, accelerate is free");
     press(flow, 0x4c1);
-    flow.key(0x1b, 0, false, false);  // Escape is never bound
-    flow.key(0x26, 0, false, false);
+    key_down(flow, 0x1b);  // Escape is never bound
+    key_down(flow, 0x26);
     check(session.keys[0].accelerate == std::vector<int>{0x26}, "Up accelerates");
     check(funk::german_binding_text(funk::binding_text(session.keys[0].accelerate)) == "Aufw\xe4rts", "German name");
     check(click(flow, 0x4b4) == "prefs_race.tbi" && click(flow, 0x57b) == "prefs_controls.tbi", "the tabs");
@@ -451,6 +456,42 @@ RE_TEST_DATA(menu_flow_controls_page_binds_a_key) {
     check(back.brake == w && back.accelerate == std::vector<int>{0x26} && back.fire == session.keys[0].fire,
           "control1.ini of the save folder");
     std::filesystem::remove_all(save_dir);
+}
+
+// A modifier waits for a second key, which gives a chord, or for its release, which binds it alone; after five
+// seconds nothing is bound (BindingCapture::OnInput 0x42a150).
+RE_TEST_DATA(controls_page_binds_a_chord) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x83a) == "prefs_controls.tbi", "the controls page");
+    constexpr int kShift = 0x10, kControl = 0x11;
+    const std::vector<int>& brake = session.keys[0].brake;
+    const auto german = [&] { return funk::german_binding_text(funk::binding_text(brake)); };
+
+    press(flow, 0x4c4);
+    key_down(flow, kControl);
+    key_down(flow, kControl);  // the key repeats
+    check(flow.current().wants_all_keys(), "Control waits for more");
+    key_down(flow, '1');
+    check(!flow.current().wants_all_keys() && brake == std::vector<int>{kControl, '1'}, "Control 1");
+    check(german() == "Strg 1", "German chord: " + german());
+
+    press(flow, 0x4c4);
+    key_down(flow, kShift);
+    flow.key_up('Q');  // another key going up changes nothing
+    check(flow.current().wants_all_keys(), "Shift waits");
+    flow.key_up(kShift);
+    check(!flow.current().wants_all_keys() && brake == std::vector<int>{kShift}, "Shift alone");
+
+    press(flow, 0x4c4);
+    key_down(flow, kControl);
+    for (int i = 0; i < 400; ++i) flow.step({});
+    check(!flow.current().wants_all_keys() && brake.empty(), "too late, nothing is bound");
 }
 
 // The list of the cup sign-in shows three players; its scroll bar brings the fourth into view.
@@ -743,11 +784,11 @@ RE_TEST_DATA(menu_flow_return_and_escape) {
     const auto run = [&flow](int steps) {
         for (int i = 0; i < steps; ++i) flow.step(MouseState{});
     };
-    flow.key(0x1b, 0, false, false);
+    key_down(flow, 0x1b);
     run(10);
     check(flow.dialog_open() && flow.current().page().find(0x2009) != nullptr, "Escape: the question");
     run(30);
-    flow.key(0x1b, 0, false, false);
+    key_down(flow, 0x1b);
     run(10);
     check(!flow.dialog_open() && !flow.quit(), "Escape again: no");
     {  // the pointer over Streckenrennen: Return takes that one, not the default
@@ -756,16 +797,16 @@ RE_TEST_DATA(menu_flow_return_and_escape) {
         over.x = c ? c->x + c->width / 2 : 0;
         over.y = c ? c->y + c->height / 2 : 0;
         for (int i = 0; i < 3; ++i) flow.step(over);
-        flow.key(0x0d, 0, false, false);
+        key_down(flow, 0x0d);
         for (int i = 0; i < 400 && flow.page() == "MainMenu.tbi"; ++i) flow.step(over);
         check(flow.page() == "circ_signin.tbi", "Return over Streckenrennen: " + flow.page());
         flow.start();
     }
-    flow.key(0x0d, 0, false, false);  // the first choice, against the computer
+    key_down(flow, 0x0d);  // the first choice, against the computer
     run(400);
     check(flow.page() == "enter_name.tbi", "Return: the first choice: " + flow.page());
     run(60);
-    flow.key(0x0d, 0, false, false);
+    key_down(flow, 0x0d);
     run(400);
     check(flow.page() != "enter_name.tbi", "Return goes on from the name: " + flow.page());
 }
@@ -807,15 +848,15 @@ RE_TEST_DATA(menu_flow_tab_and_arrows) {
         for (int i = 0; i < steps; ++i) flow.step(MouseState{});
     };
     run(5);
-    flow.key(0x09, 0, false, false);  // the first in the order: Gegen den Computer
+    key_down(flow, 0x09);  // the first in the order: Gegen den Computer
     run(5);
     funk::ui::Control* vs_computer = flow.current().page().find(0x837);
     check(vs_computer != nullptr && !(vs_computer->flags & funk::ui::kFlagHidden), "Tab shows Gegen den Computer");
-    flow.key(0x28, 0, false, false);  // down: Streckenrennen
+    key_down(flow, 0x28);  // down: Streckenrennen
     run(5);
     funk::ui::Control* time_trial = flow.current().page().find(0x838);
     check(time_trial != nullptr && !(time_trial->flags & funk::ui::kFlagHidden), "down shows Streckenrennen");
-    flow.key(0x0d, 0, false, false);
+    key_down(flow, 0x0d);
     run(400);
     check(flow.page() == "circ_signin.tbi", "Return takes it: " + flow.page());
 }
@@ -916,7 +957,7 @@ RE_TEST_DATA(menu_flow_about_the_cars) {
     check(!flow.dialog_open() && flow.page() == garage, "back in the garage");
     press(flow, 0xa30);
     for (int i = 0; i < 20 && !flow.dialog_open(); ++i) flow.step({});
-    flow.key(0x1b, 0, false, false);
+    key_down(flow, 0x1b);
     for (int i = 0; i < 20 && flow.dialog_open(); ++i) flow.step({});
     check(!flow.dialog_open() && flow.page() == garage && !flow.quit(), "Escape leads back too");
 }
@@ -941,10 +982,10 @@ RE_TEST_DATA(menu_flow_keys_before_a_race_of_two) {
     session.keys[0].fire = {'Q'};
     press(flow, 0xc90);  // player 2 fires
     check(flow.current().wants_all_keys() && session.keys[1].fire.empty(), "the field waits");
-    flow.key('Q', 0, false, false);
+    key_down(flow, 'Q');
     check(session.keys[1].fire == std::vector<int>{'Q'} && session.keys[0].fire.empty(), "Q changed the player");
     press(flow, 0xc88);  // player 1 accelerates
-    flow.key(0x0d, 0, false, false);
+    key_down(flow, 0x0d);
     check(session.keys[0].accelerate == std::vector<int>{0x0d} && flow.page() == "race_setup.tbi", "Return is bound");
     press(flow, 0xc83);
     check(session.prefs.flip_view == 0, "player 1 on the left");
@@ -979,7 +1020,7 @@ RE_TEST_DATA(menu_flow_keys_before_a_race_cancel_and_original) {
         const std::vector<int> before = session.keys[0].brake;
         press(flow, 0xc8a);
         check(flow.current().wants_all_keys() != original, original ? "only shown" : "waits for a key");
-        flow.key('P', 0, false, false);
+        key_down(flow, 'P');
         check((session.keys[0].brake == std::vector<int>{'P'}) != original, "the brake");
         check(click(flow, 0xc86) == "MainMenu.tbi" && flow.races() == 0, "the main menu");
         check(session.keys[0].brake == before, "the keys are as before");

@@ -12,6 +12,7 @@ public:
     RaceKeys(Resources& resources, Session& session);  // SetupRaceSetup, 0x42f9e0
     void step(const MouseState& state) override;
     void key(int vk, int ch, bool shift, bool ctrl) override;
+    void key_up(int vk) override;
     bool wants_all_keys() const override { return fields_.waiting(); }
 
 private:

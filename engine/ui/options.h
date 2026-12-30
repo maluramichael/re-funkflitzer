@@ -39,6 +39,7 @@ public:
     ControlPrefs(Resources& resources, Session& session);
     void step(const MouseState& state) override;
     void key(int vk, int ch, bool shift, bool ctrl) override;
+    void key_up(int vk) override;
 
 private:
     int on_command(int id, int input) override;

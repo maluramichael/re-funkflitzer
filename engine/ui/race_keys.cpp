@@ -80,4 +80,8 @@ void RaceKeys::key(int vk, int, bool, bool) {
     fields_.key(vk);
 }
 
+void RaceKeys::key_up(int vk) {
+    fields_.key_up(vk);
+}
+
 }  // namespace funk::ui
