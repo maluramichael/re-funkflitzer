@@ -435,7 +435,7 @@ bool names_folder(const std::string& log, const fs::path& folder, const std::str
 // The zip of tools/build_setup.py --portable in .local/bin, the last by name; a path that does not exist when there is
 // none, so the case below is skipped.
 const char* portable_zip() {
-    static const std::string zip = [] {
+    static const std::string kZip = [] {
         const fs::path bin = fs::path(FUNK_REPO_ROOT) / ".local/bin";
         std::set<std::string> zips;
         std::error_code ignored;
@@ -446,7 +446,7 @@ const char* portable_zip() {
         }
         return (bin / (zips.empty() ? "re-funkflitzer-portable.zip" : *zips.rbegin())).string();
     }();
-    return zip.c_str();
+    return kZip.c_str();
 }
 #endif
 
