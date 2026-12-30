@@ -9,6 +9,8 @@
 #include "re/test.h"
 #include "re/vk.h"
 #include "sdl_input.h"
+#include "sim/race_runner.h"
+#include "ui/menu_flow.h"
 
 using re::test::check;
 
@@ -93,4 +95,41 @@ RE_TEST(sdl_held_buttons_movement_and_releases_reach_the_menus) {
     check(!in.held && !in.right_held, "both released");
     check(in.released.size() == 1 && in.released[0] == re::kVkEscape, "Escape went up");
     check(input.take(window).released.empty(), "a release is taken once");
+}
+
+// The close box, Cmd+Q and Alt+F4: the menus ask as the original does, a race lets them through.
+RE_TEST_DATA(sdl_close_box_asks_in_the_menus) {
+    setenv("FUNKFLITZER_BACKGROUND", "1", 1);
+    re::sdl::Window window("close", 320, 240, nullptr, "FUNKFLITZER_BACKGROUND");
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    window.pump_messages();
+    bool racing = true;
+    window.set_event_hook([&](const void* event) { return funk::hold_close_request(event, flow, racing); });
+
+    // what SDL sends for one click on the close box
+    const auto close = [] {
+        SDL_Event e = {};
+        e.type = SDL_WINDOWEVENT;
+        e.window.event = SDL_WINDOWEVENT_CLOSE;
+        SDL_PushEvent(&e);
+        e = {};
+        e.type = SDL_QUIT;
+        SDL_PushEvent(&e);
+    };
+    close();
+    check(!window.pump_messages() && !flow.dialog_open(), "during a race it closes at once");
+
+    re::sdl::Window menus("close", 320, 240, nullptr, "FUNKFLITZER_BACKGROUND");
+    menus.set_event_hook([&](const void* event) { return funk::hold_close_request(event, flow, racing); });
+    racing = false;
+    close();
+    check(menus.pump_messages() && flow.dialog_open(), "in the menus the question, the window stays");
+    close();
+    check(menus.pump_messages() && flow.dialog_open(), "asked again: still the one question");
 }

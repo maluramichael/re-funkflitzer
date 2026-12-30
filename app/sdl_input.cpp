@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "re/sdl/keymap.h"
+#include "ui/menu_flow.h"
 
 namespace funk {
 
@@ -75,6 +76,14 @@ WindowInput SdlInput::take(const re::sdl::Window& window) {
     out.held = window.mouse_left();
     out.right_held = window.mouse_right();
     return out;
+}
+
+bool hold_close_request(const void* event, ui::MenuFlow& flow, bool racing) {
+    const SDL_Event& e = *static_cast<const SDL_Event*>(event);
+    const bool close = e.type == SDL_QUIT || (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_CLOSE);
+    if (!close || racing || flow.quit()) return false;
+    flow.ask_quit();
+    return true;
 }
 
 }  // namespace funk

@@ -55,6 +55,11 @@ void SdlRaceWindow::wait(bool /*drawn*/, bool /*paused*/) {
 }
 
 RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
+    const struct Racing {
+        bool& flag;
+        explicit Racing(bool& f) : flag(f) { flag = true; }
+        ~Racing() { flag = false; }
+    } racing(racing_);
     sim::RaceSim race;
     Track track;
     HudFonts fonts;

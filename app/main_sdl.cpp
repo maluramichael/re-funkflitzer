@@ -389,6 +389,8 @@ int run_menu(const Options& o) {
         settings.display.performance = level;
         if (!unattended) funk::save_settings(ini, settings);
     };
+    // else SDL turns SIGINT and SIGTERM into SDL_QUIT, and Ctrl+C or kill would only open the exit question
+    SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     re::sdl::Window window("Funk-Flitzer", width, height, nullptr, "FUNKFLITZER_BACKGROUND");
     window.set_overlay(&performance.display);
     set_vsync(window, settings.display.vsync);
@@ -455,6 +457,9 @@ int run_menu(const Options& o) {
         if (!unattended) funk::save_settings(ini, settings);
     };
 
+    window.set_event_hook(
+        [&](const void* event) { return funk::hold_close_request(event, screen.flow(), runner.racing()); });
+
     std::vector<std::string> script;
     std::istringstream list(o.press);
     for (std::string entry; std::getline(list, entry, ',');) script.push_back(entry);
@@ -504,6 +509,7 @@ int run_menu(const Options& o) {
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
+    window.set_event_hook(nullptr);  // screen and runner go before the window
     if (pictures > 0) {
         re::log_line("menus: %lld pictures, %.2f ms each, %dx%d", pictures,
                      std::chrono::duration<double, std::milli>(drawing).count() / static_cast<double>(pictures),

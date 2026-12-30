@@ -62,6 +62,7 @@ public:
         : window_(window), input_(input), sound_(sound), game_dir_(std::move(game_dir)), autopilot_(autopilot) {}
 
     RaceResult run(const RaceSetup& setup) override;
+    bool racing() const { return racing_; }  // inside run()
 
     const std::array<KeyBindings, 2>* keys = nullptr;  // of the session: what the controls page changes
     SdlGamepad* pad = nullptr;                         // nullptr: no pads (original mode)
@@ -77,6 +78,7 @@ private:
     audio::SoundSystem& sound_;
     std::string game_dir_;
     bool autopilot_;
+    bool racing_ = false;
 };
 
 }  // namespace funk

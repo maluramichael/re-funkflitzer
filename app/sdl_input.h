@@ -9,6 +9,15 @@ union SDL_Event;
 
 namespace funk {
 
+namespace ui {
+class MenuFlow;
+}
+
+// For the event hook of the window: a request to close it (close box, Cmd+Q, Alt+F4) opens the exit question of the
+// original (WM_CLOSE -> ShowExitDialog) and is held back, true. During a race and once the answer was yes it passes.
+// assumption: holding back SDL_QUIT also holds back a log out of the system until the player answers.
+bool hold_close_request(const void* event, ui::MenuFlow& flow, bool racing);
+
 class SdlInput {
 public:
     SdlInput();
