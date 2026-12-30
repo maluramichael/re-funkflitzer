@@ -107,6 +107,18 @@ The original takes eleven words typed while it runs (`Cheats::Type` 0x00427b90, 
 - **Cleared:** at every race start (`Vehicles::Load`) and when the upgrade shop opens (`SetupUpgradeShop`, 0x00431460).
 - **MONEY:** in the upgrade shop only, for a player named `i cheat`: 200 dollars, at most 999.99 (`OnUpgradeShop`, 0x004318d0, pays with the next message of the page, within a second by its timer; the engine pays at once).
 - **WIN:** for a player named `i cheat`: player 1 is first and finished, unless a car has finished already (`Vehicles::UpdateRanking`, 0x004228c0).
-- The other nine change driving, the engine does not read them yet.
+
+Nine words change how the cars drive, for everybody in the race:
+
+- **BOUNCY:** a wall gives back the whole speed instead of the part `m_wallCollideCor` (`BounceOffWall`, 0x004115a0), and so do two cars (`BounceOffVehicle`, 0x00411b40, factor 1).
+- **STICKY:** every wheel has the grip gravity * frame time * 5, whatever tyres and load say, also while the car spins on oil (0x004260f0).
+- **SLIPPERY:** the grip of every wheel times 0.2 (0x004260f0). STICKY goes first when both are on.
+- **TURBO:** double top speed, before the slow down and speed up against human players (`Fly` 0x00424ee0, 0x004260f0; also 0x00425920, the other way of driving that the engine does not have).
+- **WAR:** a car that holds nothing and has no weapon running gets a rocket, pickup type 2 (`Vehicle::OnStep`, 0x0041e9f0).
+- **GHOST:** the state of the bubble for all: immune, flickering, and cars drive through each other. Switching it off also ends a real bubble's protection (`OnStep`, 0x0041e9f0).
+- **HITME:** a computer driver with a human car in its way steers straight at it, in normal races too (`Think`, 0x00420570, see above).
+- **MOON and HEAVY:** half and double gravity. Both together are the normal one. Read by `Ground` (0x00424450, the shock absorbers), `Fly`, the slide on the roof (0x004253a0), the grip and the fall of 0x004260f0, and the bomb and the push of an explosion (0x00418ec0, 0x00419080, 0x004193a0).
+
+Places of MOON and HEAVY that the engine has no code for: the flying dirt (`Particle::Update`, 0x004160c0), the hop of control 8 (`Vehicle::Reset`, 0x00423fc0) and the fall of an oil can (0x0041a030, a state the original never enters).
 
 Read from the code, not compared with a recording of the original.

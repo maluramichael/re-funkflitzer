@@ -352,6 +352,14 @@ void Vehicle::on_input(const DriverKeys& keys) {
 
 // 0x0041e9f0 Vehicle::OnStep
 void Vehicle::on_step() {
+    if (sim->cheats.ghost) {
+        unk0x134 |= 0x20;
+        ghost = true;
+    } else if (ghost) {
+        unk0x134 &= ~0x20;  // a bubble that runs goes with it
+        ghost = false;
+    }
+
     unk0x134 &= ~4;
 
     float throttle_in = 0.0f;
@@ -381,6 +389,7 @@ void Vehicle::on_step() {
     }
 
     pickup.use(*sim, *this, (unk0x134 & 0x10) == 0x10);
+    if (!pickup.type && sim->cheats.war && !sim->weapons.is_using(index)) pickup.fill(2);  // always a rocket
 
     update_sway();
     update_effects();
@@ -548,7 +557,8 @@ void Vehicle::add_dust(const Vec3& puff_speed) {
     }
 }
 
-// Part of think: a human vehicle in the way moves the aim, an easy computer goes around it. false: the way is free.
+// Part of think: a human vehicle in the way moves the aim. An easy computer goes around it, with HITME every computer
+// heads for it. false: the way is free.
 bool Vehicle::steer_by_human(float heading, Vec2& aim_flat) const {
     Matrix3 along_way{};
     set_identity(along_way);
@@ -558,8 +568,10 @@ bool Vehicle::steer_by_human(float heading, Vec2& aim_flat) const {
     if (!human) return false;
 
     Vec3 offset = apply_matrix(way_between(position, human->position), along_way);
-    const double aside = offset.x < kLaneWidth ? offset.x : kLaneWidth;
-    offset.y = F(offset.y > 0.0f ? offset.y - aside : offset.y + aside);
+    if (!sim->cheats.hitme) {
+        const double aside = offset.x < kLaneWidth ? offset.x : kLaneWidth;
+        offset.y = F(offset.y > 0.0f ? offset.y - aside : offset.y + aside);
+    }
     swap_axes(along_way);
     aim_flat = apply_matrix(Vec2{offset.x, offset.y}, along_way);
     return true;
@@ -611,7 +623,9 @@ void Vehicle::think(float* throttle_out, float* wheel_out, bool* fire) {
     aim_flat.x -= position.x;
     aim_flat.y -= position.y;
     float heading = x87::atan2_f(aim_flat.x, -D(aim_flat.y));
-    if (unk0x0c == 0 && steer_by_human(heading, aim_flat)) heading = x87::atan2_f(aim_flat.x, -D(aim_flat.y));
+    if ((unk0x0c == 0 || sim->cheats.hitme) && steer_by_human(heading, aim_flat)) {
+        heading = x87::atan2_f(aim_flat.x, -D(aim_flat.y));
+    }
 
     aim.x = aim_flat.x;
     aim.y = aim_flat.y;

@@ -89,6 +89,7 @@ struct Vehicle {
     Vec2 sway_velocity;     // 0x14c
     int splash_frame = 0;   // 0x414 Billboard::m_frame
     int splash_frames = 0;  // frames of splash.bmx, Billboard::m_bitmaps->m_count
+    bool ghost = false;     // 0x42c, immune by the cheat GHOST
     Vec3 splash_position;   // 0x420, where the water splashed (drawing only)
     std::array<Trail, 2> trails;               // 0x154, the dust behind the rear wheels (drawing only)
     int progress_frame = 0;                    // 0x430, when the last waypoint was passed

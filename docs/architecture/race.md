@@ -73,7 +73,7 @@ Props and sprites keep their values, `sim/script_draw` turns them into draw call
 `AddPickup` of the script puts a box on the track (`sim/pickups`: `Pickups`, `PickupSlot`, `TrackAssets`, `SimModel`); a vehicle that touches a box takes its type into `Vehicle::pickup`, and `PickupSlot::use` starts the weapon when the computer driver (or the human fire key) asks for it (`sim/weapons`: rocket, bomb, oil, turbo, bubble, octopus, in `WeaponList`).
 Each weapon and box owns one of the 32 `SimModel` slots of `RaceSim::models`, the picture draws them after the original `VModel::Draw`.
 The original steps the random numbers of its drawing too (the flicker of a bubble in `Vehicle::OnDraw`, the splash of oil and the arcs of the octopus in `WeaponList::Draw`), and it draws once per rendered frame, not once per step; `RaceSim::Gap` says how many draw passes and flicker draws follow a step (`-resync` takes them from the counters of the trace; without a trace one pass per step).
-Not simulated: whether a vehicle is inside the view (bit 1 of the flags that `Vehicles::Prepare` sets from the camera, which decides whether the flicker draws a number), the cheats of `g_cheats`.
+Not simulated: whether a vehicle is inside the view (bit 1 of the flags that `Vehicles::Prepare` sets from the camera, which decides whether the flicker draws a number).
 
 ### Picture of the simulated race
 

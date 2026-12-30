@@ -26,6 +26,7 @@ Modes | Single race | menu_flow_from_main_menu_to_results_and_back,menu_flow_run
 Modes | Race against a friend with split screen | split_screen_follows_both_players,split_screen_texts_of_both_players,menu_flow_keys_before_a_race_of_two
 Modes | Circuit mode with shop and podium | menu_flow_plays_a_whole_cup
 Modes | Cheat words MONEY and WIN with message and sound | cheats_every_word_switches_on_and_off,cheats_typed_in_the_race_loop,cheats_win_ends_the_race_for_i_cheat,cheats_money_in_the_upgrade_shop
+Modes | Nine cheat words that change driving | cheats_turbo_is_faster,cheats_sticky_and_slippery_change_the_slide,cheats_moon_and_heavy_change_a_fall,cheats_bouncy_gives_the_whole_speed_back,cheats_war_always_has_a_rocket,cheats_ghost_is_immune_until_it_ends,cheats_hitme_makes_the_computer_ram_a_human
 Modes | Tuning page | tuning_page_sets_dead_spot_and_range,tuning_scale_axis,tuning_is_saved_without_turn_right
 
 Menus | Option pages | menu_flow_option_pages_save,menu_flow_option_pages_cancel
@@ -34,7 +35,6 @@ Menus | Intro film | avi_intro,menu_screen_plays_the_intro_film,film_sound_is_mi
 Menus | Brightness slider | gamma_of_the_palette
 Menus | Dragging the scroll thumb | cup_sign_in_list_thumb_drags,scroll_bar_arrows_and_track
 Menus | Loading screen | race_loop_begins_with_the_loading_screen,race_loop_loading_screen_asks_for_its_sounds_once,race_loop_every_track_has_a_loading_screen
-Menus | Typed cheats | -
 Menus | Demo race after 90 idle seconds | -
 
 Controls | Game pads | gamepad_layout,driver_keys_from_keyboard_and_pad

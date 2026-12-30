@@ -63,6 +63,12 @@ Cheats::Toggle Cheats::key(int vk, int ch) {
     return toggle;
 }
 
+float Cheats::scaled(float gravity) const {
+    if (moon) gravity *= 0.5f;
+    if (heavy) gravity += gravity;
+    return gravity;
+}
+
 bool may_cheat(const std::string& player_name) {
     constexpr std::string_view kName = "I CHEAT";
     return std::equal(player_name.begin(), player_name.end(), kName.begin(), kName.end(),

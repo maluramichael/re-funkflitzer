@@ -10,8 +10,7 @@
 // The machine code of src/sim/weapons.cpp keeps what it computes in registers: a value that is not stored stays a
 // double (53 bits) until it is stored in a float. D() widens a float, F() is the store. The distances the weapons
 // compare are the square roots of the squares of the differences of two floats, each difference kept at 53 bits and
-// the squares summed x, y, z; only Explode stores its distance in a float. The cheats of the original that scale the
-// gravity (flags 0x200 and 0x400 of g_cheats) are not part of the port.
+// the squares summed x, y, z; only Explode stores its distance in a float.
 
 namespace funk::sim {
 
@@ -87,7 +86,7 @@ void Weapon::drop(RaceSim& sim) {
     velocity.x = F(D(velocity.x) * slow);
     velocity.y = F(D(velocity.y) * slow);
     velocity.z = F(D(velocity.z) * slow);
-    velocity.z = F(D(sim.route.frame_time) * -D(sim.route.unk0x10f0) * D(0.2f));
+    velocity.z = F(D(sim.route.frame_time) * -D(sim.cheats.scaled(sim.route.unk0x10f0)) * D(0.2f));
 
     m.transparent_parts = sim.track_assets.fuse_part(name) ? 1u << sim.track_assets.fuse_part(name) : 0u;
     m.stipple_parts = 0;
@@ -110,7 +109,7 @@ void Weapon::update_drop(RaceSim& sim) {
         case 1:
         case 2:
         case 3: {
-            const double gravity = D(sim.route.gravity);
+            const double gravity = D(sim.cheats.scaled(sim.route.gravity));
             velocity.z = F(D(velocity.z) + (velocity.z > 0.0f ? gravity * 0.75 : gravity));
 
             const float old_x = position.x;
@@ -198,7 +197,7 @@ void explode(RaceSim& sim, int sound, int vehicle, const Vec3& position) {
                 }
 
                 force = F(D(sim.route.frame_time) * scaled * 60.0f);
-                v.set_value(0x139, x87::ftol((-D(sim.route.unk0x10f0) * 5.0f) * D(force)));
+                v.set_value(0x139, x87::ftol((-D(sim.cheats.scaled(sim.route.unk0x10f0)) * 5.0f) * D(force)));
 
                 for (float* axis : {&v.spin.x, &v.spin.y, &v.spin.z}) {
                     const int r = sim.random.range(-10, 10);

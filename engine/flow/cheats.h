@@ -1,7 +1,6 @@
 #pragma once
 // The cheat words of the original (Cheats::Type 0x00427b90, src/sim/cheats.cpp): typing one switches it on, typing it
-// again off. A race and the upgrade shop each have their own, empty when they begin. Only MONEY and WIN do something
-// yet, the others are just kept (docs/original.md).
+// again off. A race and the upgrade shop each have their own, empty when they begin. What each does: docs/original.md.
 #include <array>
 #include <cstddef>
 #include <string>
@@ -30,6 +29,10 @@ struct Cheats {
     // One entry of WindowInput::keys: the character `ch` it types, or the virtual key `vk` alone. A key that types no
     // character starts the words over, as in the original.
     Toggle key(int vk, int ch);
+
+    // ScaleGravity (inline in physics.cpp, weapons.cpp and particles.cpp): MOON halves the gravity, HEAVY doubles it.
+    // Both factors are exact, so it does not matter which of these values the original keeps in a register.
+    float scaled(float gravity) const;
 
 private:
     std::array<std::size_t, 11> typed_{};  // g_cheatCount: how much of each word is typed

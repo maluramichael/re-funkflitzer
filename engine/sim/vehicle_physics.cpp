@@ -458,8 +458,7 @@ void Vehicle::ground() {
                 wheel_contact |= 1 << i;
                 take_corner(corners[c], height);
 
-                // the cheats 0x200 and 0x400 (not in the engine) would halve and double the gravity here
-                const double gravity = -D(route.unk0x10f0);
+                const double gravity = -D(sim->cheats.scaled(route.unk0x10f0));
                 const float shock =
                     F(D(route.frame_time) * gravity * car_type->shocks_shock[levels[1]] * car_type->shocks);
 
@@ -620,9 +619,10 @@ void Vehicle::move() {
 }
 
 // in fly and 0x004260f0: a computer vehicle ahead of a human one is slowed down, a human one behind a human one sped
-// up; the product is stored as a float
+// up; the product is stored as a float. Before that TURBO doubles the top speed.
 float Vehicle::rubber_band(float value) const {
     const Route& route = sim->route;
+    if (sim->cheats.turbo) value += value;
     bool found = false;
     for (const Vehicle& other : sim->vehicles) {
         if (other.is_human() && (is_computer() ? other.rank > rank : other.rank < rank)) found = true;
@@ -670,7 +670,7 @@ void Vehicle::fly() {
     Matrix3 rotation{};
     set_rotation(rotation, spin);
     multiply(before, rotation, matrix);
-    const float gravity = route.gravity;
+    const float gravity = sim->cheats.scaled(route.gravity);
 
     if (velocity.z > 0.0f) {
         velocity.z = F(D(velocity.z) + D(gravity) * 0.69f);
@@ -686,7 +686,7 @@ void Vehicle::tumble() {
     Vec3 friction{-velocity.x, -velocity.y, -velocity.z};
 
     // machine code: the limit stays in the register, the length is stored
-    const double gravity = -D(route.unk0x10f0);
+    const double gravity = -D(sim->cheats.scaled(route.unk0x10f0));
     const float len =
         F(std::sqrt((D(friction.y) * friction.y + D(friction.z) * friction.z) + D(friction.x) * friction.x));
     const double limit = D(route.frame_time) * car_type->sliding_friction * gravity;
@@ -745,7 +745,7 @@ void Vehicle::tumble() {
         result.to_matrix(matrix);
     }
 
-    velocity.z = fall(route.gravity, velocity.z);
+    velocity.z = fall(sim->cheats.scaled(route.gravity), velocity.z);
     shift(position, velocity);
 }
 
@@ -851,7 +851,7 @@ void Vehicle::unk0x004260f0() {
 
     for (std::size_t i = 0; i < 4; i++) turn(speeds[i], to_car[i]);
 
-    const float gravity = -route.unk0x10f0;
+    const float gravity = -sim->cheats.scaled(route.unk0x10f0);
     Vec3 forces[4];
 
     for (std::size_t i = 0; i < 4; i++) {
@@ -869,6 +869,11 @@ void Vehicle::unk0x004260f0() {
                                              : D(car.tires_rear[levels[0]]) * car.rear_wheel_traction;
         float grip = F(tire * load_share);
         if (spin_time > 0) grip = 0.0f;
+        if (sim->cheats.sticky) {
+            grip = F(D(gravity) * frame_time * 5.0f);
+        } else if (sim->cheats.slippery) {
+            grip = F(D(grip) * 0.2f);
+        }
 
         // (y y + z z) + x x
         const auto slip_length = [](const Vec3& v) { return std::sqrt((D(v.y) * v.y + D(v.z) * v.z) + D(v.x) * v.x); };
@@ -1008,7 +1013,7 @@ void Vehicle::unk0x004260f0() {
     multiply(orientation, rotation, matrix);
 
     velocity = apply_matrix(car_velocity, inverse);
-    double fall = route.gravity;
+    double fall = sim->cheats.scaled(route.gravity);
     if (velocity.z > 0.0f) fall *= 0.69f;
     velocity.z = F(fall + velocity.z);
     shift(position, velocity);

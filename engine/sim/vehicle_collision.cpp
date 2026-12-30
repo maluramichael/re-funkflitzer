@@ -299,7 +299,7 @@ void Vehicle::bounce_off_wall(const Vec2& normal) {
         Vec3 change;
         Vec3 away{-normal.x, -normal.y, 0.0f};
         const float y = away.y;
-        const double factor = (D(car.wall_collide_cor) + 1.0f) * impact;
+        const double factor = sim->cheats.bouncy ? impact + impact : (D(car.wall_collide_cor) + 1.0f) * impact;
         const float x = F(away.x * factor);
         change.x = x;
         change.y = F(factor * y);
@@ -545,7 +545,8 @@ void Vehicle::bounce_off_vehicle(const Vec3& before, Vehicle& other) {
     if (!is_computer()) mass = F(D(unk0x0c == 0 ? route.easy_human_mass_mult : route.human_mass_mult) * mass);
     if (!other.is_computer())
         other_mass = F(D(other.unk0x0c == 0 ? route.easy_human_mass_mult : route.human_mass_mult) * other_mass);
-    const double bounce = D(other.car_type->vehicle_collide_cor) * car_type->vehicle_collide_cor;
+    double bounce = D(other.car_type->vehicle_collide_cor) * car_type->vehicle_collide_cor;
+    if (sim->cheats.bouncy) bounce = 1.0;
 
     const double sum = D(other_mass) + mass;
     const double keep = (D(mass) - other_mass) * bounce / sum;
