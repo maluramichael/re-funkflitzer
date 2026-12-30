@@ -649,6 +649,62 @@ RE_TEST_DATA(controls_page_takes_the_mouse_of_the_window) {
     check(screen.flow().page() == "prefs_controls.tbi", "and is no click: " + screen.flow().page());
 }
 
+namespace {
+
+void save_four_cup_players(funk::Session& session) {
+    for (const char* name : {"Alpha", "Bravo", "Charlie", "Delta"}) {
+        funk::PlayerFile p = funk::new_player(name);
+        p.won_cup = 1;  // only players with a cup are listed
+        p.won_place = 2;
+        check(session.players.save(p), std::string("save ") + name);
+    }
+}
+
+struct Drag {
+    int from = 0, to = 0;  // the height of the pointer
+    bool leaves_the_picture = false;
+};
+
+// Drags the thumb of a scroll bar with the button held; the pointer may leave the picture before the button goes up.
+void drag(funk::ui::MenuFlow& flow, const funk::ui::Control& bar, const Drag& way) {
+    MouseState at;
+    at.x = bar.x + bar.width / 2;
+    at.y = way.from;
+    flow.step(at);
+    at.buttons = 2;
+    flow.step(at);
+    at.buttons = 8;
+    at.x += 100;  // beside the bar: the thumb stays held
+    at.y = way.to;
+    for (int i = 0; i < 3; ++i) flow.step(at);
+    if (way.leaves_the_picture) {
+        at.x = at.y = 0;
+        at.valid = false;
+        for (int i = 0; i < 3; ++i) flow.step(at);
+    }
+    at.buttons = 0;
+    flow.step(at);
+}
+
+// The name in the first row of the sign-in list, asked for by "delete player", which is then answered with no.
+std::string first_row(funk::ui::MenuFlow& flow, const funk::Session& session) {
+    const funk::ui::Control* list = flow.current().page().find(0x2715);
+    MouseState at;
+    at.x = list->x + list->width / 2;
+    at.y = list->y + 12;
+    flow.step(at);
+    at.buttons = 2;
+    flow.step(at);
+    at.buttons = 0;
+    flow.step(at);
+    click(flow, 0x2711);
+    const std::string name = session.delete_name;
+    click(flow, 0xc1d);
+    return name;
+}
+
+}  // namespace
+
 // The list of the cup sign-in shows three players; its scroll bar brings the fourth into view.
 RE_TEST_DATA(cup_sign_in_list_scrolls) {
     funk::ui::Resources resources;
@@ -657,13 +713,7 @@ RE_TEST_DATA(cup_sign_in_list_scrolls) {
     const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_signin").string();
     std::filesystem::remove_all(save_dir);
     funk::Session session(game_dir, save_dir);
-    for (const char* name : {"Alpha", "Bravo", "Charlie", "Delta"}) {
-        funk::PlayerFile p;
-        p.name = name;
-        p.won_cup = 1;
-        p.won_place = 2;
-        check(session.players.save(p), std::string("save ") + name);
-    }
+    save_four_cup_players(session);
     funk::StubRaceRunner runner;
     funk::ui::MenuFlow flow(resources, session, runner);
     flow.start();
@@ -694,12 +744,7 @@ RE_TEST_DATA(cup_sign_in_list_thumb_drags) {
     const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_drag").string();
     std::filesystem::remove_all(save_dir);
     funk::Session session(game_dir, save_dir);
-    for (const char* name : {"Alpha", "Bravo", "Charlie", "Delta"}) {
-        funk::PlayerFile p = funk::new_player(name);
-        p.won_cup = 1;  // only players with a cup are listed
-        p.won_place = 2;
-        check(session.players.save(p), std::string("save ") + name);
-    }
+    save_four_cup_players(session);
     funk::StubRaceRunner runner;
     funk::ui::MenuFlow flow(resources, session, runner);
     flow.start();
@@ -713,53 +758,17 @@ RE_TEST_DATA(cup_sign_in_list_thumb_drags) {
     anim.frame_rect(static_cast<unsigned>(static_cast<int>(bar->first_frame) + count), tx, ty, tw, th);
     anim.frame_rect(static_cast<unsigned>(static_cast<int>(bar->first_frame) + 1 + count * 2), kx, ky, kw, kh);
     const int top = bar->origin_y + bar->y + ty;
-    enum class Pointer { kStays, kLeaves };
-    const auto drag = [&](int from, int to, Pointer pointer) {
-        MouseState at;
-        at.x = bar->x + bar->width / 2;
-        at.y = from;
-        flow.step(at);
-        at.buttons = 2;
-        flow.step(at);
-        at.buttons = 8;
-        at.x += 100;  // beside the bar: the thumb stays held
-        at.y = to;
-        for (int i = 0; i < 3; ++i) flow.step(at);
-        if (pointer == Pointer::kLeaves) {
-            at.x = at.y = 0;
-            at.valid = false;
-            for (int i = 0; i < 3; ++i) flow.step(at);
-        }
-        at.buttons = 0;
-        flow.step(at);
-    };
-    // the name in the first row shown, asked for by "delete player", which is then answered with no
-    const auto first_row = [&] {
-        funk::ui::Control* list = flow.current().page().find(0x2715);
-        MouseState at;
-        at.x = list->x + list->width / 2;
-        at.y = list->y + 12;
-        flow.step(at);
-        at.buttons = 2;
-        flow.step(at);
-        at.buttons = 0;
-        flow.step(at);
-        click(flow, 0x2711);
-        const std::string name = session.delete_name;
-        click(flow, 0xc1d);
-        return name;
-    };
     shot(flow, "sign_in_before_drag");
-    drag(top + kh / 2, top + th + 50, Pointer::kLeaves);
+    drag(flow, *bar, {top + kh / 2, top + th + 50, true});
     shot(flow, "sign_in_after_drag");
-    const std::string last = first_row();
+    const std::string last = first_row(flow, session);
     check(last >= "Delta", "dragged to the end, kept outside the picture: " + last);
     bar = flow.current().page().find(0x2714);  // the page came back new, the list at its start
     check(bar != nullptr, "the scroll bar again");
     if (bar == nullptr) return;
-    drag(top + kh / 2, top + th + 50, Pointer::kStays);
-    drag(top + th - kh + 1, top - 50, Pointer::kStays);  // the top of the thumb, the arrow below comes first
-    const std::string first = first_row();
+    drag(flow, *bar, {top + kh / 2, top + th + 50});
+    drag(flow, *bar, {top + th - kh + 1, top - 50});  // the top of the thumb, the arrow below comes first
+    const std::string first = first_row(flow, session);
     check(first == "Alpha", "and back to the start: " + first);
     std::filesystem::remove_all(save_dir);
 }
