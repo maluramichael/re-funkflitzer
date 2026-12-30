@@ -24,6 +24,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <sys/wait.h>
 #endif
 
 using re::test::check;
@@ -304,7 +306,7 @@ bool run_with_missing_folder(const std::string& folder, const fs::path& home, in
                                 "' SDL_AUDIODRIVER=dummy FUNKFLITZER_BACKGROUND=1 '" FUNK_PROGRAM "' " + args +
                                 " </dev/null >/dev/null 2>&1";
     const int status = std::system(command.c_str());
-    code = status;
+    code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;  // -1: ended by a signal, a crash
     return true;
 #endif
 }
