@@ -16,7 +16,8 @@ RaceKeys::RaceKeys(Resources& resources, Session& session)
     // the device of each player
     constexpr std::array<int, 2> kDevicePictures{0xc81, 0xc82}, kLabelPictures{0xc93, 0xc94};
     for (std::size_t i = 0; i < session.bindings.size(); ++i) {
-        if (!session.original) use_present_device(session.bindings[i]);
+        if (!session.original)
+            use_present_device(session.bindings[i], [&session](int n) { return session.joystick_present(n); });
         const int device = session.bindings[i].device;
         page().set_frame(kDevicePictures[i], device);
         page().set_frame(kLabelPictures[i], device == kMouseDevice ? 1 : 0);

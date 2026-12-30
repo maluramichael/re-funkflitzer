@@ -15,6 +15,7 @@ public:
     void key_up(int vk) override;
     bool wants_all_keys() const override { return fields_.waits_for_key(); }
     bool wants_mouse() const override { return fields_.waits_for_mouse(); }
+    bool wants_joystick() const override { return fields_.waits_for_joystick(); }
     void mouse_input(const WindowInput& input) override { fields_.mouse(input); }
 
 private:

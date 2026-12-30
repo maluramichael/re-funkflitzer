@@ -69,6 +69,7 @@ struct SimOptions {
     // the race type (0 fixed laps, Race::m_unk0x04 == 1) and boxes of the option pages; -1: [Prefs] of RCRacers.ini
     int race_type = -1;
     int power_ups = -1;
+    int game_pad = -1;  // the GamePad switch of the controls page; -1: [Prefs] of RCRacers.ini
     // false: no vehicle picks up a box (PickupSlot::Collect returns at once). The first traces of the original were
     // recorded with Collect cut out by a breakpoint; they only match with this set.
     bool collect_pickups = true;
@@ -121,6 +122,7 @@ public:
     WeaponList weapons;
     bool power_ups = true;        // g_prefs.m_powerUps, [Prefs] powerUps
     bool collect_pickups = true;  // see SimOptions
+    bool game_pad = false;        // g_prefs.m_gamePad, [Prefs] GamePad
     int add_model();              // VModelList::Add(0): the first free slot, -1 if all 32 are taken
     void remove_model(int slot);  // VModelList::Remove
     // Vehicle::m_picture: the arrow and the messages above the view of a vehicle. It keeps the flag "hidden", only the

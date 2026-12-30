@@ -7,9 +7,13 @@
 #include <vector>
 
 #include "data/controls.h"
+#include "flow/field.h"
+#include "flow/prefs.h"
+#include "flow/race_setup.h"
 #include "re/test.h"
 #include "re/vk.h"
 #include "sim/driver_input.h"
+#include "sim/race_runner.h"
 #include "sim/race_sim.h"
 
 using re::test::check;
@@ -156,6 +160,44 @@ RE_TEST(vehicle_input_like_the_control_messages) {
     v.on_input({});
     check(v.throttle == 0.0f && std::signbit(v.throttle), "the release of Brake leaves -0");
     check(v.wheel == 0.0f && !std::signbit(v.wheel) && !(v.unk0x134 & 0x10), "the release of TurnRight leaves +0");
+}
+
+// Vehicle::OnInput (0x0041e7f0) with [Prefs] GamePad, which the race gets from the settings of the controls page.
+RE_TEST(vehicle_input_with_the_game_pad_switch) {
+    funk::sim::RaceSim race;
+    race.game_pad = true;
+    funk::sim::Vehicle v;
+    v.sim = &race;
+    funk::sim::DriverKeys keys;
+    keys.accelerate = keys.left = true;
+    keys.accelerate_value = 0.11f;
+    keys.left_value = 0.1f;
+    v.on_input(keys);
+    check(v.throttle == 1.0f && v.wheel == 0.0f && !std::signbit(v.wheel), "above 0.1 is 1, 0.1 itself is 0");
+    keys = {};
+    keys.brake = keys.right = true;
+    keys.brake_value = 0.5f;
+    keys.right_value = 0.3f;
+    v.on_input(keys);
+    check(v.throttle == -1.0f && v.wheel == 1.0f, "Brake and TurnRight are all or nothing too");
+    v.on_input({});
+    check(v.throttle == 0.0f && !std::signbit(v.throttle), "no -0 from the release of Brake");
+
+    funk::Prefs prefs;
+    prefs.game_pad = 1;
+    funk::RaceSetup setup;
+    funk::apply_prefs(setup, prefs);
+    check(funk::sim::options_for(setup, "", 0, false).game_pad == 1, "the race gets the switch");
+}
+
+// SelectBindingPlayer (0x0042abb0): a joystick that is there stays.
+RE_TEST(joystick_that_is_not_there_gives_the_keyboard) {
+    funk::ControlBindings bindings;
+    bindings.device = funk::kFirstJoystick + 1;
+    funk::use_present_device(bindings, [](int index) { return index == 1; });
+    check(bindings.device == funk::kFirstJoystick + 1, "Joystick2 is there");
+    funk::use_present_device(bindings, [](int index) { return index == 0; });
+    check(bindings.device == funk::kKeyboardDevice, "Joystick2 is gone");
 }
 
 RE_TEST(driver_keys_from_keyboard_and_pad) {

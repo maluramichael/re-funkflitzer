@@ -415,6 +415,7 @@ int run_menu(const Options& o) {
     runner.seed = o.seed_given ? o.seed : static_cast<std::uint32_t>(Clock::now().time_since_epoch().count());
     // players, settings of the option pages and bound keys; never the game folder
     const std::string save = !o.save.empty() || unattended ? o.save : dir + "/save";
+    funk::SdlJoysticks joysticks;  // of the controls page; the race window has its own
     funk::ui::MenuScreen screen(o.game, save, &runner, !settings.skip_intro);
     std::string error;
     if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
@@ -444,7 +445,9 @@ int run_menu(const Options& o) {
     runner.menu = screen.internal();
 
     funk::Session& session = screen.flow().session();
-    funk::connect_devices(session, runner.devices, [&window](int vk) { return window.key_down(vk); });
+    funk::connect_devices(
+        session, runner.devices, [&window](int vk) { return window.key_down(vk); },
+        [&](int index) { return joysticks.read(window, static_cast<std::size_t>(index)); });
     session.original = settings.original;
     runner.devices.bindings = session.bindings;
     session.prefs.set_volumes(settings.sound);
@@ -477,7 +480,11 @@ int run_menu(const Options& o) {
         runner.devices.take(frame_input);
         performance.take_keys(frame_input);
         if (pad) {
-            for (const int vk : pad->menu_keys(window)) frame_input.keys.push_back({vk, 0, false, false});
+            const std::vector<int> keys = pad->menu_keys(window);
+            // the same device may be what a field of the controls page waits for
+            if (!screen.flow().current().wants_joystick()) {
+                for (const int vk : keys) frame_input.keys.push_back({vk, 0, false, false});
+            }
         }
         screen.update(frame_input, static_cast<std::uint32_t>(ms - passed));
         passed = ms;

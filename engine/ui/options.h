@@ -32,8 +32,8 @@ protected:
 };
 
 // SetupControlPrefs (0x42a870): the device of player 1 and 2 and what it is bound to. A click on a field waits five
-// seconds for a key, or a button or axis of the mouse (BindingCapture); that is the control's and no other control's.
-// The page cannot bind a joystick yet: their button chooses the keyboard.
+// seconds for a key, or a button or axis of the mouse or the joystick (BindingCapture); that is the control's and no
+// other control's. Of the joysticks only the first can be chosen.
 class ControlPrefs : public PrefsPage {
 public:
     ControlPrefs(Resources& resources, Session& session);
@@ -46,11 +46,14 @@ private:
     int on_command(int id, int input) override;
     bool wants_all_keys() const override { return fields_.waits_for_key(); }
     bool wants_mouse() const override { return fields_.waits_for_mouse(); }
+    bool wants_joystick() const override { return fields_.waits_for_joystick(); }
     void setup_device_buttons();
     void setup_displays();            // the bars, the steering and the lamp
     void select_device(int device);   // SelectDevice, 0x42aad0
     void select_player();             // SelectBindingPlayer, 0x42abb0
+    void setup_game_pad_switch();     // OnSettingSwitch, 0x42ac40
     float value(DriveControl) const;  // ControlMap::GetValue of the player shown
+    float level(DriveControl) const;  // the same as the bars and the steering show it
     ControlBindings& bindings() const { return session_.bindings[static_cast<std::size_t>(player_)]; }
 
     KeyFields fields_;

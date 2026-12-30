@@ -1,6 +1,7 @@
 #include "ui/key_fields.h"
 
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <optional>
 #include <utility>
@@ -13,6 +14,7 @@ namespace {
 constexpr int kStepMs = 16;
 // MoveAxis (0x0044d7e0) moves an axis by 0.01 a pixel, AddBinding (0x0044fca0) takes it above 0.1 (g_axisDeadZone)
 constexpr int kAxisPixels = 10;
+constexpr float kAxisDeadZone = 0.1f;
 
 // NeedsRelease (0x0042a2d0): buttons and Shift, Control and Alt (g_modifierKeys, 0x463430) may be the first of a chord
 bool needs_release(const Binding& binding) {
@@ -78,6 +80,14 @@ bool KeyFields::start(int id) {
             waiting_ = f;
             words(f).clear();
             moved_x_ = moved_y_ = 0;
+            ignored_axes_ = last_buttons_ = 0;
+            if (waits_for_joystick() && session_.joystick) {
+                const JoystickState state = session_.joystick(bindings(f).device - kFirstJoystick);
+                for (std::size_t i = 0; i < state.axis.size(); ++i) {
+                    if (std::fabs(state.axis[i]) > kAxisDeadZone) ignored_axes_ |= 1u << i;
+                }
+                last_buttons_ = state.buttons;
+            }
             steps_left_ = 5000 / kStepMs;
             blink_steps_ = 333 / kStepMs;
             blink_ = true;
@@ -100,6 +110,24 @@ void KeyFields::step() {
         blink_ = !blink_;
         blink_steps_ = 333 / kStepMs;
         capture_->redraw = 1;
+    }
+    if (waits_for_joystick() && session_.joystick)
+        joystick(session_.joystick(bindings(waiting_).device - kFirstJoystick));
+}
+
+void KeyFields::joystick(const JoystickState& state) {
+    const unsigned pressed = state.buttons & ~last_buttons_;
+    const unsigned released = last_buttons_ & ~state.buttons;
+    last_buttons_ = state.buttons;
+    for (std::size_t i = 0; i < state.axis.size() && waits_for_joystick(); ++i) {
+        if ((ignored_axes_ & (1u << i)) || std::fabs(state.axis[i]) <= kAxisDeadZone) continue;
+        bind(binding_name({Binding::Type::kAxis, static_cast<int>(i), state.axis[i] > 0 ? 1 : -1}));
+    }
+    if (waits_for_joystick() && state.hat != 0) bind(binding_name({Binding::Type::kHat, state.hat, 1}));
+    for (int i = 0; i < 8 && waits_for_joystick(); ++i) {
+        const std::string name = binding_name({Binding::Type::kButton, i, 1});
+        if (pressed & (1u << i)) bind(name);
+        if ((released & (1u << i)) && waits_for_joystick() && words(waiting_) == name) finish();
     }
 }
 

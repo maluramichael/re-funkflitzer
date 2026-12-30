@@ -41,6 +41,7 @@ struct RaceSetup {
     int gamma = 50;           // Prefs::m_gamma, the track's GammaOffset comes on top
     bool flip_view = true;    // Prefs::m_flipView: player 1 at the right (half of the screen, else the status text)
     bool fixed_laps = true;   // Race::m_unk0x04 == 1: the race is over after `laps` laps (raceType 0)
+    bool game_pad = false;    // Prefs::m_gamePad: an input of a human above 0.1 counts as 1
     bool easy = true;         // difficulty (PlayerFile::difficulty == 0)
     int cup = 0;              // 1 to 8 when kind is Cup, else 0
     int cup_track = 0;        // index of the track inside the cup

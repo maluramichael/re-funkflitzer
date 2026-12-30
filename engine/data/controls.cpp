@@ -163,7 +163,15 @@ bool starts_ignoring_case(const std::string& word, const char* start) {
     return equal_ignoring_case(word.substr(0, std::string(start).size()), start);
 }
 
-std::string binding_name(const Binding& binding) {  // Binding::GetName (gameinput.cpp)
+// the file a player's controls come from: the one of the save folder, else the game's own
+std::string player_file(const std::string& game_dir, const std::string& save_dir, int player) {
+    if (!save_dir.empty() && !read_file(control_file(save_dir, player)).empty()) return control_file(save_dir, player);
+    return control_file(game_dir, player);
+}
+
+}  // namespace
+
+std::string binding_name(const Binding& binding) {
     switch (binding.type) {
         case Binding::Type::kButton:
             return "button" + std::to_string(binding.code + 1);
@@ -176,14 +184,6 @@ std::string binding_name(const Binding& binding) {  // Binding::GetName (gameinp
             return key_name(binding.code);
     }
 }
-
-// the file a player's controls come from: the one of the save folder, else the game's own
-std::string player_file(const std::string& game_dir, const std::string& save_dir, int player) {
-    if (!save_dir.empty() && !read_file(control_file(save_dir, player)).empty()) return control_file(save_dir, player);
-    return control_file(game_dir, player);
-}
-
-}  // namespace
 
 std::optional<Binding> parse_binding(int device, const std::string& word) {
     using Type = Binding::Type;
@@ -234,8 +234,9 @@ void release_elsewhere(std::array<ControlBindings, 2>& players, std::size_t play
     }
 }
 
-void use_present_device(ControlBindings& bindings) {
-    if (bindings.device != kMouseDevice) bindings.device = kKeyboardDevice;
+void use_present_device(ControlBindings& bindings, const std::function<bool(int)>& joystick_present) {
+    if (bindings.device < kFirstJoystick) return;
+    if (!joystick_present || !joystick_present(bindings.device - kFirstJoystick)) bindings.device = kKeyboardDevice;
 }
 
 ControlBindings load_control_bindings(const IniFile& ini) {
@@ -249,7 +250,7 @@ ControlBindings load_control_bindings(const IniFile& ini) {
     return b;
 }
 
-ControlBindings default_control_bindings(int player) {
+ControlBindings default_control_bindings(int player, bool game_pad) {
     ControlBindings b;
     const auto set = [&b](int device, const char* control, const char* words) {
         b.words[static_cast<std::size_t>(device)][control_index(control)] = words;
@@ -260,6 +261,11 @@ ControlBindings default_control_bindings(int player) {
         set(device, "TurnLeft", "xaxis-");
         set(device, "TurnRight", "xaxis+");
         set(device, "Fire", "button1");
+    }
+    if (game_pad) {
+        set(2, "Accelerate", "button1");
+        set(2, "Brake", "button2");
+        set(2, "Fire", "button8");
     }
     constexpr const char* kKeys[3][5] = {
         {"Up", "Down", "Left", "Right", "Space"}, {"W", "Y", "A", "D", "F"}, {"I", "K", "J", "L", "P"}};

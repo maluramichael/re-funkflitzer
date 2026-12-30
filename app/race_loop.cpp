@@ -135,10 +135,16 @@ IndexedImage draw_frame(sim::RacePicture& picture, const Track& track, const sim
 
 }  // namespace
 
-void connect_devices(Session& session, const sim::PlayerDevices& devices, std::function<bool(int)> key_down) {
+void connect_devices(Session& session, const sim::PlayerDevices& devices, std::function<bool(int)> key_down,
+                     std::function<JoystickState(int)> joystick) {
     session.key_down = std::move(key_down);
+    session.joystick = std::move(joystick);
     session.control_value = [&session, &devices](std::size_t player, DriveControl control) {
-        return sim::control_value(devices.state(session.key_down), session.bindings[player], control);
+        const ControlBindings& bindings = session.bindings[player];
+        sim::DeviceInput input = devices.state(session.key_down);
+        if (bindings.device >= kFirstJoystick && session.joystick)
+            input.joystick = session.joystick(bindings.device - kFirstJoystick);
+        return sim::control_value(input, bindings, control);
     };
 }
 

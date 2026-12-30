@@ -15,6 +15,7 @@
 #include "flow/prefs.h"
 #include "flow/race_setup.h"
 #include "flow/tracks.h"
+#include "platform/input.h"
 
 namespace funk {
 
@@ -40,6 +41,9 @@ struct Session {
     // ControlMap::GetValue (0x0044f980): how far player 1 or 2 (0 or 1) holds a control, 0 to 1; set by the window,
     // none: nothing is held
     std::function<float(std::size_t, DriveControl)> control_value;
+    // Joystick1 (0) to Joystick4 as they are now, set by the window; none: no joystick
+    std::function<JoystickState(int)> joystick;
+    bool joystick_present(int index) const { return joystick && joystick(index).present; }
     std::mt19937 random{std::random_device{}()};  // the grid and the computer cars; tests seed it
     CupRules cup() { return CupRules(game_ini, random); }
     int cup_kind = 0x6a7;              // g_trackKind: the button of the cup kind chosen last

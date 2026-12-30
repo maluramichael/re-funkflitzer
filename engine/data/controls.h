@@ -87,14 +87,17 @@ std::string binding_text(int device, const std::string& words);
 // The end of BindingCapture::Finish (0x00429ff0): what the active device of `player` (0 or 1) has on `control` leaves
 // every other driving and trick control of both players.
 void release_elsewhere(std::array<ControlBindings, 2>& players, std::size_t player, DriveControl control);
-// SelectBindingPlayer (0x0042abb0): a device that is not there gives way to the keyboard. The pages cannot bind a
-// joystick yet, so they take every one as missing.
-void use_present_device(ControlBindings& bindings);
+// SelectBindingPlayer (0x0042abb0): a device that is not there gives way to the keyboard. `joystick_present` answers
+// for Joystick1 (0) to Joystick4; none: there is no joystick.
+void use_present_device(ControlBindings& bindings, const std::function<bool(int)>& joystick_present);
+// Binding::GetName (gameinput.cpp): "button1", "xaxis+", "hat-up" or the name of a key
+std::string binding_name(const Binding& binding);
 
 // The active device (the last section with active=true wins) and the words of all sections.
 ControlBindings load_control_bindings(const IniFile& ini);
-// Vehicles::SetDefaultControls (0x004216b0) for player 1 to 4, without the game pad option.
-ControlBindings default_control_bindings(int player);
+// Vehicles::SetDefaultControls (0x004216b0) for player 1 to 4. `game_pad`: the joystick drives by buttons 1 and 2
+// and fires with button 8.
+ControlBindings default_control_bindings(int player, bool game_pad = false);
 // ControlMap::Save: all sections into control<n>.ini of the save folder. false without a save folder or on a write
 // error.
 bool save_control_bindings(const std::string& save_dir, int player, const ControlBindings& bindings);

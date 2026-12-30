@@ -24,6 +24,7 @@ struct Prefs {
     int sound_volume = 100;
     int music_volume = 50;
     int announcer_volume = 100;
+    int game_pad = 0;  // 'GamePad': an input above 0.1 counts as 1 (Vehicle::OnInput, 0x41e7f0)
 
     // Reads <game_dir>/RCRacers.ini, then what the option pages saved into <save_dir>/RCRacers.ini; what is not there
     // keeps its default.

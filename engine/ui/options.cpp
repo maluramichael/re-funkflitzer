@@ -106,10 +106,11 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
             c->on_change(*c, 0);
         }
     }
-    // SelectDevice for the keyboard and the mouse: the switches of a gamepad and its tuning are hidden
-    for (const int id : {0x4bb, 0x4bc, 0x4ba}) {
+    // the engine has no force feedback and no tuning page yet (SelectDevice would show them for Joystick1)
+    for (const int id : {0x4bc, 0x4ba}) {
         if (Control* c = page().find(id)) c->flags |= kFlagHidden | kFlagPassive;
     }
+    setup_game_pad_switch();
     select_player();
     setup_device_buttons();
     setup_displays();
@@ -120,7 +121,8 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
 
 // OnDeviceButton (0x42ab70) on g_deviceChoices
 void ControlPrefs::setup_device_buttons() {
-    const std::vector<int> devices = {0x4b7, 0x4b8, 0x4b9};
+    // Joystick2 to 4, which only a file names, light no button (OnChoice ends its list with 0)
+    const std::vector<int> devices = {0x4b7, 0x4b8, 0x4b9, 0, 0, 0};
     for (const int id : devices) {
         Control* c = page().find(id);
         if (c == nullptr) continue;
@@ -134,11 +136,40 @@ void ControlPrefs::setup_device_buttons() {
     }
 }
 
+// OnSettingSwitch (0x42ac40): the switch also resets the bindings of the player and keeps the joystick
+void ControlPrefs::setup_game_pad_switch() {
+    Control* c = page().find(0x4bb);
+    if (c == nullptr) return;
+    c->on_change = [this](Control& b, int in) {
+        if ((in & 1) && (page().mouse.buttons & 6)) {
+            in |= 0x300;
+            fields_.finish();
+            session_.prefs.game_pad = session_.prefs.game_pad == 0 ? 1 : 0;
+            bindings() = default_control_bindings(player_ + 1, session_.prefs.game_pad != 0);
+            bindings().device = kFirstJoystick;
+            fields_.show_player(player_);
+        }
+        const unsigned frame = b.first_frame + (session_.prefs.game_pad != 0 ? b.frame_count - 1 : 0);
+        if (b.frame != frame) {
+            b.frame = frame;
+            b.redraw = 1;
+        }
+        return in;
+    };
+    c->on_change(*c, 0);
+}
+
+// SelectDevice (0x42aad0): the GamePad switch only shows for Joystick1
 void ControlPrefs::select_device(int device) {
     fields_.finish();
     bindings().device = device;
-    use_present_device(bindings());
+    use_present_device(bindings(), [this](int index) { return session_.joystick_present(index); });
     page().set_frame(0x4c9, bindings().device == kMouseDevice ? 1 : 0);
+    if (Control* game_pad = page().find(0x4bb)) {
+        constexpr auto kOff = static_cast<std::uint32_t>(kFlagHidden | kFlagPassive);
+        game_pad->flags = bindings().device == kFirstJoystick ? game_pad->flags & ~kOff : game_pad->flags | kOff;
+        game_pad->redraw = 1;
+    }
     fields_.show_player(player_);
 }
 
@@ -150,11 +181,18 @@ float ControlPrefs::value(DriveControl control) const {
     return session_.control_value ? session_.control_value(static_cast<std::size_t>(player_), control) : 0.0f;
 }
 
+// DrawControlBar and DrawSteering show what the race reads: with the GamePad switch all or nothing
+float ControlPrefs::level(DriveControl control) const {
+    const float held = value(control);
+    if (session_.prefs.game_pad == 0) return held;
+    return held > 0.1f ? 1.0f : 0.0f;
+}
+
 // The controls as they are held. The original rounds to the nearest pixel and frame (__ftol).
 void ControlPrefs::setup_displays() {
     if (Control* steering = page().find(0x4c0)) {  // DrawSteering, 0x42a720
         steering->on_draw = [this](Control& b, Canvas& canvas) {
-            const float left = value(DriveControl::kTurnLeft), right = value(DriveControl::kTurnRight);
+            const float left = level(DriveControl::kTurnLeft), right = level(DriveControl::kTurnRight);
             const int half = static_cast<int>(b.frame_count) / 2;
             const int turned = static_cast<int>(std::lrint(static_cast<float>(half) * (left > right ? -left : right)));
             b.frame = b.first_frame +
@@ -167,9 +205,8 @@ void ControlPrefs::setup_displays() {
         Control* bar = page().find(id);
         if (bar == nullptr) continue;
         bar->on_draw = [this, control = control](Control& b, Canvas& canvas) {
-            const int height = static_cast<int>(std::lrint(static_cast<float>(b.height) * value(control)));
-            const int level = std::clamp(height, 0, b.height - 1);
-            const int rest = b.height - level - 1;
+            const int height = static_cast<int>(std::lrint(static_cast<float>(b.height) * level(control)));
+            const int rest = b.height - std::clamp(height, 0, b.height - 1) - 1;
             canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
             canvas.fill_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
             canvas.frame_rect(b.x, b.y, b.width, b.height, 0xb9);

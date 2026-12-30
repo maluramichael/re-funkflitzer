@@ -37,6 +37,7 @@
 #include "platform/audio_device.h"
 #include "platform/cd_drive.h"
 #include "platform/gamepad.h"
+#include "platform/joystick.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "race_loop.h"
@@ -589,7 +590,11 @@ int run_menu(const Options& o) {
         // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
         // them
         funk::Session& session = screen.flow().session();
-        funk::connect_devices(session, runner.devices, [&window](int vk) { return window.key_down(vk); });
+        funk::connect_devices(
+            session, runner.devices, [&window](int vk) { return window.key_down(vk); },
+            [&window](int index) {
+                return GetForegroundWindow() == window.hwnd() ? funk::read_joystick(index) : funk::JoystickState{};
+            });
         session.original = settings.original;
         runner.devices.bindings = session.bindings;
         session.prefs.set_volumes(settings.sound);
@@ -639,7 +644,11 @@ int run_menu(const Options& o) {
             runner.devices.take(input);
             performance.take_keys(input);
             if (!settings.original) {
-                for (const int vk : pad.menu_keys(window.hwnd())) input.keys.push_back({vk, 0, false, false});
+                const std::vector<int> keys = pad.menu_keys(window.hwnd());
+                // the same device may be what a field of the controls page waits for
+                if (!screen.flow().current().wants_joystick()) {
+                    for (const int vk : keys) input.keys.push_back({vk, 0, false, false});
+                }
             }
             screen.update(input, now - last_tick);
             last_tick = now;

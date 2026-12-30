@@ -275,25 +275,33 @@ void Vehicle::load_driving(const IniFile& ini, const char* section) {
 void Vehicle::on_input(const DriverKeys& keys) {
     unk0x134 &= ~0x10;
 
+    // With the GamePad switch an input counts as 1 above 0.1, else as 0. The original makes the result from an int, so
+    // it has no -0 then.
+    const bool digital = sim != nullptr && sim->game_pad;
+    const auto towards = [digital](float value, int sign) {
+        if (digital) return static_cast<float>(value > 0.1f ? sign : 0);
+        return sign < 0 ? -value : value;
+    };
+
     if (keys.accelerate) {
-        throttle = keys.accelerate_value;
+        throttle = towards(keys.accelerate_value, 1);
         throttle_key = 1;
     } else if (keys.brake) {
-        throttle = -keys.brake_value;
+        throttle = towards(keys.brake_value, -1);
         throttle_key = 2;
     } else if (throttle_key) {
-        throttle = throttle_key == 2 ? -0.0f : 0.0f;  // the release of Brake sets -value
+        throttle = towards(0.0f, throttle_key == 2 ? -1 : 1);  // the release of Brake sets -value
         throttle_key = 0;
     }
 
     if (keys.left) {
-        wheel = -keys.left_value;
+        wheel = towards(keys.left_value, -1);
         wheel_key = 3;
     } else if (keys.right) {
-        wheel = keys.right_value;
+        wheel = towards(keys.right_value, 1);
         wheel_key = 4;
     } else if (wheel_key) {
-        wheel = wheel_key == 3 ? -0.0f : 0.0f;
+        wheel = towards(0.0f, wheel_key == 3 ? -1 : 1);
         wheel_key = 0;
     }
 

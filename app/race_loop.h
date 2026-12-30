@@ -69,7 +69,8 @@ struct RaceLoopOptions {
 
 // What the menus see of the devices: the held keys and how far the controls are held. All of it must outlive the
 // session.
-void connect_devices(Session& session, const sim::PlayerDevices& devices, std::function<bool(int)> key_down);
+void connect_devices(Session& session, const sim::PlayerDevices& devices, std::function<bool(int)> key_down,
+                     std::function<JoystickState(int)> joystick);
 
 // Runs the race until it is over (with `devices` two seconds longer, the finish stays on screen) or left: the
 // question after Escape, the closed window, the teleporter of the F10 menu, the end of `seconds`. true: it reached the

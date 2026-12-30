@@ -70,6 +70,7 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     track_assets.load(track_block);
     power_ups = (options.power_ups >= 0 ? options.power_ups : game_ini.get_int("Prefs", "powerUps", 1)) != 0;
     collect_pickups = options.collect_pickups;
+    game_pad = (options.game_pad >= 0 ? options.game_pad : game_ini.get_int("Prefs", "GamePad", 0)) != 0;
     physics_mode = game_ini.get_int("Prefs", "physicsMode", 1);
     race.mode = options.mode;
     race.type = (options.race_type >= 0 ? options.race_type : game_ini.get_int("Prefs", "raceType", 0)) ? 0 : 1;

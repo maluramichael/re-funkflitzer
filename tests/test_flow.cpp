@@ -415,9 +415,11 @@ RE_TEST_DATA(menu_flow_option_pages_save) {
     shot(flow, "prefs_sounds");
     check(click(flow, 0x5df) == "prefs_graphics.tbi", "the graphics tab");
     shot(flow, "prefs_graphics");
+    session.prefs.game_pad = 1;  // the switch of the controls page
     check(click(flow, 0x524) == "MainMenu.tbi" && told == 1, "saved, back in the main menu");
     const funk::Prefs back = funk::Prefs::load(game_dir, save_dir);
-    check(back.race_length == 3 && back.power_ups == 0 && back.music_volume == session.prefs.music_volume,
+    check(back.race_length == 3 && back.power_ups == 0 && back.music_volume == session.prefs.music_volume &&
+              back.game_pad == 1,
           "the next start reads them");
     std::filesystem::remove_all(save_dir);
 }
@@ -437,8 +439,9 @@ RE_TEST_DATA(menu_flow_option_pages_cancel) {
     check(click(flow, 0x83a) == "prefs_controls.tbi" && click(flow, 0x4b4) == "prefs_race.tbi", "the race page");
     click(flow, laps == 9 ? 0x585 : 0x58d);
     check(session.prefs.race_length != laps, "changed");
+    session.prefs.game_pad = 1;
     check(click(flow, 0x59b) == "MainMenu.tbi", "cancel goes to the main menu");
-    check(session.prefs.race_length == laps && told == 0, "and takes the change back");
+    check(session.prefs.race_length == laps && session.prefs.game_pad == 0 && told == 0, "and takes the change back");
 }
 
 // The controls page: the main menu opens it, a click on the field of the brake and a key bind the key, which leaves the
@@ -548,8 +551,8 @@ RE_TEST_DATA(controls_page_chooses_the_device) {
     std::filesystem::remove_all(save_dir);
 }
 
-// The joystick, which the engine does not read, gives the keyboard. "Defaults" resets device and bindings, "cancel"
-// takes everything back.
+// Without a joystick its button gives the keyboard. "Defaults" resets device and bindings, "cancel" takes everything
+// back.
 RE_TEST_DATA(controls_page_resets_the_device) {
     funk::ui::Resources resources;
     std::string error;
@@ -575,6 +578,76 @@ RE_TEST_DATA(controls_page_resets_the_device) {
           "the defaults of SetDefaultControls");
     check(click(flow, 0x4be) == "MainMenu.tbi" && session.bindings[0].device == funk::kMouseDevice,
           "cancel takes it all back");
+}
+
+// The joystick button (OnDeviceButton, 0x42ab70), the capture from axes, buttons and the hat (BindingCapture::OnInput,
+// 0x42a150) and the GamePad switch (OnSettingSwitch, 0x42ac40).
+RE_TEST_DATA(controls_page_binds_the_joystick) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    funk::JoystickState stick;
+    stick.present = true;
+    session.joystick = [&stick](int index) { return index == 0 ? stick : funk::JoystickState{}; };
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    click(flow, 0x83a);
+    const auto words = [&](DriveControl control) { return bound(session, 0, control); };
+    const auto hidden = [&] {
+        const funk::ui::Control* game_pad = flow.current().page().find(0x4bb);
+        return game_pad == nullptr || (game_pad->flags & funk::ui::kFlagHidden) != 0;
+    };
+    check(hidden(), "no GamePad switch with the keyboard");
+    press(flow, 0x4b9);
+    check(session.bindings[0].device == funk::kFirstJoystick && !hidden(), "Joystick1 and its switch");
+    shot(flow, "controls_joystick");
+
+    stick.axis[2] = -1.0f;  // a lever that rests at its end
+    press(flow, 0x4c2);
+    check(flow.current().wants_joystick() && !flow.current().wants_all_keys(), "the field waits for the joystick");
+    key_down(flow, 'K');
+    stick.axis[0] = -0.1f;
+    flow.step({});
+    check(flow.current().wants_joystick() && words(DriveControl::kTurnLeft).empty(), "no key, lever or dead zone");
+    stick.axis[0] = -0.5f;
+    flow.step({});
+    check(!flow.current().wants_joystick() && words(DriveControl::kTurnLeft) == "xaxis-", "the x axis to the left");
+
+    stick.axis = {};
+    press(flow, 0x4c4);
+    stick.buttons = 1u << 2;
+    flow.step({});
+    check(flow.current().wants_joystick() && words(DriveControl::kBrake) == "button3", "a held button waits");
+    stick.buttons = 0;
+    flow.step({});
+    check(!flow.current().wants_joystick() && words(DriveControl::kBrake) == "button3", "its release binds it");
+
+    press(flow, 0x4c5);
+    stick.buttons = 1;
+    flow.step({});
+    stick.hat = 2;
+    flow.step({});
+    check(!flow.current().wants_joystick() && words(DriveControl::kFire) == "button1 hat-right", "a chord");
+
+    stick = {};
+    stick.present = true;
+    press(flow, 0x4c1);
+    for (int i = 0; i < 400; ++i) flow.step({});
+    check(!flow.current().wants_joystick() && words(DriveControl::kAccelerate).empty(), "too late, nothing is bound");
+
+    press(flow, 0x4bb);
+    check(session.prefs.game_pad == 1 && session.bindings[0].device == funk::kFirstJoystick, "the switch is on");
+    check(words(DriveControl::kAccelerate) == "button1" && words(DriveControl::kBrake) == "button2" &&
+              words(DriveControl::kFire) == "button8" && words(DriveControl::kTurnLeft) == "xaxis-",
+          "the defaults of a game pad");
+    for (int i = 0; i < 20; ++i) flow.step({});
+    shot(flow, "controls_game_pad");
+    press(flow, 0x4bb);
+    check(session.prefs.game_pad == 0 && words(DriveControl::kAccelerate) == "yaxis-" &&
+              words(DriveControl::kFire) == "button1",
+          "off: the defaults of a stick");
 }
 
 // BindingCapture::OnInput with the mouse: a movement of more than 10 pixels, a button when it goes up, both together.

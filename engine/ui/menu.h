@@ -57,6 +57,8 @@ public:
     virtual bool wants_all_keys() const { return false; }
     // The menu takes the buttons of the mouse itself (a field waiting for a button or an axis to bind).
     virtual bool wants_mouse() const { return false; }
+    // A field waits for the joystick: a game pad must not send the menu keys meanwhile.
+    virtual bool wants_joystick() const { return false; }
     // What the mouse did since the last call, while wants_mouse.
     virtual void mouse_input(const WindowInput& /*input*/) {}
     void draw(Canvas& canvas) { page_->draw(canvas); }

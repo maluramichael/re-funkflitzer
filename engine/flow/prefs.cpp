@@ -30,7 +30,8 @@ std::vector<std::pair<const char*, int Prefs::*>> keys() {
             {"computerOpponentsM", &Prefs::computer_opponents_m},
             {"flipView", &Prefs::flip_view},
             {"showNames", &Prefs::show_names},
-            {"showMap", &Prefs::show_map}};
+            {"showMap", &Prefs::show_map},
+            {"GamePad", &Prefs::game_pad}};
 }
 
 void read_into(Prefs& prefs, const std::string& path) {
