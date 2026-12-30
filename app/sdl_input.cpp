@@ -43,6 +43,11 @@ void SdlInput::handle(const SDL_Event& event) {
     if (e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_LEFT) {
         input.pressed = true;
         input.double_click = e->button.clicks >= 2;
+    } else if (e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_RIGHT) {
+        input.right_pressed = true;
+    } else if (e->type == SDL_KEYUP) {
+        const int vk = re::sdl::vk_from_key(e->key.keysym.sym);
+        if (vk != 0) input.released.push_back(vk);
     } else if (e->type == SDL_TEXTINPUT) {
         add_text(e->text.text, input.keys);
     } else if (e->type == SDL_KEYDOWN) {
@@ -59,7 +64,16 @@ WindowInput SdlInput::take(const re::sdl::Window& window) {
     if (window.mouse_seen()) {
         out.mouse_x = window.mouse_x();
         out.mouse_y = window.mouse_y();
+        if (pointer_seen_) {
+            out.mouse_dx = out.mouse_x - last_x_;
+            out.mouse_dy = out.mouse_y - last_y_;
+        }
+        pointer_seen_ = true;
+        last_x_ = out.mouse_x;
+        last_y_ = out.mouse_y;
     }
+    out.held = window.mouse_left();
+    out.right_held = window.mouse_right();
     return out;
 }
 

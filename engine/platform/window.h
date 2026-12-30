@@ -33,7 +33,7 @@ public:
     bool pump();
     // Asked when the window is to close (WM_CLOSE); false keeps it open. Empty: it closes.
     std::function<bool()> on_close;
-    // The input since the last call; the pointer position stays, the presses and keys are taken.
+    // The input since the last call; the pointer position and held buttons stay, the rest is taken.
     WindowInput take_input();
     // true once after Alt+Enter changed the mode (to save it).
     bool take_mode_changed();
@@ -44,6 +44,7 @@ public:
 private:
     static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
     LRESULT handle(UINT msg, WPARAM wp, LPARAM lp);
+    void move_pointer(LPARAM lp);
 
     HWND hwnd_ = nullptr;
     bool visible_;
@@ -52,6 +53,7 @@ private:
     bool mode_changed_ = false;
     std::array<bool, 256> keys_{};
     WindowInput input_;
+    bool pointer_seen_ = false;  // before the first position there is no movement
     DWORD last_press_ = 0;
     POINT last_press_at_ = {};
 };

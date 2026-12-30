@@ -84,25 +84,39 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
         mouse.valid = mouse.x >= 0 && mouse.y >= 0 && mouse.x < d.width() && mouse.y < d.height();
     }
     if (!mouse.valid) mouse.x = mouse.y = 0;
-    if (mouse.valid && rest.pressed) mouse.buttons = rest.double_click ? 6 : 2;
+    step(mouse, mouse.valid && rest.pressed, rest, elapsed_ms);
+    // a jump of the teleporter, from here or out of the race of a step: run it, and the next one asked for in it
+    while (internal_ && internal_->has_jump()) {
+        repeating_ = false;
+        flow_->jump(internal_->take_jump());
+    }
+    if (session_->play_intro_film) start_film();
+    flush_sound();
+}
+
+// The steps the time owes: the first one gets the press, those after it the held button.
+void MenuScreen::step(MouseState mouse, bool pressed, const WindowInput& input, std::uint32_t elapsed_ms) {
+    repeating_ = input.held && (repeating_ || pressed);
+    mouse.buttons = pressed ? (input.double_click ? 6 : 2) : repeating_ ? 8 : 0;
     owed_ = std::min(owed_ + elapsed_ms, kStepMs * kMaxSteps);
     // a press is one step long; a step is due at least once so that it is not lost
     int steps = static_cast<int>(owed_ / kStepMs);
-    if (steps == 0 && mouse.buttons != 0) steps = 1;
+    if (steps == 0 && pressed) steps = 1;
     owed_ -= std::min<std::uint32_t>(owed_, steps * kStepMs);
     for (int i = 0; i < steps && !flow_->quit() && !(internal_ && internal_->has_jump()); ++i) {
+        const Menu* menu = &flow_->current();
+        const std::string page = flow_->page();
         flow_->step(mouse);
-        mouse.buttons = 0;
+        // ResetMouse (0x00438fd0) after a new page or dialog: the button that is still held does not reach it
+        if (!flow_->quit() && (&flow_->current() != menu || flow_->page() != page)) repeating_ = false;
+        mouse.buttons = repeating_ ? 8 : 0;
     }
-    // a jump of the teleporter, from here or out of the race of a step: run it, and the next one asked for in it
-    while (internal_ && internal_->has_jump()) flow_->jump(internal_->take_jump());
-    if (session_->play_intro_film) start_film();
-    flush_sound();
 }
 
 // PlayIntro (0x404f30): the music stops, the film plays with its own sound, then the menu music comes
 void MenuScreen::start_film() {
     session_->play_intro_film = false;
+    repeating_ = false;  // ResetMouse in RestoreAfterVideo (0x00405010)
     film_ = std::make_unique<AviFilm>();
     std::string error;
     if (!film_->load(game_dir_ + "/Intro.avi", error)) {  // PlayVideoFile: no file, no film

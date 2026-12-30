@@ -47,3 +47,50 @@ RE_TEST(sdl_clicks_keys_and_text_reach_the_menus) {
     check(in.keys[2].vk == re::kVkEscape, "Escape");
     check(!input.take(window).pressed, "a press is taken once");
 }
+
+RE_TEST(sdl_held_buttons_movement_and_releases_reach_the_menus) {
+    setenv("FUNKFLITZER_BACKGROUND", "1", 1);
+    re::sdl::Window window("input", 320, 240, nullptr, "FUNKFLITZER_BACKGROUND");
+    funk::SdlInput input;
+    window.pump_messages();
+    input.take(window);
+
+    const auto button = [](Uint32 type, Uint8 which, int x, int y) {
+        SDL_Event e = {};
+        e.type = type;
+        e.button.button = which;
+        e.button.clicks = 1;
+        e.button.x = x;
+        e.button.y = y;
+        SDL_PushEvent(&e);
+    };
+    button(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT, 10, 20);
+    button(SDL_MOUSEBUTTONDOWN, SDL_BUTTON_RIGHT, 10, 20);
+    window.pump_messages();
+    funk::WindowInput in = input.take(window);
+    check(in.pressed && in.held && in.right_pressed && in.right_held, "both buttons down");
+    const int x = in.mouse_x, y = in.mouse_y;
+
+    SDL_Event e = {};
+    e.type = SDL_MOUSEMOTION;
+    e.motion.x = 30;
+    e.motion.y = 50;
+    SDL_PushEvent(&e);
+    window.pump_messages();
+    in = input.take(window);
+    check(!in.pressed && in.held && !in.right_pressed && in.right_held, "still down");
+    check(in.mouse_dx == in.mouse_x - x && in.mouse_dy == in.mouse_y - y && in.mouse_dx > 0 && in.mouse_dy > 0,
+          "the movement since the last take");
+
+    button(SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT, 30, 50);
+    button(SDL_MOUSEBUTTONUP, SDL_BUTTON_RIGHT, 30, 50);
+    e = {};
+    e.type = SDL_KEYUP;
+    e.key.keysym.sym = SDLK_ESCAPE;
+    SDL_PushEvent(&e);
+    window.pump_messages();
+    in = input.take(window);
+    check(!in.held && !in.right_held, "both released");
+    check(in.released.size() == 1 && in.released[0] == re::kVkEscape, "Escape went up");
+    check(input.take(window).released.empty(), "a release is taken once");
+}

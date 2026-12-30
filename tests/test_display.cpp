@@ -93,6 +93,31 @@ RE_TEST(window_alt_enter_switches_and_back) {
     check(SendMessageW(window.hwnd(), WM_SYSCHAR, VK_RETURN, 1 << 29) == 0, "Alt+Enter character swallowed");
 }
 
+RE_TEST(window_held_buttons_movement_and_releases) {
+    const bool visible = false;
+    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    window.take_input();
+    const HWND h = window.hwnd();  // sent, not posted: a pump would take the WM_QUIT of earlier windows
+    SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 20));
+    SendMessageW(h, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM(10, 20));
+    funk::WindowInput in = window.take_input();
+    check(in.pressed && in.held && in.right_pressed && in.right_held, "both buttons down");
+
+    SendMessageW(h, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(-5, 50));  // outside, the capture brings it
+    in = window.take_input();
+    check(!in.pressed && in.held && !in.right_pressed && in.right_held, "still down");
+    check(in.mouse_dx == -15 && in.mouse_dy == 30, "the movement since the last call");
+
+    SendMessageW(h, WM_LBUTTONUP, 0, MAKELPARAM(-5, 50));
+    SendMessageW(h, WM_RBUTTONUP, 0, MAKELPARAM(-5, 50));
+    SendMessageW(h, WM_KEYUP, VK_ESCAPE, 0);
+    SendMessageW(h, WM_SYSKEYUP, VK_F10, 0);
+    in = window.take_input();
+    check(!in.held && !in.right_held, "both released");
+    check(in.released == std::vector<int>{VK_ESCAPE, VK_F10}, "two keys went up");
+    check(window.take_input().released.empty(), "a release is taken once");
+}
+
 RE_TEST(presenter_d3d9_equals_gdi) {
     const funk::Image frame = test_pattern(320, 200);
     funk::Image gdi_back, d3d_back;

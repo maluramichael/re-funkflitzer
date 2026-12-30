@@ -53,6 +53,7 @@ public:
     void set_sound(audio::SoundSystem* sound);
 
 private:
+    void step(MouseState mouse, bool pressed, const WindowInput& input, std::uint32_t elapsed_ms);
     void flush_sound();
     void start_film();
     void film_step(const WindowInput& input, std::uint32_t elapsed_ms);
@@ -69,6 +70,7 @@ private:
     audio::SoundSystem* sound_ = nullptr;
     std::string error_;
     std::uint32_t owed_ = 0;
+    bool repeating_ = false;  // a press of this page is still held down
     // where the last frame put the page
     Placement at_;
     int page_w_ = 0, page_h_ = 0;

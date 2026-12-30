@@ -319,7 +319,9 @@ bool InternalMenu::input(WindowInput& input) {
     if (menu_.is_open() && input.pressed) click(input.mouse_x, input.mouse_y);
     if (mine) {
         rest.clear();
-        input.pressed = input.double_click = false;
+        input.pressed = input.double_click = input.held = false;
+        input.right_pressed = input.right_held = false;
+        input.released.clear();
     }
     input.keys = std::move(rest);
     // only now: the last repeat and the release can come in the same frame

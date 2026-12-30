@@ -103,7 +103,10 @@ WindowInput Window::take_input() {
     WindowInput out = input_;
     input_.pressed = false;
     input_.double_click = false;
+    input_.right_pressed = false;
+    input_.mouse_dx = input_.mouse_dy = 0;
     input_.keys.clear();
+    input_.released.clear();
     return out;
 }
 
@@ -131,6 +134,17 @@ LRESULT CALLBACK Window::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+void Window::move_pointer(LPARAM lp) {
+    const int x = static_cast<short>(LOWORD(lp)), y = static_cast<short>(HIWORD(lp));
+    if (pointer_seen_) {
+        input_.mouse_dx += x - input_.mouse_x;
+        input_.mouse_dy += y - input_.mouse_y;
+    }
+    pointer_seen_ = true;
+    input_.mouse_x = x;
+    input_.mouse_y = y;
+}
+
 LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_KEYDOWN:
@@ -140,12 +154,14 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
             break;
         case WM_KEYUP:
             if (wp < 256) keys_[wp] = false;
+            input_.released.push_back(static_cast<int>(wp));
             break;
         case WM_KILLFOCUS:
             keys_.fill(false);
             break;
         case WM_SYSKEYUP:
             // F10 is a system key: left to Windows it opens the window menu, which takes the arrows and Enter
+            input_.released.push_back(static_cast<int>(wp));
             if (wp == VK_F10) {
                 keys_[wp] = false;
                 return 0;
@@ -169,15 +185,15 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == VK_RETURN) return 0;  // no beep
             break;
         case WM_MOUSEMOVE:
-            input_.mouse_x = static_cast<short>(LOWORD(lp));
-            input_.mouse_y = static_cast<short>(HIWORD(lp));
+            move_pointer(lp);
             break;
         case WM_MOUSELEAVE:
             input_.mouse_x = input_.mouse_y = -1;
             break;
         case WM_LBUTTONDOWN: {
-            input_.mouse_x = static_cast<short>(LOWORD(lp));
-            input_.mouse_y = static_cast<short>(HIWORD(lp));
+            move_pointer(lp);
+            SetCapture(hwnd_);  // a release outside the window has to arrive
+            input_.held = true;
             const DWORD now = GetTickCount();
             const bool close_by = std::abs(input_.mouse_x - last_press_at_.x) <= GetSystemMetrics(SM_CXDOUBLECLK) / 2 &&
                                   std::abs(input_.mouse_y - last_press_at_.y) <= GetSystemMetrics(SM_CYDOUBLECLK) / 2;
@@ -187,6 +203,20 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
             last_press_at_ = {input_.mouse_x, input_.mouse_y};
             break;
         }
+        case WM_RBUTTONDOWN:
+            move_pointer(lp);
+            SetCapture(hwnd_);
+            input_.right_pressed = input_.right_held = true;
+            break;
+        case WM_LBUTTONUP:
+        case WM_RBUTTONUP:
+            move_pointer(lp);
+            (msg == WM_LBUTTONUP ? input_.held : input_.right_held) = false;
+            if (!input_.held && !input_.right_held) ReleaseCapture();
+            break;
+        case WM_CAPTURECHANGED:  // taken away (Alt+Tab): no release will come. The second button takes it from itself
+            if (reinterpret_cast<HWND>(lp) != hwnd_) input_.held = input_.right_held = false;
+            break;
         case WM_CHAR:
             if (wp >= 0x20) input_.keys.push_back({0, static_cast<int>(wp), false, false});
             break;

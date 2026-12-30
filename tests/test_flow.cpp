@@ -126,6 +126,43 @@ RE_TEST_DATA(menu_screen_takes_window_input) {
     check(!screen.quit(), "no quit");
 }
 
+// The buttons of a step: 2 for the press, then 8 (auto repeat) in every step while the left button is held.
+RE_TEST_DATA(held_button_repeats_until_the_release) {
+    funk::ui::MenuScreen screen(game_dir, "");
+    std::string error;
+    check(screen.ok(error), "open: " + error);
+    screen.frame(800, 600);
+    const auto buttons = [&screen] { return screen.flow().current().page().mouse.buttons; };
+    funk::WindowInput in;
+    in.mouse_x = in.mouse_y = 1;  // on no control
+    screen.update(in, 16);
+    in.pressed = in.held = true;
+    screen.update(in, 16);
+    check(buttons() == 2, "the press: " + std::to_string(buttons()));
+    in.pressed = false;
+    screen.update(in, 16);
+    check(buttons() == 8, "held: " + std::to_string(buttons()));
+    screen.update(in, 48);
+    check(buttons() == 8, "every step while held: " + std::to_string(buttons()));
+    in.held = false;
+    screen.update(in, 16);
+    check(buttons() == 0, "released: " + std::to_string(buttons()));
+
+    funk::ui::Control* c = screen.flow().current().page().find(0x837);
+    check(c != nullptr, "the first choice");
+    if (!c) return;
+    in.mouse_x = c->x + c->width / 2;
+    in.mouse_y = c->y + c->height / 2;
+    screen.update(in, 16);
+    in.pressed = in.held = true;
+    screen.update(in, 16);
+    in.pressed = false;
+    for (int i = 0; i < 60 && screen.flow().page() == "MainMenu.tbi"; ++i) screen.update(in, 16);
+    check(screen.flow().page() == "enter_name.tbi", "the click opens the name page: " + screen.flow().page());
+    screen.update(in, 16);
+    check(buttons() == 0, "still held, but the new page gets nothing: " + std::to_string(buttons()));
+}
+
 // The same way with the simulation instead of the stand-in: the race is driven to its end and the results are its
 // places and times.
 RE_TEST_DATA(menu_flow_runs_a_simulated_race) {
