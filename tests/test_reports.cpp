@@ -115,14 +115,11 @@ RE_TEST(report_wide_screen) {
         check(at.x >= 0 && at.y >= 0 && at.x + at.width <= w && at.y + at.height <= h,
               where + ": the page lies inside the window");
         int px = -1, py = -1;
-        int sx[4], sy[4];
         const int corners[4][2] = {{0, 0}, {799, 0}, {0, 599}, {799, 599}};
         for (int i = 0; i < 4; ++i) {
             // the window pixels at the edges of the picture show the corners of the page
             const int wx = corners[i][0] == 0 ? at.x : at.x + at.width - 1;
             const int wy = corners[i][1] == 0 ? at.y : at.y + at.height - 1;
-            sx[i] = wx;
-            sy[i] = wy;
             check(funk::to_picture(at, wx, wy, 800, 600, px, py) && px == corners[i][0] && py == corners[i][1],
                   where + ": corner " + std::to_string(i) + " of the page can be clicked, hit " + std::to_string(px) +
                       "," + std::to_string(py));
