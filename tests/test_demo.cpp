@@ -22,6 +22,10 @@ using re::test::check;
 namespace {
 
 constexpr int kSuperCup = 2;
+constexpr bool kAutopilot = false;
+constexpr bool kNames = false;
+
+enum class End { AfterLaps, ByTime };
 
 // Four computer cars on frogpond for one lap.
 struct DemoRace {
@@ -29,11 +33,11 @@ struct DemoRace {
     funk::sim::RaceSim sim;
     funk::Track track;
 
-    explicit DemoRace(const std::string& game_dir, bool fixed_laps = true) {
+    explicit DemoRace(const std::string& game_dir, End end = End::AfterLaps) {
         setup.demo = true;
         setup.track = "FROGPOND";
         setup.laps = 1;
-        setup.fixed_laps = fixed_laps;
+        setup.fixed_laps = end == End::AfterLaps;
         for (const char* name : {"Servo", "Ace", "Rayla", "Flash"}) {
             funk::RacerEntry entry;
             entry.name = name;
@@ -41,7 +45,7 @@ struct DemoRace {
             setup.entries.push_back(entry);
         }
         std::string error;
-        check(sim.load(funk::sim::options_for(setup, game_dir, 0x00dc046e, false), error), "load: " + error);
+        check(sim.load(funk::sim::options_for(setup, game_dir, 0x00dc046e, kAutopilot), error), "load: " + error);
         check(funk::load_track(game_dir + "/Data", setup.track, track, error), "track: " + error);
     }
 
@@ -51,11 +55,15 @@ struct DemoRace {
     }
 };
 
-// Pixels that a text has set in the rows from `top` to `bottom` and the columns from `left` to `right`.
-int text_pixels(const funk::Image& image, int left, int right, int top, int bottom) {
+struct Area {
+    int left, right, top, bottom;
+};
+
+// Pixels that a text has set there.
+int text_pixels(const funk::Image& image, const Area& area) {
     int set = 0;
-    for (int y = top; y < bottom; ++y) {
-        for (int x = left; x < right; ++x) set += (image.at(x, y) >> 24) != 0;
+    for (int y = area.top; y < area.bottom; ++y) {
+        for (int x = area.left; x < area.right; ++x) set += (image.at(x, y) >> 24) != 0;
     }
     return set;
 }
@@ -65,29 +73,35 @@ int text_pixels(const funk::Image& image, int left, int right, int top, int bott
 RE_TEST_DATA(demo_field_has_four_computer_drivers_on_a_super_cup_track) {
     funk::Session session(game_dir, "");
     session.prefs.computer_vehicle = 1;  // the car type of the option page does not count
-    session.prefs.race_length = 3;
-    std::set<std::string> super_cup, drawn, first_drivers;
+    std::set<std::string> super_cup, tracks, first_drivers;
     for (const funk::CupTrack& track : funk::cup_tracks(kSuperCup, session.game_ini, session.tracks, session.random))
         super_cup.insert(track.name);
     std::set<int> cars;
     for (unsigned seed = 1; seed <= 60; ++seed) {
         session.random.seed(seed);
         const funk::RaceSetup race = funk::demo_field(session);
-        check(race.demo && !race.easy && race.laps == 3, "a demo, hard, the laps of the options");
-        check(super_cup.count(race.track) == 1 && !race.track_title.empty(), "a track of the super cup: " + race.track);
         std::set<std::string> names;
         for (const funk::RacerEntry& entry : race.entries) {
-            check(!entry.human, entry.name + " is a computer driver");
-            check(entry.grid == -1, "the places on the grid are the order of the drivers");
+            check(!entry.human && entry.grid == -1, entry.name + ": a computer, on the grid in the order of the draws");
             names.insert(entry.name);
             cars.insert(entry.vehicle);
         }
         check(race.entries.size() == 4 && names.size() == 4, "four different drivers");
-        drawn.insert(race.track);
-        if (!race.entries.empty()) first_drivers.insert(race.entries[0].name);
+        tracks.insert(race.track);
+        first_drivers.insert(race.entries.at(0).name);
     }
-    check(drawn == super_cup, "every track of the super cup comes");
+    check(!super_cup.empty() && tracks == super_cup, "the tracks of the super cup, each of them");
     check(first_drivers.size() > 5 && cars.size() == 4, "drivers and car types are random");
+}
+
+RE_TEST_DATA(demo_field_takes_the_options_and_leaves_the_session) {
+    funk::Session session(game_dir, "");
+    session.prefs.race_length = 3;
+    session.prefs.race_type = 1;
+    const funk::RaceSetup race = funk::demo_field(session);
+    check(race.demo && !race.easy, "a demo, the computer cars drive hard");
+    check(race.laps == 3 && !race.fixed_laps, "laps and race type of the options");
+    check(!race.track_title.empty(), "the title of the track");
     check(session.race.entries.empty() && session.race.track.empty(), "the race of the menus stays");
 }
 
@@ -141,10 +155,10 @@ RE_TEST_DATA(demo_texts_are_at_the_left_and_at_the_bottom) {
     for (int step = 0; step < 64; ++step) {
         demo.sim.step();
         funk::Image texts(width, height, 0);
-        funk::sim::draw_race_texts(texts, fonts, demo.sim, picture, false);
-        check(text_pixels(texts, 0, width / 3, 0, 60) > 0, "name and lap at the left");
-        check(text_pixels(texts, width * 2 / 3, width, 0, 60) == 0, "nothing at the right");
-        const bool line = text_pixels(texts, 0, width, height - fonts.small.height - 1, height) > 0;
+        funk::sim::draw_race_texts(texts, fonts, demo.sim, picture, kNames);
+        check(text_pixels(texts, {0, width / 3, 0, 60}) > 0, "name and lap at the left");
+        check(text_pixels(texts, {width * 2 / 3, width, 0, 60}) == 0, "nothing at the right");
+        const bool line = text_pixels(texts, {0, width, height - fonts.small.height - 1, height}) > 0;
         check(line == (((demo.sim.frames >> 4) & 1) != 0), "the line at the bottom blinks");
         (line ? shown : hidden) = true;
     }
@@ -171,7 +185,7 @@ RE_TEST_DATA(demo_is_over_three_seconds_after_the_last_finish) {
 }
 
 RE_TEST_DATA(demo_by_time_never_ends_by_itself) {
-    DemoRace demo(game_dir, false);
+    DemoRace demo(game_dir, End::ByTime);
     constexpr int kSteps = 15000;  // a minute of 3600 steps, then the lap under way
     for (int step = 0; step < kSteps; ++step) demo.sim.step();
     check(demo.finished() == 4 && !demo.sim.is_over(), "all cars have finished, the race goes on");
