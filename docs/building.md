@@ -39,6 +39,21 @@ cmake --build .local/build-linux
 
 On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `funkflitzer-launcher`. The CI (`.github/workflows/platforms.yml`) builds them on Linux and runs the launcher tests and the tests of the SDL window (keys, menus, game pads).
 
+### Time per race picture on macOS
+
+The race picture is drawn in software, turned into colours on the CPU and scaled by SDL.
+Measured on 2026-12-30: Release build, `-track frogpond -aionly -seconds 20`, `vsync = 0`, a window of 3840 x 2160 real pixels, on a machine busy with other work.
+
+| Machine | Window | `zoom` | ms per picture |
+|---|---|---|---|
+| Apple M5 Max (MacBook Pro) | 3840 x 2160 | 1 | 6.1 |
+| Apple M5 Max (MacBook Pro) | 3840 x 2160 | 2 | 6.0 |
+| Apple M5 Max (MacBook Pro) | 3840 x 2160 | 0.5 | 6.1 |
+
+All are below the 8 ms that leave room at 60 pictures a second, so there is no second render backend.
+Most of the time is spent presenting, which includes waiting for the display; turning the picture into colours took 0.1 to 1.2 ms.
+On a Retina screen `-size` counts points: `-size 1920x1080` gave this window.
+
 ## Command line
 
 ```
