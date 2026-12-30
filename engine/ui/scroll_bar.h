@@ -1,8 +1,8 @@
 #pragma once
 // MyScrollBar (type 0x43 of the shell, src/shell/scrollbar.cpp): the arrow up, the track, the arrow down and the thumb,
 // each a run of frames of the control. A click on an arrow moves the value by its step, a click on the track by a page
-// (OnInput, 0x408ab0). The menus see only the press of the mouse, not how long it is held: the arrows do not repeat
-// and the thumb cannot be dragged.
+// (OnInput, 0x408ab0). A held arrow or track repeats at once, after 500 ms and then every 125 ms; a held thumb is
+// dragged until the button is let go, also with the pointer beside the bar.
 #include <functional>
 
 #include "ui/page.h"

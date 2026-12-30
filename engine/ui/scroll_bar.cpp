@@ -137,6 +137,8 @@ void attach_scroll_bar(Page& page, int id, const ScrollRange& r, int& value, std
             s.thumb = p.thumb;
         }
         const int count = std::max(1, static_cast<int>(b.frame_count));
+        // Outside the picture the pointer has no position and a dragged thumb stays where it is; the original has no
+        // such place.
         const int before = value;
         const float thumb = thumb_at(p, value, range.max);
         const int mx = b.page.mouse.x, my = b.page.mouse.y;
@@ -151,19 +153,19 @@ void attach_scroll_bar(Page& page, int id, const ScrollRange& r, int& value, std
         if (frame != s.pressed) {
             frame = p.thumb;
             Box rect = frame_box(b, p.thumb);
-            const int shift = static_cast<int>(thumb - static_cast<float>(p.inset));
-            (p.across ? rect.x : rect.y) += shift;
+            int& along = p.across ? rect.x : rect.y;
+            along = static_cast<int>(static_cast<float>(along) + (thumb - static_cast<float>(p.inset)));
             handle_part(b, s, p.thumb, count, rect, s.thumb);
             if (frame == s.pressed) {
                 const int mouse = p.across ? mx : my;
-                if (s.repeat_time) {  // dragging: the value under the thumb, rounded to the nearest
+                if (s.repeat_time && b.page.mouse.valid) {  // dragging: the value under the thumb, to the nearest
                     const float moved = static_cast<float>(mouse - s.drag_origin);
                     if (range.max > 0) {
                         const float pixels = static_cast<float>(p.travel) / static_cast<float>(range.max);
                         if (pixels > 0.0f)
                             value = static_cast<int>(std::min((pixels * 0.5 + moved) / pixels, double(range.max)));
                     }
-                } else {
+                } else if (!s.repeat_time) {
                     s.repeat_time = 1;
                     s.drag_origin = static_cast<int>(static_cast<float>(mouse) - thumb);
                 }

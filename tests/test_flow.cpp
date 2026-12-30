@@ -490,6 +490,84 @@ RE_TEST_DATA(cup_sign_in_list_scrolls) {
     std::filesystem::remove_all(save_dir);
 }
 
+// The thumb of the sign-in list follows the held button to the end and back; outside the picture it stays.
+RE_TEST_DATA(cup_sign_in_list_thumb_drags) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_drag").string();
+    std::filesystem::remove_all(save_dir);
+    funk::Session session(game_dir, save_dir);
+    for (const char* name : {"Alpha", "Bravo", "Charlie", "Delta"}) {
+        funk::PlayerFile p = funk::new_player(name);
+        p.won_cup = 1;  // only players with a cup are listed
+        p.won_place = 2;
+        check(session.players.save(p), std::string("save ") + name);
+    }
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    check(click(flow, 0x838) == "circ_signin.tbi", "the sign-in: " + flow.page());
+    funk::ui::Control* bar = flow.current().page().find(0x2714);
+    check(bar != nullptr, "the scroll bar");
+    if (bar == nullptr) return;
+    const int count = static_cast<int>(bar->frame_count);
+    int tx = 0, ty = 0, tw = 0, th = 0, kx = 0, ky = 0, kw = 0, kh = 0;
+    const funk::ui::Anim& anim = *flow.current().page().anim();
+    anim.frame_rect(static_cast<unsigned>(static_cast<int>(bar->first_frame) + count), tx, ty, tw, th);
+    anim.frame_rect(static_cast<unsigned>(static_cast<int>(bar->first_frame) + 1 + count * 2), kx, ky, kw, kh);
+    const int top = bar->origin_y + bar->y + ty;
+    enum class Pointer { kStays, kLeaves };
+    const auto drag = [&](int from, int to, Pointer pointer) {
+        MouseState at;
+        at.x = bar->x + bar->width / 2;
+        at.y = from;
+        flow.step(at);
+        at.buttons = 2;
+        flow.step(at);
+        at.buttons = 8;
+        at.x += 100;  // beside the bar: the thumb stays held
+        at.y = to;
+        for (int i = 0; i < 3; ++i) flow.step(at);
+        if (pointer == Pointer::kLeaves) {
+            at.x = at.y = 0;
+            at.valid = false;
+            for (int i = 0; i < 3; ++i) flow.step(at);
+        }
+        at.buttons = 0;
+        flow.step(at);
+    };
+    // the name in the first row shown, asked for by "delete player", which is then answered with no
+    const auto first_row = [&] {
+        funk::ui::Control* list = flow.current().page().find(0x2715);
+        MouseState at;
+        at.x = list->x + list->width / 2;
+        at.y = list->y + 12;
+        flow.step(at);
+        at.buttons = 2;
+        flow.step(at);
+        at.buttons = 0;
+        flow.step(at);
+        click(flow, 0x2711);
+        const std::string name = session.delete_name;
+        click(flow, 0xc1d);
+        return name;
+    };
+    shot(flow, "sign_in_before_drag");
+    drag(top + kh / 2, top + th + 50, Pointer::kLeaves);
+    shot(flow, "sign_in_after_drag");
+    const std::string last = first_row();
+    check(last >= "Delta", "dragged to the end, kept outside the picture: " + last);
+    bar = flow.current().page().find(0x2714);  // the page came back new, the list at its start
+    check(bar != nullptr, "the scroll bar again");
+    if (bar == nullptr) return;
+    drag(top + kh / 2, top + th + 50, Pointer::kStays);
+    drag(top + th - kh + 1, top - 50, Pointer::kStays);  // the top of the thumb, the arrow below comes first
+    const std::string first = first_row();
+    check(first == "Alpha", "and back to the start: " + first);
+    std::filesystem::remove_all(save_dir);
+}
+
 // The controls page shows the keys as they are held: the brake bar fills when its key is down.
 RE_TEST_DATA(controls_page_shows_held_keys) {
     funk::ui::Resources resources;

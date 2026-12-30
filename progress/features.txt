@@ -31,7 +31,7 @@ Menus | Option pages | menu_flow_option_pages_save,menu_flow_option_pages_cancel
 Menus | Key binding | menu_flow_controls_page_binds_a_key,key_bindings_of_control_ini
 Menus | Intro film | avi_intro,menu_screen_plays_the_intro_film,film_sound_is_mixed_after_the_logos
 Menus | Brightness slider | gamma_of_the_palette
-Menus | Dragging the scroll thumb | -
+Menus | Dragging the scroll thumb | cup_sign_in_list_thumb_drags,scroll_bar_arrows_and_track
 Menus | Loading screen | -
 Menus | Typed cheats | -
 
