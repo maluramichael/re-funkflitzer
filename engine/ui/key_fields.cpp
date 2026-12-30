@@ -80,14 +80,7 @@ bool KeyFields::start(int id) {
             waiting_ = f;
             words(f).clear();
             moved_x_ = moved_y_ = 0;
-            ignored_axes_ = last_buttons_ = 0;
-            if (waits_for_joystick() && session_.joystick) {
-                const JoystickState state = session_.joystick(bindings(f).device - kFirstJoystick);
-                for (std::size_t i = 0; i < state.axis.size(); ++i) {
-                    if (std::fabs(state.axis[i]) > kAxisDeadZone) ignored_axes_ |= 1u << i;
-                }
-                last_buttons_ = state.buttons;
-            }
+            note_joystick();
             steps_left_ = 5000 / kStepMs;
             blink_steps_ = 333 / kStepMs;
             blink_ = true;
@@ -96,6 +89,16 @@ bool KeyFields::start(int id) {
         return true;
     }
     return false;
+}
+
+void KeyFields::note_joystick() {
+    ignored_axes_ = last_buttons_ = 0;
+    if (!waits_for_joystick() || !session_.joystick) return;
+    const JoystickState state = session_.joystick(bindings(waiting_).device - kFirstJoystick);
+    for (std::size_t i = 0; i < state.axis.size(); ++i) {
+        if (std::fabs(state.axis[i]) > kAxisDeadZone) ignored_axes_ |= 1u << i;
+    }
+    last_buttons_ = state.buttons;
 }
 
 // BindingCapture::OnInput, 0x42a150

@@ -187,7 +187,8 @@ RE_TEST(vehicle_input_with_the_game_pad_switch) {
     prefs.game_pad = 1;
     funk::RaceSetup setup;
     funk::apply_prefs(setup, prefs);
-    check(funk::sim::options_for(setup, "", 0, false).game_pad == 1, "the race gets the switch");
+    constexpr bool kAutopilot = false;
+    check(funk::sim::options_for(setup, "", 0, kAutopilot).game_pad == 1, "the race gets the switch");
 }
 
 // SelectBindingPlayer (0x0042abb0): a joystick that is there stays.

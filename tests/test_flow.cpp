@@ -580,73 +580,93 @@ RE_TEST_DATA(controls_page_resets_the_device) {
           "cancel takes it all back");
 }
 
-// The joystick button (OnDeviceButton, 0x42ab70), the capture from axes, buttons and the hat (BindingCapture::OnInput,
-// 0x42a150) and the GamePad switch (OnSettingSwitch, 0x42ac40).
-RE_TEST_DATA(controls_page_binds_the_joystick) {
-    funk::ui::Resources resources;
-    std::string error;
-    check(resources.open(game_dir, error), "open: " + error);
-    funk::Session session(game_dir, "");
-    funk::JoystickState stick;
-    stick.present = true;
-    session.joystick = [&stick](int index) { return index == 0 ? stick : funk::JoystickState{}; };
-    funk::StubRaceRunner runner;
-    funk::ui::MenuFlow flow(resources, session, runner);
-    flow.start();
-    click(flow, 0x83a);
-    const auto words = [&](DriveControl control) { return bound(session, 0, control); };
-    const auto hidden = [&] {
+// The controls page of player 1 with a joystick that does what the test sets.
+struct JoystickPage {
+    explicit JoystickPage(const std::string& game_dir) : session(game_dir, "") {
+        std::string error;
+        check(resources.open(game_dir, error), "open: " + error);
+        stick.present = true;
+        session.joystick = [this](int index) { return index == 0 ? stick : funk::JoystickState{}; };
+        flow.start();
+        click(flow, 0x83a);
+    }
+    std::string words(DriveControl control) const { return bound(session, 0, control); }
+    bool switch_hidden() {
         const funk::ui::Control* game_pad = flow.current().page().find(0x4bb);
         return game_pad == nullptr || (game_pad->flags & funk::ui::kFlagHidden) != 0;
-    };
-    check(hidden(), "no GamePad switch with the keyboard");
-    press(flow, 0x4b9);
-    check(session.bindings[0].device == funk::kFirstJoystick && !hidden(), "Joystick1 and its switch");
-    shot(flow, "controls_joystick");
+    }
 
-    stick.axis[2] = -1.0f;  // a lever that rests at its end
-    press(flow, 0x4c2);
-    check(flow.current().wants_joystick() && !flow.current().wants_all_keys(), "the field waits for the joystick");
-    key_down(flow, 'K');
-    stick.axis[0] = -0.1f;
-    flow.step({});
-    check(flow.current().wants_joystick() && words(DriveControl::kTurnLeft).empty(), "no key, lever or dead zone");
-    stick.axis[0] = -0.5f;
-    flow.step({});
-    check(!flow.current().wants_joystick() && words(DriveControl::kTurnLeft) == "xaxis-", "the x axis to the left");
+    funk::ui::Resources resources;
+    funk::Session session;
+    funk::JoystickState stick;
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow{resources, session, runner};
+};
 
-    stick.axis = {};
-    press(flow, 0x4c4);
-    stick.buttons = 1u << 2;
-    flow.step({});
-    check(flow.current().wants_joystick() && words(DriveControl::kBrake) == "button3", "a held button waits");
-    stick.buttons = 0;
-    flow.step({});
-    check(!flow.current().wants_joystick() && words(DriveControl::kBrake) == "button3", "its release binds it");
+// The joystick button (OnDeviceButton, 0x42ab70) and the capture of an axis (BindingCapture::OnInput, 0x42a150).
+RE_TEST_DATA(controls_page_binds_a_joystick_axis) {
+    JoystickPage page(game_dir);
+    check(page.switch_hidden(), "no GamePad switch with the keyboard");
+    press(page.flow, 0x4b9);
+    check(page.session.bindings[0].device == funk::kFirstJoystick && !page.switch_hidden(), "Joystick1 and its switch");
+    shot(page.flow, "controls_joystick");
 
-    press(flow, 0x4c5);
-    stick.buttons = 1;
-    flow.step({});
-    stick.hat = 2;
-    flow.step({});
-    check(!flow.current().wants_joystick() && words(DriveControl::kFire) == "button1 hat-right", "a chord");
+    page.stick.axis[2] = -1.0f;  // a lever that rests at its end
+    press(page.flow, 0x4c2);
+    check(page.flow.current().wants_joystick() && !page.flow.current().wants_all_keys(), "waits for the joystick");
+    key_down(page.flow, 'K');
+    page.stick.axis[0] = -0.1f;
+    page.flow.step({});
+    check(page.flow.current().wants_joystick() && page.words(DriveControl::kTurnLeft).empty(),
+          "no key, lever or dead zone");
+    page.stick.axis[0] = -0.5f;
+    page.flow.step({});
+    check(!page.flow.current().wants_joystick() && page.words(DriveControl::kTurnLeft) == "xaxis-",
+          "the x axis to the left");
+}
 
-    stick = {};
-    stick.present = true;
-    press(flow, 0x4c1);
-    for (int i = 0; i < 400; ++i) flow.step({});
-    check(!flow.current().wants_joystick() && words(DriveControl::kAccelerate).empty(), "too late, nothing is bound");
+// Buttons and the hat: a button waits for its release or a second input.
+RE_TEST_DATA(controls_page_binds_joystick_buttons) {
+    JoystickPage page(game_dir);
+    press(page.flow, 0x4b9);
+    const auto step = [&page] { page.flow.step({}); };
 
-    press(flow, 0x4bb);
-    check(session.prefs.game_pad == 1 && session.bindings[0].device == funk::kFirstJoystick, "the switch is on");
-    check(words(DriveControl::kAccelerate) == "button1" && words(DriveControl::kBrake) == "button2" &&
-              words(DriveControl::kFire) == "button8" && words(DriveControl::kTurnLeft) == "xaxis-",
+    press(page.flow, 0x4c4);
+    page.stick.buttons = 1u << 2;
+    step();
+    check(page.flow.current().wants_joystick() && page.words(DriveControl::kBrake) == "button3", "a held button waits");
+    page.stick.buttons = 0;
+    step();
+    check(!page.flow.current().wants_joystick() && page.words(DriveControl::kBrake) == "button3", "released: bound");
+
+    press(page.flow, 0x4c5);
+    page.stick.buttons = 1;
+    step();
+    page.stick.hat = 2;
+    step();
+    check(!page.flow.current().wants_joystick() && page.words(DriveControl::kFire) == "button1 hat-right", "a chord");
+
+    page.stick.buttons = 0;
+    page.stick.hat = 0;
+    press(page.flow, 0x4c1);
+    for (int i = 0; i < 400; ++i) step();
+    check(!page.flow.current().wants_joystick() && page.words(DriveControl::kAccelerate).empty(), "too late");
+}
+
+// OnSettingSwitch (0x42ac40): the switch resets the bindings and keeps the joystick.
+RE_TEST_DATA(controls_page_game_pad_switch) {
+    JoystickPage page(game_dir);
+    press(page.flow, 0x4b9);
+    press(page.flow, 0x4bb);
+    check(page.session.prefs.game_pad == 1 && page.session.bindings[0].device == funk::kFirstJoystick, "on");
+    check(page.words(DriveControl::kAccelerate) == "button1" && page.words(DriveControl::kBrake) == "button2" &&
+              page.words(DriveControl::kFire) == "button8" && page.words(DriveControl::kTurnLeft) == "xaxis-",
           "the defaults of a game pad");
-    for (int i = 0; i < 20; ++i) flow.step({});
-    shot(flow, "controls_game_pad");
-    press(flow, 0x4bb);
-    check(session.prefs.game_pad == 0 && words(DriveControl::kAccelerate) == "yaxis-" &&
-              words(DriveControl::kFire) == "button1",
+    for (int i = 0; i < 20; ++i) page.flow.step({});
+    shot(page.flow, "controls_game_pad");
+    press(page.flow, 0x4bb);
+    check(page.session.prefs.game_pad == 0 && page.words(DriveControl::kAccelerate) == "yaxis-" &&
+              page.words(DriveControl::kFire) == "button1",
           "off: the defaults of a stick");
 }
 

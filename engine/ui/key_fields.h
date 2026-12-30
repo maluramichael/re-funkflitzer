@@ -58,6 +58,8 @@ private:
     // waiting starts are left out, then above 0.1 they bind; so do the hat and a button that goes down, the button
     // on its release (or with a second input as a chord).
     void joystick(const JoystickState& state);
+    // What the joystick of the waiting field holds as the waiting starts.
+    void note_joystick();
     void redraw();
 
     Session& session_;
