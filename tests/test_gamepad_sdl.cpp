@@ -1,5 +1,5 @@
-// The game pads of the SDL program (Mac, Linux), with virtual controllers of SDL: what they press in the menus and how
-// they drive.
+// The game pads and joysticks of the SDL program (Mac, Linux), with virtual devices of SDL: what they press in the
+// menus and how they drive.
 #include <SDL.h>
 
 #include <cmath>
@@ -10,20 +10,21 @@
 #include "re/test.h"
 #include "re/vk.h"
 #include "sdl_gamepad.h"
+#include "sdl_joystick.h"
 #include "sim/driver_input.h"
 
 using re::test::check;
 
 namespace {
 
-// A controller that exists only inside this process.
+// A controller or joystick that exists only inside this process.
 class VirtualPad {
 public:
-    VirtualPad()
-        : device_(SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX,
-                                            SDL_CONTROLLER_BUTTON_MAX, 0)),
+    VirtualPad(SDL_JoystickType type, int axes, int buttons, int hats)
+        : device_(SDL_JoystickAttachVirtual(type, axes, buttons, hats)),
           id_(device_ < 0 ? -1 : SDL_JoystickGetDeviceInstanceID(device_)),
-          joystick_(device_ < 0 ? nullptr : SDL_JoystickOpen(device_)) {
+          joystick_(device_ < 0 ? nullptr : SDL_JoystickOpen(device_)) {}
+    VirtualPad() : VirtualPad(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0) {
         // a trigger at rest is the low end of its axis
         axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT, -32768);
         axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, -32768);
@@ -35,6 +36,7 @@ public:
     bool ok() const { return joystick_ != nullptr; }
     void axis(int index, int value) { SDL_JoystickSetVirtualAxis(joystick_, index, static_cast<Sint16>(value)); }
     void button(int index, bool down) { SDL_JoystickSetVirtualButton(joystick_, index, down ? 1 : 0); }
+    void hat(Uint8 value) { SDL_JoystickSetVirtualHat(joystick_, 0, value); }
     void detach() {
         if (joystick_ == nullptr) return;
         SDL_JoystickClose(joystick_);
@@ -138,6 +140,52 @@ RE_TEST(sdl_pads_drive_and_work_the_menus) {
     one.detach();
     window.pump_messages();
     check(pads.state(first).accelerate && !pads.state(first + 1).accelerate,
+          "the first unplugged: the second moves up");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
+}
+
+RE_TEST(sdl_joysticks_give_the_values_of_the_original) {
+    setenv("FUNKFLITZER_BACKGROUND", "1", 1);
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    re::sdl::Window window("joystick", 320, 240, nullptr, "FUNKFLITZER_BACKGROUND");
+    funk::SdlJoysticks joysticks(true);
+    check(!joysticks.state(1000).present, "not that many joysticks");  // starts the joysticks of SDL
+    window.pump_messages();
+    const auto first = static_cast<std::size_t>(SDL_NumJoysticks());  // real ones of this computer come first
+    check(!joysticks.state(first).present, "no joystick: not present");
+
+    VirtualPad wheel(SDL_JOYSTICK_TYPE_WHEEL, 3, 10, 1);
+    check(wheel.ok(), "a virtual wheel");
+    wheel.axis(0, -32768);
+    wheel.axis(2, 16384);
+    wheel.button(2, true);
+    wheel.button(9, true);
+    wheel.hat(SDL_HAT_LEFT);
+    window.pump_messages();
+    funk::JoystickState state = joysticks.state(first);
+    check(state.present && state.axis[0] == -1.0f && state.axis[1] == 0.0f && state.axis[2] == 0.5f, "its axes");
+    check(state.axis[3] == 0.0f && state.axis[5] == 0.0f, "an axis it does not have is at rest");
+    check(state.buttons == 4, "button3, the tenth button does not count");
+    check(state.hat == 4, "the hat to the left");
+    check(!joysticks.read(window, first).present, "nothing without the focus");
+
+    const auto hat = [&](Uint8 value) {
+        wheel.hat(value);
+        window.pump_messages();
+        return joysticks.state(first).hat;
+    };
+    check(hat(SDL_HAT_UP) == 1 && hat(SDL_HAT_RIGHT) == 2 && hat(SDL_HAT_DOWN) == 3 && hat(SDL_HAT_CENTERED) == 0,
+          "the other directions");
+    check(hat(SDL_HAT_LEFTUP) == 2, "up and left is right, as in the original");
+
+    VirtualPad stick(SDL_JOYSTICK_TYPE_FLIGHT_STICK, 2, 1, 0);
+    stick.axis(1, -32768);
+    window.pump_messages();
+    check(joysticks.state(first + 1).axis[1] == -1.0f, "a second joystick");
+    wheel.detach();
+    window.pump_messages();
+    state = joysticks.state(first);
+    check(state.present && state.axis[1] == -1.0f && state.hat == 0 && !joysticks.state(first + 1).present,
           "the first unplugged: the second moves up");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
 }

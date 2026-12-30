@@ -32,6 +32,8 @@ public:
     Time now{};
     std::set<int> held;
     int client_width = 800, client_height = 600;
+    std::array<funk::JoystickState, 4> joysticks;
+    funk::PadButtons first_pad;
 
     int passes = 0, pictures = 0;
     funk::IndexedImage last;
@@ -52,7 +54,8 @@ public:
     bool key_down(int vk) const override { return held.count(vk) != 0; }
     int width() const override { return client_width; }
     int height() const override { return client_height; }
-    funk::PadButtons pad(int) override { return {}; }
+    funk::PadButtons pad(int seat) override { return seat == 0 ? first_pad : funk::PadButtons{}; }
+    funk::JoystickState joystick(int index) override { return joysticks.at(static_cast<std::size_t>(index)); }
     std::vector<int> pad_menu_keys() override { return {}; }
     bool show(const funk::IndexedImage& frame, const funk::Palette&, const funk::RaceView&,
               funk::ui::InternalMenu* open_menu) override {
@@ -440,6 +443,27 @@ RE_TEST_DATA(race_loop_view_follows_the_window_and_the_zoom) {
 }
 
 // The stick is moved in every pass, also in a pause, and keeps its deflection for the next race.
+RE_TEST_DATA(race_loop_joystick_drives_the_player_who_chose_it) {
+    for (const int device : {0, 2, 3}) {
+        Race race(game_dir);
+        race.sim.vehicles[0].control = 0;
+        race.devices.bindings[0] = funk::default_control_bindings(1);
+        race.devices.bindings[0].device = device;
+        race.devices.bindings[0].words[3] = race.devices.bindings[0].words[2];
+        race.window.joysticks[0].axis = {-1.0f, -1.0f};
+        race.window.joysticks[1].axis = {1.0f, -1.0f};
+        race.window.first_pad.brake_value = 1.0f;
+        race.play(100);
+        race.run();
+        const funk::sim::Vehicle& car = race.sim.vehicles[0];
+        const std::string name = "device " + std::to_string(device);
+        const float throttle = device == 0 ? -1.0f : 1.0f;
+        const float wheel = device == 0 ? 0.0f : device == 2 ? -1.0f : 1.0f;
+        check(car.throttle == throttle, name + ": throttle " + std::to_string(car.throttle));
+        check(car.wheel == wheel, name + ": wheel " + std::to_string(car.wheel));
+    }
+}
+
 RE_TEST_DATA(race_loop_mouse_drives_the_player_who_chose_it) {
     funk::sim::MouseStick stick;
     {

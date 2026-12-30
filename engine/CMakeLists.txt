@@ -73,7 +73,8 @@ if(WIN32)
   target_sources(funk_engine PRIVATE
     platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp platform/view_ps.h platform/window.cpp
     platform/window.h
-    platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp platform/gamepad.h
+    platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp platform/gamepad.h platform/joystick.cpp
+    platform/joystick.h
     platform/cd_drive.cpp platform/cd_drive.h)
 else()
   target_sources(funk_engine PRIVATE platform/cd_drive_none.cpp platform/cd_drive.h)

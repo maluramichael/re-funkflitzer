@@ -1,6 +1,7 @@
 #pragma once
 // Input of one frame, the same for every window: the Win32 one (platform/window.h) and SDL on the Mac
-// (app/sdl_input.h). No system header.
+// (app/sdl_input.h), and the state of a joystick or wheel (platform/joystick.h, app/sdl_joystick.h). No system header.
+#include <array>
 #include <vector>
 
 namespace funk {
@@ -27,5 +28,26 @@ struct WindowInput {
     std::vector<Key> keys;
     std::vector<int> released;  // virtual keys that went up
 };
+
+// What GameInputManager keeps of a joystick (DeviceState), all at rest if there is none.
+struct JoystickState {
+    bool present = false;
+    std::array<float, 6> axis{};  // x y z r u v, -1 to 1
+    int hat = 0;                  // center, up, right, down, left (g_hatNames)
+    unsigned buttons = 0;         // button1 to button8 from bit 0
+};
+
+// The two conversions of GameInputManager::OnUpdate (0x0044d200).
+// An axis from -32768..32767.
+constexpr float joystick_axis(int value) {
+    return static_cast<float>(value) * (1.0f / 32768);
+}
+// The hat from hundredths of degrees, 36000 and above is the center. The original rounds to the next quarter and takes
+// the fifth one (from 315 degrees) for right instead of up.
+constexpr int joystick_hat(unsigned angle) {
+    if (angle >= 36000) return 0;
+    const unsigned quarter = (angle + 4500) / 9000;
+    return quarter == 4 ? 2 : static_cast<int>(quarter) + 1;
+}
 
 }  // namespace funk

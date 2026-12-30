@@ -295,3 +295,68 @@ RE_TEST_DATA(sim_race_with_a_human_car_ends) {
     }
     check(places[1] && places[2] && places[3] && places[4], "four different places");
 }
+
+RE_TEST(joystick_values_as_the_original_scales_them) {
+    check(funk::joystick_axis(-0x8000) == -1.0f && funk::joystick_axis(0) == 0.0f, "the low end and the middle");
+    check(funk::joystick_axis(0x7fff) == 32767.0f / 32768.0f, "the high end stays below 1");
+    struct Case {
+        unsigned angle;
+        int hat;
+    };
+    // 31500: up and left at once counts as right
+    for (const Case& c : {Case{0, 1}, Case{4499, 1}, Case{4500, 2}, Case{9000, 2}, Case{13500, 3}, Case{18000, 3},
+                          Case{22500, 4}, Case{27000, 4}, Case{31499, 4}, Case{31500, 2}, Case{35999, 2},
+                          Case{36000, 0}, Case{0xffff, 0}, Case{0xffffffff, 0}})
+        check(funk::joystick_hat(c.angle) == c.hat, "hat at " + std::to_string(c.angle));
+}
+
+RE_TEST(driver_keys_from_the_joystick) {
+    funk::ControlBindings bindings = funk::default_control_bindings(1);
+    bindings.device = 2;
+    funk::sim::DeviceInput input;
+    input.key_down = [](int) { return true; };
+    input.mouse.move(100, 100);
+    input.mouse_left = true;
+    input.pad.accelerate_value = input.pad.right_value = 1.0f;
+    input.pad.fire = true;
+    funk::sim::DriverKeys d = funk::sim::driver_keys(input, &bindings);
+    check(!d.accelerate && !d.brake && !d.left && !d.right && !d.fire, "keyboard, mouse and pad are not the device");
+
+    input.joystick.axis = {-0.55f, -1.0f};
+    input.joystick.buttons = 1;
+    d = funk::sim::driver_keys(input, &bindings);
+    check(d.accelerate && d.accelerate_value == 1.0f && !d.brake, "yaxis- accelerates");
+    check(d.left && std::fabs(d.left_value - 0.5f) < 1e-5f && !d.right, "half the way after the dead zone");
+    check(d.fire, "button1 fires");
+
+    input.joystick.axis = {0.1f, 0.0f};
+    input.joystick.buttons = 2;
+    d = funk::sim::driver_keys(input, &bindings);
+    check(!d.right && !d.fire, "the dead zone, button2 does not fire");
+
+    bindings.device = 0;
+    input.key_down = [](int) { return false; };
+    d = funk::sim::driver_keys(input, &bindings);
+    check(d.accelerate && d.right && d.fire, "with the keyboard the pad still drives");
+}
+
+RE_TEST(driver_keys_from_changed_joystick_bindings) {
+    funk::ControlBindings bindings;
+    bindings.device = 5;  // Joystick4
+    bindings.active_words(funk::DriveControl::kAccelerate) = "button8";
+    bindings.active_words(funk::DriveControl::kBrake) = "vaxis+";
+    bindings.active_words(funk::DriveControl::kTurnLeft) = "hat-left";
+    bindings.active_words(funk::DriveControl::kTurnRight) = "hat-right";
+    bindings.active_words(funk::DriveControl::kFire) = "button3 hat-right";
+    funk::sim::DeviceInput input;
+    input.joystick.axis[5] = 1.0f;
+    input.joystick.buttons = 0x84;
+    input.joystick.hat = funk::joystick_hat(27000);
+    funk::sim::DriverKeys d = funk::sim::driver_keys(input, &bindings);
+    check(d.accelerate && d.accelerate_value == 1.0f && d.brake && d.brake_value == 1.0f, "the last button and axis");
+    check(d.left && d.left_value == 1.0f && !d.right && !d.fire, "the hat to the left, half a chord");
+
+    input.joystick.hat = funk::joystick_hat(31500);
+    d = funk::sim::driver_keys(input, &bindings);
+    check(d.right && !d.left && d.fire, "up and left is right, as in the original");
+}

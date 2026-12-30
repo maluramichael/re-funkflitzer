@@ -33,7 +33,7 @@ protected:
 
 // SetupControlPrefs (0x42a870): the device of player 1 and 2 and what it is bound to. A click on a field waits five
 // seconds for a key, or a button or axis of the mouse (BindingCapture); that is the control's and no other control's.
-// The engine does not read the joysticks of the original: their button chooses the keyboard.
+// The page cannot bind a joystick yet: their button chooses the keyboard.
 class ControlPrefs : public PrefsPage {
 public:
     ControlPrefs(Resources& resources, Session& session);

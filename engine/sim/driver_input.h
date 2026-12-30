@@ -28,6 +28,7 @@ struct DeviceInput {
     bool mouse_left = false;  // button1
     bool mouse_right = false;
     PadButtons pad;
+    JoystickState joystick;  // the one the player drives with (ControlBindings::device), else at rest
 };
 
 // What player 1 and 2 drive with, kept from race to race.
@@ -38,7 +39,7 @@ struct PlayerDevices {
     bool mouse_right = false;
     // The mouse since the last pass, in the menus and in a race.
     void take(const WindowInput& input);
-    // The state for driver_keys and control_value, without the pad.
+    // The state for driver_keys and control_value, without the pad and the joystick.
     DeviceInput state(std::function<bool(int)> key_down) const;
 };
 
@@ -46,7 +47,7 @@ struct PlayerDevices {
 float control_value(const DeviceInput& input, const ControlBindings& bindings, DriveControl control);
 
 // `bindings` nullptr: the arrows or W A S D and Space. What the active device holds counts, else the pad as far as it
-// is pressed.
+// is pressed. The pad does nothing for a player with a joystick: it may be the same device.
 DriverKeys driver_keys(const DeviceInput& input, const ControlBindings* bindings);
 
 }  // namespace funk::sim

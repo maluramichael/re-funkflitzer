@@ -89,7 +89,7 @@ WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options) {
     return input;
 }
 
-// OnInput: the devices and pads of the human cars, once per pass before the steps, as in the original
+// OnInput: the devices, joysticks and pads of the human cars, once per pass before the steps, as in the original
 void steer(RaceWindow& window, sim::RaceSim& race, const RaceLoopOptions& options) {
     const std::vector<int> players = race.players();
     const sim::PlayerDevices none;
@@ -98,9 +98,12 @@ void steer(RaceWindow& window, sim::RaceSim& race, const RaceLoopOptions& option
     for (std::size_t seat = 0; seat < players.size() && seat < 2; ++seat) {
         sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[seat])];
         if (car.control == 2) continue;  // the autopilot drives it
+        const ControlBindings* bindings = options.devices != nullptr ? &options.devices->bindings[seat] : nullptr;
         devices.pad = window.pad(static_cast<int>(seat));
-        car.on_input(
-            sim::driver_keys(devices, options.devices != nullptr ? &options.devices->bindings[seat] : nullptr));
+        devices.joystick = bindings != nullptr && bindings->device >= kFirstJoystick
+                               ? window.joystick(bindings->device - kFirstJoystick)
+                               : JoystickState{};
+        car.on_input(sim::driver_keys(devices, bindings));
     }
 }
 

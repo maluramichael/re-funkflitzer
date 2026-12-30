@@ -9,6 +9,7 @@
 
 #include "gfx/hud.h"
 #include "gfx/view.h"
+#include "platform/joystick.h"
 #include "race_loop.h"
 #include "re/log.h"
 #include "sim/race_picture.h"
@@ -20,7 +21,7 @@ namespace funk {
 
 namespace {
 
-// The window, the presenter and the pads for run_race_loop. What it is given must outlive it.
+// The window, the presenter, the joysticks and the pads for run_race_loop. What it is given must outlive it.
 class Win32RaceWindow : public RaceWindow {
 public:
     // `pad` nullptr: no pads (original mode).
@@ -40,6 +41,10 @@ public:
     int width() const override { return window_.client_width(); }
     int height() const override { return window_.client_height(); }
     PadButtons pad(int seat) override { return pad_ != nullptr ? pad_->read(window_.hwnd(), seat) : PadButtons{}; }
+    // also in original mode, the original reads them too, and like it only in the foreground
+    JoystickState joystick(int index) override {
+        return GetForegroundWindow() == window_.hwnd() ? read_joystick(index) : JoystickState{};
+    }
     std::vector<int> pad_menu_keys() override {
         return pad_ != nullptr ? pad_->menu_keys(window_.hwnd()) : std::vector<int>{};
     }

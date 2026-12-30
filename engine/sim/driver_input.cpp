@@ -22,9 +22,18 @@ struct Held {
 
 // Binding::GetAxisValue (0x0044cc10): the deflection in the direction of the binding, else 0
 float axis_value(const DeviceInput& input, int device, const Binding& binding) {
-    if (device != kMouseDevice || binding.code > 1) return 0;
-    const float value = binding.code == 0 ? input.mouse.x : input.mouse.y;
+    float value = 0;
+    if (device >= kFirstJoystick) {
+        value = input.joystick.axis[static_cast<std::size_t>(binding.code)];
+    } else if (device == kMouseDevice && binding.code <= 1) {
+        value = binding.code == 0 ? input.mouse.x : input.mouse.y;
+    }
     return (value < 0) == (binding.direction < 0) ? value : 0;
+}
+
+bool button_down(const DeviceInput& input, int device, int button) {
+    if (device >= kFirstJoystick) return ((input.joystick.buttons >> button) & 1u) != 0;
+    return (button == 0 && input.mouse_left) || (button == 1 && input.mouse_right);
 }
 
 // Binding::IsDown (0x0044cc80)
@@ -34,12 +43,11 @@ bool is_down(const DeviceInput& input, int device, const Binding& binding) {
         case Binding::Type::kKey:
             return input.key_down(binding.code);
         case Binding::Type::kButton:
-            return device == kMouseDevice &&
-                   ((binding.code == 0 && input.mouse_left) || (binding.code == 1 && input.mouse_right));
+            return button_down(input, device, binding.code);
         case Binding::Type::kAxis:
             return std::fabs(axis_value(input, device, binding)) > kAxisDeadZone;
         case Binding::Type::kHat:
-            break;  // the mouse has none
+            return device >= kFirstJoystick && input.joystick.hat == binding.code;  // the mouse has none
     }
     return false;
 }
@@ -90,7 +98,7 @@ void PlayerDevices::take(const WindowInput& input) {
 }
 
 DeviceInput PlayerDevices::state(std::function<bool(int)> key_down) const {
-    return {std::move(key_down), mouse, mouse_left, mouse_right, {}};
+    return {std::move(key_down), mouse, mouse_left, mouse_right, {}, {}};
 }
 
 float control_value(const DeviceInput& input, const ControlBindings& bindings, DriveControl control) {
@@ -106,7 +114,7 @@ DriverKeys driver_keys(const DeviceInput& input, const ControlBindings* bindings
         down = own.down || pad_value > 0.0f;
         value = own.down ? own.value : pad_value;
     };
-    const PadButtons& pad = input.pad;
+    const PadButtons pad = bindings != nullptr && bindings->device >= kFirstJoystick ? PadButtons{} : input.pad;
     DriverKeys driver;
     merge(held(DriveControl::kAccelerate, re::kVkUp, 'W'), pad.accelerate_value, driver.accelerate,
           driver.accelerate_value);

@@ -39,8 +39,9 @@ public:
     virtual bool key_down(int vk) const = 0;
     virtual int width() const = 0;  // client pixels, 0 while the window has no size
     virtual int height() const = 0;
-    virtual PadButtons pad(int seat) = 0;          // PadButtons{} without pads
-    virtual std::vector<int> pad_menu_keys() = 0;  // what the first pad pressed since the last call
+    virtual PadButtons pad(int seat) = 0;           // PadButtons{} without pads
+    virtual JoystickState joystick(int index) = 0;  // Joystick1 is 0
+    virtual std::vector<int> pad_menu_keys() = 0;   // what the first pad pressed since the last call
     // Shows the 8 bit race picture; `open_menu` is the F10 menu to draw over it, nullptr when it is shut. false:
     // nothing reached the window.
     virtual bool show(const IndexedImage& frame, const Palette& palette, const RaceView& view,

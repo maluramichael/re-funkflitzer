@@ -13,6 +13,7 @@
 #include "re/sdl/window.h"
 #include "sdl_gamepad.h"
 #include "sdl_input.h"
+#include "sdl_joystick.h"
 #include "sim/driver_input.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
@@ -27,7 +28,7 @@ namespace funk {
 Image race_frame(sim::RacePicture& picture, const Track& track, const HudFonts* fonts, const sim::RaceSim& sim,
                  bool names);
 
-// The SDL window with its keys and pads for run_race_loop. What it is given must outlive it.
+// The SDL window with its keys, joysticks and pads for run_race_loop. What it is given must outlive it.
 class SdlRaceWindow : public RaceWindow {
 public:
     // `input` nullptr: no pressed keys, so nothing for the F10 menu (-track). `pad` nullptr: no pads (original mode).
@@ -41,6 +42,8 @@ public:
     int width() const override { return window_.width(); }
     int height() const override { return window_.height(); }
     PadButtons pad(int seat) override;
+    // also in original mode, the original reads them too
+    JoystickState joystick(int index) override { return joysticks_.read(window_, static_cast<std::size_t>(index)); }
     std::vector<int> pad_menu_keys() override;
     bool show(const IndexedImage& frame, const Palette& palette, const RaceView& view,
               ui::InternalMenu* open_menu) override;
@@ -50,6 +53,7 @@ private:
     re::sdl::Window& window_;
     SdlInput* input_;
     SdlGamepad* pad_;
+    SdlJoysticks joysticks_;
     Performance* performance_;
 };
 

@@ -1,8 +1,8 @@
 #pragma once
 // control<n>.ini: the game controls of one player (VehicleControls::Load 0x00421630, ControlMap::Load 0x0044fff0 and
 // Save 0x00450170). One section per device, each with the binding words of every control; the engine drives by
-// [Keyboard] or [Mouse], the rest is kept for a save. KeyBindings is the keyboard as the launcher changes it. Several
-// words ("Control 1") are a chord.
+// the active one, the rest is kept for a save. KeyBindings is the keyboard as the launcher changes it. Several words
+// ("Control 1") are a chord.
 #include <array>
 #include <functional>
 #include <optional>
@@ -18,6 +18,7 @@ inline constexpr std::array<const char*, 6> kDeviceNames{"Keyboard",  "Mouse",  
                                                          "Joystick2", "Joystick3", "Joystick4"};
 inline constexpr int kKeyboardDevice = 0;
 inline constexpr int kMouseDevice = 1;
+inline constexpr int kFirstJoystick = 2;  // Joystick1, the others follow
 
 // g_controlInfo (0x0046dfa0) without NoAction, in the order Save writes them
 inline constexpr std::array<const char*, 35> kControlNames{"Accelerate",
@@ -86,7 +87,8 @@ std::string binding_text(int device, const std::string& words);
 // The end of BindingCapture::Finish (0x00429ff0): what the active device of `player` (0 or 1) has on `control` leaves
 // every other driving and trick control of both players.
 void release_elsewhere(std::array<ControlBindings, 2>& players, std::size_t player, DriveControl control);
-// SelectBindingPlayer (0x0042abb0): a device the engine does not read gives way to the keyboard.
+// SelectBindingPlayer (0x0042abb0): a device that is not there gives way to the keyboard. The pages cannot bind a
+// joystick yet, so they take every one as missing.
 void use_present_device(ControlBindings& bindings);
 
 // The active device (the last section with active=true wins) and the words of all sections.
