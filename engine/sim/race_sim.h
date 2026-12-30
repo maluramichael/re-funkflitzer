@@ -185,6 +185,7 @@ public:
 
 private:
     void update_ranking();  // 0x004228c0
+    void announce_leader();
     void estimate_finish_time(Vehicle& placed) const;
 };
 

@@ -67,8 +67,9 @@ The simulation never plays a sound.
 `RaceSim::sound` (`audio::SoundLog`) is a list of the calls the original makes (`StartSound`, `StartSoundAt`, `UpdateSound`, `StopSound`: the start sign, motors with `EngineSound`, jolts, landings, splashes, bumps, laps, the finish, track script sounds).
 It is off until somebody listens, so a recording at tolerance 0 and a run with the sound on are the same race (test `sim_sound_changes_nothing`).
 Where a sound depends on the place in the view, the log asks `SoundLog::loudness` at the moment of the call (`RacePicture::loudness`, `GetLoudness` 0x00412bc0); the player does not know the view.
-The sim steps the random generator only where the original does, so the choices the original makes with a draw the engine cannot repeat (which bump sound, the minute sounds of an open-ended race) use the frame counter instead.
-The leader sound of `UpdateRanking` (0x004228c0, one second after a human takes the lead) is not played at all.
+The sim steps the random generator where the original does, also for sounds that are not heard, and the same draw picks the sound: the bump sound (`PlayBumpSound` 0x00412320), the minutes left of an open-ended race (`Vehicles::OnStep` 0x00422df0) and the leader line.
+The exception is the trap sound, whose draw in the original depends on whether a sound has finished playing.
+The leader line is the end of `UpdateRanking` (0x004228c0): one second after a human has taken the lead, unless its rank had changed in the three seconds before.
 
 ### Player and mixer
 

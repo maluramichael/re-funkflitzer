@@ -83,7 +83,8 @@ struct Vehicle {
     int wheel_key = 0;      // the same for the steering group
     float wheel = 0;        // 0x12c
     float throttle = 0;     // 0x130
-    int unk0x134 = 0;       // 0x134, flags: 1 off screen, 2 held, 4, 8 stopped, 0x20 immune, 0x80 splash, 0x100 shadow
+    int unk0x134 = 0;       // 0x134, flags: 1 off screen, 2 held, 4, 8 stopped, 0x20 immune, 0x80 splash, 0x100 shadow,
+                            // 0x200 took the lead
     Vec2 sway;              // 0x144
     Vec2 sway_velocity;     // 0x14c
     int splash_frame = 0;   // 0x414 Billboard::m_frame

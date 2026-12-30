@@ -297,12 +297,12 @@ void RaceSim::step() {
             if (race.type == 0) {
                 if (open_end == 0) sound.start(0xbbb);
                 if (open_end > 0 && open_end % 3600 == 0) {
-                    // the minutes left of an open end race; the original picks the sound with a random number
+                    // the minutes left of an open end race
                     static constexpr int kMinuteSounds[4][2] = {
                         {0xc96, 0xc97}, {0xc94, 0xc95}, {0xc92, 0xc93}, {0xc90, 0xc91}};
                     const int minutes = open_end / 3600;
                     if ((minutes == race.time / 10800 || minutes == race.time / 7200) && minutes >= 1 && minutes <= 4) {
-                        sound.start(kMinuteSounds[minutes - 1][frames & 1]);
+                        sound.start(kMinuteSounds[minutes - 1][random.step() & 1]);
                     }
                 }
             }
@@ -443,6 +443,26 @@ void RaceSim::update_ranking() {
         if (!end_delay && placed.is_computer() && !placed.is_finished()) {
             placed.finish();
             if (route.count > 1) estimate_finish_time(placed);
+        }
+    }
+
+    announce_leader();
+}
+
+// the end of Vehicles::UpdateRanking: one second after a human has taken the lead the announcer says so, but not when
+// its rank had changed in the three seconds before
+void RaceSim::announce_leader() {
+    static constexpr int kLeaderSounds[2] = {0xce6, 0xce7};
+    constexpr int kTookLead = 0x200;
+    for (Vehicle& v : vehicles) {
+        if (!v.is_human()) continue;
+        if (v.rank != v.previous_rank) {
+            const bool took_lead = v.rank == 1 && v.rank_frame && frames > v.rank_frame + 180;
+            v.unk0x134 = took_lead ? v.unk0x134 | kTookLead : v.unk0x134 & ~kTookLead;
+            v.previous_rank = v.rank;
+            v.rank_frame = frames;
+        } else if ((v.unk0x134 & kTookLead) && frames == v.rank_frame + 60) {
+            sound.start(kLeaderSounds[random.step() & 1]);
         }
     }
 }
