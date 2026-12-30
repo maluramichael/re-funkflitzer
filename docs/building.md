@@ -39,6 +39,14 @@ cmake --build .local/build-linux
 
 On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `funkflitzer-launcher`. The CI (`.github/workflows/platforms.yml`) builds them on Linux and runs the launcher tests and the tests of the SDL window (keys, menus, game pads).
 
+Raise the pinned tag of [anvil](https://github.com/maluramichael/anvil):
+
+```
+uv run --no-project python -I tools/anvil_bump.py --to <tag> --cmd "uv run --no-project python -I tools/build.py"
+```
+
+Without `--cmd` the call does not work in this repo (its default check configures without `-A Win32 -T v141_xp`). On macOS pass `--cmd "sh tools/check.sh"`.
+
 ### Time per race picture on macOS
 
 The race picture is drawn in software, turned into colours on the CPU and scaled by SDL.
