@@ -1,12 +1,16 @@
 #pragma once
 // The things a track script controls besides the track parts: props, sprites and sounds (Prop, Sprite and TrackSound
 // in src/sim/props.h, sprite.h and sounds.h). The fields keep the names of src/ without the m_ prefix. Only what
-// the scripts can read back and what the vehicles depend on is kept: nothing is drawn and no sound is played.
+// the scripts can read back, what the vehicles depend on and what the picture shows (sim/script_draw) is kept.
 #include <cstdint>
+#include <string>
 
 #include "sim/vecmath.h"
 
 namespace funk::sim {
+
+// Track::LoadFile (0x0041b8d0): the name of a numbered file of the track archive, "file0302.bmx"
+std::string track_file(long long number, const char* extension);
 
 // Prop, SIZE 0x60: an animated model the scripts place in the world (values 900 to 913)
 struct ScriptProp {

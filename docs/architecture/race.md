@@ -59,7 +59,7 @@ A vehicle can be a human driver (vehicle 0 with `-human`, any place of the grid 
 ### Track script
 
 The track script (`sim/script_vm`, `script_objects`, `script_functions`, `vehicle_script`) runs the start code in `RaceSim::load`, the tasks of the parts the vehicles touch and the values of vehicles, parts, props, sprites and sounds in the same order as the original, one frame later than the vehicles of the same step because a recorded frame already holds its script.
-Props and sprites only keep their values, the sound calls go into the sound command list ([architecture.md](../architecture.md), "Sound"), a script that leaves the known instructions stops (`ScriptVm::fault`).
+Props and sprites keep their values, `sim/script_draw` turns them into draw calls of the race picture ([original.md](../original.md)); the sound calls go into the sound command list ([architecture.md](../architecture.md), "Sound"), a script that leaves the known instructions stops (`ScriptVm::fault`).
 
 ### Pickups and weapons
 
@@ -70,7 +70,7 @@ Not simulated: whether a vehicle is inside the view (bit 1 of the flags that `Ve
 
 ### Picture of the simulated race
 
-`sim/race_picture` follows the player (`RaceSim::player`) like the original (`SetView`) and builds the draw calls of the vehicles from their state for the same race scene as above.
+`sim/race_picture` follows the player (`RaceSim::player`) like the original (`SetView`) and builds the draw calls of the sprites and props of the track script, the models and the vehicles from their state for the same race scene as above, in the order of `Race::Draw` (0x00413b20).
 It also draws what `Vehicle::OnDraw` and `WeaponList::Draw` add (wheel dust, splash, the trail and target marker of a rocket, the lightning of the octopus, sparks); weapons and boxes play their sounds.
 The race in the window draws as many pictures as the machine and the monitor allow: each one blends the positions of the last two steps (`sim/blend.h`) and puts the current ones back, so the simulation never sees a blended value; `-original` shows the steps only.
 The log names the number of pictures of a race.

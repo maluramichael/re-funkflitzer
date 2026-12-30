@@ -6,6 +6,7 @@
 #include "sim/pickups.h"
 #include "sim/race_hud.h"
 #include "sim/route.h"
+#include "sim/script_draw.h"
 #include "sim/vehicle_draw.h"
 #include "sim/weapons.h"
 
@@ -17,7 +18,8 @@ RacePicture::RacePicture(const RaceSim& sim, const Track& track, const std::stri
       sim_(sim),
       track_(track),
       assets_(data_dir),
-      scene_{track.backdrop, track.depth, camera_, find_color(track.palette, 0, 0, 0)} {
+      scene_{track.backdrop, track.depth, camera_, find_color(track.palette, 0, 0, 0)},
+      track_archive_(sim.track_name + ".rbx") {
     camera_.set_model(track.model, track.backdrop.width, track.backdrop.height);
     followed_ = sim.players();
     if (followed_.size() > 2) followed_.resize(2);
@@ -181,7 +183,6 @@ int RacePicture::palette_color(int color) const {
 }
 
 std::string RacePicture::archive_of(const char* entry) {
-    if (track_archive_.empty()) track_archive_ = sim_.track_name + ".rbx";
     return assets_.frame_count(track_archive_, entry) > 0 ? track_archive_ : std::string("main.rbx");
 }
 
@@ -273,7 +274,6 @@ void RacePicture::append_weapon_calls(DrawList& list, Point at) {
 
 // VModel::Draw (0x00413fe0): the parts of the model, then its shadow
 void RacePicture::append_model_calls(DrawList& list, bool overlay, int followed) {
-    if (track_archive_.empty()) track_archive_ = sim_.track_name + ".rbx";
     for (std::size_t slot = 0; slot < sim_.models.size(); slot++) {
         const SimModel& m = sim_.models[slot];
         std::uint32_t flags = m.flags;
@@ -366,9 +366,12 @@ Surface RacePicture::render_view(std::size_t view, const ViewPart& part) {
     list.height = view_height;
     list.scroll_x = at.x;
     list.scroll_y = at.y;
+    append_sprite_calls(sim_, assets_, SpriteLayers::below, list);
     append_model_calls(list, false, part.vehicle);
+    append_prop_calls(sim_, assets_, list);
     for (const Vehicle& v : sim_.vehicles) append_vehicle_calls(sim_, v, list, ground_effects(v, at));
     append_weapon_calls(list, at);
+    append_sprite_calls(sim_, assets_, SpriteLayers::above, list);
     append_model_calls(list, true, part.vehicle);
     if (!is_split()) append_sign_calls(list);
     // stippled pixels go by their address in the whole picture

@@ -47,8 +47,8 @@ add_library(funk_engine STATIC
   sim/sim_dump.cpp sim/sim_dump.h
   sim/random.h
   sim/route.cpp sim/route.h
-  sim/script_functions.cpp sim/script_functions.h sim/script_objects.cpp sim/script_objects.h sim/script_vm.cpp
-  sim/script_vm.h
+  sim/script_draw.cpp sim/script_draw.h sim/script_functions.cpp sim/script_functions.h sim/script_objects.cpp
+  sim/script_objects.h sim/script_vm.cpp sim/script_vm.h
   sim/track_parts.cpp sim/track_parts.h
   sim/vecmath.h
   sim/vehicle.cpp sim/vehicle.h

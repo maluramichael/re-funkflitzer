@@ -126,9 +126,7 @@ bool ScriptVm::load(RaceSim& sim, const ScriptData& data, const ResBlock& track,
         prop.flags = static_cast<std::uint32_t>(int_at(at));
         prop.number = int_at(at + 0x04);
         prop.frame = static_cast<std::uint32_t>(int_at(at + 0x08));
-        char name[24];
-        std::snprintf(name, sizeof name, "file%04lld.bmx", prop.number + 1LL);
-        prop.frame_count = std::max(frame_count(track.find(name)), 0);
+        prop.frame_count = std::max(frame_count(track.find(track_file(prop.number + 1LL, "bmx"))), 0);
     }
 
     sprites.resize(static_cast<std::size_t>(data.sprite_count) + 1);

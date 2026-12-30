@@ -2,6 +2,7 @@
 // read are cut to integers by the original's __ftol (a rounding fistp), the values they write are products of the
 // integer and a float constant taken at 53 bits and rounded to a float when stored.
 #include <cmath>
+#include <cstdio>
 
 #include "sim/race_sim.h"
 #include "sim/script_vm.h"
@@ -52,6 +53,12 @@ inline int distance_to(const Vec3& from, const Vec3& to) {
 }
 
 }  // namespace
+
+std::string track_file(long long number, const char* extension) {
+    char name[32];
+    std::snprintf(name, sizeof name, "file%04lld.%s", number, extension);
+    return name;
+}
 
 TrackPart* ScriptVm::part_at(int number) {
     std::vector<TrackPart>& parts = sim_->track_parts.parts;

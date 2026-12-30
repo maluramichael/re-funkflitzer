@@ -14,7 +14,7 @@ Race | Simulation of the eight tracks | sim_every_track_loads_and_runs_its_scrip
 Race | Six weapons and pickups | sim_script_puts_the_pickups_on_the_track,sim_pickup_slot_starts_a_weapon,sim_weapons_are_heard_and_leave_something_to_draw
 Race | Computer drivers | sim_computer_buggy_drives_the_course
 Race | Track scripts | frogpond_script,sim_track_script_sets_the_values_of_the_vehicle
-Race | Sprites and props of the track scripts | -
+Race | Sprites and props of the track scripts | race_picture_sorts_the_sprites_like_the_original,race_picture_draws_the_sprites_of_the_script,race_picture_draws_the_prop_of_frogpond
 Race | Escape question and pause | race_loop_escape_asks_before_leaving,race_loop_pause_key_stops_the_race,race_loop_escape_after_the_last_car_ends_with_the_result
 Race | Leader announcement | -
 Race | Demo race | -
