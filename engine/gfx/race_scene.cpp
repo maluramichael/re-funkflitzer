@@ -133,7 +133,7 @@ private:
         surface_.stipple = surface_.transparent = surface_.keep_depth = false;
     }
 
-    // Sprite::Draw, 0x004156c0 (with the ambient sprites switched on)
+    // Sprite::Draw, 0x004156c0
     void draw_sprite(const DrawCall& c) {
         if (!(c.flags & 2) || c.frame <= 0 || c.frame > assets_.frame_count(c.archive, c.entry)) return;
         const IndexedImage* bitmap = assets_.frame(c.archive, c.entry, c.frame - 1);

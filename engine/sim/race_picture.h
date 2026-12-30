@@ -65,6 +65,8 @@ public:
     std::vector<Point> scroll;  // per view: its top left on the backdrop
     bool show_map = true;       // Prefs::m_showMap: the track map at the bottom right
     bool flip_view = true;      // Prefs::m_flipView: player 1 has the right half, alone only the text at the right
+    // Prefs::m_ambient: without it the ambient sprites of the track are left out.
+    void show_ambient(bool show) { ambient_ = show; }
     const Track& track() const { return track_; }
     const std::string& error() { return assets_.error(); }
 
@@ -92,6 +94,7 @@ private:
     std::vector<bool> covered_;
     // g_startSign: the sign shown (1 ready, 2 set, 3 go, else none), its pose frame and the archive of start.mod
     int sign_ = -1;
+    bool ambient_ = true;
     int sign_pose_ = 0;
     std::string sign_archive_;
     std::string track_archive_;  // the archive of the track: the files VModel::Load asks for

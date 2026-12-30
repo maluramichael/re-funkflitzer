@@ -108,6 +108,7 @@ void apply_prefs(RaceSetup& race, const Prefs& prefs) {
     race.power_ups = prefs.power_ups != 0;
     race.show_names = prefs.show_names != 0;
     race.show_map = prefs.show_map != 0;
+    race.ambient = prefs.ambient != 0;
     race.gamma = prefs.gamma;
     race.flip_view = prefs.flip_view != 0;
     race.fixed_laps = prefs.race_type == 0;

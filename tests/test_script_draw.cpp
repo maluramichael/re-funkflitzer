@@ -98,6 +98,30 @@ RE_TEST_DATA(race_picture_draws_the_sprites_of_the_script) {
     check(masked, "the sprite with a mask is shown below the cars");
 }
 
+// Sprite::Draw, 0x004156c0: with "Animationen" off the sprites with flag 4 are not drawn.
+RE_TEST_DATA(race_picture_leaves_out_the_ambient_sprites_when_off) {
+    int ambient = 0;
+    for (const char* track : {"BACKYARD", "FROGPOND", "HAUNTED", "MINIGOLF", "ULTIMATE"}) {
+        Race race(game_dir, track);
+        if (!race.error.empty()) return;
+        for (int step = 0; step < 600; ++step) race.sim.step();
+        funk::Assets assets(race.data_dir);
+        funk::DrawList on;
+        funk::DrawList off;
+        for (const SpriteLayers layers : {SpriteLayers::below, SpriteLayers::above}) {
+            append_sprite_calls(race.sim, assets, layers, on);
+        }
+        off = on;
+        funk::sim::remove_ambient_sprites(off);
+        const auto marked = std::count_if(on.calls.begin(), on.calls.end(), [](const auto& c) { return c.flags & 4; });
+        ambient += static_cast<int>(marked);
+        check(off.calls.size() + marked == on.calls.size(), std::string(track) + ": the others stay");
+        check(std::none_of(off.calls.begin(), off.calls.end(), [](const auto& c) { return c.flags & 4; }),
+              std::string(track) + ": no ambient sprite");
+    }
+    check(ambient > 0, "the tracks have ambient sprites");
+}
+
 // FROGPOND shows its prop, fixed to a part of the track, only now and then.
 RE_TEST_DATA(race_picture_draws_the_prop_of_frogpond) {
     Race race(game_dir, "FROGPOND");

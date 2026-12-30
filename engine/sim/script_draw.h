@@ -16,6 +16,9 @@ std::vector<std::size_t> sprite_order(const std::vector<ScriptSprite>& sprites);
 enum class SpriteLayers { below, above };
 void append_sprite_calls(const RaceSim& sim, Assets& assets, SpriteLayers layers, DrawList& list);
 
+// With "Animationen" off the sprites with flag 4 are not drawn (Sprite::Draw, 0x004156c0).
+void remove_ambient_sprites(DrawList& list);
+
 // PropList::Draw (0x00418c80)
 void append_prop_calls(const RaceSim& sim, Assets& assets, DrawList& list);
 

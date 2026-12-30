@@ -15,7 +15,7 @@ struct Prefs {
     int show_names = 1;            // the names over the cars
     int flip_view = 1;             // race of two humans: player 1 has the right side
     int show_map = 1;              // the track map in the race; the original toggles it in the window menu
-    int ambient = 0;               // the second choice of the graphics page (m_ambient)
+    int ambient = 1;               // "Animationen"; 0 only without a Pentium and 31 MB (0x42ef50)
     int resolution = 0x2580320;    // ddmode: width in the low, height in the high word; the engine has its own size
     int gamma = 50;
     int engine_volume = 100;

@@ -26,7 +26,7 @@ A script (`<track>.cs`) has a table of sprites (`Sprite`, 0x30 bytes) and one of
 - `Sprite::Draw` (0x004156c0) shows picture `frame - 1` of `file<number>.bmx` in the track archive, nothing for frame 0 or past the last one.
 - Without flag 1 the sprite sticks to the backdrop: the origin of the picture minus the scroll position. With `file<number + 1>.zbx` it is drawn through that depth mask, else over everything.
 - With flag 1 it stands in the world at `position`, scaled to `size` by the camera, stippled with flag 8. A size of 0 keeps the pixels of the picture and pushes it inside the view. No track uses this: all sprites of the eight tracks stick to the backdrop.
-- Flag 4 marks the ambient sprites, which the original leaves out when the option "Animationen" is off (`Prefs::m_ambient`). The engine draws them always.
+- Flag 4 marks the ambient sprites, which the original leaves out when the option "Animationen" is off (`Prefs::m_ambient`). The engine does the same. `SetDefaultSettings` (0x0042ef50) switches the option on for a Pentium or newer with at least 31 MB, so it is on by default.
 
 **Props**
 

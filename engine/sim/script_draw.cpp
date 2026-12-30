@@ -1,5 +1,6 @@
 #include "sim/script_draw.h"
 
+#include <algorithm>
 #include <numeric>
 #include <string>
 #include <utility>
@@ -76,6 +77,11 @@ void append_sprite_calls(const RaceSim& sim, Assets& assets, SpriteLayers layers
         c.position = sprite.position;
         list.calls.push_back(std::move(c));
     }
+}
+
+void remove_ambient_sprites(DrawList& list) {
+    const auto ambient = [](const DrawCall& c) { return c.kind == DrawCall::Kind::sprite && (c.flags & 4); };
+    list.calls.erase(std::remove_if(list.calls.begin(), list.calls.end(), ambient), list.calls.end());
 }
 
 void append_prop_calls(const RaceSim& sim, Assets& assets, DrawList& list) {

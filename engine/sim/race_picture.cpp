@@ -374,6 +374,7 @@ Surface RacePicture::render_view(std::size_t view, const ViewPart& part) {
     append_sprite_calls(sim_, assets_, SpriteLayers::above, list);
     append_model_calls(list, true, part.vehicle);
     if (!is_split()) append_sign_calls(list);
+    if (!ambient_) remove_ambient_sprites(list);
     // stippled pixels go by their address in the whole picture
     return render_race_view(scene_, assets_, list, part.width, view_height, at.x, at.y, part.left & 1);
 }

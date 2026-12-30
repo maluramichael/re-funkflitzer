@@ -102,6 +102,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
     picture.show_map = setup.show_map;
     picture.flip_view = setup.flip_view;
+    picture.show_ambient(setup.ambient);
     picture.settle();
     if (sound) sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
     HudFonts fonts;
