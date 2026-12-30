@@ -10,7 +10,7 @@ The game folder is the one with `Data` and `RCRacers.tbv`. The engine runs from 
 
 ## Launcher
 
-![The launcher: the title picture with Play, five groups of settings and the game folder](images/launcher.png)
+![The launcher: the title picture with Play, four groups of settings and the game folder](images/launcher.png)
 
 `funkflitzer-launcher.exe` shows the title picture with Play and one card for each group of settings (Game, Picture, Sound, Controls). It has a control for every setting and key (developer switches go through `-set -<switch>=<value>`). Beside an open group of settings stands the spine of the game's case: a click on it, "Back" or Esc leads back. Keys are bound by pressing them, Backspace clears one. It must sit in the folder of `funkflitzer.exe`.
 
