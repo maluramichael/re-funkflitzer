@@ -44,6 +44,7 @@ Controls | Chord binding | controls_page_binds_a_chord
 
 Extras | Launcher | launcher_every_switch_has_a_control,launcher_every_setting_has_a_control,launcher_starts_the_game_as_chosen
 Extras | Setup program | setup_checks_the_game_folder
+Extras | Runs from any folder, names with any letters | report_portable_game_runs_without_launcher,report_folder_names_game_loads,report_folder_names_program_finds_itself
 Extras | F10 menu | internal_menu_reaches_every_track_and_each_one_loads,internal_menu_keys_change_settings_and_do_not_reach_the_game
 Extras | Video pictures show the race like the window | enlarge_view_fills_the_video,hud_video_race_picture_has_the_texts
 Extras | Video recording to mp4 | -
