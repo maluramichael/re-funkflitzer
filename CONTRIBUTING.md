@@ -26,7 +26,7 @@ The code you bring is your own. How you find out what the original does is up to
 
 [docs/building.md](docs/building.md). Tests that need the game files skip themselves when you have none, and GitHub builds your change and runs the others. We run the tests with game data before merging.
 
-A bug fix or a new behaviour comes with a test when it can be tested. Code follows `.clang-format`, code comments and commit messages are in English.
+A bug fix or a new behaviour comes with a test when it can be tested. Code follows `.clang-format`, code comments and commit messages are in English. `tools/sauber.py --gate` (on macOS and Linux with `--only text`) fails when a file has more findings of the clean code rules than `.sauber-basis.json` records, a new file has to have none.
 
 ## What we need in a pull request
 
