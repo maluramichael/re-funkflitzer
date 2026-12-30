@@ -37,6 +37,8 @@ cmake -S . -B .local/build-linux -DCMAKE_BUILD_TYPE=Release
 cmake --build .local/build-linux
 ```
 
+The Linux download (`re-funkflitzer-linux-<machine>.tar.gz`, SDL2 built in, glibc 2.28 or newer) is built and started in Docker containers, on any host: `uv run --no-project python -I tools/linux_package.py build`, then `... try --image debian:12 [--data <game folder>]`. On GitHub the job `linux` of `build.yml` does the same for x86_64, and a release carries the archive.
+
 On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `funkflitzer-launcher`. The CI (`.github/workflows/platforms.yml`) builds them on Linux and runs the launcher tests and the tests of the SDL window (keys, menus, game pads).
 
 Raise the pinned tag of [anvil](https://github.com/maluramichael/anvil):

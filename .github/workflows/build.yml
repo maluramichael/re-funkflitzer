@@ -1,4 +1,5 @@
-# Builds the own engine (engine/, app/, tests/) and the setup and runs the checks and tests without game data.
+# Builds the own engine (engine/, app/, tests/), the setup and the Linux archive and runs the checks and tests
+# without game data.
 # A tag v* (tools/release.py) also makes the GitHub release.
 # The matching decompilation in src/ needs Visual C++ 6.0 and the original executable and is not built here.
 # Based on re-playbook/templates/.github/workflows/build.yml.
@@ -83,11 +84,41 @@ jobs:
           path: .local/bin/${{ env.PROJECT }}-setup.exe
           if-no-files-found: error
 
+
+  # The Linux download, built in a container with an old glibc and started on another distribution.
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the archive, tests without game data
+        run: |
+          python3 -I tools/test_linux_package.py
+          case "$GITHUB_REF" in refs/tags/v*) version=${GITHUB_REF_NAME#v} ;; *) version=dev-$(echo "$GITHUB_SHA" | cut -c 1-7) ;; esac
+          python3 -I tools/linux_package.py build --version "$version"
+      - name: Start it on Debian 12
+        run: python3 -I tools/linux_package.py try --image debian:12
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PROJECT }}-linux
+          path: .local/bin/${{ env.PROJECT }}-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  # Only a tag, and only when both downloads are there.
+  release:
+    needs: [build, linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ env.PROJECT }}-*
+          path: .local/bin
+          merge-multiple: true
       - name: Create the release
-        if: github.ref_type == 'tag'
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME ".local/bin/$env:PROJECT-setup.exe" LICENSE NOTICE --title "$env:PROJECT $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file tools/release-notes.md
-          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" ".local/bin/$PROJECT-linux-x86_64.tar.gz" LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md

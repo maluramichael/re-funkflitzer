@@ -17,7 +17,7 @@ from pathlib import Path
 
 # Project
 # Artifacts of build.yml that a release must have, e.g. ["re-x-setup", "re-x-portable", "re-x-linux"]; empty: not asked.
-RELEASE_FILES: list[str] = []
+RELEASE_FILES: list[str] = ["re-funkflitzer-setup", "re-funkflitzer-linux"]
 
 REPO = Path(__file__).resolve().parent.parent
 
