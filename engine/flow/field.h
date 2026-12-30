@@ -9,6 +9,10 @@ namespace funk {
 // (0x46a5f8).
 void build_field(Session& session);
 
+// The demo of the main menu (StartDemo, 0x004303d0): a random track of the super cup and four different computer cars.
+// The track is empty when the game has none. Of the session only the random numbers move on.
+RaceSetup demo_field(Session& session);
+
 // What the option pages say about every race, also those of a cup: boxes, names, map, sides, kind of the end.
 void apply_prefs(RaceSetup& race, const Prefs& prefs);
 

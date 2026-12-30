@@ -151,7 +151,7 @@ The Windows build (Visual Studio 2022, v141_xp, Win32) is unchanged.
 ### Input and game pads
 
 `app/sdl_input` turns the SDL events into the `WindowInput` the menus take, `app/sdl_race` runs the races, on Windows `app/window_race`.
-The race itself is on every system `run_race_loop` (`app/race_loop`), without a system header: a logic step every 16 ms, the pictures between them, the F10 menu, Esc leaves, the finish stays for two seconds.
+The race itself is on every system `run_race_loop` (`app/race_loop`), without a system header: a logic step every 16 ms, the pictures between them, the F10 menu, Esc leaves, the finish stays for two seconds. A demo race (`RaceSetup::demo`, [rules](original.md#the-demo-race)) has neither, any key ends it.
 It sees the window only through `RaceWindow`, so `tests/test_race_loop.cpp` runs it without one; `Win32RaceWindow` (`app/window_race`) and `SdlRaceWindow` (`app/sdl_race`) are the two real ones.
 `app/sdl_gamepad` reads the gamepads (`SDL_GameController`, plugged in at any time) with the layout of `platform/pad`, the same as on Windows: the first pad drives player 1 and works the menus, the second drives player 2, none with `-original` or without the focus.
 `app/sdl_joystick` reads the joysticks and wheels a player can drive with through the bindings ([menus](architecture/menus.md#joysticks-and-wheels)).

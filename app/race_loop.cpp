@@ -77,16 +77,22 @@ private:
 
 // The input since the last pass goes to Ctrl+F11 and the F10 menu, what they leave is returned; driving asks for the
 // held keys instead.
-WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options) {
+WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options, bool demo) {
     WindowInput input = window.take_input();
     if (options.devices != nullptr) options.devices->take(input);
     if (options.performance != nullptr) options.performance->take_keys(input);
-    if (options.menu == nullptr) return input;
+    if (options.menu == nullptr || demo) return input;
     if (options.menu->is_open()) {
         for (const int vk : window.pad_menu_keys()) input.keys.push_back({vk, 0, false, false});
     }
     options.menu->input(input);
     return input;
+}
+
+// 0x00409c60: what is pressed ends a demo, moving the mouse does not. The pad is an addition.
+bool ends_demo(RaceWindow& window, const WindowInput& input) {
+    return !input.keys.empty() || input.pressed || input.held || input.right_pressed || input.right_held ||
+           !window.pad_menu_keys().empty();
 }
 
 // OnInput: the devices, joysticks and pads of the human cars, once per pass before the steps, as in the original
@@ -164,11 +170,13 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
     blend.remember(race, picture.scroll);  // for the pictures before the first step
     RacePause pause(race);
     bool finished = false;
+    const bool demo = race.is_demo();
     while (window.pump()) {
-        const WindowInput input = take_input(window, options);
+        const WindowInput input = take_input(window, options, demo);
+        if (demo && (race.is_over() || ends_demo(window, input))) break;
         if (options.menu != nullptr && options.menu->has_jump()) break;  // the teleporter leaves for another race
         const bool menu_open = options.menu != nullptr && options.menu->is_open();
-        if (options.devices != nullptr) {
+        if (options.devices != nullptr && !demo) {
             const bool pause_down =
                 KeyBindings::down(options.pause_keys, [&window](int vk) { return window.key_down(vk); });
             const RacePause::Outcome outcome = pause.update(input.keys, pause_down, menu_open);

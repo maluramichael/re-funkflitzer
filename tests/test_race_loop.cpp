@@ -41,6 +41,9 @@ public:
     void press(int vk) { input_.keys.push_back({vk, 0, false, false}); }
     void move_joystick(std::size_t index, float x, float y) { joysticks_.at(index).axis = {x, y}; }
     void brake_with_the_pad() { pad_.brake_value = 1.0f; }
+    void click() { input_.pressed = true; }
+    void right_click() { input_.right_pressed = true; }
+    void press_on_the_pad(int vk) { pad_keys_.push_back(vk); }
     void move_mouse(int dx, int dy) {
         input_.mouse_dx += dx;
         input_.mouse_dy += dy;
@@ -56,7 +59,7 @@ public:
     int height() const override { return client_height; }
     funk::PadButtons pad(int seat) override { return seat == 0 ? pad_ : funk::PadButtons{}; }
     funk::JoystickState joystick(int index) override { return joysticks_.at(static_cast<std::size_t>(index)); }
-    std::vector<int> pad_menu_keys() override { return {}; }
+    std::vector<int> pad_menu_keys() override { return std::exchange(pad_keys_, {}); }
     bool show(const funk::IndexedImage& frame, const funk::Palette&, const funk::RaceView&,
               funk::ui::InternalMenu* open_menu) override {
         ++pictures;
@@ -73,6 +76,7 @@ private:
     funk::WindowInput input_;
     std::array<funk::JoystickState, 4> joysticks_;
     funk::PadButtons pad_;
+    std::vector<int> pad_keys_;
 };
 
 funk::ui::InternalHost default_settings() {
@@ -96,8 +100,8 @@ struct Race {
     float zoom = 1.0f;
     std::vector<std::pair<long long, int>> presses;  // press_at
 
-    explicit Race(const std::string& game_dir, int cars = 1)
-        : picture(loaded(game_dir, cars), track, game_dir + "/Data"),
+    explicit Race(const std::string& game_dir, int cars = 1, int mode = 0)
+        : picture(loaded(game_dir, cars, mode), track, game_dir + "/Data"),
           session(game_dir, ""),
           devices{session.bindings, {}, false, false, {}},
           menu(game_dir, session, default_settings(), true) {
@@ -143,11 +147,12 @@ struct Race {
     }
 
 private:
-    const funk::sim::RaceSim& loaded(const std::string& game_dir, int cars) {
+    const funk::sim::RaceSim& loaded(const std::string& game_dir, int cars, int mode) {
         funk::sim::SimOptions with;
         with.game_dir = game_dir;
         with.vehicle_count = cars;
-        with.human = with.autopilot = true;
+        with.mode = mode;
+        with.human = with.autopilot = mode != funk::sim::kDemoMode;
         with.laps = 1;
         std::string error;
         check(sim.load(with, error), "race: " + error);
@@ -511,6 +516,39 @@ RE_TEST_DATA(race_loop_mouse_drives_the_player_who_chose_it) {
         check(race.sim.vehicles[0].throttle == (device == 1 ? 1.0f : 0.0f),
               device == 1 ? "a race begins with the deflection" : "the keyboard is the device, the mouse does nothing");
     }
+}
+
+RE_TEST_DATA(demo_race_loop_ends_with_any_key_or_button) {
+    struct Case {
+        const char* name;
+        std::function<void(FakeWindow&)> input;
+        bool ends;
+    };
+    for (const Case& c : {Case{"Space", [](FakeWindow& w) { w.press(re::kVkSpace); }, true},
+                          Case{"Escape", [](FakeWindow& w) { w.press(re::kVkEscape); }, true},
+                          Case{"F10", [](FakeWindow& w) { w.press(re::kVkF10); }, true},
+                          Case{"the pause key", [](FakeWindow& w) { w.press('P'); }, true},
+                          Case{"the left button", [](FakeWindow& w) { w.click(); }, true},
+                          Case{"the right button", [](FakeWindow& w) { w.right_click(); }, true},
+                          Case{"the pad", [](FakeWindow& w) { w.press_on_the_pad(re::kVkReturn); }, true},
+                          Case{"moving the mouse", [](FakeWindow& w) { w.move_mouse(50, 20); }, false}}) {
+        const std::string name = c.name;
+        Race race(game_dir, 4, funk::sim::kDemoMode);
+        race.play(1000, [&](long long ms) {
+            if (ms == 500) c.input(race.window);
+            check(!race.window.last_had_menu, name + ": no F10 menu");
+        });
+        check(!race.run(), name + ": the demo was left");
+        check(race.window.elapsed() == milliseconds(c.ends ? 500 : 1000), name + ": ends at once or not at all");
+    }
+}
+
+RE_TEST_DATA(demo_race_loop_closes_when_the_race_is_over) {
+    Race race(game_dir, 4, funk::sim::kDemoMode);
+    race.drive_to_the_finish();
+    race.close_after(milliseconds(10000));
+    check(race.run(), "the race reached the finish");
+    check(race.window.passes == 1, "at once, without the two seconds of the finish");
 }
 
 RE_TEST_DATA(race_loop_ends_after_the_given_seconds) {

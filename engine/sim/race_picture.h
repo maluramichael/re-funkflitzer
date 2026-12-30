@@ -35,11 +35,11 @@ public:
     RacePicture(const RaceSim& sim, const Track& track, const std::string& data_dir, int view_width = 800,
                 int view_height = 600);
 
-    // The views, player 1 first. Two for a race of two humans, else one.
+    // The views, player 1 first. Two for a race of two humans, else one. A demo has its status text always at the left.
     std::vector<ViewPart> parts() const;
     bool is_split() const { return followed_.size() > 1; }
 
-    // One call of Vehicles::SetView: a view moves at most 20 pixels towards its vehicle. Once per logic step, after
+    // One call of Vehicles::SetView: a view stays at most 20 pixels behind its vehicle. Once per logic step, after
     // it: the start sign moves on to its next pose like in Vehicles::OnStep.
     void follow();
     // SetView until the views stay (the start of a race has the views on their vehicles).
@@ -90,7 +90,7 @@ private:
     Camera camera_;
     Assets assets_;
     RaceScene scene_;
-    std::vector<int> followed_;  // the vehicle of each view
+    std::vector<int> followed_;  // the vehicle of each view, in a demo RaceSim::demo_car
     std::vector<bool> covered_;
     // g_startSign: the sign shown (1 ready, 2 set, 3 go, else none), its pose frame and the archive of start.mod
     int sign_ = -1;

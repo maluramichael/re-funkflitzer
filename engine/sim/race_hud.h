@@ -24,9 +24,9 @@ void draw_race_map(Surface& view, const IndexedImage& map, const RaceSim& sim, c
                    const Palette& palette, int backdrop_width, int backdrop_height);
 
 // The texts of the whole picture: name, lap, place, the carried weapon and the names next to the cars (`names`) of
-// every view in its part of the picture, the time once in the middle. The status text is at the right edge for player 1
-// and at the left one for player 2, RacePicture::flip_view swaps them (Vehicles::DrawStatus 0x00421df0). `picture` has
-// rendered what the texts go onto.
+// every view in its part of the picture, the time once in the middle, in a demo the blinking line at the bottom. The
+// status text is at the right edge for player 1 and at the left one for player 2, RacePicture::flip_view swaps them
+// (Vehicles::DrawStatus 0x00421df0). `picture` has rendered what the texts go onto.
 void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, RacePicture& picture, bool names);
 // The same into palette indices of the size of `picture`.
 void draw_race_texts(std::vector<std::uint8_t>& pixels, const Palette& palette, const HudFonts& fonts,

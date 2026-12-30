@@ -17,7 +17,7 @@ Race | Track scripts | frogpond_script,sim_track_script_sets_the_values_of_the_v
 Race | Sprites and props of the track scripts | race_picture_sorts_the_sprites_like_the_original,race_picture_draws_the_sprites_of_the_script,race_picture_draws_the_prop_of_frogpond
 Race | Escape question and pause | race_loop_escape_asks_before_leaving,race_loop_pause_key_stops_the_race,race_loop_escape_after_the_last_car_ends_with_the_result
 Race | Leader announcement | sim_sound_leader_line_one_second_after_taking_the_lead,sim_sound_leader_line_needs_three_seconds_of_the_same_rank
-Race | Demo race | -
+Race | Demo race | demo_field_has_four_computer_drivers_on_a_super_cup_track,demo_view_goes_to_the_next_car_every_600_steps,demo_race_loop_ends_with_any_key_or_button
 
 Sound | Sound effects and announcer | sound_system_plays_the_sounds_of_the_game_files,sim_sound_start_sign_and_engines,audio_announcer_queue
 Sound | CD music from copied tracks | cd_image_tracks_become_music_files,audio_music_files,audio_music_wav_and_ogg

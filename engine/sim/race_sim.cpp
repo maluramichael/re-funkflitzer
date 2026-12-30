@@ -17,6 +17,8 @@ namespace funk::sim {
 
 namespace {
 
+constexpr std::uint32_t kLoadFrame = 367;  // the clock after load(), the first step runs at frame 368
+
 bool read_whole_file(const std::string& path, std::vector<std::uint8_t>& bytes) {
     std::ifstream in(re::ci_path(path), std::ios::binary);
     if (!in) return false;
@@ -89,7 +91,7 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
 
     random = Random(options.seed);
     effect_random = Random();
-    frames = 367;  // the first step runs at frame 368
+    frames = kLoadFrame;
     running = false;
     sign_active = true;
     sign_no = -1;
@@ -390,6 +392,11 @@ std::vector<int> RaceSim::players() const {
 int RaceSim::player() const {
     const std::vector<int> humans = players();
     return humans.empty() ? 0 : humans.front();
+}
+
+int RaceSim::demo_car() const {
+    constexpr std::uint32_t kStepsPerCar = 600;  // g_cameraTime
+    return static_cast<int>((frames - kLoadFrame) / kStepsPerCar % vehicles.size());
 }
 
 bool RaceSim::is_over() const {

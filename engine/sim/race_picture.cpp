@@ -28,7 +28,7 @@ RacePicture::RacePicture(const RaceSim& sim, const Track& track, const std::stri
 }
 
 std::vector<ViewPart> RacePicture::parts() const {
-    if (!is_split()) return {ViewPart{followed_[0], 0, view_width, flip_view}};
+    if (!is_split()) return {ViewPart{followed_[0], 0, view_width, flip_view && !sim_.is_demo()}};
     std::vector<ViewPart> parts;
     for (std::size_t i = 0; i < followed_.size(); i++) {
         const bool right = (i == 0) == flip_view;
@@ -71,6 +71,7 @@ void RacePicture::follow() {
         sign_pose_ = 0xb;
     }
     if (sim_.vehicles.empty()) return;
+    if (sim_.is_demo()) followed_[0] = sim_.demo_car();
     const std::vector<ViewPart> views = parts();
     for (std::size_t i = 0; i < views.size(); i++) {
         follow_vehicle(camera_, sim_.vehicles[static_cast<std::size_t>(views[i].vehicle)], views[i].width, view_height,

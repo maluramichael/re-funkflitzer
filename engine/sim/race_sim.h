@@ -21,9 +21,11 @@
 
 namespace funk::sim {
 
+constexpr int kDemoMode = 4;  // Race::m_mode of the demo the main menu starts
+
 // Race (src/sim/race.h): what the game ini says about the kind of race
 struct RaceRules {
-    int mode = 0;  // m_mode, 2 = race against friends
+    int mode = 0;  // m_mode, 2 = race against friends, kDemoMode
     int type = 1;  // m_unk0x04, 0 = open end, 1 = laps, 3 = score
     int time = 0;  // m_time
     int laps = 1;  // m_laps
@@ -65,7 +67,7 @@ struct SimOptions {
     // the computer driver steers the human car (control 2, as the key Trick2 sets it), with the settings of the AI
     bool autopilot = false;
     int laps = 0;  // laps of the race, 0 = raceLength of [Prefs]
-    int mode = 0;  // Race::m_mode: 0 against the computer, 1 a cup, 2 against a friend
+    int mode = 0;  // Race::m_mode: 0 against the computer, 1 a cup, 2 against a friend, kDemoMode
     // the race type (0 fixed laps, Race::m_unk0x04 == 1) and boxes of the option pages; -1: [Prefs] of RCRacers.ini
     int race_type = -1;
     int power_ups = -1;
@@ -98,6 +100,9 @@ public:
     std::vector<int> players() const;
     // the vehicle of player 1, else 0
     int player() const;
+    bool is_demo() const { return race.mode == kDemoMode; }
+    // g_camera: the vehicle a demo shows, the next one after every 600 steps (Vehicles::UpdateRanking 0x004228c0)
+    int demo_car() const;
 
     // the track
     Model track_model;

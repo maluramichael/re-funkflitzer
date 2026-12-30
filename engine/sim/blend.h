@@ -2,9 +2,11 @@
 // The picture between two logic steps. The simulation steps every 16 ms, a monitor may show more pictures: a
 // picture blends the poses of the step before with those of the current one, and puts the current ones back bit by
 // bit. The race itself never sees a blended value.
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <vector>
 
 #include "gfx/surface.h"
@@ -55,6 +57,8 @@ public:
         saved_scroll_ = scroll;
         for (std::size_t v = 0; v < scroll.size() && v < scroll_.size(); v++) {
             const Point from = scroll_[v];
+            // a demo cuts to its next car
+            if (std::max(std::abs(scroll[v].x - from.x), std::abs(scroll[v].y - from.y)) > kScrollJump) continue;
             scroll[v].x = from.x + static_cast<int>(std::lround(static_cast<float>(scroll[v].x - from.x) * t));
             scroll[v].y = from.y + static_cast<int>(std::lround(static_cast<float>(scroll[v].y - from.y) * t));
         }
@@ -73,6 +77,7 @@ public:
 private:
     // more than any vehicle or rocket moves in one step, in track units
     static constexpr float kJump = 4.0f;
+    static constexpr int kScrollJump = 100;  // the same for a view, in pixels
 
     struct Pose {
         Vec3 position;

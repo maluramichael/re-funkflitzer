@@ -45,6 +45,7 @@ struct RaceSetup {
     bool easy = true;         // difficulty (PlayerFile::difficulty == 0)
     int cup = 0;              // 1 to 8 when kind is Cup, else 0
     int cup_track = 0;        // index of the track inside the cup
+    bool demo = false;        // Race::m_mode == 4: computer cars only, any key ends it, no results
     std::vector<RacerEntry> entries;
 };
 

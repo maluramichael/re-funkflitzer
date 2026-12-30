@@ -48,3 +48,15 @@ Compared with the original: eight scenes with one car on all eight tracks, the d
 | BACKYARD | 93.500 % | 99.307 % |
 
 The rest seen in the pictures is the antenna of the car, which the original draws in white (`g_fixedColorIndex[16]` in `Vehicle::OnDraw`, 0x0041efa0) and the engine in colour 0, and the turning boxes, which stand at another angle. assumption: nothing else differs.
+
+## The demo race
+
+`Race::m_mode` 4: `StartDemo` (0x004303d0) builds it, the race code asks for the mode in a few places. The engine has it as `RaceSetup::demo` and `RaceSim::is_demo`.
+
+- **Field:** one random track of the super cup, then four computer drivers. Each is drawn as `Step() % 15` until the name is not in the field yet. All drive with the hard settings, the car type of the option page does not count, and the place on the grid is the order of the draws. Laps, race type, boxes, names and map come from the options.
+- **View:** `ShowSingleView` (0x00412b90) shows car 0 in the whole picture. `Vehicles::UpdateRanking` (0x004228c0) counts `g_cameraTime` down from 600, also before the start, and then shows the next car, after the last one the first. The view cuts to it: `Vehicles::SetView` leaves a view at most 20 pixels behind its car, however far that is. assumption: the engine counts from its first step, the original may have run up to 30 steps while the track was loading.
+- **Texts:** the status text is always at the left (`Vehicles::DrawStatus`, 0x00421df0), "Letzte Runde" never comes, because it asks for a human (0x00422100). `Messages::OnDraw` (0x00414e30) blinks "DEMO-MODUS - Drücken Sie eine Taste, um die Demo abzubrechen." at the bottom.
+- **End by the player:** any key or held mouse button (0x00409c60). Moving the mouse does nothing, there is no pause and no question. A button of a game pad ends it too, that is an addition of the engine.
+- **End by itself:** every car that finishes a race of laps sets `g_endDelay` to 180 steps again (`Vehicle::Finish`, 0x0041deb0). At 0 the best car still on the course is finished, which starts the 180 steps anew. So the race is over three seconds after the last car, and those are at most three seconds apart. The two seconds the engine shows the finish of other races do not follow.
+- **Race by time:** only a human starts `g_endDelay` there, so such a demo runs until a key is pressed. The engine does the same.
+- Afterwards the main menu is back, without results.

@@ -75,6 +75,8 @@ void connect_devices(Session& session, const sim::PlayerDevices& devices, std::f
 // Runs the race until it is over (with `devices` two seconds longer, the finish stays on screen) or left: the
 // question after Escape, the closed window, the teleporter of the F10 menu, the end of `seconds`. true: it reached the
 // finish, however it ended.
+// A demo (RaceSim::is_demo) knows no pause, question or F10 menu: any key or button leaves it, and it closes as soon as
+// it is over.
 bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                    const RaceLoopOptions& options);
 

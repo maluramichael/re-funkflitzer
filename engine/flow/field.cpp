@@ -49,13 +49,14 @@ std::vector<Opponent> closest_opponents(Session& session) {
     return opponents;
 }
 
-// Up to `count` opponents that are not in the field yet, of the car type of the option page.
-void add_random_opponents(Session& session, std::vector<RacerEntry>& field, int count) {
-    const int car = session.prefs.computer_vehicle;
+constexpr int kAnyCar = 4;
+
+// Up to `count` opponents that are not in the field yet, of the car type `car` (Prefs::computer_vehicle).
+void add_random_opponents(Session& session, std::vector<RacerEntry>& field, int count, int car) {
     for (int k = 0, added = 0; added < count && k < 1000; ++k) {
         const Opponent& o = kOpponents[session.random() % kOpponents.size()];
-        // 4 allows every car type, else only the one chosen (the type minus one)
-        if (car < 4 && o.car != car + 1) continue;
+        // the type minus one
+        if (car < kAnyCar && o.car != car + 1) continue;
         if (in_field(field, o.name)) continue;
         field.push_back(computer_entry(o));
         ++added;
@@ -90,7 +91,7 @@ void build_field(Session& session) {
             const std::vector<Opponent> closest = closest_opponents(session);
             for (int k = 0; k < count; ++k) field.push_back(computer_entry(closest[static_cast<std::size_t>(k)]));
         } else {
-            add_random_opponents(session, field, count);
+            add_random_opponents(session, field, count, prefs.computer_vehicle);
         }
     }
     session.race.easy = difficulty == 0;
@@ -102,6 +103,23 @@ void build_field(Session& session) {
     const std::size_t place = n ? session.random() % n : 0;
     for (std::size_t v = 0; v < n; ++v) field[v].grid = static_cast<int>((place + v) % n);
     session.race.entries = std::move(field);
+}
+
+RaceSetup demo_field(Session& session) {
+    constexpr int kSuperCup = 2;
+    RaceSetup race;
+    race.demo = true;
+    const std::vector<CupTrack> tracks = cup_tracks(kSuperCup, session.game_ini, session.tracks, session.random);
+    if (!tracks.empty()) {
+        const CupTrack& track = tracks[session.random() % tracks.size()];
+        race.track = track.name;
+        race.track_title = track.title;
+    }
+    add_random_opponents(session, race.entries, kMaxCars, kAnyCar);
+    race.easy = false;
+    race.laps = session.prefs.race_length;
+    apply_prefs(race, session.prefs);
+    return race;
 }
 
 void apply_prefs(RaceSetup& race, const Prefs& prefs) {

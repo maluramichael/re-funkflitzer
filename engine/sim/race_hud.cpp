@@ -96,7 +96,16 @@ void draw_time(Image& image, const HudFonts& fonts, const RaceSim& sim, bool las
 }
 
 bool in_last_lap(const RaceSim& sim, const Vehicle& car) {
-    return car.lap + 1 == static_cast<unsigned>(sim.race.laps) && !car.is_finished();
+    return car.is_human() && car.lap + 1 == static_cast<unsigned>(sim.race.laps) && !car.is_finished();
+}
+
+// Messages::OnDraw (0x00414e30)
+void draw_demo_message(Image& image, const HudFonts& fonts, const RaceSim& sim) {
+    if (!sim.is_demo() || ((sim.frames >> 4) & 1) == 0) return;
+    print(image, fonts.small,
+          "DEMO-MODUS - Dr\xfc"
+          "cken Sie eine Taste, um die Demo abzubrechen.",
+          0, -1, fixed_color(16));
 }
 
 // The entry of the palette with exactly this colour, 0 if it has none.
@@ -178,6 +187,7 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, Ra
     if (!picture.is_split()) {
         const Vehicle& followed = car(views[0]);
         draw_race_hud(image, fonts, sim, followed, tags(0), views[0].text_right, picture.pickup_icon(followed));
+        draw_demo_message(image, fonts, sim);
         return;
     }
 
