@@ -25,6 +25,8 @@ struct WindowInput {
     bool held = false;  // the left button is down now
     bool right_pressed = false;
     bool right_held = false;
+    bool focused = true;     // the window has the keyboard
+    bool minimized = false;  // the window is out of sight
     std::vector<Key> keys;
     std::vector<int> released;  // virtual keys that went up
 };

@@ -70,7 +70,9 @@ private:
     audio::SoundSystem* sound_ = nullptr;
     std::string error_;
     std::uint32_t owed_ = 0;
-    bool repeating_ = false;  // a press of this page is still held down
+    bool focused_ = true;              // of the last input
+    int window_w_ = 0, window_h_ = 0;  // of the last frame
+    bool repeating_ = false;           // a press of this page is still held down
     // where the last frame put the page
     Placement at_;
     int page_w_ = 0, page_h_ = 0;

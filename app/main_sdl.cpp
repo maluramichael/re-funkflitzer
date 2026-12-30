@@ -447,6 +447,8 @@ int run_menu(const Options& o) {
         session, runner.devices, [&window](int vk) { return window.key_down(vk); },
         [&](int index) { return joysticks.read(window, static_cast<std::size_t>(index)); });
     session.original = settings.original;
+    // a demo would change the pictures of a scripted run
+    session.demo_allowed = !unattended && !o.autopilot && !o.quit && o.press.empty();
     runner.devices.bindings = session.bindings;
     runner.devices.tuning = session.prefs.tuning;
     session.prefs.set_volumes(settings.sound);

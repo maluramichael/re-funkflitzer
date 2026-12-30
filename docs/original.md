@@ -51,6 +51,8 @@ The rest seen in the pictures is the antenna of the car, which the original draw
 
 ## The demo race
 
+The main menu starts it after 90 seconds in which the mouse neither moved nor was held (`OnMainMenu` 0x00405470, timer of 1000 ms); resizing and switching the program set the count back, keys do not. Afterwards the main menu is back, without results.
+
 `Race::m_mode` 4: `StartDemo` (0x004303d0) builds it, the race code asks for the mode in a few places. The engine has it as `RaceSetup::demo` and `RaceSim::is_demo`.
 
 - **Field:** one random track of the super cup, then four computer drivers. Each is drawn as `Step() % 15` until the name is not in the field yet. All drive with the hard settings, the car type of the option page does not count, and the place on the grid is the order of the draws. Laps, race type, boxes, names and map come from the options.

@@ -107,6 +107,7 @@ WindowInput Window::take_input() {
     input_.mouse_dx = input_.mouse_dy = 0;
     input_.keys.clear();
     input_.released.clear();
+    out.minimized = IsIconic(hwnd_) != 0;
     return out;
 }
 
@@ -156,7 +157,11 @@ LRESULT Window::handle(UINT msg, WPARAM wp, LPARAM lp) {
             if (wp < 256) keys_[wp] = false;
             input_.released.push_back(static_cast<int>(wp));
             break;
+        case WM_SETFOCUS:
+            input_.focused = true;
+            break;
         case WM_KILLFOCUS:
+            input_.focused = false;
             keys_.fill(false);
             break;
         case WM_SYSKEYUP:

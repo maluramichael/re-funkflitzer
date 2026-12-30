@@ -79,6 +79,11 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
     for (const WindowInput::Key& k : rest.keys) flow_->key(k.vk, k.ch, k.shift, k.ctrl);
     for (const int vk : rest.released) flow_->key_up(vk);
     const bool taken = flow_->mouse(rest);
+    // switching programs and moving the mouse beside the page count as somebody being there (WM_ACTIVATEAPP,
+    // MainWindow::Update 0x40a780)
+    if (rest.focused != focused_ || rest.minimized || rest.mouse_dx != 0 || rest.mouse_dy != 0)
+        flow_->current().restart_idle();
+    focused_ = rest.focused;
     MouseState mouse;
     mouse.valid = to_page(rest.mouse_x, rest.mouse_y, mouse.x, mouse.y);
     if (mouse.valid && flow_->dialog_open()) {  // a dialog takes the pointer in its own pixels, nothing outside it
@@ -180,6 +185,9 @@ Image MenuScreen::frame(int width, int height) {
         }
         return letterbox(screen, width, height, place(width, height, screen.width, screen.height), false);
     }
+    if (width != window_w_ || height != window_h_) flow_->current().restart_idle();  // the window was resized
+    window_w_ = width;
+    window_h_ = height;
     Image page = flow_picture(*flow_, &dialog_x_, &dialog_y_);
     flush_sound();
     page_w_ = page.width;

@@ -4,7 +4,8 @@ namespace funk::ui {
 
 namespace {
 constexpr int kFirstChoice = 0x837;
-constexpr int kLastChoice = 0x83d;  // the controls that start hidden: 0x83d has no picture in the page
+constexpr int kLastChoice = 0x83d;       // the controls that start hidden: 0x83d has no picture in the page
+constexpr int kDemoSteps = 90'000 / 16;  // 90 s of the original's 16 ms steps
 }  // namespace
 
 // 0x00405210
@@ -22,6 +23,18 @@ MainMenu::MainMenu(Resources& resources) : Menu(resources, "MainMenu.tbi") {
         c->flags |= kFlagHidden;  // they show when the mouse is over them
     }
     open();
+}
+
+// The timer part of OnMainMenu: 90 s in which the mouse neither moves nor is held, keys do not count.
+void MainMenu::step(const MouseState& state) {
+    Menu::step(state);
+    if (state.x != last_x_ || state.y != last_y_ || state.buttons != 0) restart_idle();
+    last_x_ = state.x;
+    last_y_ = state.y;
+    if (chosen_ == 0 && request_.go == Go::kNone && ++idle_steps_ >= kDemoSteps) {
+        restart_idle();
+        request_ = {Go::kDemo, 0, 0, {}, {}};
+    }
 }
 
 // 0x00405350: a choice shows while the mouse is over it, pressing it is the choice

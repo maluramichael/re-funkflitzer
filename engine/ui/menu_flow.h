@@ -68,6 +68,7 @@ private:
     void run_race();                         // ShowTrackSelection (0x430030) and ShowRaceResults (0x42f720)
     void apply_jump();                       // car and upgrades of the teleporter on the field
     void run_cup_race();                     // a race of a cup
+    void run_demo();                         // StartDemo, 0x4303d0
 
     Resources& resources_;
     Session& session_;

@@ -49,6 +49,9 @@ void SdlInput::handle(const SDL_Event& event) {
     } else if (e->type == SDL_KEYUP) {
         const int vk = re::sdl::vk_from_key(e->key.keysym.sym);
         if (vk != 0) input.released.push_back(vk);
+    } else if (e->type == SDL_WINDOWEVENT) {
+        if (e->window.event == SDL_WINDOWEVENT_MINIMIZED) minimized_ = true;
+        if (e->window.event == SDL_WINDOWEVENT_RESTORED) minimized_ = false;
     } else if (e->type == SDL_TEXTINPUT) {
         add_text(e->text.text, input.keys);
     } else if (e->type == SDL_KEYDOWN) {
@@ -75,6 +78,8 @@ WindowInput SdlInput::take(const re::sdl::Window& window) {
     }
     out.held = window.mouse_left();
     out.right_held = window.mouse_right();
+    out.focused = SDL_GetKeyboardFocus() != nullptr;
+    out.minimized = minimized_;
     return out;
 }
 

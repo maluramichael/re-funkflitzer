@@ -604,6 +604,7 @@ int run_menu(const Options& o) {
                 return GetForegroundWindow() == window.hwnd() ? funk::read_joystick(index) : funk::JoystickState{};
             });
         session.original = settings.original;
+        session.demo_allowed = !unattended && !o.autopilot;  // a demo would change the pictures of a scripted run
         runner.devices.bindings = session.bindings;
         runner.devices.tuning = session.prefs.tuning;
         session.prefs.set_volumes(settings.sound);

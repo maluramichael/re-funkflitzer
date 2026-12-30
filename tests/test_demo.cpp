@@ -15,6 +15,7 @@
 #include "sim/race_picture.h"
 #include "sim/race_runner.h"
 #include "sim/race_sim.h"
+#include "ui/menu_flow.h"
 #include "world/track.h"
 
 using re::test::check;
@@ -68,7 +69,75 @@ int text_pixels(const funk::Image& image, const Area& area) {
     return set;
 }
 
+constexpr int kDemoSteps = 90'000 / 16;  // 90 s of menu steps
+
+// Remembers the races it was asked to run.
+struct RecordingRunner : funk::RaceRunner {
+    std::vector<funk::RaceSetup> races;
+    funk::RaceResult run(const funk::RaceSetup& setup) override {
+        races.push_back(setup);
+        return {};
+    }
+};
+
+// The main menu with the mouse at rest.
+struct IdleMenu {
+    funk::ui::Resources resources;
+    funk::Session session;
+    RecordingRunner runner;
+    funk::ui::MenuFlow flow{resources, session, runner};
+    funk::ui::MouseState mouse;
+
+    explicit IdleMenu(const std::string& game_dir) : session(game_dir, "") {
+        std::string error;
+        check(resources.open(game_dir, error), "open: " + error);
+        flow.start();
+        flow.step(mouse);
+    }
+
+    void wait(int steps) {
+        for (int i = 0; i < steps; ++i) flow.step(mouse);
+    }
+};
+
 }  // namespace
+
+RE_TEST_DATA(demo_starts_after_90_seconds_without_the_mouse) {
+    IdleMenu menu(game_dir);
+    menu.wait(kDemoSteps - 2);
+    check(menu.runner.races.empty(), "not before 90 seconds");
+    menu.wait(2);
+    check(menu.runner.races.size() == 1, "one demo");
+    const funk::RaceSetup& race = menu.runner.races.at(0);
+    check(race.demo && race.entries.size() == 4, "a demo of four computer cars");
+    check(menu.flow.page() == "MainMenu.tbi", "back in the main menu, without results");
+    check(menu.session.race.entries.empty() && menu.session.result.order.empty(), "nothing of it is kept");
+    menu.wait(kDemoSteps);
+    check(menu.runner.races.size() == 2, "and again after another 90 seconds");
+}
+
+RE_TEST_DATA(demo_wait_starts_again_with_the_mouse_and_not_with_keys) {
+    IdleMenu menu(game_dir);
+    menu.wait(kDemoSteps * 8 / 9);  // 80 s
+    menu.mouse.x = 1;
+    menu.wait(kDemoSteps - 2);
+    check(menu.runner.races.empty(), "a movement starts the 90 seconds again");
+    menu.mouse.buttons = 8;
+    menu.wait(1);
+    menu.mouse.buttons = 0;
+    menu.wait(kDemoSteps - 2);
+    check(menu.runner.races.empty(), "so does a held button");
+    menu.flow.key('A', 'a', false, false);
+    menu.wait(2);
+    check(menu.runner.races.size() == 1, "a key does not");
+}
+
+RE_TEST_DATA(demo_does_not_start_where_it_is_not_allowed) {
+    IdleMenu menu(game_dir);
+    menu.session.demo_allowed = false;
+    menu.wait(kDemoSteps * 2);
+    check(menu.runner.races.empty(), "no demo in unattended runs");
+}
 
 RE_TEST_DATA(demo_field_has_four_computer_drivers_on_a_super_cup_track) {
     funk::Session session(game_dir, "");

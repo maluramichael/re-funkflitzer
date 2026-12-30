@@ -37,6 +37,7 @@ struct Session {
     IniFile game_ini;                         // RCRacers.ini: the tracks of the cups, lap times of the computer
     std::array<ControlBindings, 2> bindings;  // of player 1 and 2, what the controls page changes
     bool original = false;                    // original mode: the menus leave out what the engine adds
+    bool demo_allowed = true;                 // false in unattended runs: the main menu starts no demo race
     std::function<bool(int)> key_down;        // whether a virtual key is held, set by the window; none: no key
     // ControlMap::GetValue (0x0044f980): how far player 1 or 2 (0 or 1) holds a control, 0 to 1; set by the window,
     // none: nothing is held

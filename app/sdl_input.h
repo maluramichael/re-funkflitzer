@@ -39,6 +39,7 @@ private:
     int last_x_ = 0;  // the pointer of the last take, for the movement
     int last_y_ = 0;
     bool pointer_seen_ = false;
+    bool minimized_ = false;
 };
 
 }  // namespace funk

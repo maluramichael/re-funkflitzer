@@ -24,6 +24,7 @@ enum class Go {
     kPrefsDone,  // the option pages are left, `a` 1 saved, 0 cancelled: the main menu
     kKeysDone,   // the page before a race against a friend is left, `a` 1 on to the race, 0 to the main menu
     kQuit,       // ShowQuit (0x42bc80)
+    kDemo,       // StartDemo (0x4303d0): the main menu was left alone
 };
 
 struct Request {
@@ -49,6 +50,8 @@ public:
 
     // One step: input, then the handlers that run every step.
     virtual void step(const MouseState& state) { page_->step(state); }
+    // Something outside the page shows that somebody is there: the wait for the demo race starts again.
+    virtual void restart_idle() {}
     // A key went down: `vk` the virtual key, `ch` the character it types (0 if none).
     virtual void key(int /*vk*/, int /*ch*/, bool /*shift*/, bool /*ctrl*/) {}
     // A key went up.

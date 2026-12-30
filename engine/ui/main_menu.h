@@ -7,6 +7,8 @@ namespace funk::ui {
 class MainMenu : public Menu {
 public:
     explicit MainMenu(Resources& resources);
+    void step(const MouseState& state) override;
+    void restart_idle() override { idle_steps_ = 0; }
 
     // Ids of its controls: the five choices, quit, and the gate that opens when one is chosen.
     enum : int {
@@ -26,6 +28,8 @@ private:
     int choice_input(Control& control, int input);  // 0x405350
     int gate_input(Control& control, int input);    // 0x4053b0
     int chosen_ = 0;                                // global 0x0046ff54, the choice the gate opens for
+    int idle_steps_ = 0;                            // g_menuTimeout, in steps instead of timer seconds
+    int last_x_ = 0, last_y_ = 0;                   // the pointer of the last step
 };
 
 // exit_rc.tbi, "really leave?" (src/menus/exitmenu.cpp): the picture runs in while it is open; yes runs it back out

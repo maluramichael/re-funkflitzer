@@ -265,7 +265,17 @@ void MenuFlow::handle(const Request& request) {
         case Go::kQuit:
             quit_ = true;
             break;
+        case Go::kDemo:
+            if (session_.demo_allowed) run_demo();
+            break;
     }
+}
+
+// The result of the demo counts for nothing and no player file is written.
+void MenuFlow::run_demo() {
+    runner_.run(demo_field(session_));
+    ++races_;
+    open("MainMenu.tbi");
 }
 
 void MenuFlow::save_settings() {
