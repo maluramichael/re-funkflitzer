@@ -55,7 +55,7 @@ The volumes of the sound page are those of `funkflitzer.ini` `[sound]` in the wi
 The controls page (`prefs_controls.tbi`, opened by the main menu like the original) chooses the device of player 1 and 2 and binds it (`Session::bindings`): a click on a field waits five seconds for a key or for the mouse, and what it gets leaves every other driving and trick control of both players (`BindingCapture::Finish`, `0x00429ff0`).
 "Save" writes `control<n>.ini` into the save folder, which `load_player_controls` reads over the game's own file. Like the original's `ControlMap::Save` (0x00450170) it holds one section per device and marks the active one (`data/controls`, `ControlBindings`); the race in the window gives the first human car the bindings of player 1 and the second (against a friend) those of player 2.
 "Defaults" of every option page also resets device and bindings (`SetDefaultControls`, `0x004216b0`).
-The joystick button chooses the keyboard, as the original does when the device is not there (`SelectBindingPlayer`, `0x0042abb0`); the gamepad switches and the tuning page are hidden.
+The page cannot bind a joystick yet: its button chooses the keyboard, as the original does when the device is not there (`SelectBindingPlayer`, `0x0042abb0`); the gamepad switches and the tuning page are hidden.
 A field binds one input or a chord ("Control 1"): after Shift, Control, Alt or a mouse button it waits for a second input or for the release, which binds the first alone (`BindingCapture::OnInput`, `0x0042a150`).
 The bars, the steering and the lamp of the page show how far the controls are held (`Session::control_value`, set by the window).
 
@@ -69,6 +69,19 @@ The names on the fields are those of the original, oddity included: `TranslateTe
 ### Game pads
 
 Besides the keys the race in the window reads XInput gamepads, the first for player 1 and the second for player 2 (`platform/gamepad`, loaded at run time, so the XP build runs without it): A or the right trigger accelerates, B or the left trigger brakes, the left stick or the pad steers, X or the right shoulder fires; only while the window has the focus and never in background mode.
+
+### Joysticks and wheels
+
+A player whose `control<n>.ini` has `[Joystick1]` to `[Joystick4]` as the active section drives with that joystick and the words bound there (`sim/driver_input`, `driver_keys`), in original mode too.
+The number is the place among the connected joysticks.
+`JoystickState` (`platform/input.h`) holds what the original keeps of one: six axes, one hat and eight buttons (`GameInputManager::OnUpdate`, `0x0044d200`).
+Windows reads it through winmm (`platform/joystick`), the way the original takes without DirectInput (`MmGetState`, `0x00453230`), the SDL program through `SDL_Joystick` (`app/sdl_joystick`).
+
+- The hat keeps an oddity of the original: it rounds the angle to the next quarter and takes everything from 315 degrees up for right, so up and left at once steers right.
+- assumption: the axis letters (x y z r u v) name the same axes in winmm, in SDL and in the DirectInput of the original for common devices.
+- Such a player does not get the fixed layout of the gamepad as well, as both may be the same device. Players with the keyboard or the mouse keep it.
+- A joystick that is unplugged lets go of everything; the original keeps its last state.
+- There is no force feedback.
 
 ### Race against a friend
 

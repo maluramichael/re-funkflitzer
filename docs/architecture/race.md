@@ -82,7 +82,6 @@ It also draws what `Vehicle::OnDraw` and `WeaponList::Draw` add (wheel dust, spl
 The race in the window draws as many pictures as the machine and the monitor allow: each one blends the positions of the last two steps (`sim/blend.h`) and puts the current ones back, so the simulation never sees a blended value; `-original` shows the steps only.
 The log names the number of pictures of a race.
 Drawing the 8-bit picture in software is the largest part of a picture, not the step.
-Left out: joystick driving.
 
 ### Switches
 
