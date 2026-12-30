@@ -97,6 +97,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     // the original's 800x600 around the car, enlarged to the window; original mode shows exactly that, with bars
     const RaceView view = window_view(window_.client_width(), window_.client_height(), track.backdrop.width,
                                       track.backdrop.height, zoom, original);
+    // GammaOffset of game.ini: tenths of the slider per track
+    apply_gamma(track.palette, setup.gamma + race.game_ini.get_int("GammaOffset", race.track_name, 0) * 10);
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
     picture.show_map = setup.show_map;
     picture.flip_view = setup.flip_view;

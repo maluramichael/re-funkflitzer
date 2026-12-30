@@ -26,4 +26,8 @@ struct Track {
 
 bool load_track(const std::string& data_dir, const std::string& name, Track& out, std::string& error);
 
+// The brightness of a race: entries 10 to 245 of the track palette, 0 to 100 with 50 as the palette is, as
+// Track::ApplyPalette (0x0041bb40) with ApplyGamma (0x0044f0a0). The other entries are the fixed colours of Windows.
+void apply_gamma(Palette& palette, int gamma_percent);
+
 }  // namespace funk

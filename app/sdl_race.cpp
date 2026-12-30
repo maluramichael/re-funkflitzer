@@ -66,6 +66,8 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     }
     const bool hud = fonts.load(game_dir_ + "/Data", error);  // without the fonts the race has only the picture
     if (!hud) re::log_line("race %s: no text: %s", setup.track.c_str(), error.c_str());
+    // GammaOffset of game.ini: tenths of the slider per track
+    apply_gamma(track.palette, setup.gamma + race.game_ini.get_int("GammaOffset", race.track_name, 0) * 10);
     sim::RacePicture picture(race, track, game_dir_ + "/Data");
     picture.show_map = setup.show_map;
     picture.flip_view = setup.flip_view;

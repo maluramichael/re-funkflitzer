@@ -83,6 +83,7 @@
   "game_sounds",
   "game_volume",
   "gamepad_layout",
+  "gamma_of_the_palette",
   "grid_rejects_bad_files",
   "grid_small",
   "hud_draws_with_the_game_fonts",

@@ -29,3 +29,19 @@ RE_TEST_DATA(frogpond_backdrop) {
     const std::set<std::uint32_t> colours(view.pixels.begin(), view.pixels.end());
     check(colours.size() > 100, "view is not uniform");
 }
+
+RE_TEST(gamma_of_the_palette) {
+    funk::Palette original{};
+    original.fill(0xff406080u);
+    original[100] = 0xff406400u;
+    funk::Palette palette = original;
+    funk::apply_gamma(palette, 50);
+    check(palette == original, "50 changes nothing");
+    funk::apply_gamma(palette, 100);
+    // gamma 2, so 255 * sqrt(v / 255): 64 -> 128, 100 -> 160, 0 stays
+    check(palette[100] == 0xff80a000u, "entry 100 brightened");
+    for (std::size_t i = 0; i < palette.size(); ++i) {
+        const bool fixed = i < 10 || i > 245;
+        check((palette[i] == original[i]) == fixed, "entries 10 to 245 change, got entry " + std::to_string(i));
+    }
+}

@@ -121,6 +121,8 @@ public:
         }
         // the track as far and the cars as big as the game shows them in a window of the video's size
         const RaceView view = race_view(kWidth, kHeight, track.backdrop.width, track.backdrop.height, 1.0f);
+        // GammaOffset of game.ini: tenths of the slider per track
+        apply_gamma(track.palette, setup.gamma + race.game_ini.get_int("GammaOffset", race.track_name, 0) * 10);
         sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
         picture.show_map = setup.show_map;
         picture.flip_view = setup.flip_view;
@@ -131,12 +133,7 @@ public:
             failed = true;
             return {};
         }
-        if (audio::SoundSystem* sound = recording_.sound()) {
-            race.sound.enabled = true;
-            race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
-            race.sound.announcer_done = [sound] { return sound->announcer_done(); };
-            sound->begin_race(setup.track, race.game_ini.get_int(race.track_name, "MusicID", 0));
-        }
+        begin_race_sound(race, picture, setup.track);
         int tail = 0;
         for (int step = 0; step < 63 * 60 * 3 * (race.race.laps + 1) && tail < 3 * 63; step++) {
             if (race.is_over()) {
@@ -173,6 +170,15 @@ public:
     bool failed = false;
 
 private:
+    void begin_race_sound(sim::RaceSim& race, const sim::RacePicture& picture, const std::string& track) {
+        audio::SoundSystem* sound = recording_.sound();
+        if (!sound) return;
+        race.sound.enabled = true;
+        race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
+        race.sound.announcer_done = [sound] { return sound->announcer_done(); };
+        sound->begin_race(track, race.game_ini.get_int(race.track_name, "MusicID", 0));
+    }
+
     Recording& recording_;
     std::string game_dir_;
     std::uint32_t seed_;

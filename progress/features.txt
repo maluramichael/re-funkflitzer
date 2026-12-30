@@ -30,7 +30,7 @@ Modes | Tuning page | -
 Menus | Option pages | menu_flow_option_pages_save,menu_flow_option_pages_cancel
 Menus | Key binding | menu_flow_controls_page_binds_a_key,key_bindings_of_control_ini
 Menus | Intro film | avi_intro,menu_screen_plays_the_intro_film,film_sound_is_mixed_after_the_logos
-Menus | Brightness slider | -
+Menus | Brightness slider | gamma_of_the_palette
 Menus | Dragging the scroll thumb | -
 Menus | Loading screen | -
 Menus | Typed cheats | -
