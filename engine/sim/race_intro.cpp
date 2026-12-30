@@ -101,7 +101,8 @@ void RaceIntro::set_cup(const CupTitle& title, const RaceSim& race) {
 
 void RaceIntro::start_sounds(audio::SoundLog& sound) const {
     sound.music(0);
-    sound.start(name_sound_, true, 100);
+    constexpr bool kLoop = true;  // g_defaultSound
+    sound.start(name_sound_, kLoop, 100);
     for (const int line : spoken_) sound.start(line);
 }
 
