@@ -11,7 +11,8 @@ launcher and game on a virtual screen: without game data the game has to get as 
 "linux" of .github/workflows/build.yml.
 
 Template: re-playbook/templates/tools/linux_package.py, with tools/linux/Dockerfile, tools/linux/README.txt and
-test_linux_package.py (handbook 13). In a project only the block "Project" changes.
+test_linux_package.py (handbook 13). In a project only the block "Project" changes. Here the build folder is also a
+Docker volume (see build and the end of the Dockerfile).
 """
 from __future__ import annotations
 
