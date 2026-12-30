@@ -245,13 +245,7 @@ void MenuFlow::handle(const Request& request) {
             open("prefs_controls.tbi");
             break;
         case Go::kPrefsDone:
-            if (request.a) {
-                save_settings();
-            } else {
-                session_.prefs = prefs_before_;
-                session_.bindings = bindings_before_;
-            }
-            open("MainMenu.tbi");
+            leave_prefs(request.a != 0);
             break;
         case Go::kKeysDone:  // OnRaceSetup, 0x42fc60
             if (request.a) {
@@ -266,15 +260,26 @@ void MenuFlow::handle(const Request& request) {
             quit_ = true;
             break;
         case Go::kDemo:
-            if (session_.demo_allowed) run_demo();
+            run_demo();
             break;
     }
 }
 
 // The result of the demo counts for nothing and no player file is written.
 void MenuFlow::run_demo() {
+    if (!session_.demo_allowed) return;
     runner_.run(demo_field(session_));
     ++races_;
+    open("MainMenu.tbi");
+}
+
+void MenuFlow::leave_prefs(bool save) {
+    if (save) {
+        save_settings();
+    } else {
+        session_.prefs = prefs_before_;
+        session_.bindings = bindings_before_;
+    }
     open("MainMenu.tbi");
 }
 

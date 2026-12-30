@@ -26,6 +26,8 @@ namespace {
 constexpr int kSuperCup = 2;
 constexpr bool kAutopilot = false;
 constexpr bool kNames = false;
+constexpr bool kShift = false;
+constexpr bool kCtrl = false;
 
 enum class End { AfterLaps, ByTime };
 
@@ -128,7 +130,7 @@ RE_TEST_DATA(demo_wait_starts_again_with_the_mouse_and_not_with_keys) {
     menu.mouse.buttons = 0;
     menu.wait(kDemoSteps - 2);
     check(menu.runner.races.empty(), "so does a held button");
-    menu.flow.key('A', 'a', false, false);
+    menu.flow.key('A', 'a', kShift, kCtrl);
     menu.wait(2);
     check(menu.runner.races.size() == 1, "a key does not");
 }

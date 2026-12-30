@@ -60,6 +60,7 @@ public:
 private:
     void open(const std::string& page);
     void handle(const Request& request);
+    void leave_prefs(bool save);             // the option pages are done
     void save_settings();                    // SaveCurrentSettings: preferences and bindings, then on_prefs
     void start_game(int mode, int players);  // Unk0x00430350
     void go_on(int stage);                   // GoOn, 0x430550
