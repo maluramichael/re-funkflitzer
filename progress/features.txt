@@ -32,7 +32,7 @@ Menus | Key binding | menu_flow_controls_page_binds_a_key,key_bindings_of_contro
 Menus | Intro film | avi_intro,menu_screen_plays_the_intro_film,film_sound_is_mixed_after_the_logos
 Menus | Brightness slider | gamma_of_the_palette
 Menus | Dragging the scroll thumb | cup_sign_in_list_thumb_drags,scroll_bar_arrows_and_track
-Menus | Loading screen | -
+Menus | Loading screen | race_loop_begins_with_the_loading_screen,race_loop_loading_screen_asks_for_its_sounds_once,race_loop_every_track_has_a_loading_screen
 Menus | Typed cheats | -
 Menus | Demo race after 90 idle seconds | -
 
