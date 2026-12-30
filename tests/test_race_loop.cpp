@@ -84,6 +84,7 @@ struct Race {
     funk::ui::InternalMenu menu;
     funk::RaceLoopOptions options;
     float zoom = 1.0f;
+    std::vector<std::pair<long long, int>> presses;  // press_at
 
     explicit Race(const std::string& game_dir, int cars = 1)
         : picture(loaded(game_dir, cars), track, game_dir + "/Data"),
@@ -101,6 +102,27 @@ struct Race {
     bool run() { return funk::run_race_loop(window, sim, picture, track, options); }
     void close_after(milliseconds time) {
         window.on_pass = [this, time] { return window.elapsed() < time; };
+    }
+    // Runs for `length` ms with the keys of press_at; `each` is called at the start of every pass.
+    void play(long long length, std::function<void(long long)> each = nullptr) {
+        window.on_pass = [this, length, each = std::move(each)] {
+            const long long ms = window.elapsed().count();
+            for (const auto& [at, vk] : presses)
+                if (at == ms) window.press(vk);
+            if (each) each(ms);
+            return ms < length;
+        };
+    }
+    void press_at(long long ms, int vk) { presses.emplace_back(ms, vk); }
+    // The picture of now with the box in the middle.
+    std::vector<std::uint8_t> with_notice(const std::string& text) {
+        funk::IndexedImage frame;
+        frame.width = picture.view_width;
+        frame.height = picture.view_height;
+        frame.pixels = picture.render().pixels;
+        funk::sim::draw_race_texts(frame.pixels, track.palette, fonts, sim, picture, options.names);
+        funk::sim::draw_race_notice(frame, track.palette, fonts, text);
+        return frame.pixels;
     }
     // Without pictures up to the step after which the race is over.
     void drive_to_the_finish() {
@@ -211,19 +233,124 @@ RE_TEST_DATA(race_loop_stands_still_under_the_f10_menu) {
         "sound " + std::to_string(before.peak) + ", " + std::to_string(under.peak) + ", " + std::to_string(after.peak));
 }
 
-RE_TEST_DATA(race_loop_escape_leaves_only_a_race_of_the_menus) {
-    Race race(game_dir);
-    race.window.held.insert(re::kVkEscape);
-    race.close_after(milliseconds(100));
-    check(!race.run(), "left before the finish");
-    check(race.window.passes == 1 && race.window.pictures == 0, "at once");
+RE_TEST_DATA(race_loop_escape_asks_before_leaving) {
+    for (const int mode : {0, 1, 2}) {
+        for (const int answer : std::array<int, 3>{'J', 'N', re::kVkEscape}) {
+            const std::string name = "mode " + std::to_string(mode) + ", answer " + std::to_string(answer);
+            Race race(game_dir);
+            race.options.zoom = nullptr;  // else the pictures lie between two steps
+            race.sim.race.mode = mode;
+            race.press_at(200, re::kVkEscape);
+            race.press_at(600, answer);
+            unsigned asked = 0, answered = 0;
+            bool question = false;
+            race.play(1000, [&](long long ms) {
+                if (ms == 300) asked = race.sim.frames;
+                if (ms != 600) return;
+                answered = race.sim.frames;
+                question = race.window.last.pixels ==
+                           race.with_notice(mode == 1 ? "Strecke verlassen? (J/N)" : "Rennen verlassen? (J/N)");
+            });
+            check(!race.run(), name + ": no finish");
+            check(asked > 0 && asked == answered, name + ": the race stands still under the question");
+            check(question, name + ": the question is in the picture");
+            const bool left = answer == 'J';
+            check(race.window.elapsed() == milliseconds(left ? 600 : 1000), name + ": left or not");
+            check((race.sim.frames > answered) != left, name + ": goes on or not");
+        }
+    }
+}
 
-    Race single(game_dir);
-    single.options.keys = nullptr;
-    single.window.held.insert(re::kVkEscape);
-    single.close_after(milliseconds(100));
-    check(!single.run(), "no finish");
-    check(single.window.elapsed() == milliseconds(100), "-track: Escape does nothing");
+RE_TEST_DATA(race_loop_pause_key_stops_the_race) {
+    Race race(game_dir);
+    race.options.zoom = nullptr;
+    race.options.pause_keys = funk::load_pause_keys(game_dir);
+    race.press_at(400, re::kVkEscape);  // asks nothing in a pause
+    race.press_at(500, 'J');            // and so there is nothing to answer
+    unsigned paused = 0, released = 0;
+    bool notice = false;
+    race.play(1200, [&](long long ms) {
+        race.window.held.clear();
+        // held for a while it acts once
+        if ((ms >= 200 && ms < 300) || (ms >= 800 && ms < 900)) race.window.held.insert('P');
+        if (ms == 300) paused = race.sim.frames;
+        if (ms != 800) return;
+        released = race.sim.frames;
+        notice = race.window.last.pixels == race.with_notice("Angehalten");
+    });
+    check(!race.run() && race.window.elapsed() == milliseconds(1200), "the race is not left");
+    check(paused > 0 && paused == released, "the race stands still");
+    check(notice, "the notice is in the picture");
+    check(race.sim.frames > released, "the second press lets it go on");
+}
+
+// Race::Update clears g_quitAsked with every press of the pause key.
+RE_TEST_DATA(race_loop_pause_key_takes_the_question_back) {
+    Race race(game_dir);
+    race.press_at(200, re::kVkEscape);
+    race.press_at(600, 'J');
+    unsigned asked = 0;
+    race.play(1000, [&](long long ms) {
+        race.window.held.clear();
+        if (ms == 400) race.window.held.insert('P');
+        if (ms == 400) asked = race.sim.frames;
+    });
+    check(!race.run() && race.window.elapsed() == milliseconds(1000), "J answers nothing any more");
+    check(race.sim.frames > asked, "the race goes on");
+}
+
+RE_TEST_DATA(race_loop_pause_belongs_to_the_f10_menu_while_it_is_open) {
+    Race race(game_dir);
+    race.press_at(200, re::kVkF10);
+    race.press_at(600, re::kVkEscape);
+    unsigned closed = 0;
+    race.play(1000, [&](long long ms) {
+        race.window.held.clear();
+        if (ms >= 300 && ms < 700) race.window.held.insert('P');
+        if (ms == 600) closed = race.sim.frames;
+    });
+    check(!race.run(), "no finish");
+    check(race.sim.frames > closed, "neither P nor Escape of the menu stops the race");
+}
+
+RE_TEST_DATA(race_loop_pause_is_silent) {
+    Race race(game_dir);
+    funk::audio::SoundSystem sound(game_dir, {100, 100, 100, 0});
+    sound.begin_race("FROGPOND", 0);
+    race.options.sound = &sound;
+    race.press_at(1000, re::kVkEscape);
+    std::array<int, 2> peaks{};  // before and under the question
+    race.window.on_wait = [&] {
+        std::array<std::int16_t, 256> mixed{};
+        sound.mix(mixed.data(), mixed.size() / 2);
+        int& peak = peaks[race.window.elapsed() > milliseconds(1000) ? 1 : 0];
+        for (const std::int16_t sample : mixed) peak = std::max(peak, std::abs(int{sample}));
+    };
+    race.play(2000);
+    race.run();
+    check(peaks[0] > 0 && peaks[1] == 0, "sound " + std::to_string(peaks[0]) + ", " + std::to_string(peaks[1]));
+}
+
+RE_TEST_DATA(race_loop_escape_does_nothing_in_a_race_of_track) {
+    Race race(game_dir);
+    race.options.keys = nullptr;
+    race.window.held.insert('P');
+    race.press_at(0, re::kVkEscape);
+    race.play(100);
+    check(!race.run(), "no finish");
+    check(race.window.elapsed() == milliseconds(100) && race.sim.frames > 1, "it runs until the window is closed");
+}
+
+// All cars have stopped, the end delay still runs.
+RE_TEST_DATA(race_loop_escape_after_the_last_car_ends_with_the_result) {
+    Race race(game_dir);
+    constexpr int kLimit = 20000;
+    for (int step = 0; step < kLimit && !race.sim.vehicles[0].is_finished(); ++step) race.sim.step();
+    check(race.sim.vehicles[0].is_finished() && !race.sim.is_over(), "the end delay runs");
+    race.press_at(0, re::kVkEscape);
+    race.play(100);
+    check(race.run(), "the result counts");
+    check(race.window.passes == 1, "at once");
 }
 
 RE_TEST_DATA(race_loop_shows_the_finish_for_two_seconds) {
@@ -246,7 +373,7 @@ RE_TEST_DATA(race_loop_leaving_after_the_finish_keeps_the_result) {
     Race race(game_dir);
     race.drive_to_the_finish();
     race.window.on_pass = [&] {
-        if (race.window.elapsed() == milliseconds(500)) race.window.held.insert(re::kVkEscape);
+        if (race.window.elapsed() == milliseconds(500)) race.window.press(re::kVkEscape);
         return true;
     };
     check(race.run(), "Escape: the result counts");

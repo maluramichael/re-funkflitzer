@@ -47,9 +47,10 @@ public:
 };
 
 struct RaceLoopOptions {
-    // The bound keys of the humans. nullptr: the race of -track, the arrows or W A S D drive, Escape does nothing and
-    // the race stays after the finish.
+    // The bound keys of the humans. nullptr: the race of -track, the arrows or W A S D drive, Escape and the pause key
+    // do nothing and the race stays after the finish.
     const std::array<KeyBindings, 2>* keys = nullptr;
+    std::vector<int> pause_keys{'P'};     // load_pause_keys
     ui::InternalMenu* menu = nullptr;     // the F10 menu, the race stands still while it is open
     Performance* performance = nullptr;   // gets Ctrl+F11
     audio::SoundSystem* sound = nullptr;  // nullptr: silent
@@ -63,8 +64,9 @@ struct RaceLoopOptions {
     std::function<std::chrono::steady_clock::time_point()> clock = [] { return std::chrono::steady_clock::now(); };
 };
 
-// Runs the race until it is over (with `keys` two seconds longer, the finish stays on screen) or left: Escape, the
-// closed window, the teleporter of the F10 menu, the end of `seconds`. true: it reached the finish, however it ended.
+// Runs the race until it is over (with `keys` two seconds longer, the finish stays on screen) or left: the
+// question after Escape, the closed window, the teleporter of the F10 menu, the end of `seconds`. true: it reached the
+// finish, however it ended.
 bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                    const RaceLoopOptions& options);
 

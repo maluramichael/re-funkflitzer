@@ -375,9 +375,10 @@ void bind(Rig& rig, const char* control, int code) {
 RE_TEST(launcher_every_key_of_the_players_has_a_control) {
     // What the engine reads of [Keyboard]. "active" of the device sections has no control: the engine drives by the
     // keyboard only and writes it as the active one, mouse and joystick bindings of the original are not read.
+    // "PauseGame" is no key of a player: it stands in the game's own game.ini, which the original cannot change either.
     std::vector<std::pair<std::string, std::string>> keys;
     for (const std::string& key : matches(FUNK_CONTROLS_CPP, "get_string\\(\"Keyboard\", \"([A-Za-z]+)\""))
-        if (key != "active") keys.emplace_back("Keyboard", key);
+        if (key != "active" && key != "PauseGame") keys.emplace_back("Keyboard", key);
     check(keys.size() == 5, "the reader of the engine was read: " + std::to_string(keys.size()));
     Rig rig;
     for (const char* ini : {"control1", "control2"}) {

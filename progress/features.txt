@@ -15,7 +15,7 @@ Race | Six weapons and pickups | sim_script_puts_the_pickups_on_the_track,sim_pi
 Race | Computer drivers | sim_computer_buggy_drives_the_course
 Race | Track scripts | frogpond_script,sim_track_script_sets_the_values_of_the_vehicle
 Race | Sprites and props of the track scripts | -
-Race | Escape question and pause | -
+Race | Escape question and pause | race_loop_escape_asks_before_leaving,race_loop_pause_key_stops_the_race,race_loop_escape_after_the_last_car_ends_with_the_result
 Race | Leader announcement | -
 Race | Demo race | -
 

@@ -4,6 +4,7 @@
 // carries next to the name, the time at the top in the middle, "Letzte Runde" blinking in the last lap. The start sign,
 // the pictures of lap and finish and the track map are part of the race picture.
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "data/bitmap.h"
@@ -40,5 +41,9 @@ void draw_race_hud(Image& image, const HudFonts& fonts, const RaceSim& sim, cons
 void draw_race_hud(std::vector<std::uint8_t>& pixels, int width, int height, const Palette& palette,
                    const HudFonts& fonts, const RaceSim& sim, const Vehicle& car,
                    const std::vector<NameTag>& names = {}, bool text_right = true);
+
+// The box in the middle of the whole picture while the race stands still (Race::Draw 0x00413b20): `text` in the large
+// font, 10 pixels of stippled black around it.
+void draw_race_notice(IndexedImage& frame, const Palette& palette, const HudFonts& fonts, const std::string& text);
 
 }  // namespace funk::sim

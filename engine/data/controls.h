@@ -42,6 +42,9 @@ KeyBindings load_key_bindings(const IniFile& ini);
 KeyBindings load_key_bindings_file(const std::string& path);
 // The keys of player 1 or 2: control<n>.ini of the save folder (what the controls page saved), else of the game.
 KeyBindings load_player_keys(const std::string& game_dir, const std::string& save_dir, int player);
+// The keys of PauseGame in game.ini of the game folder ([Keyboard], loaded by Race::Start 0x00413800). P, as in the
+// file of the game, if it cannot be read or does not bind the control.
+std::vector<int> load_pause_keys(const std::string& game_dir);
 // VehicleControls::Save for the keyboard: [Keyboard] with active=true and the five controls into control<n>.ini of the
 // save folder. The game's own file stays as it is. false without a save folder or on a write error.
 bool save_player_keys(const std::string& save_dir, int player, const KeyBindings& keys);

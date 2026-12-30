@@ -23,21 +23,69 @@ void connect_sound(sim::RaceSim& race, const sim::RacePicture& picture, audio::S
     race.sound.announcer_done = [&sound] { return sound.announcer_done(); };
 }
 
-// The input since the last pass goes to Ctrl+F11 and the F10 menu; driving asks for the held keys instead.
-void take_input(RaceWindow& window, const RaceLoopOptions& options) {
+// Race::Update (0x004139a0): the pause key stops the race and lets it go on, Escape stops it and asks.
+class RacePause {
+public:
+    enum class Outcome { GoOn, Leave, Finish };
+
+    explicit RacePause(const sim::RaceSim& race) : race_(race) {}
+
+    // Once per pass with the keys pressed since the last one. `pause_down`: the pause key is held, it acts when it goes
+    // down. `menu_open`: the F10 menu has the keyboard.
+    Outcome update(const std::vector<WindowInput::Key>& pressed, bool pause_down, bool menu_open) {
+        for (const WindowInput::Key& key : pressed) {
+            const Outcome outcome = press(key.vk);
+            if (outcome != Outcome::GoOn) return outcome;
+        }
+        if (pause_down && !pause_was_down_ && !menu_open) {
+            paused_ = !paused_;
+            quit_asked_ = false;
+        }
+        pause_was_down_ = pause_down;
+        return Outcome::GoOn;
+    }
+
+    bool paused() const { return paused_; }
+    // What Race::Draw (0x00413b20) writes over the race that stands still; mode 1 is a cup.
+    const char* notice() const {
+        if (!quit_asked_) return "Angehalten";
+        return race_.race.mode == 1 ? "Strecke verlassen? (J/N)" : "Rennen verlassen? (J/N)";
+    }
+
+private:
+    // A held Escape repeats and counts again, as in the original.
+    Outcome press(int vk) {
+        if (!paused_) {
+            if (vk != re::kVkEscape) return Outcome::GoOn;
+            // Vehicles::AllStopped (0x00423010)
+            if (std::all_of(race_.vehicles.begin(), race_.vehicles.end(),
+                            [](const sim::Vehicle& v) { return v.is_finished(); }))
+                return Outcome::Finish;
+            paused_ = quit_asked_ = true;
+        } else if (quit_asked_) {
+            if (vk == 'J') return Outcome::Leave;
+            if (vk == 'N' || vk == re::kVkEscape) paused_ = false;
+        }
+        return Outcome::GoOn;
+    }
+
+    const sim::RaceSim& race_;
+    bool paused_ = false;          // Race::m_paused
+    bool quit_asked_ = false;      // g_quitAsked
+    bool pause_was_down_ = false;  // Control::m_down
+};
+
+// The input since the last pass goes to Ctrl+F11 and the F10 menu, what they leave is returned; driving asks for the
+// held keys instead.
+WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options) {
     WindowInput input = window.take_input();
     if (options.performance != nullptr) options.performance->take_keys(input);
-    if (options.menu == nullptr) return;
+    if (options.menu == nullptr) return input;
     if (options.menu->is_open()) {
         for (const int vk : window.pad_menu_keys()) input.keys.push_back({vk, 0, false, false});
     }
     options.menu->input(input);
-}
-
-// The Escape that closed the F10 menu does not leave the race, also while it is held down.
-bool escape_leaves(const RaceWindow& window, const RaceLoopOptions& options) {
-    return options.keys != nullptr && window.key_down(re::kVkEscape) &&
-           !(options.menu != nullptr && options.menu->swallows(re::kVkEscape));
+    return input;
 }
 
 // OnInput: the keys and pads of the human cars, once per pass before the steps, as in the original
@@ -93,12 +141,21 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
     RaceView view{picture.view_width, picture.view_height, 1.0f};
     sim::Blend blend;
     blend.remember(race, picture.scroll);  // for the pictures before the first step
+    RacePause pause(race);
+    bool finished = false;
     while (window.pump()) {
-        take_input(window, options);
+        const WindowInput input = take_input(window, options);
         if (options.menu != nullptr && options.menu->has_jump()) break;  // the teleporter leaves for another race
-        const bool paused = options.menu != nullptr && options.menu->is_open();
+        const bool menu_open = options.menu != nullptr && options.menu->is_open();
+        if (options.keys != nullptr) {
+            const bool pause_down =
+                KeyBindings::down(options.pause_keys, [&window](int vk) { return window.key_down(vk); });
+            const RacePause::Outcome outcome = pause.update(input.keys, pause_down, menu_open);
+            finished = outcome == RacePause::Outcome::Finish;
+            if (outcome != RacePause::Outcome::GoOn) break;
+        }
+        const bool paused = menu_open || pause.paused();
         if (options.sound != nullptr) options.sound->set_paused(paused);
-        if (!paused && escape_leaves(window, options)) break;
         const Clock::time_point now = options.clock();
         if (options.seconds > 0 && std::chrono::duration<double>(now - began).count() >= options.seconds) break;
         // after a gap the race does not run to catch up
@@ -131,7 +188,9 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
             IndexedImage frame;
             blend.draw_between(race, picture.scroll, owed, original,
                                [&] { frame = draw_frame(picture, track, race, options); });
-            drawn = window.show(frame, track.palette, view, paused ? options.menu : nullptr);
+            if (pause.paused() && options.fonts != nullptr)
+                sim::draw_race_notice(frame, track.palette, *options.fonts, pause.notice());
+            drawn = window.show(frame, track.palette, view, menu_open ? options.menu : nullptr);
             drawing += options.clock() - drawing_began;
             ++pictures;
         }
@@ -144,7 +203,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
                      std::chrono::duration<double>(options.clock() - began).count(),
                      std::chrono::duration<double, std::milli>(drawing).count() / pictures, player.lap, player.rank);
     }
-    return race.is_over();
+    return finished || race.is_over();
 }
 
 }  // namespace funk

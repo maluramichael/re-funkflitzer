@@ -120,6 +120,12 @@ std::vector<std::uint8_t> read_file(const std::string& path) {
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
+bool read_ini(const std::string& path, IniFile& ini) {
+    const std::vector<std::uint8_t> bytes = read_file(path);
+    std::string error;
+    return !bytes.empty() && ini.parse(Blob{bytes.data(), bytes.size()}, error);
+}
+
 std::string control_file(const std::string& dir, int player) {
     return dir + "/control" + std::to_string(player) + ".ini";
 }
@@ -206,11 +212,15 @@ KeyBindings load_key_bindings(const IniFile& ini) {
 }
 
 KeyBindings load_key_bindings_file(const std::string& path) {
-    const std::vector<std::uint8_t> bytes = read_file(path);
     IniFile ini;
-    std::string error;
-    if (bytes.empty() || !ini.parse(Blob{bytes.data(), bytes.size()}, error)) return {};
-    return load_key_bindings(ini);
+    return read_ini(path, ini) ? load_key_bindings(ini) : KeyBindings{};
+}
+
+std::vector<int> load_pause_keys(const std::string& game_dir) {
+    IniFile ini;
+    std::vector<int> keys;
+    if (read_ini(game_dir + "/game.ini", ini)) keys = parse_keys(ini.get_string("Keyboard", "PauseGame", ""));
+    return keys.empty() ? std::vector<int>{'P'} : keys;
 }
 
 KeyBindings load_player_keys(const std::string& game_dir, const std::string& save_dir, int player) {

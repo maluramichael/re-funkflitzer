@@ -111,6 +111,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     Win32RaceWindow race_window(window_, presenter_, pad);
     RaceLoopOptions loop;
     loop.keys = &keys;
+    loop.pause_keys = load_pause_keys(game_dir_);
     loop.menu = menu;
     loop.performance = performance;
     loop.sound = sound;

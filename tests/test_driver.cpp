@@ -1,7 +1,10 @@
 // A human driver: the keys of control1.ini, the control messages of Vehicle::OnInput and a race that ends.
 #include <cmath>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <vector>
 
 #include "data/controls.h"
 #include "re/test.h"
@@ -40,6 +43,20 @@ RE_TEST(key_bindings_of_control_ini) {
     check(funk::KeyBindings::down(keys.accelerate, only_w) && !funk::KeyBindings::down(keys.brake, only_w), "down");
     check(funk::KeyBindings::down({0x11, '1'}, [](int key) { return key == 0x11 || key == '1'; }), "a chord");
     check(!funk::KeyBindings::down({0x11, '1'}, [](int key) { return key == '1'; }), "half a chord is not down");
+}
+
+RE_TEST(pause_keys_of_game_ini) {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "funkflitzer_pause_keys";
+    std::filesystem::remove_all(folder);
+    check(funk::load_pause_keys(folder.string()) == std::vector<int>{'P'}, "P without the file");
+    std::filesystem::create_directories(folder);
+    const auto keys_of = [&folder](const char* text) {
+        std::ofstream(folder / "game.ini") << text;
+        return funk::load_pause_keys(folder.string());
+    };
+    check(keys_of("[Keyboard]\nPauseGame=Control 1\n") == std::vector<int>{0x11, '1'}, "the keys of the file");
+    check(keys_of("[Keyboard]\nSavePointText=F11\n") == std::vector<int>{'P'}, "P without a binding");
+    std::filesystem::remove_all(folder);
 }
 
 RE_TEST(vehicle_input_like_the_control_messages) {

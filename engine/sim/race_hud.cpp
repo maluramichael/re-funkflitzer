@@ -206,4 +206,24 @@ void draw_race_texts(std::vector<std::uint8_t>& pixels, const Palette& palette, 
     put_overlay(pixels, overlay, palette);
 }
 
+void draw_race_notice(IndexedImage& frame, const Palette& palette, const HudFonts& fonts, const std::string& text) {
+    constexpr int kMargin = 10;
+    const int width = frame.width, height = frame.height;
+    const int text_w = text_width(fonts.large, text), text_h = fonts.large.height;
+    // right and bottom belong to the box, as in Surface::FillRect (0x0044c140)
+    const int left = std::max((width - text_w) / 2 - kMargin, 0);
+    const int top = std::max((height - text_h) / 2 - kMargin, 0);
+    const int right = std::min((width + text_w) / 2 + kMargin, width - 1);
+    const int bottom = std::min((height + text_h) / 2 + kMargin, height - 1);
+    const std::uint8_t black = fixed_palette_index(palette, 0);
+    for (int y = top; y <= bottom; ++y) {
+        for (int x = left; x <= right; ++x) {
+            if (((x + y) & 1) != 0) frame.pixels[static_cast<std::size_t>(y) * width + x] = black;
+        }
+    }
+    Image overlay(width, height, 0);
+    print(overlay, fonts.large, text, 0, 0, fixed_color(16));
+    put_overlay(frame.pixels, overlay, palette);
+}
+
 }  // namespace funk::sim
