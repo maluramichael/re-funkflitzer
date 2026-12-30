@@ -69,6 +69,12 @@ Joysticks are read into a `JoystickState` by `platform/joystick` (winmm) or `app
 
 How a race is built up, step by step, is in [architecture/race.md](architecture/race.md): Backdrop and view, Names, map and texts over the race, Presenters, Race picture, Split screen, Simulation, Track script, Pickups and weapons, Picture of the simulated race, Switches, Draw list files.
 
+## Around a race
+
+- **Demo:** `MenuFlow` counts the idle time of the main menu and starts `run_demo`, which takes its field from `demo_field` (`flow/field`). `RaceSetup::demo` makes it race mode 4 in the simulation (`RaceSim::is_demo`), so the race runners need no switch of their own.
+- **Loading screen:** a race of the menus runs `sim::RaceIntro` (`sim/race_intro`) through `RaceLoopOptions::intro` inside `run_race_loop`, before the first logic step. The music of the race starts when it ends.
+- **Cheats:** `flow/cheats` recognises the typed words. A race and the upgrade shop each keep their own, the simulation reads them where the original does.
+
 ## Sound
 
 ### Sound commands

@@ -26,6 +26,28 @@ The mouse drives as in the original, as a stick that stays where you push it: 10
 
 A joystick or wheel drives when it is chosen on the controls page (or `control1.ini` or `control2.ini` in the save folder has `active=true` under `[Joystick1]`). By default its x and y axes steer, accelerate and brake and the first button fires. To bind something else, click a field and move an axis, press the hat or a button; a button held while something else moves binds both together. The switch "Game Pad" makes every input above 10 % count fully and resets the bindings to button 1 accelerate, button 2 brake and button 8 fire. With a joystick chosen, the controls page has a button to the tuning page: a dead zone and a range for accelerate, brake and steering, in percent (10 and 100 at the start). Below the dead zone nothing happens, at the range the input is full. There is no force feedback. Not tried with a real joystick or wheel so far.
 
+Leave the main menu alone for 90 seconds, without moving or holding the mouse, and the demo starts: four computer drivers on a track of the super cup, with the view going from car to car. Any key or mouse button (or a game pad button) ends it and brings the main menu back.
+
+A race started from the menus begins with the loading screen of its track: the picture of the track, its music and, in a cup, the name of the stage and the number of laps or the time. Then the view zooms into the track. A key or the left mouse button skips the wait.
+
+Cheat words are typed during a race, without Enter; typing the same word again switches it off, and a new race starts with all of them off. The game shows the word and "aktiviert" or "deaktiviert". MONEY is typed in the upgrade shop instead. MONEY and WIN only work for a player named `i cheat`.
+
+| Word | What it does |
+|---|---|
+| MONEY | 200 dollars in the upgrade shop, at most 999.99 |
+| WIN | you finish first, unless a car has finished already |
+| BOUNCY | walls and other cars give back the whole speed |
+| STICKY | full grip for every wheel, whatever tyres and oil say; goes before SLIPPERY |
+| SLIPPERY | a fifth of the grip |
+| TURBO | double top speed |
+| WAR | every car that holds nothing gets a rocket |
+| GHOST | every car is immune, flickers and drives through the others |
+| HITME | computer drivers steer straight at a human car in their way |
+| MOON | half gravity |
+| HEAVY | double gravity; together with MOON it is the normal one |
+
+Apart from MONEY and WIN the words change the race for everybody in it.
+
 In a race Escape asks before you leave, as in the original: J leaves, N or Escape drives on. The question is in German, like the game. Once every car has finished, Escape goes straight to the result. The pause key stops the race and starts it again: it is `PauseGame` in the section `[Keyboard]` of `game.ini` in the game folder, P if that is not set.
 
 The tracks have the sprites and props of the original, and the announcer says who has taken the lead.

@@ -35,7 +35,7 @@ Menus | Intro film | avi_intro,menu_screen_plays_the_intro_film,film_sound_is_mi
 Menus | Brightness slider | gamma_of_the_palette
 Menus | Dragging the scroll thumb | cup_sign_in_list_thumb_drags,scroll_bar_arrows_and_track
 Menus | Loading screen | race_loop_begins_with_the_loading_screen,race_loop_loading_screen_asks_for_its_sounds_once,race_loop_every_track_has_a_loading_screen
-Menus | Demo race after 90 idle seconds | -
+Menus | Demo race after 90 idle seconds | demo_starts_after_90_seconds_without_the_mouse,demo_wait_starts_again_with_the_mouse_and_not_with_keys,demo_does_not_start_where_it_is_not_allowed
 
 Controls | Game pads | gamepad_layout,driver_keys_from_keyboard_and_pad
 Controls | Mouse driving | mouse_stick_adds_up_and_stays,driver_keys_from_the_mouse,race_loop_mouse_drives_the_player_who_chose_it

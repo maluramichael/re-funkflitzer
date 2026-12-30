@@ -8,7 +8,7 @@
 #   cmake --build .local/build-mac
 # Linux: the same SDL program and launcher as on the Mac (docs/building.md).
 cmake_minimum_required(VERSION 3.20)
-project(funkflitzer VERSION 0.1.0 LANGUAGES CXX C)
+project(funkflitzer VERSION 0.3.0 LANGUAGES CXX C)
 
 # The check builds of tools/check.py (RE_CHECK = asan or leak) run with v143 and Ninja.
 if(MSVC)

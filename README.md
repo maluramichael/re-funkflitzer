@@ -29,6 +29,7 @@ Bring your own copy of the game, the engine does the rest.
 
 - **The whole circuit mode**: sign in, pick a cup, paint the car, qualifying, heats and final on every track, upgrades between the races, rankings and the winners' podium.
 - **The original feel**: the race simulation computes bit for bit like the original.
+- **What happens around a race**: the demo race of an idle main menu, the loading screen of every track and the typed cheat words.
 - **Modern screens**: any window size, borderless fullscreen, a zoom for the race view and the menus of the original scaled to fit.
 - **Keyboard, gamepad, mouse, joystick or wheel**, also two players against each other. Keys and buttons can be bound freely.
 - **A launcher** with a control for every setting. No admin rights needed.
@@ -37,19 +38,19 @@ Bring your own copy of the game, the engine does the rest.
 ## Status
 
 <!-- status:start -->
-**39 of 45 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
+**40 of 45 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
 
 <p align="center">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
-<img src="docs/progress.svg" alt="39 of 45 known features tested" width="100%">
+<img src="docs/progress.svg" alt="40 of 45 known features tested" width="100%">
 </picture>
 </p>
 <!-- status:end -->
 
 Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Still missing in the engine: the demo race, the loading screen and the typed cheats. Music comes from a copy of the CD tracks.
+Music comes from a copy of the CD tracks.
 
 ## Matching decompilation
 
