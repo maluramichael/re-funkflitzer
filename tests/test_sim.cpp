@@ -174,6 +174,45 @@ RE_TEST_DATA(sim_pickup_slot_starts_a_weapon) {
     check(sim.weapons.items[0].state == 3, "the oil is a splash after one step");
 }
 
+// A computer car of an easy race goes around a human car in its way (part of Think, 0x00420570), one of a normal race
+// drives on to its waypoint.
+RE_TEST_DATA(sim_easy_computer_goes_around_a_human) {
+    for (const bool normal : {false, true}) {
+        funk::sim::SimOptions options;
+        options.game_dir = game_dir;
+        options.laps = 1;
+        options.drivers.resize(2);
+        options.drivers[0] = {"Player", true};
+        options.drivers[1] = {"Homer", false};
+        for (funk::sim::SimDriver& driver : options.drivers) driver.normal = normal;
+        funk::sim::RaceSim sim;
+        std::string error;
+        check(sim.load(options, error), "load: " + error);
+        while (!sim.running) sim.step();
+
+        funk::sim::Vehicle& human = sim.vehicles[0];
+        funk::sim::Vehicle& computer = sim.vehicles[1];
+        float throttle = 0;
+        float wheel = 0;
+        bool fire = false;
+        human.position.z += 100.0f;  // out of the way
+        computer.think(&throttle, &wheel, &fire);
+        const funk::Vec3 waypoint = computer.aim;
+        // 10 units ahead on the straight line to the waypoint
+        const float x = waypoint.x - computer.position.x;
+        const float y = waypoint.y - computer.position.y;
+        const float part = 10.0f / std::hypot(x, y);
+        human.position = {computer.position.x + x * part, computer.position.y + y * part, computer.position.z};
+        computer.think(&throttle, &wheel, &fire);
+        const float beside = std::hypot(computer.aim.x - human.position.x, computer.aim.y - human.position.y);
+        if (normal) {
+            check(near(computer.aim, waypoint.x, waypoint.y, waypoint.z, 1e-6f), "the aim stays");
+        } else {
+            check(std::fabs(beside - 3.6f) < 1e-2f, "3.6 beside the human, got " + std::to_string(beside));
+        }
+    }
+}
+
 // Every track loads and its script runs the first seconds of the race without a fault (BACKYARD.cs has a code table at
 // an odd byte, which the original reads through a pointer).
 RE_TEST_DATA(sim_every_track_loads_and_runs_its_script) {

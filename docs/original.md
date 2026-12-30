@@ -90,6 +90,12 @@ All pictures lie in `main.rbx`.
 
 Read from the code, not compared with a recording of the original.
 
+## Computer drivers go around the players
+
+In an easy race a computer driver looks for a human car in its way (`Vehicle::Think`, 0x00420570): less than 36 units away, ahead of it on the line to its waypoint and less than 3.6 units beside that line. It then steers for the point 3.6 units beside the nearest one, on the side its waypoint line passes; closer than 3.6 units it takes the distance instead. In a normal race it drives on as if nobody was there.
+
+Read from the code, not compared with a recording of the original: the recordings have no easy race with a human car.
+
 ## Cheat words
 
 The original takes eleven words typed while it runs (`Cheats::Type` 0x00427b90, words at 0x0046a588): `MONEY`, `WIN`, `BOUNCY`, `STICKY`, `SLIPPERY`, `TURBO`, `WAR`, `GHOST`, `HITME`, `MOON`, `HEAVY`. `Application::Idle` (0x004017e0) feeds every key to them, in races and menus. The engine has them as `flow/cheats`, for the races of the menus and the upgrade shop.

@@ -143,6 +143,7 @@ struct Vehicle {
     void show_picture(const char* model, const char* texture);   // inline in Finish and CountLap
     void step_picture();                                         // part of OnStep: the arrow and the next pose
     void think(float* throttle, float* wheel, bool* fire);       // 0x00420570
+    bool steer_by_human(float heading, Vec2& aim_flat) const;    // part of Think: a human vehicle in the way
 
     // physics (physics.cpp)
     void unk0x004231a0(const Vec3& offset);                // 0x004231a0, the matrix from a direction

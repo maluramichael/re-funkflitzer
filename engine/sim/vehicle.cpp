@@ -61,6 +61,48 @@ bool equal_ignoring_case(const std::string& a, const char* b) {
     return i == a.size() && !b[i];
 }
 
+// 0x00421d70 Matrix3::Rotate as think calls it: the sine and the cosine are stored
+void turn_by(Matrix3& m, float angle) {
+    const float sine = x87::sin_f(angle);
+    const float cosine = x87::cos_f(angle);
+    for (const std::size_t i : {std::size_t{0}, std::size_t{2}, std::size_t{6}}) {
+        const float a = m[i];
+        const float b = m[i + 1];
+        m[i] = F(D(a) * cosine - D(sine) * b);
+        m[i + 1] = F(D(cosine) * b + D(a) * sine);
+    }
+}
+
+Vec3 way_between(const Vec3& from, const Vec3& to) {
+    return Vec3{F(D(to.x) - from.x), F(D(to.y) - from.y), F(D(to.z) - from.z)};
+}
+
+constexpr float kLaneWidth = 3.6000001f;
+
+// Part of think (0x00420570): the nearest human vehicle less than 36 ahead in the lane of `self`, `along_way` turns x
+// into the direction it steers to. The distances stay in the register.
+const Vehicle* human_ahead(const Vehicle& self, const Matrix3& along_way) {
+    const auto magnitude = [](const Vec3& v) { return std::sqrt(D(v.z) * v.z + D(v.y) * v.y + D(v.x) * v.x); };
+    const auto distance_to = [&self](const Vehicle& other) {
+        const double x = D(other.position.x) - self.position.x;
+        const double y = D(other.position.y) - self.position.y;
+        const double z = D(other.position.z) - self.position.z;
+        return std::sqrt(x * x + y * y + z * z);
+    };
+    const Vehicle* nearest = nullptr;
+    for (const Vehicle& other : self.sim->vehicles) {
+        if (other.index == self.index || !other.is_human()) continue;
+        const Vec3 way = way_between(self.position, other.position);
+        if (!(magnitude(way) < 36.0f)) continue;
+        const Vec3 offset = apply_matrix(way, along_way);
+        const double across = std::fabs(D(offset.y));
+        if (!(offset.x > across && across < kLaneWidth)) continue;
+        // the turned offset is what the original compares with the way to the nearest one so far
+        if (!nearest || magnitude(offset) < distance_to(*nearest)) nearest = &other;
+    }
+    return nearest;
+}
+
 }  // namespace
 
 // WinnerSound (inline in Finish): a close second place or a clear win
@@ -506,6 +548,23 @@ void Vehicle::add_dust(const Vec3& puff_speed) {
     }
 }
 
+// Part of think: a human vehicle in the way moves the aim, an easy computer goes around it. false: the way is free.
+bool Vehicle::steer_by_human(float heading, Vec2& aim_flat) const {
+    Matrix3 along_way{};
+    set_identity(along_way);
+    turn_by(along_way, 1.5707964f);
+    turn_by(along_way, -heading);
+    const Vehicle* human = human_ahead(*this, along_way);
+    if (!human) return false;
+
+    Vec3 offset = apply_matrix(way_between(position, human->position), along_way);
+    const double aside = offset.x < kLaneWidth ? offset.x : kLaneWidth;
+    offset.y = F(offset.y > 0.0f ? offset.y - aside : offset.y + aside);
+    swap_axes(along_way);
+    aim_flat = apply_matrix(Vec2{offset.x, offset.y}, along_way);
+    return true;
+}
+
 // 0x00420570: where to steer to, how much to give gas
 void Vehicle::think(float* throttle_out, float* wheel_out, bool* fire) {
     if (!sim->running) return;
@@ -551,9 +610,8 @@ void Vehicle::think(float* throttle_out, float* wheel_out, bool* fire) {
 
     aim_flat.x -= position.x;
     aim_flat.y -= position.y;
-    const float heading = x87::atan2_f(aim_flat.x, -D(aim_flat.y));
-
-    // a vehicle in the way: only a human vehicle counts, there is none
+    float heading = x87::atan2_f(aim_flat.x, -D(aim_flat.y));
+    if (unk0x0c == 0 && steer_by_human(heading, aim_flat)) heading = x87::atan2_f(aim_flat.x, -D(aim_flat.y));
 
     aim.x = aim_flat.x;
     aim.y = aim_flat.y;
