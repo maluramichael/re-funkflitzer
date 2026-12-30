@@ -13,6 +13,15 @@ cmake --build .local/build --config Release
 
 The programs are in `.local/build/app/Release`: `funkflitzer.exe` and `funkflitzer-launcher.exe`. The setup is the target `re-funkflitzer-setup`.
 
+Or in one step, which also copies `funkflitzer.exe`, `funkflitzer-launcher.exe`, `funkflitzer_test.exe` and `re-funkflitzer-setup.exe` to `.local/bin`:
+
+```
+uv run --no-project python -I tools/build.py [--no-test] [--version x.y.z] [--game <folder>]
+uv run --no-project python -I tools/build_setup.py [--version x.y.z]
+```
+
+`build.py` runs the tests unless you pass `--no-test`, with the game data of `--game` or `.local/game`. `build_setup.py` builds the same and runs the tests without game data, as for a release.
+
 macOS (Apple Silicon): Apple clang, CMake and SDL2 from Homebrew.
 
 ```
