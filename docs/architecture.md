@@ -117,15 +117,15 @@ The menus are in [architecture/menus.md](architecture/menus.md): Pages and drawi
 `funkflitzer-launcher.exe` (`launcher/`) is the launcher of [anvil](https://github.com/maluramichael/anvil) ("Big Box", its `docs/launcher.md` and `docs/launcher-ui.md`): window, widgets, ini handling, command line and test switches are anvil's,
 this repository only declares what is particular to the game in `launcher/funkflitzer_launcher.cpp` and brings its pictures (`launcher/art/`: the title picture beside Play, the game's name, the spine of its case on the settings pages, and the icon).
 It must sit in the folder of `funkflitzer.exe`; Play starts `funkflitzer.exe -menu` from there.
-The pages are Game, Picture, Sound, Controls and Workshop (developer switches).
+The pages are Game, Picture, Sound and Controls, the standard of anvil (`re/launcher/standard.h`). Developer switches have no control: `-set -<switch>=<value>` hands them to the game.
 
-It keeps the file of the launcher before it: `funkflitzer.ini` beside the program, ANSI, `[display]` and `[sound]` read exactly like the engine does (`parse_settings`), and `[launcher]` with game folder (`-game`), save folder (`-save`), laps, cup, music in the video and seed.
+It keeps the file of the launcher before it: `funkflitzer.ini` beside the program, ANSI, `[display]` and `[sound]` read exactly like the engine does (`parse_settings`), and `[launcher]` with game folder (`-game`) and save folder (`-save`).
 From Windows 10 1903 on, game and launcher work in UTF-8 (`app/utf8.manifest`), so folders with any letters work; a `funkflitzer.ini` that the setup wrote in the code page of the system is read as such and the launcher rewrites it (`engine/core/folders.h`).
 Only changed values are written, everything else stays.
-Once-only switches (`-autopilot`, `-record`, `-shot`, `-quit`, `-background`) are never remembered.
+Developer switches given with `-set` are never remembered.
 "Copy music from CD" copies the audio tracks of the game CD (drive, or the `.cue` chosen above the button) on a thread of its own, with a button to stop it.
 Switches for runs without a mouse: `-game <dir>`, `-ini <file>`, `-set <id>=<value>`, `-save`, `-play` (starts the engine in background mode, waits and returns its exit code), `-tab <page or number>`, `-shot <file.png>`, `-quit [s]`, `-background`, `-size WxH`.
-`tests/test_launcher.cpp` holds that every setting of the engine and every switch `app/main.cpp` reads for the menus has a control.
+`tests/test_launcher.cpp` holds that every setting of the engine and every switch `app/main.cpp` reads for the menus has a control or a reason in `kNoControl`.
 
 ## Setup
 

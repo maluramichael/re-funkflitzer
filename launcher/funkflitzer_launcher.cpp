@@ -107,14 +107,6 @@ std::string control_ini(int player) {
     return "control" + std::to_string(player);
 }
 
-#ifdef _WIN32
-const char* const kOnlyVideo = "Only with a video.";
-
-std::string needs_video(const re::launcher::Model& m) {
-    return m.value("record").empty() ? kOnlyVideo : "";
-}
-#endif
-
 // A display setting only the Windows program reads (app/main_sdl.cpp has its own window and renderer).
 void windows_only(Control& c) {
 #ifdef _WIN32
@@ -179,6 +171,11 @@ void Launcher::declare() {
         .with_help("Players and keys. Empty: the folder save next to the game program.")
         .stored("game", "launcher", "save")
         .as_switch("-save");
+
+    stored("game", Kind::Check, "cheats", "Cheats", "display")
+        .with_help("The F10 menu gets a tab that starts a race on any track.")
+        .disabled_when(
+            [](const re::launcher::Model& m) { return m.checked("original") ? "Original mode has no cheats." : ""; });
 
     Control& menu_key = stored("game", Kind::Choice, "menu_key", "Menu key", "display");
     for (int i = 1; i <= 12; ++i) menu_key.choices.push_back({"F" + std::to_string(i), "F" + std::to_string(i)});
@@ -261,73 +258,6 @@ void Launcher::declare() {
     model.add("controls", Kind::Message, "keys_note", "")
         .with_default(
             "Kept in the save folder, shared with the controls page of the game. A gamepad has fixed buttons.");
-
-    // For this start, or for videos: developer things.
-    model.add_page("workshop", "Workshop", true);
-    const char* const once = "For one start";
-    stored("workshop", Kind::Check, "cheats", "Cheats: teleporter for testers", "display")
-        .with_help("The F10 menu gets a tab that starts a race on any track.")
-        .disabled_when(
-            [](const re::launcher::Model& m) { return m.checked("original") ? "Original mode has no cheats." : ""; });
-    model.add("workshop", Kind::Check, "autopilot", "Autopilot")
-        .in_group(once)
-        .with_help("The computer drives your car.")
-        .as_flag({"-autopilot"});
-#ifdef _WIN32  // the Mac program records no videos (app/main_sdl.cpp)
-    Control& record = model.add("workshop", Kind::Path, "record", "Record a video");
-    record.in_group("Video").with_help("Of a whole play-through, .mp4.").as_switch("-record");
-    record.path_kind = PathKind::SaveFile;
-    record.filter = "Video|*.mp4";
-    model.add("workshop", Kind::Number, "laps", "Laps")
-        .in_group("Video")
-        .with_help("Empty or 0: as set in the game.")
-        .with_range(0, 999)
-        .stored("game", "launcher", "laps")
-        .as_switch("-laps")
-        .disabled_when(needs_video);
-    model.find("laps")->whole = true;
-    model.add("workshop", Kind::Check, "cup", "A whole cup")
-        .in_group("Video")
-        .stored("game", "launcher", "cup")
-        .as_flag({"-cup"})
-        .disabled_when(needs_video);
-    model.add("workshop", Kind::Check, "record_music", "Music in the video")
-        .in_group("Video")
-        .stored("game", "launcher", "record_music")
-        .as_flag({"-record-music"})
-        .disabled_when(needs_video);
-#endif
-    model.add("workshop", Kind::Text, "seed", "Seed")
-        .in_group(once)
-        .with_help("Of the random numbers, up to 8 hex digits.")
-        .stored("game", "launcher", "seed")
-        .as_switch("-seed")
-        .with_check([](const re::launcher::Model&, const std::string& v) {
-            const std::string digits = v.size() > 2 && v[0] == '0' && (v[1] == 'x' || v[1] == 'X') ? v.substr(2) : v;
-            return digits.size() <= 8 && digits.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos
-                       ? std::string()
-                       : "Seed: up to 8 hexadecimal digits.";
-        });
-    Control& shot = model.add("workshop", Kind::Path, "shot", "Screenshot of the menu");
-    shot.in_group("Screenshot").with_help("A .bmp file.").as_switch("-shot");
-    shot.path_kind = PathKind::SaveFile;
-    shot.filter = "Picture|*.bmp";
-    model.add("workshop", Kind::Check, "quit", "Close after the screenshot")
-        .in_group("Screenshot")
-        .as_flag({"-quit"})
-        .disabled_when(
-            [](const re::launcher::Model& m) { return m.value("shot").empty() ? "Needs a screenshot file." : ""; });
-    model.add("workshop", Kind::Check, "background", "Run in the background")
-        .in_group(once)
-        .with_help("No window in front. Only for a video, or a screenshot that closes.")
-        .as_flag({"-background"})
-        .disabled_when([](const re::launcher::Model& m) {
-            const bool ends = !m.value("record").empty() || (!m.value("shot").empty() && m.checked("quit"));
-            return ends ? "" : "A hidden game would never end.";
-        });
-    model.add("workshop", Kind::Message, "note", "")
-        .with_default(
-            "Videos, screenshots and background runs read no settings: Picture and Sound do not apply to them.");
 }
 
 FolderState Launcher::check_folder(const std::string& folder) {
@@ -400,7 +330,7 @@ bool Launcher::save() {
     return false;
 }
 
-std::optional<std::string> Launcher::read_value(const Control& control, const IniFile& ini, const IniRef& ref) {
+std::optional<std::string> Launcher::read_value(const Control&, const IniFile& ini, const IniRef& ref) {
     for (int player = 1; player <= kPlayers; ++player) {
         if (ref.ini != control_ini(player)) continue;
         // As the engine reads them: the file of the save folder, else the game's own.
@@ -413,11 +343,7 @@ std::optional<std::string> Launcher::read_value(const Control& control, const In
     std::optional<std::string> raw = ini.get(ref.section, ref.key);
     if (!raw) return std::nullopt;
     raw = utf8_from_system_ansi(*raw);
-    if (ref.section == "launcher") {  // hand-edited nonsense in laps or seed: start from the default
-        Control probe = control;
-        probe.value = *raw;
-        return model.problem(probe).empty() ? raw : std::nullopt;
-    }
+    if (ref.section == "launcher") return raw;
     // [display] and [sound] as the engine reads them: its spellings, and the default for what it would not take.
     return setting(parse_settings(ini.text()), ref.section, ref.key);
 }

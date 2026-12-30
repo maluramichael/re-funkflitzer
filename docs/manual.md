@@ -12,7 +12,7 @@ The game folder is the one with `Data` and `RCRacers.tbv`. The engine runs from 
 
 ![The launcher: the title picture with Play, five groups of settings and the game folder](images/launcher.png)
 
-`funkflitzer-launcher.exe` shows the title picture with Play and one card for each group of settings (Game, Picture, Sound, Controls, and Workshop with the switches for one start). It has a control for every setting, key and command line switch. Beside an open group of settings stands the spine of the game's case: a click on it, "Back" or Esc leads back. Keys are bound by pressing them, Backspace clears one. It must sit in the folder of `funkflitzer.exe`.
+`funkflitzer-launcher.exe` shows the title picture with Play and one card for each group of settings (Game, Picture, Sound, Controls). It has a control for every setting and key (developer switches go through `-set -<switch>=<value>`). Beside an open group of settings stands the spine of the game's case: a click on it, "Back" or Esc leads back. Keys are bound by pressing them, Backspace clears one. It must sit in the folder of `funkflitzer.exe`.
 
 It can be driven without a mouse: `-game <folder>`, `-ini <file>`, `-set <id>=<value>`, `-save`, `-play`, `-tab <page or number>`, `-shot <file.png>` (a picture of the window), `-size <width>x<height>`, `-background`, `-quit`.
 
@@ -62,7 +62,7 @@ The options pages of the game (race, sound, graphics) work, and "Save" writes th
 
 F10 opens a settings menu while the game runs, in the menus and in a race, which stands still meanwhile. It has the settings of the launcher that can change there: the menu key (F1 to F12), intro films, original mode, window mode, zoom, borders, renderer, VSync, the performance display, the volumes and the keys of both players. Window size and save folder stay in the launcher. Page Up, Page Down or Tab change the tab, the arrows move and change a value, Enter acts, Esc or F10 closes. The mouse works too: a number goes down on the left half of its row and up on the right. Settings are written to `funkflitzer.ini`; renderer, VSync, intro films and original mode count from the next start.
 
-With "Cheats: teleporter for testers" on (launcher, Workshop; `cheats = 1` in `[display]`, or `-cheats`) the menu has one more tab, Teleporter. It starts a single race against the computer on any track of the game folder, from the main menu or out of a race. You choose the car and its upgrades: as carried by the last player, none as in a new game, or all. A jump saves nothing, a cup under way stays as it was. Original mode has no teleporter.
+With "Cheats" on (launcher, Game; `cheats = 1` in `[display]`, or `-cheats`) the menu has one more tab, Teleporter. It starts a single race against the computer on any track of the game folder, from the main menu or out of a race. You choose the car and its upgrades: as carried by the last player, none as in a new game, or all. A jump saves nothing, a cup under way stays as it was. Original mode has no teleporter.
 
 ## Performance display
 
