@@ -96,11 +96,26 @@ const Vehicle* human_ahead(const Vehicle& self, const Matrix3& along_way) {
         if (!(magnitude(way) < 36.0f)) continue;
         const Vec3 offset = apply_matrix(way, along_way);
         const double across = std::fabs(D(offset.y));
-        if (!(offset.x > across && across < kLaneWidth)) continue;
+        const bool in_lane = offset.x > across && across < kLaneWidth;
         // the turned offset is what the original compares with the way to the nearest one so far
-        if (!nearest || magnitude(offset) < distance_to(*nearest)) nearest = &other;
+        if (in_lane && (!nearest || magnitude(offset) < distance_to(*nearest))) nearest = &other;
     }
     return nearest;
+}
+
+// Part of OnStep: GHOST gives the immunity of the bubble and takes it back, also from a bubble that still runs.
+void update_ghost(Vehicle& v) {
+    if (v.sim->cheats.ghost) {
+        v.unk0x134 |= 0x20;
+    } else if (v.ghost) {
+        v.unk0x134 &= ~0x20;
+    }
+    v.ghost = v.sim->cheats.ghost;
+}
+
+// Part of OnStep: with WAR a vehicle always has a rocket.
+void update_war(Vehicle& v) {
+    if (!v.pickup.type && v.sim->cheats.war && !v.sim->weapons.is_using(v.index)) v.pickup.fill(2);
 }
 
 }  // namespace
@@ -352,14 +367,7 @@ void Vehicle::on_input(const DriverKeys& keys) {
 
 // 0x0041e9f0 Vehicle::OnStep
 void Vehicle::on_step() {
-    if (sim->cheats.ghost) {
-        unk0x134 |= 0x20;
-        ghost = true;
-    } else if (ghost) {
-        unk0x134 &= ~0x20;  // a bubble that runs goes with it
-        ghost = false;
-    }
-
+    update_ghost(*this);
     unk0x134 &= ~4;
 
     float throttle_in = 0.0f;
@@ -389,7 +397,7 @@ void Vehicle::on_step() {
     }
 
     pickup.use(*sim, *this, (unk0x134 & 0x10) == 0x10);
-    if (!pickup.type && sim->cheats.war && !sim->weapons.is_using(index)) pickup.fill(2);  // always a rocket
+    update_war(*this);
 
     update_sway();
     update_effects();

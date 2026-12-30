@@ -49,12 +49,12 @@ bool types_nothing(int vk) {
 Cheats::Toggle Cheats::key(int vk, int ch) {
     Toggle toggle;
     if (ch == 0 && !types_nothing(vk)) return toggle;  // the character follows as an entry of its own
-    const char typed = upper(ch);
+    const char letter = upper(ch);
     for (std::size_t i = 0; i < kWords.size(); ++i) {
         const Word& word = kWords[i];
-        typed_[i] = typed == word.text[typed_[i]] ? typed_[i] + 1 : 0;
-        if (typed_[i] < word.text.size()) continue;
-        typed_[i] = 0;
+        typed[i] = letter == word.text[typed[i]] ? typed[i] + 1 : 0;
+        if (typed[i] < word.text.size()) continue;
+        typed[i] = 0;
         bool& on = this->*word.on;
         on = !on;
         toggle.sound = on ? kSoundOn : kSoundOff;

@@ -34,8 +34,7 @@ struct Cheats {
     // Both factors are exact, so it does not matter which of these values the original keeps in a register.
     float scaled(float gravity) const;
 
-private:
-    std::array<std::size_t, 11> typed_{};  // g_cheatCount: how much of each word is typed
+    std::array<std::size_t, 11> typed{};  // g_cheatCount: how much of each word is typed
 };
 
 // MONEY and WIN work only for a player of this name (0x004228c0, 0x004318d0).

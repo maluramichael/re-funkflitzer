@@ -66,7 +66,7 @@ void start_race(funk::sim::RaceSim& sim, const std::string& game_dir, int cars,
     check(sim.load(options, error), "load: " + error);
     for (int i = 0; i < 1000 && !sim.running; ++i) sim.step();
     check(sim.running, "the race starts");
-    for (bool funk::Cheats::* cheat : on) sim.cheats.*cheat = true;
+    for (bool funk::Cheats::* const cheat : on) sim.cheats.*cheat = true;
 }
 
 constexpr int kSteps = 600;
