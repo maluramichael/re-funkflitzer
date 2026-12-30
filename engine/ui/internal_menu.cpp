@@ -61,9 +61,10 @@ const std::pair<const char*, const char*> kLabels[] = {{"game", "Game"},
                                                        {"top_right", "top right"},
                                                        {"bottom_left", "bottom left"},
                                                        {"bottom_right", "bottom right"},
-                                                       {"sound_volume", "Sound effects"},
+                                                       {"master_volume", "Volume"},
+                                                       {"sfx_volume", "Sound effects"},
                                                        {"engine_volume", "Engines"},
-                                                       {"announcer_volume", "Announcer"},
+                                                       {"voice_volume", "Announcer"},
                                                        {"music_volume", "Music"},
                                                        {"track", "Track"},
                                                        {"car", "Car"},
@@ -92,9 +93,10 @@ int bound_key(const Session& session, const Bound& row) {
 }
 
 int* volume(SoundSettings& s, const std::string& id) {
-    if (id == "sound_volume") return &s.sound;
+    if (id == "master_volume") return &s.master;
+    if (id == "sfx_volume") return &s.sound;
     if (id == "engine_volume") return &s.engine;
-    if (id == "announcer_volume") return &s.announcer;
+    if (id == "voice_volume") return &s.announcer;
     if (id == "music_volume") return &s.music;
     return nullptr;
 }
@@ -133,7 +135,7 @@ std::vector<re::menu::Entry> InternalMenu::entries() {
 #endif
     out.push_back({"vsync", "picture", Kind::Toggle});
     for (const re::menu::Entry& e : re::perf::menu_entries("picture", "display")) out.push_back(e);
-    for (const char* id : {"sound_volume", "engine_volume", "announcer_volume", "music_volume"}) {
+    for (const char* id : {"master_volume", "sfx_volume", "engine_volume", "voice_volume", "music_volume"}) {
         Entry e{id, "sound", Kind::Number};
         e.max = 100;
         e.step = 5;
@@ -185,10 +187,7 @@ void InternalMenu::changed(const std::string& id, int value) {
     if (int* percent = volume(s.sound, id)) {
         *percent = value;
         // the option page of the original shows the same volumes
-        session_.prefs.sound_volume = s.sound.sound;
-        session_.prefs.engine_volume = s.sound.engine;
-        session_.prefs.announcer_volume = s.sound.announcer;
-        session_.prefs.music_volume = s.sound.music;
+        session_.prefs.set_volumes(s.sound);
     } else if (id == "menu_key") {
         s.menu_key = kFunctionKeys[value];
     } else if (id == "skip_intro") {
@@ -241,9 +240,10 @@ void InternalMenu::open() {
     menu_.set("vsync", s.display.vsync);
     menu_.set(re::perf::kLevelKey, static_cast<int>(s.display.performance));
     menu_.set(re::perf::kCornerKey, static_cast<int>(s.display.performance_corner));
-    menu_.set("sound_volume", s.sound.sound);
+    menu_.set("master_volume", s.sound.master);
+    menu_.set("sfx_volume", s.sound.sound);
     menu_.set("engine_volume", s.sound.engine);
-    menu_.set("announcer_volume", s.sound.announcer);
+    menu_.set("voice_volume", s.sound.announcer);
     menu_.set("music_volume", s.sound.music);
     for (const Bound& b : kBound) menu_.set(b.id, bound_key(session_, b));
     menu_.open();

@@ -156,6 +156,8 @@ RE_TEST_DATA(internal_menu_keys_change_settings_and_do_not_reach_the_game) {
     rig.press({kF10});
     check(rig.screen.internal()->is_open(), "the old key no longer closes");
     rig.press({kPageDown, kPageDown, kLeft});
+    check(rig.settings.sound.master == 95, "master: " + std::to_string(rig.settings.sound.master));
+    rig.press({kDown, kLeft});
     check(rig.settings.sound.sound == 95, "sound: " + std::to_string(rig.settings.sound.sound));
     check(rig.screen.flow().session().prefs.sound_volume == 95, "the option page shows it too");
     // a key takes over from the mouse and leaves the other keys

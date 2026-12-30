@@ -25,8 +25,9 @@ struct Prefs {
     int sound_volume = 100;
     int music_volume = 50;
     int announcer_volume = 100;
-    int game_pad = 0;  // 'GamePad': an input above 0.1 counts as 1 (Vehicle::OnInput, 0x41e7f0)
-    Tuning tuning;     // [Tuning]: dead spot and range of the joystick axes, set on prefs_tuning.tbi
+    int master_volume = 100;  // of funkflitzer.ini only, RCRacers.ini has none
+    int game_pad = 0;         // 'GamePad': an input above 0.1 counts as 1 (Vehicle::OnInput, 0x41e7f0)
+    Tuning tuning;            // [Tuning]: dead spot and range of the joystick axes, set on prefs_tuning.tbi
 
     // Reads <game_dir>/RCRacers.ini, then what the option pages saved into <save_dir>/RCRacers.ini; what is not there
     // keeps its default.
@@ -35,13 +36,16 @@ struct Prefs {
     // false without a save folder or on a write error.
     bool save(const std::string& save_dir) const;
 
-    // The four volumes, which funkflitzer.ini [sound] keeps.
-    SoundSettings volumes() const { return {sound_volume, engine_volume, announcer_volume, music_volume}; }
+    // The volumes, which funkflitzer.ini [sound] keeps.
+    SoundSettings volumes() const {
+        return {sound_volume, engine_volume, announcer_volume, music_volume, master_volume};
+    }
     void set_volumes(const SoundSettings& s) {
         sound_volume = s.sound;
         engine_volume = s.engine;
         announcer_volume = s.announcer;
         music_volume = s.music;
+        master_volume = s.master;
     }
 };
 

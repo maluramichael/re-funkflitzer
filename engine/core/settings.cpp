@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -17,9 +18,10 @@ constexpr char kSoundSection[] = "sound";
 using Values = std::vector<std::pair<std::string, std::string>>;
 
 Values sound_values(const Settings& s) {
-    return {{"sound_volume", std::to_string(s.sound.sound)},
+    return {{"master_volume", std::to_string(s.sound.master)},
+            {"sfx_volume", std::to_string(s.sound.sound)},
             {"engine_volume", std::to_string(s.sound.engine)},
-            {"announcer_volume", std::to_string(s.sound.announcer)},
+            {"voice_volume", std::to_string(s.sound.announcer)},
             {"music_volume", std::to_string(s.sound.music)}};
 }
 
@@ -46,26 +48,33 @@ void apply_sound(SoundSettings& s, const std::string& key, const std::string& va
     const long v = std::strtol(value.c_str(), &end, 10);
     if (*end != '\0' || v < 0 || v > 100) return;
     const int percent = static_cast<int>(v);
-    if (key == "sound_volume") {
+    if (key == "master_volume") {
+        s.master = percent;
+    } else if (key == "sfx_volume") {
         s.sound = percent;
     } else if (key == "engine_volume") {
         s.engine = percent;
-    } else if (key == "announcer_volume") {
+    } else if (key == "voice_volume") {
         s.announcer = percent;
     } else if (key == "music_volume") {
         s.music = percent;
     }
 }
 
+// Any word of a switch (re/settings_keys.h), another one keeps what is there.
+void apply_switch(bool& on, const std::string& value) {
+    on = re::settings::parse_switch(value).value_or(on);
+}
+
 void apply(Settings& s, const std::string& key, const std::string& value) {
     DisplaySettings& d = s.display;
     char* end = nullptr;
     if (key == "skip_intro") {
-        s.skip_intro = value != "0";
+        apply_switch(s.skip_intro, value);
     } else if (key == "original") {
-        s.original = value != "0";
+        apply_switch(s.original, value);
     } else if (key == "cheats") {
-        s.cheats = value != "0";
+        apply_switch(s.cheats, value);
     } else if (key == "menu_key") {
         for (int i = 1; i <= 12; ++i)
             if (value == "F" + std::to_string(i)) s.menu_key = value;
@@ -77,7 +86,7 @@ void apply(Settings& s, const std::string& key, const std::string& value) {
     } else if (key == "renderer") {
         if (value == "auto" || value == "d3d9" || value == "gdi") d.renderer = value;
     } else if (key == "vsync") {
-        d.vsync = value != "0";
+        apply_switch(d.vsync, value);
     } else if (key == "borders") {
         if (value == "blur" || value == "black") d.blur_borders = value == "blur";
     } else if (key == "performance_display") {
@@ -109,10 +118,18 @@ bool parse_window_mode(const std::string& text, WindowMode& mode) {
 
 namespace {
 
+// The value of a key, else the one under the name an older release wrote.
+std::optional<std::string> stored_value(const re::IniFile& ini, const SettingLine& line) {
+    std::optional<std::string> value = ini.get(line.section, line.key);
+    for (const re::settings::OldKey& renamed : kRenamedKeys)
+        if (!value && line.key == renamed.key) value = ini.get(line.section, renamed.old_key);
+    return value;
+}
+
 Settings settings_of(const re::IniFile& ini) {
     Settings s;
     for (const SettingLine& line : setting_lines(Settings{})) {
-        const auto value = ini.get(line.section, line.key);
+        const auto value = stored_value(ini, line);
         if (!value) continue;
         if (line.section == kSection) apply(s, line.key, *value);
         if (line.section == kSoundSection) apply_sound(s.sound, line.key, *value);
@@ -153,6 +170,9 @@ std::vector<SettingLine> setting_lines(const Settings& settings) {
 bool save_settings(const std::string& path, const Settings& settings) {
     re::IniFile ini = read_ini(path);
     for (const SettingLine& line : setting_lines(settings)) ini.set(line.section, line.key, line.value);
+    for (const re::settings::OldKey& renamed : kRenamedKeys)
+        while (ini.remove(kSoundSection, renamed.old_key)) {
+        }
     return ini.save(path);
 }
 

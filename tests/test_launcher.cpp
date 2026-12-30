@@ -133,8 +133,8 @@ const std::vector<std::pair<std::string, const char*>> kNoControl = {
 // player's own, "fullscreen" as the window mode, an umlaut in the ANSI code page, CRLF.
 const char* const kOldIni =
     "; mine\r\n[display]\r\nwindow = fullscreen\r\nwidth = 1600\r\nheight = 900\r\nrenderer = gdi\r\nvsync = 0\r\n"
-    "zoom = 1.5\r\nborders = black\r\nskip_intro = 0\r\noriginal = 0\r\nmine = 7\r\n[sound]\r\nsound_volume = 33\r\n"
-    "engine_volume = 100\r\nannouncer_volume = 100\r\nmusic_volume = 70\r\n[launcher]\r\ngame=\r\n"
+    "zoom = 1.5\r\nborders = black\r\nskip_intro = 0\r\noriginal = 0\r\nmine = 7\r\n[sound]\r\nsfx_volume = 33\r\n"
+    "engine_volume = 100\r\nvoice_volume = 100\r\nmusic_volume = 70\r\n[launcher]\r\ngame=\r\n"
     "save=E:\\Sp\xE4le\r\nlaps=3\r\ncup=1\r\nrecord_music=0\r\nseed=0xdc046e\r\n";
 
 }  // namespace
@@ -161,6 +161,8 @@ RE_TEST(launcher_has_the_standard_pages) {
     Rig rig;
     const std::vector<std::string> problems = standard_problems(rig.launcher.model);
     check(problems.empty(), listed(problems));
+    const std::vector<std::string> spelled = setting_problems(rig.launcher.model);
+    check(spelled.empty(), listed(spelled));
 }
 
 RE_TEST(launcher_every_setting_has_a_control) {
@@ -171,7 +173,7 @@ RE_TEST(launcher_every_setting_has_a_control) {
         written.insert(line.key);
         keys.emplace_back(line.section, line.key);
     }
-    check(read == written && read.size() == 17, "the keys the engine reads are the ones it writes");
+    check(read == written && read.size() == 18, "the keys the engine reads are the ones it writes");
     Rig rig;
     const std::vector<std::string> missing = rig.launcher.model.uncovered_keys("game", keys);
     check(missing.empty(), "no control for" + listed(missing));
@@ -190,7 +192,7 @@ RE_TEST(launcher_keeps_ini_files_of_players) {
     Rig rig(kOldIni);
     check(rig.value("window") == "borderless" && rig.value("window_size") == "1600x900" &&
               rig.value("renderer") == "gdi" && rig.value("vsync") == "0" && rig.value("zoom") == "1.5" &&
-              rig.value("borders") == "black" && rig.value("skip_intro") == "0" && rig.value("sound_volume") == "33",
+              rig.value("borders") == "black" && rig.value("skip_intro") == "0" && rig.value("sfx_volume") == "33",
           "settings: " + rig.value("window") + " " + rig.value("window_size") + " " + rig.value("zoom"));
 #ifdef _WIN32
     const char* const stored_save = "E:\\Sp\xC3\xA4le";  // the ini is in the ANSI code page, the launcher shows UTF-8

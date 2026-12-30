@@ -15,6 +15,7 @@ SoundSystem::SoundSystem(const std::string& game_dir, const Volumes& volumes)
     : player_(mixer_, [this](int sound) { return bank_.get(sound); }), music_(mixer_, game_dir), game_dir_(game_dir) {
     player_.set_volumes(volumes);
     music_.set_volume(volumes.music);
+    mixer_.set_master_percent(volumes.master);
     // the places of the original in their order: the track (set in begin_race), main.rbx, the volume
     if (main_.load(game_dir + "/Data/main.rbx")) {
         bank_.add_source([this](const std::string& name) { return main_.find(name); });
@@ -43,6 +44,7 @@ void SoundSystem::set_volumes(const Volumes& volumes) {
     std::lock_guard<std::mutex> lock(mutex_);
     player_.set_volumes(volumes);
     music_.set_volume(volumes.music);
+    mixer_.set_master_percent(volumes.master);
 }
 
 void SoundSystem::apply(const SoundCommands& commands) {

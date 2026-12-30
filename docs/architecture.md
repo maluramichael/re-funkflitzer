@@ -104,7 +104,7 @@ Ogg Vorbis comes from `third_party/stb_vorbis` (unchanged, public domain or MIT)
 
 The window path (`app/window_race`, `ui/menu_screen`) owns a `SoundSystem` and an `AudioDevice` that pulls from it on its own thread.
 The animation frames of the menus write their sound commands (5, 6, 8) when a different frame comes up; `MenuFlow` asks for the menu music and the sounds of the results page.
-Volumes are `[sound]` in `funkflitzer.ini` (`sound_volume`, `engine_volume`, `announcer_volume`, `music_volume`, 0 to 100, defaults 100, 100, 100 and 70) and `-sound-volume`, `-engine-volume`, `-announcer-volume`, `-music-volume`.
+Volumes are `[sound]` in `funkflitzer.ini` (`master_volume`, `sfx_volume`, `engine_volume`, `voice_volume`, `music_volume`, 0 to 100, defaults 100, 100, 100, 100 and 70; `sound_volume` and `announcer_volume` of older releases are still read) and `-sound-volume`, `-engine-volume`, `-announcer-volume`, `-music-volume`.
 Unattended runs (`-shot`, `-quit`, background mode) open no device; in background mode the mix is still pulled at the pace of the clock and thrown away.
 Videos (`-record`, `-menu -record`) carry the effects, mixed per picture (`samples_due`), without music unless `-record-music`.
 

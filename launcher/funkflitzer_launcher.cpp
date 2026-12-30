@@ -20,6 +20,7 @@
 #include "data/controls.h"
 #include "platform/cd_drive.h"
 #include "re/launcher/performance.h"
+#include "re/launcher/standard.h"
 #include "re/log.h"
 
 extern const unsigned char funk_launcher_title[], funk_launcher_lettering[], funk_launcher_spine[],
@@ -119,7 +120,9 @@ void windows_only(Control& c) {
 }  // namespace
 
 std::string Box::key_name(const ui::KeyInput& input) const {
-    return reserved_key(input.code) ? std::string() : funk::key_name(input.code);
+    // The menu key is one of the function keys, which no control of a player takes.
+    const bool menu_key = focused().rfind("c:menu_key", 0) == 0;
+    return reserved_key(input.code) && !menu_key ? std::string() : funk::key_name(input.code);
 }
 
 Info info() {
@@ -162,7 +165,7 @@ void Launcher::declare() {
     model.add("", Kind::Path, "game_dir", "Game folder").stored("game", "launcher", "game").as_switch("-game");
 
     model.add_page("game", "Game");
-    stored("game", Kind::Check, "skip_intro", "Skip the intro films", "display")
+    re::launcher::add_skip_intro(model, "game", "display", defaults.skip_intro)
         .disabled_when(
             [](const re::launcher::Model& m) { return m.checked("original") ? "Original mode plays the films." : ""; });
     stored("game", Kind::Check, "original", "Original mode", "display")
@@ -172,22 +175,16 @@ void Launcher::declare() {
         .stored("game", "launcher", "save")
         .as_switch("-save");
 
-    stored("game", Kind::Check, "cheats", "Cheats", "display")
+    re::launcher::add_cheats(model, "game", "display", defaults.cheats)
         .with_help("The F10 menu gets a tab that starts a race on any track.")
         .disabled_when(
             [](const re::launcher::Model& m) { return m.checked("original") ? "Original mode has no cheats." : ""; });
 
-    Control& menu_key = stored("game", Kind::Choice, "menu_key", "Menu key", "display");
-    for (int i = 1; i <= 12; ++i) menu_key.choices.push_back({"F" + std::to_string(i), "F" + std::to_string(i)});
-    menu_key.with_help("Opens the settings while the game runs.");
-
     model.add_page("picture", "Picture");
-    stored("picture", Kind::Choice, "window", "Window mode", "display")
-        .with_choices({{"windowed", "Windowed"}, {"borderless", "Borderless fullscreen"}});
-    Control& size = model.add("picture", Kind::Choice, "window_size", "Window size");
+    re::launcher::add_window_mode(model, "game", "display", false, to_string(defaults.display.mode));
+    Control& size =
+        re::launcher::add_window_size(model, "game", "display", defaults.display.width, defaults.display.height);
     size.with_choices(window_sizes())
-        .with_default(setting(defaults, "display", "width") + "x" + setting(defaults, "display", "height"))
-        .stored_size("game", "display", "width", "height")
         .disabled_when([](const re::launcher::Model& m) {
             return m.value("window") == "borderless" ? "Borderless fills the screen." : "";
         })
@@ -196,9 +193,7 @@ void Launcher::declare() {
             return parse_size(v, &w, &h) && w >= 320 && h >= 320 ? std::string()
                                                                  : "Window size: width x height, each from 320.";
         });
-    size.editable = true;
-    Control& renderer = stored("picture", Kind::Choice, "renderer", "Renderer", "display")
-                            .with_choices({{"auto", "Automatic"}, {"d3d9", "Direct3D 9"}, {"gdi", "GDI (software)"}});
+    Control& renderer = re::launcher::add_renderer(model, "game", "display", {"auto", "d3d9", "gdi"});
     windows_only(renderer);
     Control& zoom = stored("picture", Kind::Choice, "zoom", "Zoom", "display");
     for (const char* value : {"0.5", "0.75", "1", "1.25", "1.5", "2", "3", "4"}) zoom.choices.push_back({value, value});
@@ -210,18 +205,23 @@ void Launcher::declare() {
             return !v.empty() && *end == '\0' && z >= 0.25 && z <= 8.0 ? std::string()
                                                                        : "Zoom: a number from 0.25 to 8.";
         });
-    stored("picture", Kind::Choice, "borders", "Borders around the menus", "display")
-        .with_choices({{"blur", "Blurred picture"}, {"black", "Black"}});
-    stored("picture", Kind::Check, "vsync", "Wait for the screen (VSync)", "display");
+    re::launcher::add_borders(model, "game", "display", defaults.display.blur_borders ? "blur" : "black");
+    re::launcher::add_vsync(model, "game", "display", defaults.display.vsync);
     re::launcher::add_performance_display(model, "picture", "game", "display");
 
     model.add_page("sound", "Sound");
-    const char* const volumes[][2] = {{"sound_volume", "Sound effects (menus)"},
-                                      {"engine_volume", "Engine sounds"},
-                                      {"announcer_volume", "Announcer"},
-                                      {"music_volume", "Music"}};
-    for (const auto& v : volumes)
-        stored("sound", Kind::Slider, v[0], v[1], "sound").with_range(0, 100, 5).in_group("Volumes");
+    using re::settings::Volume;
+    const auto volume = [this](Volume channel, int initial) -> Control& {
+        return re::launcher::add_volume(model, "game", "sound", channel, initial).in_group("Volumes");
+    };
+    volume(Volume::Master, defaults.sound.master);
+    Control& effects =
+        volume(Volume::Sfx, defaults.sound.sound).with_help("In the menus. In a race they always play at full volume.");
+    stored("sound", Kind::Slider, "engine_volume", "Engine sounds", "sound").with_range(0, 100, 5).in_group("Volumes");
+    Control& voices = volume(Volume::Voice, defaults.sound.announcer);
+    volume(Volume::Music, defaults.sound.music);
+    for (const re::settings::OldKey& renamed : kRenamedKeys)
+        (std::string(renamed.key) == effects.id ? effects : voices).formerly("sound", renamed.old_key);
     const char* const cd = "Music from the game CD";
     Control& cue = model.add("sound", Kind::Path, "music_cue", "CD image (.cue)");
     cue.in_group(cd).with_help("Empty: the CD in the drive.");
@@ -239,6 +239,8 @@ void Launcher::declare() {
     });
 
     model.add_page("controls", "Controls");
+    Control& menu_key = re::launcher::add_menu_key(model, "game", "display", defaults.menu_key);
+    for (int i = 1; i <= 12; ++i) menu_key.key_names.push_back("F" + std::to_string(i));
     for (int player = 1; player <= kPlayers; ++player) {
         // Only so that read_value is asked: the engine reads and writes these files itself (ini_allowed, save).
         add_ini({control_ini(player), control_ini(player) + ".ini"});
@@ -345,7 +347,10 @@ std::optional<std::string> Launcher::read_value(const Control&, const IniFile& i
     raw = utf8_from_system_ansi(*raw);
     if (ref.section == "launcher") return raw;
     // [display] and [sound] as the engine reads them: its spellings, and the default for what it would not take.
-    return setting(parse_settings(ini.text()), ref.section, ref.key);
+    std::string key = ref.key;
+    for (const re::settings::OldKey& renamed : kRenamedKeys)
+        if (key == renamed.old_key) key = renamed.key;
+    return setting(parse_settings(ini.text()), ref.section, key);
 }
 
 bool Launcher::write_value(const Control& control, IniFile& ini, const std::string& ini_id) {

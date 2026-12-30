@@ -17,6 +17,7 @@ struct Volumes {
     int engine = 100;
     int announcer = 100;
     int music = 70;
+    int master = 100;  // of the whole mix
 };
 
 constexpr int kAnnouncerFirst = 3200;  // the voice lines
