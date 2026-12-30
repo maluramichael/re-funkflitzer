@@ -48,9 +48,9 @@ JoystickState state_of(const Device& device, const JOYINFOEX& info) {
     const std::array<DWORD, 6> raw{info.dwXpos, info.dwYpos, info.dwZpos, info.dwRpos, info.dwUpos, info.dwVpos};
     for (std::size_t i = 0; i < raw.size(); i++) {
         // an axis the device does not have reads 0, that would be a full deflection
-        if (device.has_axis[i]) state.axis[i] = joystick_axis(static_cast<int>(raw[i]) - 0x8000);
+        if (device.has_axis[i]) state.axis[i] = device_axis(static_cast<int>(raw[i]) - 0x8000);
     }
-    if (device.has_hat) state.hat = joystick_hat(info.dwPOV);
+    if (device.has_hat) state.hat = device_hat(info.dwPOV);
     state.buttons = info.dwButtons & 0xff;
     return state;
 }

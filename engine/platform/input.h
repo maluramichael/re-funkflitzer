@@ -39,12 +39,12 @@ struct JoystickState {
 
 // The two conversions of GameInputManager::OnUpdate (0x0044d200).
 // An axis from -32768..32767.
-constexpr float joystick_axis(int value) {
+constexpr float device_axis(int value) {
     return static_cast<float>(value) * (1.0f / 32768);
 }
 // The hat from hundredths of degrees, 36000 and above is the center. The original rounds to the next quarter and takes
 // the fifth one (from 315 degrees) for right instead of up.
-constexpr int joystick_hat(unsigned angle) {
+constexpr int device_hat(unsigned angle) {
     if (angle >= 36000) return 0;
     const unsigned quarter = (angle + 4500) / 9000;
     return quarter == 4 ? 2 : static_cast<int>(quarter) + 1;

@@ -32,8 +32,6 @@ public:
     Time now{};
     std::set<int> held;
     int client_width = 800, client_height = 600;
-    std::array<funk::JoystickState, 4> joysticks;
-    funk::PadButtons first_pad;
 
     int passes = 0, pictures = 0;
     funk::IndexedImage last;
@@ -41,6 +39,8 @@ public:
 
     milliseconds elapsed() const { return std::chrono::duration_cast<milliseconds>(now - Time{}); }
     void press(int vk) { input_.keys.push_back({vk, 0, false, false}); }
+    void move_joystick(std::size_t index, float x, float y) { joysticks_.at(index).axis = {x, y}; }
+    void brake_with_the_pad() { pad_.brake_value = 1.0f; }
     void move_mouse(int dx, int dy) {
         input_.mouse_dx += dx;
         input_.mouse_dy += dy;
@@ -54,8 +54,8 @@ public:
     bool key_down(int vk) const override { return held.count(vk) != 0; }
     int width() const override { return client_width; }
     int height() const override { return client_height; }
-    funk::PadButtons pad(int seat) override { return seat == 0 ? first_pad : funk::PadButtons{}; }
-    funk::JoystickState joystick(int index) override { return joysticks.at(static_cast<std::size_t>(index)); }
+    funk::PadButtons pad(int seat) override { return seat == 0 ? pad_ : funk::PadButtons{}; }
+    funk::JoystickState joystick(int index) override { return joysticks_.at(static_cast<std::size_t>(index)); }
     std::vector<int> pad_menu_keys() override { return {}; }
     bool show(const funk::IndexedImage& frame, const funk::Palette&, const funk::RaceView&,
               funk::ui::InternalMenu* open_menu) override {
@@ -71,6 +71,8 @@ public:
 
 private:
     funk::WindowInput input_;
+    std::array<funk::JoystickState, 4> joysticks_;
+    funk::PadButtons pad_;
 };
 
 funk::ui::InternalHost default_settings() {
@@ -450,9 +452,9 @@ RE_TEST_DATA(race_loop_joystick_drives_the_player_who_chose_it) {
         race.devices.bindings[0] = funk::default_control_bindings(1);
         race.devices.bindings[0].device = device;
         race.devices.bindings[0].words[3] = race.devices.bindings[0].words[2];
-        race.window.joysticks[0].axis = {-1.0f, -1.0f};
-        race.window.joysticks[1].axis = {1.0f, -1.0f};
-        race.window.first_pad.brake_value = 1.0f;
+        race.window.move_joystick(0, -1.0f, -1.0f);
+        race.window.move_joystick(1, 1.0f, -1.0f);
+        race.window.brake_with_the_pad();
         race.play(100);
         race.run();
         const funk::sim::Vehicle& car = race.sim.vehicles[0];

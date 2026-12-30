@@ -36,6 +36,7 @@ public:
     bool ok() const { return joystick_ != nullptr; }
     void axis(int index, int value) { SDL_JoystickSetVirtualAxis(joystick_, index, static_cast<Sint16>(value)); }
     void button(int index, bool down) { SDL_JoystickSetVirtualButton(joystick_, index, down ? 1 : 0); }
+    void press(int index) { SDL_JoystickSetVirtualButton(joystick_, index, 1); }
     void hat(Uint8 value) { SDL_JoystickSetVirtualHat(joystick_, 0, value); }
     void detach() {
         if (joystick_ == nullptr) return;
@@ -158,8 +159,8 @@ RE_TEST(sdl_joysticks_give_the_values_of_the_original) {
     check(wheel.ok(), "a virtual wheel");
     wheel.axis(0, -32768);
     wheel.axis(2, 16384);
-    wheel.button(2, true);
-    wheel.button(9, true);
+    wheel.press(2);
+    wheel.press(9);
     wheel.hat(SDL_HAT_LEFT);
     window.pump_messages();
     funk::JoystickState state = joysticks.state(first);

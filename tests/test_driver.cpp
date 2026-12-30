@@ -297,8 +297,8 @@ RE_TEST_DATA(sim_race_with_a_human_car_ends) {
 }
 
 RE_TEST(joystick_values_as_the_original_scales_them) {
-    check(funk::joystick_axis(-0x8000) == -1.0f && funk::joystick_axis(0) == 0.0f, "the low end and the middle");
-    check(funk::joystick_axis(0x7fff) == 32767.0f / 32768.0f, "the high end stays below 1");
+    check(funk::device_axis(-0x8000) == -1.0f && funk::device_axis(0) == 0.0f, "the low end and the middle");
+    check(funk::device_axis(0x7fff) == 32767.0f / 32768.0f, "the high end stays below 1");
     struct Case {
         unsigned angle;
         int hat;
@@ -307,7 +307,7 @@ RE_TEST(joystick_values_as_the_original_scales_them) {
     for (const Case& c : {Case{0, 1}, Case{4499, 1}, Case{4500, 2}, Case{9000, 2}, Case{13500, 3}, Case{18000, 3},
                           Case{22500, 4}, Case{27000, 4}, Case{31499, 4}, Case{31500, 2}, Case{35999, 2},
                           Case{36000, 0}, Case{0xffff, 0}, Case{0xffffffff, 0}})
-        check(funk::joystick_hat(c.angle) == c.hat, "hat at " + std::to_string(c.angle));
+        check(funk::device_hat(c.angle) == c.hat, "hat at " + std::to_string(c.angle));
 }
 
 RE_TEST(driver_keys_from_the_joystick) {
@@ -351,12 +351,12 @@ RE_TEST(driver_keys_from_changed_joystick_bindings) {
     funk::sim::DeviceInput input;
     input.joystick.axis[5] = 1.0f;
     input.joystick.buttons = 0x84;
-    input.joystick.hat = funk::joystick_hat(27000);
+    input.joystick.hat = funk::device_hat(27000);
     funk::sim::DriverKeys d = funk::sim::driver_keys(input, &bindings);
     check(d.accelerate && d.accelerate_value == 1.0f && d.brake && d.brake_value == 1.0f, "the last button and axis");
     check(d.left && d.left_value == 1.0f && !d.right && !d.fire, "the hat to the left, half a chord");
 
-    input.joystick.hat = funk::joystick_hat(31500);
+    input.joystick.hat = funk::device_hat(31500);
     d = funk::sim::driver_keys(input, &bindings);
     check(d.right && !d.left && d.fire, "up and left is right, as in the original");
 }

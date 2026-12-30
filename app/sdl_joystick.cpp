@@ -84,8 +84,8 @@ JoystickState SdlJoysticks::state(std::size_t index) {
     state.present = true;
     const int axes = std::min(SDL_JoystickNumAxes(joystick), static_cast<int>(state.axis.size()));
     for (int i = 0; i < axes; ++i)
-        state.axis[static_cast<std::size_t>(i)] = joystick_axis(SDL_JoystickGetAxis(joystick, i));
-    if (SDL_JoystickNumHats(joystick) > 0) state.hat = joystick_hat(hat_angle(SDL_JoystickGetHat(joystick, 0)));
+        state.axis[static_cast<std::size_t>(i)] = device_axis(SDL_JoystickGetAxis(joystick, i));
+    if (SDL_JoystickNumHats(joystick) > 0) state.hat = device_hat(hat_angle(SDL_JoystickGetHat(joystick, 0)));
     const int buttons = std::min(SDL_JoystickNumButtons(joystick), 8);
     for (int i = 0; i < buttons; ++i) {
         if (SDL_JoystickGetButton(joystick, i) != 0) state.buttons |= 1u << i;
