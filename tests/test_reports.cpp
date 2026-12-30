@@ -32,6 +32,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
+constexpr bool kWithIntro = true;  // the logos and the film come first, as in the original
+
 std::string slurp(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
@@ -137,11 +139,12 @@ RE_TEST(report_wide_screen) {
 
         for (const float zoom : {1.0f, 2.0f}) {
             const std::string name = where + ", zoom " + std::to_string(static_cast<int>(zoom));
-            const funk::RaceView original = funk::window_view(w, h, 2400, 1800, zoom, true);
+            const bool original_mode = true;
+            const funk::RaceView original = funk::window_view(w, h, 2400, 1800, zoom, original_mode);
             check(original.width * original.scale <= w + 0.5f && original.height * original.scale <= h + 0.5f,
                   name + ": the original's picture fits in the window");
             check(original.width == 800 && original.height == 600, name + ": the original shows 800x600");
-            const funk::RaceView ours = funk::window_view(w, h, 2400, 1800, zoom, false);
+            const funk::RaceView ours = funk::window_view(w, h, 2400, 1800, zoom, !original_mode);
             check(ours.width > 0 && ours.height > 0 && ours.width <= 2400 && ours.height <= 1800,
                   name + ": the view lies in the backdrop");
             // it covers the window, no black line at the right or the bottom edge
@@ -152,9 +155,9 @@ RE_TEST(report_wide_screen) {
     }
 }
 
-// A game froze after weeks of uptime because it kept the time as float seconds since the start of the system. Here the
-// race loop takes a clock (tests/test_race_loop.cpp, report_long_uptime_race_loop); the menus count with a counter of
-// 32 bit that wraps after 49.7 days.
+// A game froze after weeks of uptime because it kept the time since the start of the system in a number of 32 bit with
+// a fraction. Here the race loop takes a clock (tests/test_race_loop.cpp, report_long_uptime_race_loop); the menus
+// count with a counter of 32 bit that wraps after 49.7 days.
 RE_TEST(report_long_uptime) {
     check(funk::elapsed_ms(1016, 1000) == 16, "a normal difference");
     const std::uint32_t before_the_wrap = 0xFFFFFFF0u;  // 16 ms before the counter returns to 0
@@ -203,10 +206,10 @@ RE_TEST_DATA(report_movies_in_the_menu) {
         const Bytes* film;
     } cases[] = {{"unknown codec", &unknown}, {"cut off", &cut}, {"empty file", nullptr}};
     for (const auto& c : cases) {
-        TempFolder folder("movie");
+        const TempFolder folder("movie");
         bring_the_needed(game_dir, folder.path);
         write_file(folder.path / "Intro.avi", c.film ? *c.film : Bytes{});
-        funk::ui::MenuScreen screen(folder.path.string(), "", nullptr, true);
+        funk::ui::MenuScreen screen(folder.path.string(), "", nullptr, kWithIntro);
         std::string error;
         check(screen.ok(error), std::string(c.name) + ": the menus open: " + error);
         if (!screen.ok(error)) continue;
@@ -220,7 +223,7 @@ RE_TEST_DATA(report_movies_in_the_menu) {
     }
 
     // the real film
-    funk::ui::MenuScreen screen(game_dir, "", nullptr, true);
+    funk::ui::MenuScreen screen(game_dir, "", nullptr, kWithIntro);
     std::string error;
     if (!fs::exists(fs::path(game_dir) / "Intro.avi") || !screen.ok(error)) return;
     screen.flow().session().play_intro_film = true;
@@ -235,13 +238,13 @@ RE_TEST_DATA(report_movies_in_the_menu) {
 // A file that only some editions have stopped the start. What the engine needs: RCRacers.tbv and Data/main.rbx (the
 // fonts are in main.rbx); what it does without and says so in the log: Intro.avi, the music tracks, the control files.
 RE_TEST_DATA(report_other_edition) {
-    TempFolder folder("edition");
+    const TempFolder folder("edition");
     bring_the_needed(game_dir, folder.path);
     const fs::path log = folder.path / "funkflitzer.log";
     re::log_open(log.string());
     {
         funk::audio::SoundSystem sound(folder.path.string(), funk::audio::Volumes{});
-        funk::ui::MenuScreen screen(folder.path.string(), "", nullptr, true);
+        funk::ui::MenuScreen screen(folder.path.string(), "", nullptr, kWithIntro);
         std::string error;
         check(screen.ok(error), "no film, no music, no control files, no game.ini: the menus open: " + error);
         if (screen.ok(error)) {
@@ -261,9 +264,9 @@ RE_TEST_DATA(report_other_edition) {
     check(text.find("music: track") != std::string::npos, "the log names the music that is missing: " + text);
 
     // without Data/main.rbx there is nothing to show: one message that names the file and says what to do
-    TempFolder none("edition_no_main");
+    const TempFolder none("edition_no_main");
     bring(game_dir, none.path, "RCRacers.tbv");
-    funk::ui::MenuScreen without(none.path.string(), "", nullptr, true);
+    const funk::ui::MenuScreen without(none.path.string(), "", nullptr, kWithIntro);
     std::string error;
     check(!without.ok(error), "no Data/main.rbx: no menus");
     check(error.find("main.rbx") != std::string::npos, "the message names the file: " + error);
@@ -354,50 +357,70 @@ RE_TEST(report_start_failure_log) {
 // our own x87 instructions, and no checked-in file has the type of a game file. The same rule is in
 // tools/check_files.py.
 #ifdef FUNK_REPO_ROOT
-RE_TEST(report_no_original_content) {
-    const fs::path root = FUNK_REPO_ROOT;
-    const std::set<std::string> own_assembly = {"engine/sim/x87.cpp"};
-    const std::set<std::string> game_types = {".rbx", ".tbi", ".tbv", ".tba", ".tbb", ".tbf", ".bmx",
-                                              ".plx", ".zbx", ".avi", ".wav", ".exe", ".dll"};
-    const auto word_char = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
-    int code_files = 0;
-    std::string assembly;
+namespace {
+
+bool is_word_char(char c) {
+    return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
+}
+
+// `word` in `text` as a whole word.
+bool has_word(const std::string& text, const std::string& word) {
+    for (std::size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+        const std::size_t end = at + word.size();
+        if ((at == 0 || !is_word_char(text[at - 1])) && (end >= text.size() || !is_word_char(text[end]))) return true;
+    }
+    return false;
+}
+
+// The files of the code folders that have __asm or _emit as a word, " path:word" each; `files` counts the files read.
+std::string inline_assembly(const fs::path& root, int& files) {
+    static const std::set<std::string> kOwnAssembly = {"engine/sim/x87.cpp"};
+    static const std::set<std::string> kCode = {".cpp", ".h", ".c", ".hpp", ".inl"};
+    std::string found;
     for (const char* folder : {"src", "engine", "app", "launcher", "setup"}) {
         for (const auto& entry : fs::recursive_directory_iterator(root / folder)) {
-            const std::string ext = entry.path().extension().string();
-            if (!entry.is_regular_file() ||
-                (ext != ".cpp" && ext != ".h" && ext != ".c" && ext != ".hpp" && ext != ".inl"))
-                continue;
-            ++code_files;
+            if (!entry.is_regular_file() || kCode.count(entry.path().extension().string()) == 0) continue;
+            ++files;
             const std::string relative = fs::relative(entry.path(), root).generic_string();
+            if (kOwnAssembly.count(relative) != 0) continue;
             const std::string text = slurp(entry.path());
-            for (const std::string word : {"__asm", "_emit"}) {
-                for (std::size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
-                    const std::size_t end = at + word.size();
-                    if ((at > 0 && word_char(text[at - 1])) || (end < text.size() && word_char(text[end]))) continue;
-                    if (own_assembly.count(relative) == 0) assembly += " " + relative + ":" + word;
-                }
-            }
+            for (const std::string word : {"__asm", "_emit"})
+                if (has_word(text, word)) found += " " + relative + ":" + word;
         }
     }
-    check(assembly.empty(), "inline assembly in:" + assembly);
-    check(code_files > 100, "the code folders were found: " + std::to_string(code_files) + " files");
-    // the files of the repository by type: nothing of the game (the build folders and the history are not looked at)
-    int tracked = 0;
-    std::string game_files;
+    return found;
+}
+
+// The files with the type of a game file, " path" each. The build folders and the history are not looked at.
+std::string game_files(const fs::path& root, int& files) {
+    static const std::set<std::string> kGameTypes = {".rbx", ".tbi", ".tbv", ".tba", ".tbb", ".tbf", ".bmx",
+                                                     ".plx", ".zbx", ".avi", ".wav", ".exe", ".dll"};
+    std::string found;
     for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
         const std::string name = it->path().filename().string();
         if (it->is_directory()) {
             if (name == ".local" || name == ".git" || name == ".tmp") it.disable_recursion_pending();
             continue;
         }
-        ++tracked;
+        ++files;
         std::string ext = it->path().extension().string();
         std::transform(ext.begin(), ext.end(), ext.begin(),
                        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        if (game_types.count(ext) != 0) game_files += " " + fs::relative(it->path(), root).generic_string();
+        if (kGameTypes.count(ext) != 0) found += " " + fs::relative(it->path(), root).generic_string();
     }
-    check(game_files.empty(), "files of the type of a game file:" + game_files);
-    check(tracked > 100, "the files were found: " + std::to_string(tracked));
+    return found;
+}
+
+}  // namespace
+
+RE_TEST(report_no_original_content) {
+    const fs::path root = FUNK_REPO_ROOT;
+    int code_files = 0, all_files = 0;
+    const std::string assembly = inline_assembly(root, code_files);
+    check(assembly.empty(), "inline assembly in:" + assembly);
+    check(code_files > 100, "the code folders were found: " + std::to_string(code_files) + " files");
+    const std::string game = game_files(root, all_files);
+    check(game.empty(), "files of the type of a game file:" + game);
+    check(all_files > 100, "the files were found: " + std::to_string(all_files));
 }
 #endif
