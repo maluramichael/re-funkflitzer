@@ -1,14 +1,79 @@
 #pragma once
-// control<n>.ini: the keys of the game controls of one player (VehicleControls::Load 0x00421630, ControlMap::Load and
-// the key names of src/chaos/input/gameinput.cpp). Only the section [Keyboard] is read; mouse and joysticks are left
-// out. A value of several names ("Control 1") is a chord: the control is down while all its keys are.
+// control<n>.ini: the game controls of one player (VehicleControls::Load 0x00421630, ControlMap::Load 0x0044fff0 and
+// Save 0x00450170). One section per device, each with the binding words of every control; the engine drives by
+// [Keyboard] only (KeyBindings), the rest is kept for a save. Several words ("Control 1") are a chord.
+#include <array>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "data/inifile.h"
 
 namespace funk {
+
+// g_deviceNames (0x0046da18): the sections of the file, the index is the device number
+inline constexpr std::array<const char*, 6> kDeviceNames{"Keyboard",  "Mouse",     "Joystick1",
+                                                         "Joystick2", "Joystick3", "Joystick4"};
+// g_controlInfo (0x0046dfa0) without NoAction, in the order Save writes them
+inline constexpr std::array<const char*, 35> kControlNames{"Accelerate",
+                                                           "Brake",
+                                                           "TurnLeft",
+                                                           "TurnRight",
+                                                           "EdgeBoost",
+                                                           "TurnBoost",
+                                                           "PreJump",
+                                                           "Jump",
+                                                           "Fire",
+                                                           "Trick1",
+                                                           "Trick2",
+                                                           "Trick3",
+                                                           "Trick4",
+                                                           "Trick5",
+                                                           "Trick6",
+                                                           "Trick7",
+                                                           "Trick8",
+                                                           "CameraModeInc",
+                                                           "CameraModeDec",
+                                                           "CameraOrbitLeft",
+                                                           "CameraOrbitRight",
+                                                           "CameraCloser",
+                                                           "CameraAway",
+                                                           "CameraRaise",
+                                                           "CameraLower",
+                                                           "CameraZoomIn",
+                                                           "CameraZoomOut",
+                                                           "WirePrevObject",
+                                                           "WireNextObject",
+                                                           "WireFlaggedObjects",
+                                                           "WireTransponders",
+                                                           "WireAllObjects",
+                                                           "ReloadINIConfigs",
+                                                           "SavePointText",
+                                                           "PauseGame"};
+
+struct ControlBindings {
+    int device = 0;  // the active one, index into kDeviceNames
+    // per device and control (index into kControlNames) the words as the file has them, also unknown ones
+    std::array<std::array<std::string, kControlNames.size()>, kDeviceNames.size()> words;
+};
+
+// One binding word of a device (Binding::Parse, 0x0044ce10).
+struct Binding {
+    enum class Type { kKey, kButton, kAxis, kHat };
+    Type type = Type::kKey;
+    int code = 0;       // virtual key, button 0 to 7, axis 0 to 5 (xyzruv) or hat center, up, right, down, left
+    int direction = 1;  // of an axis: -1 or 1
+};
+std::optional<Binding> parse_binding(int device, const std::string& word);
+
+// The active device (the last section with active=true wins) and the words of all sections.
+ControlBindings load_control_bindings(const IniFile& ini);
+// Vehicles::SetDefaultControls (0x004216b0) for player 1 to 4, without the game pad option.
+ControlBindings default_control_bindings(int player);
+// ControlMap::Save: all sections into control<n>.ini of the save folder. false without a save folder or on a write
+// error.
+bool save_control_bindings(const std::string& save_dir, int player, const ControlBindings& bindings);
 
 // virtual key codes per control, empty = not bound
 struct KeyBindings {
@@ -45,8 +110,9 @@ KeyBindings load_player_keys(const std::string& game_dir, const std::string& sav
 // The keys of PauseGame in game.ini of the game folder ([Keyboard], loaded by Race::Start 0x00413800). P, as in the
 // file of the game, if it cannot be read or does not bind the control.
 std::vector<int> load_pause_keys(const std::string& game_dir);
-// VehicleControls::Save for the keyboard: [Keyboard] with active=true and the five controls into control<n>.ini of the
-// save folder. The game's own file stays as it is. false without a save folder or on a write error.
-bool save_player_keys(const std::string& save_dir, int player, const KeyBindings& keys);
+// The five controls of [Keyboard] into control<n>.ini of the save folder, everything else as the file of the save
+// folder has it, else the game's own (which stays as it is), else the defaults. Keys make the keyboard the active
+// device; without any key the device stays. false without a save folder or on a write error.
+bool save_player_keys(const std::string& game_dir, const std::string& save_dir, int player, const KeyBindings& keys);
 
 }  // namespace funk

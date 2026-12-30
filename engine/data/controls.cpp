@@ -130,7 +130,111 @@ std::string control_file(const std::string& dir, int player) {
     return dir + "/control" + std::to_string(player) + ".ini";
 }
 
+// g_hatNames (0x0046da20)
+constexpr std::array<const char*, 5> kHatNames{"center", "up", "right", "down", "left"};
+
+struct KeyboardControl {
+    const char* name;
+    std::vector<int> KeyBindings::* keys;
+};
+// the controls the engine drives by
+constexpr KeyboardControl kKeyboardView[] = {{"Accelerate", &KeyBindings::accelerate},
+                                             {"Brake", &KeyBindings::brake},
+                                             {"TurnLeft", &KeyBindings::turn_left},
+                                             {"TurnRight", &KeyBindings::turn_right},
+                                             {"Fire", &KeyBindings::fire}};
+
+std::size_t control_index(const std::string& name) {
+    std::size_t i = 0;
+    while (i < kControlNames.size() && name != kControlNames[i]) i++;
+    return i;  // only called with names of the table
+}
+
+bool starts_ignoring_case(const std::string& word, const char* start) {
+    return equal_ignoring_case(word.substr(0, std::string(start).size()), start);
+}
+
+// the file a player's controls come from: the one of the save folder, else the game's own
+std::string player_file(const std::string& game_dir, const std::string& save_dir, int player) {
+    if (!save_dir.empty() && !read_file(control_file(save_dir, player)).empty()) return control_file(save_dir, player);
+    return control_file(game_dir, player);
+}
+
 }  // namespace
+
+std::optional<Binding> parse_binding(int device, const std::string& word) {
+    using Type = Binding::Type;
+    if (device == 0) {
+        const int key = key_code(word);
+        return key ? std::optional<Binding>{{Type::kKey, key, 1}} : std::nullopt;
+    }
+    if (starts_ignoring_case(word, "button")) {
+        // as the original only the first digit counts
+        if (word.size() > 6 && word[6] >= '1' && word[6] <= '8') return Binding{Type::kButton, word[6] - '1', 1};
+    } else if (starts_ignoring_case(word, "hat-")) {
+        for (std::size_t i = 0; i < kHatNames.size(); i++) {
+            if (equal_ignoring_case(word.substr(4), kHatNames[i]))
+                return Binding{Type::kHat, static_cast<int>(i), i ? 1 : 0};
+        }
+    } else if (word.size() > 5 && equal_ignoring_case(word.substr(1, 4), "axis") &&
+               (word[5] == '+' || word[5] == '-')) {
+        const std::size_t axis = std::string("xyzruv").find(word[0]);
+        if (axis != std::string::npos) return Binding{Type::kAxis, static_cast<int>(axis), word[5] == '+' ? 1 : -1};
+    }
+    return std::nullopt;
+}
+
+ControlBindings load_control_bindings(const IniFile& ini) {
+    ControlBindings b;
+    // ControlMap::Load: the device is 0 (the keyboard) unless a section says active=true, the last one wins
+    for (std::size_t d = 0; d < kDeviceNames.size(); d++) {
+        if (equal_ignoring_case(ini.get_string(kDeviceNames[d], "active", ""), "true")) b.device = static_cast<int>(d);
+        for (std::size_t i = 0; i < kControlNames.size(); i++)
+            b.words[d][i] = ini.get_string(kDeviceNames[d], kControlNames[i], "");
+    }
+    return b;
+}
+
+ControlBindings default_control_bindings(int player) {
+    ControlBindings b;
+    const auto set = [&b](int device, const char* control, const char* words) {
+        b.words[static_cast<std::size_t>(device)][control_index(control)] = words;
+    };
+    for (const int device : {1, 2}) {  // the mouse and the first joystick
+        set(device, "Accelerate", "yaxis-");
+        set(device, "Brake", "yaxis+");
+        set(device, "TurnLeft", "xaxis-");
+        set(device, "TurnRight", "xaxis+");
+        set(device, "Fire", "button1");
+    }
+    constexpr const char* kKeys[3][5] = {
+        {"Up", "Down", "Left", "Right", "Space"}, {"W", "Y", "A", "D", "F"}, {"I", "K", "J", "L", "P"}};
+    if (player >= 1 && player <= 3) {
+        for (std::size_t i = 0; i < 5; i++) set(0, kKeyboardView[i].name, kKeys[player - 1][i]);
+    }
+    if (player >= 1 && player <= 4) {
+        const std::string number = std::to_string(player);
+        set(0, "Trick1", number.c_str());
+        set(0, "Trick2", ("Control " + number).c_str());
+    }
+    return b;
+}
+
+bool save_control_bindings(const std::string& save_dir, int player, const ControlBindings& bindings) {
+    if (save_dir.empty()) return false;
+    std::error_code ignored;
+    std::filesystem::create_directories(save_dir, ignored);
+    std::ofstream out(control_file(save_dir, player), std::ios::binary);
+    for (std::size_t d = 0; d < kDeviceNames.size(); d++) {
+        out << '[' << kDeviceNames[d] << "]\r\nactive=" << (bindings.device == static_cast<int>(d) ? "true" : "false")
+            << "\r\n";
+        for (std::size_t i = 0; i < kControlNames.size(); i++) {
+            if (!bindings.words[d][i].empty()) out << kControlNames[i] << '=' << bindings.words[d][i] << "\r\n";
+        }
+    }
+    out.close();
+    return !out.fail();
+}
 
 std::string key_name(int code) {
     return code > 0 && code < 256 && kKeyNames[static_cast<std::size_t>(code)]
@@ -195,19 +299,11 @@ bool KeyBindings::down(const std::vector<int>& keys, const std::function<bool(in
 }
 
 KeyBindings load_key_bindings(const IniFile& ini) {
+    const ControlBindings all = load_control_bindings(ini);
     KeyBindings b;
-    // ControlMap::Load: the device is 0 (the keyboard) unless a section says active=true, the last one wins
-    int device = 0;
-    constexpr const char* kDevices[] = {"Keyboard", "Mouse", "Joystick1", "Joystick2", "Joystick3", "Joystick4"};
-    for (int i = 0; i < 6; i++) {
-        if (equal_ignoring_case(ini.get_string(kDevices[i], "active", ""), "true")) device = i;
-    }
-    if (device != 0) return b;
-    b.accelerate = parse_keys(ini.get_string("Keyboard", "Accelerate", ""));
-    b.brake = parse_keys(ini.get_string("Keyboard", "Brake", ""));
-    b.turn_left = parse_keys(ini.get_string("Keyboard", "TurnLeft", ""));
-    b.turn_right = parse_keys(ini.get_string("Keyboard", "TurnRight", ""));
-    b.fire = parse_keys(ini.get_string("Keyboard", "Fire", ""));
+    if (all.device != 0) return b;
+    for (const KeyboardControl& control : kKeyboardView)
+        b.*control.keys = parse_keys(all.words[0][control_index(control.name)]);
     return b;
 }
 
@@ -224,23 +320,25 @@ std::vector<int> load_pause_keys(const std::string& game_dir) {
 }
 
 KeyBindings load_player_keys(const std::string& game_dir, const std::string& save_dir, int player) {
-    if (!save_dir.empty() && !read_file(control_file(save_dir, player)).empty())
-        return load_key_bindings_file(control_file(save_dir, player));
-    return load_key_bindings_file(control_file(game_dir, player));
+    return load_key_bindings_file(player_file(game_dir, save_dir, player));
 }
 
-bool save_player_keys(const std::string& save_dir, int player, const KeyBindings& keys) {
-    if (save_dir.empty()) return false;
-    std::error_code ignored;
-    std::filesystem::create_directories(save_dir, ignored);
-    std::ofstream out(control_file(save_dir, player), std::ios::binary);
-    out << "[Keyboard]\r\nactive=true\r\n";
-    out << "Accelerate=" << binding_text(keys.accelerate) << "\r\n";
-    out << "Brake=" << binding_text(keys.brake) << "\r\n";
-    out << "TurnLeft=" << binding_text(keys.turn_left) << "\r\n";
-    out << "TurnRight=" << binding_text(keys.turn_right) << "\r\n";
-    out << "Fire=" << binding_text(keys.fire) << "\r\n";
-    return static_cast<bool>(out);
+bool save_player_keys(const std::string& game_dir, const std::string& save_dir, int player, const KeyBindings& keys) {
+    IniFile ini;
+    ControlBindings all = read_ini(player_file(game_dir, save_dir, player), ini) ? load_control_bindings(ini)
+                                                                                 : default_control_bindings(player);
+    bool any = false;
+    for (const KeyboardControl& control : kKeyboardView) any = any || !(keys.*control.keys).empty();
+    // With another active device the callers hold no keys (load_key_bindings): that must not clear [Keyboard].
+    if (any || all.device == 0) {
+        all.device = 0;
+        for (const KeyboardControl& control : kKeyboardView) {
+            std::string& words = all.words[0][control_index(control.name)];
+            // the same keys keep the text of the file, with the words the engine does not know
+            if (parse_keys(words) != keys.*control.keys) words = binding_text(keys.*control.keys);
+        }
+    }
+    return save_control_bindings(save_dir, player, all);
 }
 
 }  // namespace funk

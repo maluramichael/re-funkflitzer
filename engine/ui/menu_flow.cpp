@@ -260,7 +260,7 @@ void MenuFlow::handle(const Request& request) {
 
 void MenuFlow::save_settings() {
     session_.prefs.save(session_.save_dir);
-    for (int i = 0; i < 2; i++) save_player_keys(session_.save_dir, i + 1, session_.keys[i]);
+    for (int i = 0; i < 2; i++) save_player_keys(session_.game_dir, session_.save_dir, i + 1, session_.keys[i]);
     if (on_prefs) on_prefs(session_.prefs);
 }
 

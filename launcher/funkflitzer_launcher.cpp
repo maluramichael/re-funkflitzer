@@ -384,7 +384,7 @@ bool Launcher::save() {
     for (const int player : players) {
         KeyBindings keys;
         for (const Action& action : kActions) keys.*action.keys = parse_keys(model.value(control_id(player, action)));
-        written = written && save_player_keys(save, player, keys);
+        written = written && save_player_keys(game, save, player, keys);
     }
     if (written) return true;
     for (const auto& [control, loaded] : before) control->loaded = loaded;  // still to be saved

@@ -216,7 +216,8 @@ void InternalMenu::changed(const std::string& id, int value) {
             menu_.set(b.id, keys.empty() ? 0 : keys.front());
         }
         for (int seat = 0; seat < 2; ++seat)
-            save_player_keys(session_.save_dir, seat + 1, session_.keys[static_cast<std::size_t>(seat)]);
+            save_player_keys(session_.game_dir, session_.save_dir, seat + 1,
+                             session_.keys[static_cast<std::size_t>(seat)]);
     }
     host_.apply(s);
 }

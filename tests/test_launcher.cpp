@@ -373,12 +373,11 @@ void bind(Rig& rig, const char* control, int code) {
 }  // namespace
 
 RE_TEST(launcher_every_key_of_the_players_has_a_control) {
-    // What the engine reads of [Keyboard]. "active" of the device sections has no control: the engine drives by the
-    // keyboard only and writes it as the active one, mouse and joystick bindings of the original are not read.
-    // "PauseGame" is no key of a player: it stands in the game's own game.ini, which the original cannot change either.
+    // What the engine drives by (kKeyboardView). The other controls, devices and "active" of control<n>.ini are only
+    // kept by a save.
     std::vector<std::pair<std::string, std::string>> keys;
-    for (const std::string& key : matches(FUNK_CONTROLS_CPP, "get_string\\(\"Keyboard\", \"([A-Za-z]+)\""))
-        if (key != "active" && key != "PauseGame") keys.emplace_back("Keyboard", key);
+    for (const std::string& key : matches(FUNK_CONTROLS_CPP, "\\{\"([A-Za-z]+)\", &KeyBindings::"))
+        keys.emplace_back("Keyboard", key);
     check(keys.size() == 5, "the reader of the engine was read: " + std::to_string(keys.size()));
     Rig rig;
     for (const char* ini : {"control1", "control2"}) {
@@ -427,7 +426,7 @@ RE_TEST(launcher_and_game_share_the_keys) {
     // What the controls page of the game saved shows up, also a chord. Another save folder has other keys.
     funk::KeyBindings game_keys;
     game_keys.accelerate = {VK_CONTROL, '1'};
-    check(funk::save_player_keys(save, 1, game_keys), "the game saves");
+    check(funk::save_player_keys(rig.game, save, 1, game_keys), "the game saves");
     rig.launcher.reload();
     check(rig.value("p1_accelerate") == "Control 1" && rig.value("p1_fire").empty(),
           "the keys of the game: " + rig.value("p1_accelerate"));

@@ -45,6 +45,85 @@ RE_TEST(key_bindings_of_control_ini) {
     check(!funk::KeyBindings::down({0x11, '1'}, [](int key) { return key == '1'; }), "half a chord is not down");
 }
 
+namespace {
+
+std::string text_of(const std::filesystem::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+std::filesystem::path fresh_folder(const char* name) {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / name;
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    return folder;
+}
+
+// all six sections as the original saves them, the mouse active
+constexpr const char* kAllSections =
+    "[Keyboard]\r\nactive=false\r\nAccelerate=W Banana\r\nTrick2=Control 1\r\nPauseGame=P\r\n"
+    "[Mouse]\r\nactive=true\r\nAccelerate=yaxis-\r\n"
+    "[Joystick1]\r\nactive=false\r\nFire=button1 hat-up\r\n"
+    "[Joystick2]\r\nactive=false\r\nBrake=nonsense\r\n"
+    "[Joystick3]\r\nactive=false\r\n"
+    "[Joystick4]\r\nactive=false\r\nTurnLeft=raxis+\r\n";
+
+}  // namespace
+
+RE_TEST(key_bindings_of_all_devices_survive_a_save) {
+    const std::filesystem::path game = fresh_folder("funkflitzer_bindings_game");
+    const std::filesystem::path save = fresh_folder("funkflitzer_bindings_save");
+    std::ofstream(game / "control1.ini", std::ios::binary) << kAllSections;
+
+    // the first save takes over the game's file; no keys, so the mouse stays
+    check(funk::save_player_keys(game.string(), save.string(), 1, {}), "save");
+    check(text_of(save / "control1.ini") == kAllSections, "the same text");
+    check(text_of(game / "control1.ini") == kAllSections, "the game's file stays");
+
+    // bound keys make the keyboard active and keep everything else
+    funk::KeyBindings keys;
+    keys.accelerate = {'W'};
+    keys.fire = {0x11, '1'};
+    check(funk::save_player_keys(game.string(), save.string(), 1, keys), "save keys");
+    std::string expected = kAllSections;
+    expected.replace(expected.find("active=false"), 12, "active=true");
+    expected.replace(expected.find("active=true\r\nAccelerate=y"), 11, "active=false");
+    expected.insert(expected.find("Trick2="), "Fire=Control 1\r\n");
+    check(text_of(save / "control1.ini") == expected, "keyboard active, unknown words kept");
+
+    // the keyboard view: the last active section wins
+    check(funk::load_player_keys(game.string(), save.string(), 1).fire == keys.fire, "a chord");
+    funk::IniFile ini;
+    std::string error;
+    const std::string two = "[Mouse]\nactive=true\n[Joystick1]\nactive=TRUE\n";
+    check(ini.parse(funk::Blob{reinterpret_cast<const std::uint8_t*>(two.data()), two.size()}, error), error);
+    check(funk::load_control_bindings(ini).device == 2, "the last active wins");
+    std::filesystem::remove_all(game);
+    std::filesystem::remove_all(save);
+}
+
+RE_TEST(key_bindings_default_and_parsed_words) {
+    const std::filesystem::path save = fresh_folder("funkflitzer_bindings_default");
+    check(funk::save_control_bindings(save.string(), 2, funk::default_control_bindings(2)), "save");
+    const std::string text = text_of(save / "control2.ini");
+    check(text.find("[Keyboard]\r\nactive=true\r\nAccelerate=W\r\nBrake=Y\r\n") == 0, "player 2: " + text);
+    check(text.find("[Mouse]\r\nactive=false\r\nAccelerate=yaxis-\r\nBrake=yaxis+\r\nTurnLeft=xaxis-\r\n"
+                    "TurnRight=xaxis+\r\nFire=button1\r\n") != std::string::npos,
+          "the mouse: " + text);
+    std::filesystem::remove_all(save);
+
+    using Type = funk::Binding::Type;
+    const auto is = [](int device, const char* word, Type type, int code, int direction) {
+        const auto b = funk::parse_binding(device, word);
+        return b && b->type == type && b->code == code && b->direction == direction;
+    };
+    check(is(0, "space", Type::kKey, 0x20, 1) && is(1, "Button8", Type::kButton, 7, 1), "key and button");
+    check(is(2, "vaxis-", Type::kAxis, 5, -1) && is(2, "hat-left", Type::kHat, 4, 1), "axis and hat");
+    for (const char* word : {"", "button", "button9", "hat-", "qaxis+", "xaxis", "W"})
+        check(!funk::parse_binding(1, word), std::string("no binding: ") + word);
+    check(!funk::parse_binding(0, "button1"), "the keyboard has keys only");
+}
+
 RE_TEST(pause_keys_of_game_ini) {
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "funkflitzer_pause_keys";
     std::filesystem::remove_all(folder);

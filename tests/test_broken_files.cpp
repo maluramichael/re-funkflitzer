@@ -279,6 +279,8 @@ bool use_ini(funk::Blob b, std::string& error) {
     funk::IniFile ini;
     if (!ini.parse(b, error)) return false;
     funk::load_key_bindings(ini);
+    for (const auto& device : funk::load_control_bindings(ini).words)
+        for (const std::string& word : device) funk::parse_binding(1, word);
     ini.get_int("Prefs", "raceLength", 1);
     ini.get_double("Physics", "LogicTimeStep", 0.1f);
     return true;

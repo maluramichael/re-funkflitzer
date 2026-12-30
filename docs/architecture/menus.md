@@ -53,7 +53,7 @@ The volumes of the sound page are those of `funkflitzer.ini` `[sound]` in the wi
 ### Controls page
 
 The controls page (`prefs_controls.tbi`, opened by the main menu like the original) binds the keys of player 1 and 2 (`Session::keys`): a click on a field waits five seconds for a key, which then leaves every other control.
-"Save" writes `control<n>.ini` into the save folder, which `load_player_keys` reads over the game's own file; the race in the window gives the first human car the keys of player 1 and the second (against a friend) those of player 2.
+"Save" writes `control<n>.ini` into the save folder, which `load_player_keys` reads over the game's own file. Like the original's `ControlMap::Save` (0x00450170) it holds one section per device: the engine writes the five keys of `[Keyboard]` and keeps the rest (`data/controls`, `ControlBindings`); the race in the window gives the first human car the keys of player 1 and the second (against a friend) those of player 2.
 Only the keyboard: the mouse and joystick buttons of the page stay on the keyboard, the gamepad switches and the tuning page are hidden, a chord ("Control 1") can only come from the file since the menus see no key releases.
 The bars, the steering and the lamp of the page show the bound keys as they are held (`Session::key_down`, set by the window).
 
