@@ -71,7 +71,7 @@ jobs:
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
-          python -I tools/build_setup.py --version $version
+          python -I tools/build_setup.py --version $version --portable
           if ($LASTEXITCODE -ne 0) { throw "setup build failed" }
 
       # The setup holds engine and launcher as resources, the check looks into them.
@@ -82,6 +82,12 @@ jobs:
         with:
           name: ${{ env.PROJECT }}-setup
           path: .local/bin/${{ env.PROJECT }}-setup.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PROJECT }}-portable
+          path: .local/bin/${{ env.PROJECT }}-*-portable.zip
           if-no-files-found: error
 
 
@@ -104,7 +110,7 @@ jobs:
           path: .local/bin/${{ env.PROJECT }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
-  # Only a tag, and only when both downloads are there.
+  # Only a tag, and only when all downloads are there.
   release:
     needs: [build, linux]
     if: github.ref_type == 'tag'
@@ -121,4 +127,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" ".local/bin/$PROJECT-linux-x86_64.tar.gz" LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md
+          gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" ".local/bin/$PROJECT-linux-x86_64.tar.gz" LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md

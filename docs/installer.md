@@ -13,6 +13,10 @@ A Win32 program with one English dialog, built like the engine (v141_xp, static 
 5. Uninstall (button, or the Apps entry): both programs, `funkflitzer.log`, `funkflitzer-launcher.log`, `LICENSE.txt`, `NOTICE.txt`, shortcuts and Apps entry go. `funkflitzer.ini` and the folder `save` (players, keys) stay, and with them the install folder; without them the folder is removed too. The game folder is only read, never changed.
 6. Self-delete: the copy of the setup removes itself through a hidden `cmd` that tries to delete the file until it works (at most about 10 minutes), then removes the folder if it is empty. It starts after the last message box ("has been removed"), not earlier, so the exe is gone from memory by then however long the player takes to click OK.
 
+## Setup or zip
+
+The same files without an installer: `tools/build_setup.py --portable` packs `.local/bin/re-funkflitzer-<version>-portable.zip` with one folder `re-funkflitzer`: both programs, `LICENSE.txt`, `NOTICE.txt` and `README.txt` (`setup/portable-readme.txt`). The function and the list `PORTABLE` come from the re-playbook template. It writes nothing to the registry or the Start menu. CI builds it on every push and attaches it to a release.
+
 ## Silent mode and test switches
 
 ```

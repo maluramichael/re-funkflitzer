@@ -1,1 +1,5 @@
 * text=auto eol=lf
+# read in Notepad on Windows XP (portable zip)
+LICENSE text eol=crlf
+NOTICE text eol=crlf
+setup/portable-readme.txt text eol=crlf

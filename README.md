@@ -37,12 +37,12 @@ Bring your own copy of the game, the engine does the rest.
 ## Status
 
 <!-- status:start -->
-**34 of 41 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
+**35 of 42 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
 
 <p align="center">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
-<img src="docs/progress.svg" alt="34 of 41 known features tested" width="100%">
+<img src="docs/progress.svg" alt="35 of 42 known features tested" width="100%">
 </picture>
 </p>
 <!-- status:end -->
@@ -101,6 +101,8 @@ The pictures are from the engine itself and show data of the original game.
 1. Download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest) and run it. The file is not signed, so Windows SmartScreen may warn: click "More info", then "Run anyway".
 2. Choose the folder of your game in the setup: the one with `RCRacers.exe`, `RCRacers.tbv` and `Data`.
 3. Start re-funkflitzer and press Play in the launcher.
+
+**Without an installer:** releases also carry `re-funkflitzer-<version>-portable.zip`. Unzip it anywhere you can write to, start `funkflitzer-launcher.exe` and point it to the folder of your game. Settings and saves stay in that folder; to remove it, delete the folder.
 
 **What runs where.** It is a 32 bit program for Windows XP SP3 and later, so 64 bit Windows 10 and 11 run it. An XP machine has not been tried yet. The download is for Windows; on macOS and Linux you build it from source for now ([building](docs/building.md)), and on Linux it has not been tried on a real desktop.
 

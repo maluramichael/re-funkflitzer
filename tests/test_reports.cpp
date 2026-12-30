@@ -431,7 +431,47 @@ bool names_folder(const std::string& log, const fs::path& folder, const std::str
     return line.find(folder.string()) != std::string::npos && line.find(reason) != std::string::npos;
 }
 
+#ifdef _WIN32
+// The zip of tools/build_setup.py --portable in .local/bin, the last by name; a path that does not exist when there is
+// none, so the case below is skipped.
+const char* portable_zip() {
+    static const std::string zip = [] {
+        const fs::path bin = fs::path(FUNK_REPO_ROOT) / ".local/bin";
+        std::set<std::string> zips;
+        std::error_code ignored;
+        for (const auto& entry : fs::directory_iterator(bin, ignored)) {
+            const std::string name = entry.path().filename().string();
+            if (name.rfind("re-funkflitzer-", 0) == 0 && name.find("-portable.zip") != std::string::npos)
+                zips.insert(name);
+        }
+        return (bin / (zips.empty() ? "re-funkflitzer-portable.zip" : *zips.rbegin())).string();
+    }();
+    return zip.c_str();
+}
+#endif
+
 }  // namespace
+
+#ifdef _WIN32
+// A player asked for a download without an installer. The zip unpacks to one folder and the game in it starts, with
+// its log inside that folder and nothing in the one it was started from. A background run writes no funkflitzer.ini.
+RE_TEST_CASE_(report_portable_zip, true, portable_zip()) {
+    const TempFolder folder("zip");
+    const fs::path tar = fs::path(std::getenv("SystemRoot")) / "System32/tar.exe";  // Windows 10 and later
+    const std::optional<int> code =
+        run_program(tar, std::string("-xf \"") + portable_zip() + "\"", folder.path, folder.path);
+    check(code == 0, "tar unpacks " + std::string(portable_zip()));
+    check(entries(folder.path) == 1, "one top folder");
+    const fs::path unpacked = folder.path / "re-funkflitzer";
+    for (const char* name : {"funkflitzer.exe", "funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt", "README.txt"})
+        check(fs::exists(unpacked / name), std::string("in the zip: ") + name);
+    if (code != 0 || !fs::exists(unpacked / "funkflitzer.exe")) return;  // else the build is copied in and passes
+
+    const fs::path game = fs::absolute(game_dir);
+    const std::string log = start_from_elsewhere(unpacked, "-data \"" + game.string() + "\"", folder.path / "from");
+    check(names_folder(log, game, "command line"), "the unpacked game opens the folder: " + log);
+}
+#endif
 
 // Players unpack the game anywhere and start it without the launcher: the original's folder given by hand, the program
 // inside it, or the one the setup wrote down. Log (and settings) stay beside the program; a background run writes no

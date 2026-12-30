@@ -210,6 +210,7 @@
   "report_other_edition",
   "report_portable_game_runs_without_launcher",
   "report_portable_rules",
+  "report_portable_zip",
   "report_start_failure_log",
   "report_wide_screen",
   "resblock_finds_entries",
