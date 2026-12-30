@@ -145,6 +145,14 @@ void RacePicture::settle() {
     }
 }
 
+Point RacePicture::zoom_target() const {
+    if (!is_split() || sim_.vehicles.empty()) return scroll[0];
+    Point target;
+    follow_vehicle(camera_, sim_.vehicles[static_cast<std::size_t>(followed_[0])], view_width, view_height,
+                   track_.backdrop.width, track_.backdrop.height, target.x, target.y);
+    return target;
+}
+
 // Vehicles::DrawStatus (0x00421df0) draws g_startSign last: start.mod with the texture of the sign, no angles, the view
 // in the middle of the backdrop (flag 4), without the depth test (flag 8), every part transparent.
 void RacePicture::append_sign_calls(DrawList& list) {

@@ -55,6 +55,8 @@ void SoundSystem::apply(const SoundCommands& commands) {
             } else {
                 music_.stop();
             }
+        } else if (c.kind == SoundCommand::Kind::race_music) {
+            play_race_music();
         } else if (c.kind == SoundCommand::Kind::music_after) {
             after_ = {c.sound, c.priority};
         } else {
@@ -103,7 +105,17 @@ void SoundSystem::begin_race(const std::string& track, int music_id) {
         bank_.set_track_source(nullptr);
     }
     player_.set_racing(true);
-    if (!music_.play_race(music_id)) re::log_line("sound: no music for track %d", music_id % 1000 + 1);
+    race_music_id_ = music_id;
+}
+
+void SoundSystem::start_race_music() {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    play_race_music();
+}
+
+// with the mutex held
+void SoundSystem::play_race_music() {
+    if (!music_.play_race(race_music_id_)) re::log_line("sound: no music for track %d", race_music_id_ % 1000 + 1);
 }
 
 void SoundSystem::end_race(bool menu_music) {

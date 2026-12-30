@@ -516,6 +516,7 @@ int run_race_record(const Options& o) {
     sim.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(funk::Vec3{x, y, z}); };
     sim.sound.announcer_done = [&sound] { return sound.announcer_done(); };
     sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
+    sound.start_race_music();
     re::VideoRecorder recorder;
     if (!recorder.open(o.record, format)) return fail(recorder.error());
     re::VideoPacer pacer(62.5 / 60.0);

@@ -178,6 +178,7 @@ private:
         race.sound.loudness = [&picture](float x, float y, float z) { return picture.loudness(Vec3{x, y, z}); };
         race.sound.announcer_done = [sound] { return sound->announcer_done(); };
         sound->begin_race(track, race.game_ini.get_int(race.track_name, "MusicID", 0));
+        sound->start_race_music();
     }
 
     Recording& recording_;

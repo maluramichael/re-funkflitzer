@@ -35,9 +35,10 @@ public:
     // UpdateAnnouncements, then the next `frames` of the mix
     void mix(std::int16_t* out, std::size_t frames);
 
-    // The race of the track starts: its own sounds first, the effects at the volume of a race, the music of the track.
-    // `music_id` is MusicID of RCRacers.ini.
+    // The race of the track starts: its own sounds first, the effects at the volume of a race. `music_id` is MusicID of
+    // RCRacers.ini, its music begins with start_race_music or the command race_music.
     void begin_race(const std::string& track, int music_id);
+    void start_race_music();
     // CloseRace and StopAllSounds: nothing plays on, the menu music comes back if `menu_music`.
     void end_race(bool menu_music);
 
@@ -63,6 +64,7 @@ public:
 
 private:
     void stop_all_sounds();
+    void play_race_music();
     void log_film();
 
     std::mutex mutex_;
@@ -81,6 +83,7 @@ private:
     FilmSound film_;
     bool film_open_ = false;  // a film was given and not logged yet
     bool paused_ = false;
+    int race_music_id_ = 0;
 };
 
 }  // namespace funk::audio

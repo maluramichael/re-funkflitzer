@@ -40,6 +40,7 @@ add_library(funk_engine STATIC
   sim/pickups.cpp sim/pickups.h
   sim/grid.cpp sim/grid.h
   sim/race_hud.cpp sim/race_hud.h
+  sim/race_intro.cpp sim/race_intro.h
   sim/race_picture.cpp sim/race_picture.h
   sim/race_runner.cpp sim/race_runner.h
   sim/race_sim.cpp sim/race_sim.h

@@ -5,6 +5,7 @@
 #include <optional>
 #include <utility>
 
+#include "flow/tracks.h"
 #include "re/log.h"
 #include "re/vk.h"
 #include "sim/blend.h"
@@ -89,11 +90,48 @@ WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options, bool 
     return input;
 }
 
-// 0x00409c60: what is pressed ends a demo, moving the mouse does not. The pad is an addition.
-bool ends_demo(RaceWindow& window, const WindowInput& input) {
-    return !input.keys.empty() || input.pressed || input.held || input.right_pressed || input.right_held ||
-           !window.pad_menu_keys().empty();
+// A key or the left mouse button: Track::OnLoading (0x0041c100) goes on. The pad is an addition.
+bool pressed_something(RaceWindow& window, const WindowInput& input) {
+    return !input.keys.empty() || input.pressed || input.held || !window.pad_menu_keys().empty();
 }
+
+// 0x00409c60: what is pressed ends a demo, moving the mouse does not.
+bool ends_demo(RaceWindow& window, const WindowInput& input) {
+    return input.right_pressed || input.right_held || pressed_something(window, input);
+}
+
+// What leaves or stops the race, once per pass and the same on the loading screen as in the race.
+class LoopControls {
+public:
+    LoopControls(RaceWindow& window, const sim::RaceSim& race, const RaceLoopOptions& options)
+        : window_(window), race_(race), options_(options), pause_(race) {}
+
+    // false: the race is left, or over if finished().
+    bool update() {
+        const bool demo = race_.is_demo();
+        input_ = take_input(window_, options_, demo);
+        if (demo && (race_.is_over() || ends_demo(window_, input_))) return false;
+        if (options_.menu != nullptr && options_.menu->has_jump()) return false;  // the teleporter: another race
+        if (options_.devices == nullptr || demo) return true;
+        const bool pause_down = KeyBindings::down(options_.pause_keys, [this](int vk) { return window_.key_down(vk); });
+        const RacePause::Outcome outcome = pause_.update(input_.keys, pause_down, menu_open());
+        finished_ = outcome == RacePause::Outcome::Finish;
+        return outcome == RacePause::Outcome::GoOn;
+    }
+
+    const WindowInput& input() const { return input_; }
+    bool menu_open() const { return options_.menu != nullptr && options_.menu->is_open(); }
+    bool finished() const { return finished_; }
+    const RacePause& pause() const { return pause_; }
+
+private:
+    RaceWindow& window_;
+    const sim::RaceSim& race_;
+    const RaceLoopOptions& options_;
+    RacePause pause_;
+    WindowInput input_;
+    bool finished_ = false;
+};
 
 // OnInput: the devices, joysticks and pads of the human cars, once per pass before the steps, as in the original
 void steer(RaceWindow& window, sim::RaceSim& race, const RaceLoopOptions& options) {
@@ -139,7 +177,62 @@ IndexedImage draw_frame(sim::RacePicture& picture, const Track& track, const sim
     return frame;
 }
 
+// The loading screen and the zoom into the track. As in the original (Race::Draw, 0x00413b20) a pause or the question
+// after Escape does not stop it, the race then begins with it. false: the race is left.
+bool run_intro(RaceWindow& window, LoopControls& controls, sim::RaceSim& race, sim::RacePicture& picture,
+               const Track& track, const RaceLoopOptions& options) {
+    sim::RaceIntro& intro = *options.intro;
+    using State = sim::RaceIntro::State;
+    window.take_input();  // Race::Start (0x00413800) empties the key queue
+    RaceView view{picture.view_width, picture.view_height, 1.0f};
+    auto last = options.clock();
+    std::chrono::steady_clock::duration owed{0};
+    while (window.pump()) {
+        if (!controls.update()) return false;
+        const bool menu_open = controls.menu_open();
+        const auto now = options.clock();
+        if (!menu_open) owed += now - last;
+        last = now;
+        const State before = intro.state();
+        const int frames = static_cast<int>(owed / kStep);
+        owed %= kStep;
+        if (!menu_open) intro.update(frames, pressed_something(window, controls.input()), race.sound);
+        if (options.sound != nullptr) {
+            options.sound->set_paused(menu_open);
+            options.sound->apply(race.sound.take());
+        }
+        if (intro.state() == State::Done) return true;
+
+        const bool resized = fit_view(window, options.zoom, track, picture, view);
+        const bool draws = options.draw_every_pass || menu_open || resized || frames > 0 || intro.state() != before;
+        bool drawn = false;
+        if (draws && intro.state() == State::Zoom) {
+            const IndexedImage frame =
+                intro.draw_zoom(track.backdrop, picture.zoom_target(), picture.view_width, picture.view_height);
+            drawn = window.show(frame, track.palette, view, menu_open ? options.menu : nullptr);
+        } else if (draws) {
+            const RaceView whole =
+                window_view(window.width(), window.height(), track.backdrop.width, track.backdrop.height, 1.0f, true);
+            drawn = window.show(intro.draw_loading(track.palette, options.fonts), track.palette, whole,
+                                menu_open ? options.menu : nullptr);
+        }
+        window.wait(drawn, menu_open);
+    }
+    return false;
+}
+
 }  // namespace
+
+bool load_intro(const RaceSetup& setup, const sim::RaceSim& race, const std::string& game_dir, sim::RaceIntro& intro) {
+    std::string error;
+    if (!intro.load(game_dir + "/Data", TrackList::cup_number(setup.track), error)) {
+        re::log_line("race %s: no loading screen: %s", setup.track.c_str(), error.c_str());
+        return false;
+    }
+    if (setup.kind == RaceKind::Cup)
+        intro.set_cup({setup.track_title, setup.cup_stage, setup.cup_heats, setup.cup_track}, race);
+    return true;
+}
 
 void connect_devices(Session& session, const sim::PlayerDevices& devices, std::function<bool(int)> key_down,
                      std::function<JoystickState(int)> joystick) {
@@ -159,6 +252,12 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
                    const RaceLoopOptions& options) {
     using Clock = std::chrono::steady_clock;
     if (options.sound != nullptr) connect_sound(race, picture, *options.sound);
+    LoopControls controls(window, race, options);
+    if (options.intro != nullptr) {
+        if (!run_intro(window, controls, race, picture, track, options)) return controls.finished();
+    } else if (options.sound != nullptr) {
+        options.sound->start_race_music();
+    }
     const bool original = options.zoom == nullptr;
     const Clock::time_point began = options.clock();
     Clock::time_point last = began;
@@ -168,21 +267,10 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
     RaceView view{picture.view_width, picture.view_height, 1.0f};
     sim::Blend blend;
     blend.remember(race, picture.scroll);  // for the pictures before the first step
-    RacePause pause(race);
-    bool finished = false;
-    const bool demo = race.is_demo();
+    const RacePause& pause = controls.pause();
     while (window.pump()) {
-        const WindowInput input = take_input(window, options, demo);
-        if (demo && (race.is_over() || ends_demo(window, input))) break;
-        if (options.menu != nullptr && options.menu->has_jump()) break;  // the teleporter leaves for another race
-        const bool menu_open = options.menu != nullptr && options.menu->is_open();
-        if (options.devices != nullptr && !demo) {
-            const bool pause_down =
-                KeyBindings::down(options.pause_keys, [&window](int vk) { return window.key_down(vk); });
-            const RacePause::Outcome outcome = pause.update(input.keys, pause_down, menu_open);
-            finished = outcome == RacePause::Outcome::Finish;
-            if (outcome != RacePause::Outcome::GoOn) break;
-        }
+        if (!controls.update()) break;
+        const bool menu_open = controls.menu_open();
         const bool paused = menu_open || pause.paused();
         if (options.sound != nullptr) options.sound->set_paused(paused);
         const Clock::time_point now = options.clock();
@@ -232,7 +320,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
                      std::chrono::duration<double>(options.clock() - began).count(),
                      std::chrono::duration<double, std::milli>(drawing).count() / pictures, player.lap, player.rank);
     }
-    return finished || race.is_over();
+    return controls.finished() || race.is_over();
 }
 
 }  // namespace funk

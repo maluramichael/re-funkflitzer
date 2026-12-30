@@ -62,3 +62,30 @@ The main menu starts it after 90 seconds in which the mouse neither moved nor wa
 - **End by itself:** every car that finishes a race of laps sets `g_endDelay` to 180 steps again (`Vehicle::Finish`, 0x0041deb0). At 0 the best car still on the course is finished, which starts the 180 steps anew. So the race is over three seconds after the last car, and those are at most three seconds apart. The two seconds the engine shows the finish of other races do not follow.
 - **Race by time:** only a human starts `g_endDelay` there, so such a demo runs until a key is pressed. The engine does the same.
 - Afterwards the main menu is back, without results.
+
+## The loading screen
+
+Every race begins with it, a demo too: `Race::Draw` (0x00413b20) calls `Track::OnLoading` (0x0041c100) instead of drawing the race as long as `Track::m_state` is not 0. `Track::OnFrame` (0x0041bbe0) runs before it in the same picture. The engine has it as `sim/race_intro`, for the races of the menus.
+
+| State | What happens |
+|---|---|
+| 4 | loads `loading<n>.bmx` (n = `GetTrackNumber`, 0x00430eb0, 1 to 8) and the palette, stops the music, starts the sound of the track |
+| 5 | draws `load<n>.bmx`, 800 x 600, scaled to the screen; in a cup `DrawRaceTitle` (0x0041c5b0) over it. The time counts from here |
+| 6, 7 | open the file of the track and copy it from the CD to `Data\swap.rbx`, 64 KB per picture. `DrawLoadingBar` (0x0041c500) shows frame `12 * copied / size` of the 13 |
+| 8 | full bar, reads the track |
+| 1 | unpacks backdrop and depth, moves the view to the first car |
+| 2 | waits until the announcer is silent and 300 frames of 16 ms are over, or a key or the left mouse button is pressed. Then the sound of the track stops and the music of the race begins |
+| 3 | the zoom, 60 frames |
+| 9 | the copy failed, the race ends |
+
+All pictures lie in `main.rbx`.
+
+- **Bar:** with the track in `Data\` or on the same drive nothing is copied (0x0041bca0 sets both sizes to 1), so the bar is full from its first picture on. The engine shows that: one picture without a bar, then the full one.
+- **Sound of the track:** numbers 3051 to 3058 (0x00462e90). They are pieces of 8 to 19 seconds, not a spoken name, they repeat and have the volume of the music (`PlayEffect`, 0x0040caa0). The announcer speaks in a cup only.
+- **Cup:** a stippled box of 400 x 150 in the middle with title, stage and "Rennen über %d Runde(n)", or the time. Before a qualifying the announcer says one of four lines (3224 to 3227) on the first and the fourth track, and the number of laps (1 to 7) or minutes (1, 3, 4). A heat has no words.
+- **Zoom:** `DrawBackdropPart` (0x004134e0) scales a part of the backdrop to the screen. Its corners move evenly from those of the whole backdrop to those of the view. Cars and texts are missing. The target is the first car in the undivided screen, also before a split race.
+- **Race clock:** the frames count on, but `Track::OnStep` keeps the step from script and cars. The recorded races begin at frame 368, which fits 300 + 60 frames and the few pictures of loading.
+- **Escape:** as soon as the track is read, Escape goes on to the zoom and asks at once; the question is drawn when the race is. Before that a race outside of a cup is left without a question. The engine reads the track before the loading screen and always asks.
+- **Additions of the engine:** a button of the game pad goes on too, the F10 menu stops the time, and a view that is not 4:3 begins the zoom with the largest part of its own shape.
+
+Read from the code, not compared with a recording of the original.

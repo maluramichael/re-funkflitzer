@@ -89,6 +89,8 @@ RaceResult SdlRaceRunner::run(const RaceSetup& setup) {
     options.menu = menu;
     options.performance = performance;
     options.sound = &sound_;
+    sim::RaceIntro intro;
+    if (load_intro(setup, race, game_dir_, intro)) options.intro = &intro;
     options.zoom = original ? nullptr : &zoom;
     options.fonts = hud ? &fonts : nullptr;
     options.names = setup.show_names;

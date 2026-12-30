@@ -123,6 +123,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     loop.menu = menu;
     loop.performance = performance;
     loop.sound = sound;
+    sim::RaceIntro intro;
+    if (load_intro(setup, race, game_dir_, intro)) loop.intro = &intro;
     loop.zoom = original ? nullptr : &zoom;
     loop.fonts = hud ? &fonts : nullptr;
     loop.names = setup.show_names;

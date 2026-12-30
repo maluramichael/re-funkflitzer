@@ -45,5 +45,7 @@ void draw_race_hud(std::vector<std::uint8_t>& pixels, int width, int height, con
 // The box in the middle of the whole picture while the race stands still (Race::Draw 0x00413b20): `text` in the large
 // font, 10 pixels of stippled black around it.
 void draw_race_notice(IndexedImage& frame, const Palette& palette, const HudFonts& fonts, const std::string& text);
+// DrawRaceTitle (0x0041c5b0): the three lines of a cup race in a darkened box in the middle of the loading picture.
+void draw_race_title(IndexedImage& frame, const Palette& palette, const HudFonts& fonts, const std::string (&lines)[3]);
 
 }  // namespace funk::sim

@@ -133,6 +133,16 @@ void put_overlay(std::vector<std::uint8_t>& pixels, const Image& overlay, const 
     }
 }
 
+// Surface::FillRect (0x0044c140) stippled in black. right and bottom belong to the box, which lies in the picture.
+void darken(IndexedImage& frame, const Palette& palette, const Rect& box) {
+    const std::uint8_t black = fixed_palette_index(palette, 0);
+    for (int y = box.y; y <= box.bottom; ++y) {
+        for (int x = box.x; x <= box.right; ++x) {
+            if (((x + y) & 1) != 0) frame.pixels[static_cast<std::size_t>(y) * frame.width + x] = black;
+        }
+    }
+}
+
 }  // namespace
 
 std::uint8_t fixed_palette_index(const Palette& palette, int fixed) {
@@ -225,14 +235,22 @@ void draw_race_notice(IndexedImage& frame, const Palette& palette, const HudFont
     const int top = std::max((height - text_h) / 2 - kMargin, 0);
     const int right = std::min((width + text_w) / 2 + kMargin, width - 1);
     const int bottom = std::min((height + text_h) / 2 + kMargin, height - 1);
-    const std::uint8_t black = fixed_palette_index(palette, 0);
-    for (int y = top; y <= bottom; ++y) {
-        for (int x = left; x <= right; ++x) {
-            if (((x + y) & 1) != 0) frame.pixels[static_cast<std::size_t>(y) * width + x] = black;
-        }
-    }
+    darken(frame, palette, {left, top, right, bottom});
     Image overlay(width, height, 0);
     print(overlay, fonts.large, text, 0, 0, fixed_color(16));
+    put_overlay(frame.pixels, overlay, palette);
+}
+
+void draw_race_title(IndexedImage& frame, const Palette& palette, const HudFonts& fonts,
+                     const std::string (&lines)[3]) {
+    const int center_x = frame.width / 2, center_y = frame.height / 2;
+    darken(frame, palette, {center_x - 200, center_y - 75, center_x + 200, center_y + 75});
+    Image overlay(frame.width, frame.height, 0);
+    int y = center_y - fonts.large.height * 3 / 2;
+    for (const std::string& line : lines) {
+        print(overlay, fonts.large, line, 0, y, fixed_color(16));
+        y += fonts.large.height + 1;
+    }
     put_overlay(frame.pixels, overlay, palette);
 }
 

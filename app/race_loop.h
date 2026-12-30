@@ -16,6 +16,7 @@
 #include "platform/input.h"
 #include "platform/pad.h"
 #include "sim/driver_input.h"
+#include "sim/race_intro.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
 #include "ui/internal_menu.h"
@@ -53,6 +54,7 @@ struct RaceLoopOptions {
     // The bindings of the humans and the mouse, which the loop moves. nullptr: the race of -track, the arrows or
     // W A S D drive, Escape and the pause key do nothing and the race stays after the finish.
     sim::PlayerDevices* devices = nullptr;
+    sim::RaceIntro* intro = nullptr;      // the loading screen before the race, nullptr: the race starts at once
     std::vector<int> pause_keys{'P'};     // load_pause_keys
     ui::InternalMenu* menu = nullptr;     // the F10 menu, the race stands still while it is open
     Performance* performance = nullptr;   // gets Ctrl+F11
@@ -71,6 +73,9 @@ struct RaceLoopOptions {
 // session.
 void connect_devices(Session& session, const sim::PlayerDevices& devices, std::function<bool(int)> key_down,
                      std::function<JoystickState(int)> joystick);
+
+// The loading screen of a race of the menus. false: its pictures are missing, the race starts without it.
+bool load_intro(const RaceSetup& setup, const sim::RaceSim& race, const std::string& game_dir, sim::RaceIntro& intro);
 
 // Runs the race until it is over (with `devices` two seconds longer, the finish stays on screen) or left: the
 // question after Escape, the closed window, the teleporter of the F10 menu, the end of `seconds`. true: it reached the

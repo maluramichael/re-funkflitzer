@@ -44,6 +44,8 @@ public:
     void follow();
     // SetView until the views stay (the start of a race has the views on their vehicles).
     void settle();
+    // Where the zoom of the loading screen ends: the first car in the undivided picture, also before a split race.
+    Point zoom_target() const;
     // GetLoudness (0x00412bc0): 0 outside of the views, 100 near the middle of the closest one, then less.
     int loudness(const Vec3& position) const;
     // The names next to the cars in a view, in pixels of its part. The own name blinks until the start.

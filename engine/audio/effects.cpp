@@ -118,6 +118,7 @@ void SoundPlayer::apply(const SoundCommand& command) {
             break;
         case SoundCommand::Kind::music:
         case SoundCommand::Kind::music_after:
+        case SoundCommand::Kind::race_music:
             break;  // the music is the player's own business (audio/music.h)
     }
 }

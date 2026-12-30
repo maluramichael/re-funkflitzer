@@ -258,6 +258,8 @@ RaceSetup CupRules::race(const PlayerFile& profile, const TrackList& tracks, int
     setup.easy = profile.difficulty == 0;
     setup.cup = TrackList::cup_number(track.name);
     setup.cup_track = cup.current;
+    setup.cup_stage = stage_name(cup);
+    setup.cup_heats = cup.in_heats;
     // Players::SetupViews (0x00427d30): the group of the player in the order of the cup, so the player comes first; the
     // position is the place on the grid
     for (std::size_t i = 0; i < cup.players.size(); ++i) {

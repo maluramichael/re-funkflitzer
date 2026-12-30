@@ -97,6 +97,7 @@ struct Race {
     funk::sim::PlayerDevices devices;
     funk::ui::InternalMenu menu;
     funk::RaceLoopOptions options;
+    funk::sim::RaceIntro intro;
     float zoom = 1.0f;
     std::vector<std::pair<long long, int>> presses;  // press_at
 
@@ -114,6 +115,11 @@ struct Race {
         options.clock = [this] { return window.now; };
     }
 
+    // As a race of the menus: the loading screen comes first.
+    void with_intro(const funk::RaceSetup& setup) {
+        check(funk::load_intro(setup, sim, session.game_dir, intro), "the loading screen of " + setup.track);
+        options.intro = &intro;
+    }
     bool run() { return funk::run_race_loop(window, sim, picture, track, options); }
     void close_after(milliseconds time) {
         window.on_pass = [this, time] { return window.elapsed() < time; };
@@ -161,6 +167,40 @@ private:
         return sim;
     }
 };
+
+funk::RaceSetup menu_race() {
+    funk::RaceSetup setup;
+    setup.track = "FROGPOND";
+    return setup;
+}
+
+constexpr bool kNothing = false, kKey = true;  // RaceIntro::update, pressed
+constexpr const char* kQualifying = "QUALIFIZIERUNG";
+
+funk::RaceSetup cup_race(int track, const std::string& stage) {
+    funk::RaceSetup setup = menu_race();
+    setup.kind = funk::RaceKind::Cup;
+    setup.track_title = "Froschteich";
+    setup.cup_stage = stage;
+    setup.cup_heats = stage != kQualifying;
+    setup.cup_track = track;
+    return setup;
+}
+
+// "start 3053 loop, stop 3053"
+std::string names_of(const funk::audio::SoundCommands& commands) {
+    using Kind = funk::audio::SoundCommand::Kind;
+    std::string out;
+    for (const funk::audio::SoundCommand& c : commands) {
+        const char* const kind = c.kind == Kind::start        ? "start"
+                                 : c.kind == Kind::stop       ? "stop"
+                                 : c.kind == Kind::music      ? "music"
+                                 : c.kind == Kind::race_music ? "race music"
+                                                              : "other";
+        out += (out.empty() ? "" : ", ") + std::string(kind) + " " + std::to_string(c.sound) + (c.loop ? " loop" : "");
+    }
+    return out;
+}
 
 std::string text(unsigned value) {
     return std::to_string(value);
@@ -557,4 +597,171 @@ RE_TEST_DATA(race_loop_ends_after_the_given_seconds) {
     race.close_after(milliseconds(10000));
     check(!race.run(), "no finish");
     check(race.window.elapsed() == milliseconds(500), std::to_string(race.window.elapsed().count()) + " ms");
+}
+
+RE_TEST_DATA(race_loop_begins_with_the_loading_screen) {
+    Race race(game_dir);
+    race.options.zoom = nullptr;
+    race.with_intro(menu_race());
+    const unsigned before = race.sim.frames;
+    const unsigned random = race.sim.random.state;
+    std::vector<std::vector<std::uint8_t>> shown;  // the first two pictures, the last of the loading and of the zoom
+    long long first_step = 0;
+    race.play(7000, [&](long long ms) {
+        if (ms == 4 || ms == 8 || ms == 4796 || ms == 5700) shown.push_back(race.window.last.pixels);
+        if (ms == 5700) check(race.sim.random.state == random, "nothing of the race has moved");
+        if (first_step == 0 && race.sim.frames != before) first_step = ms;
+    });
+    race.run();
+    // 300 and 60 frames of 16 ms, then the first step of the race
+    check(first_step >= 5760 && first_step <= 5800, "the first step at " + std::to_string(first_step) + " ms");
+    check(shown.size() == 4, "pictures " + std::to_string(shown.size()));
+    check(shown[0] != shown[1], "the bar comes with the second picture");
+    check(shown[1] == shown[2], "and stays");
+    check(shown[3] != shown[2], "the zoom");
+}
+
+RE_TEST_DATA(race_loop_loading_screen_asks_for_its_sounds_once) {
+    struct Case {
+        const char* name;
+        funk::RaceSetup setup;
+        const char* start;
+    };
+    for (const Case& c : {Case{"single", menu_race(), ""}, Case{"qualifying", cup_race(1, kQualifying), ", start 3228"},
+                          Case{"heat", cup_race(0, "A-HAUPT"), ""}}) {
+        const std::string name = c.name;
+        Race race(game_dir);
+        race.with_intro(c.setup);
+        funk::audio::SoundLog sound;
+        sound.enabled = true;
+        bool spoken = false;
+        sound.announcer_done = [&spoken] { return spoken; };
+        race.intro.update(0, kNothing, sound);
+        check(names_of(sound.take()) == std::string("music 0, start 3053 loop") + c.start, name + ": the start");
+        for (int i = 0; i < 400; ++i) race.intro.update(1, kKey, sound);
+        check(sound.take().empty() && race.intro.state() == funk::sim::RaceIntro::State::Bar,
+              name + ": waits for the announcer, also with a key");
+        spoken = true;
+        race.intro.update(1, kNothing, sound);
+        check(names_of(sound.take()) == "stop 3053, race music 0", name + ": the end");
+    }
+    // the first track of a cup has a line of its own before the laps
+    Race race(game_dir);
+    race.with_intro(cup_race(0, kQualifying));
+    funk::audio::SoundLog sound;
+    sound.enabled = true;
+    race.intro.update(0, kNothing, sound);
+    const funk::audio::SoundCommands commands = sound.take();
+    check(commands.size() == 4 && commands[2].sound >= 3224 && commands[2].sound <= 3227 && commands[3].sound == 3228,
+          names_of(commands));
+}
+
+RE_TEST_DATA(race_loop_loading_screen_is_heard) {
+    Race race(game_dir);
+    race.with_intro(menu_race());
+    funk::audio::SoundSystem sound(game_dir, {0, 0, 0, 100});  // the piece of the track has the volume of the music
+    sound.begin_race("FROGPOND", 0);
+    race.options.sound = &sound;
+    int peak = 0;
+    race.window.on_wait = [&] {
+        std::array<std::int16_t, 256> mixed{};
+        sound.mix(mixed.data(), mixed.size() / 2);
+        for (const std::int16_t sample : mixed) peak = std::max(peak, std::abs(int{sample}));
+    };
+    race.play(2000);
+    race.run();
+    check(peak > 0, "silent");
+}
+
+RE_TEST_DATA(race_loop_any_key_goes_on_from_the_loading_screen) {
+    struct Case {
+        const char* name;
+        std::function<void(FakeWindow&)> input;
+        bool goes_on;
+    };
+    for (const Case& c : {Case{"Space", [](FakeWindow& w) { w.press(re::kVkSpace); }, true},
+                          Case{"the left button", [](FakeWindow& w) { w.click(); }, true},
+                          Case{"the pad", [](FakeWindow& w) { w.press_on_the_pad(re::kVkReturn); }, true},
+                          Case{"the right button", [](FakeWindow& w) { w.right_click(); }, false}}) {
+        Race race(game_dir);
+        race.with_intro(menu_race());
+        const unsigned before = race.sim.frames;
+        race.play(1600, [&](long long ms) {
+            if (ms == 400) c.input(race.window);
+        });
+        race.run();
+        check((race.sim.frames != before) == c.goes_on, std::string(c.name) + ": the race runs or not");
+    }
+}
+
+RE_TEST_DATA(race_loop_question_waits_for_the_end_of_the_loading_screen) {
+    Race race(game_dir);
+    race.options.zoom = nullptr;
+    race.with_intro(menu_race());
+    const unsigned before = race.sim.frames;
+    race.press_at(400, re::kVkEscape);
+    race.press_at(2000, 'J');
+    bool question = false;
+    race.play(3000, [&](long long ms) {
+        if (ms == 1900) question = race.window.last.pixels == race.with_notice("Rennen verlassen? (J/N)");
+    });
+    check(!race.run() && race.window.elapsed() == milliseconds(2000), "J leaves the race");
+    check(question && race.sim.frames == before, "the race begins with the question");
+}
+
+RE_TEST_DATA(race_loop_loading_screen_stands_still_under_the_f10_menu) {
+    Race race(game_dir);
+    race.with_intro(menu_race());
+    const unsigned before = race.sim.frames;
+    race.press_at(400, re::kVkF10);
+    race.press_at(8000, re::kVkEscape);
+    bool menu = false;
+    race.play(13000, [&](long long ms) {
+        if (ms == 7000) menu = race.window.last_had_menu;
+        if (ms == 13000) check(race.sim.frames == before, "the time under the menu does not count");
+    });
+    race.run();
+    check(menu, "the menu is drawn");
+}
+
+RE_TEST_DATA(demo_race_loop_ends_on_the_loading_screen) {
+    Race race(game_dir, 4, funk::sim::kDemoMode);
+    race.with_intro(menu_race());
+    race.press_at(400, re::kVkSpace);
+    race.play(1000);
+    check(!race.run() && race.window.elapsed() == milliseconds(400), "a key ends the demo");
+}
+
+RE_TEST_DATA(race_loop_zoom_begins_with_the_whole_track_and_ends_in_the_view) {
+    const auto shows = [](const funk::Rect& r, int left, int top, int right, int bottom) {
+        return r.x == left && r.y == top && r.right == right && r.bottom == bottom;
+    };
+    funk::IndexedImage backdrop;
+    backdrop.width = 2400;
+    backdrop.height = 1800;
+    const funk::Point scroll{700, 900};
+    using funk::sim::zoom_part;
+    check(shows(zoom_part(0, backdrop, scroll, 800, 600), 0, 0, 2399, 1799), "the whole backdrop");
+    check(shows(zoom_part(30, backdrop, scroll, 800, 600), 350, 450, 1949, 1649), "half way");
+    check(shows(zoom_part(60, backdrop, scroll, 800, 600), 700, 900, 1499, 1499), "the view");
+    check(shows(zoom_part(0, backdrop, scroll, 1200, 600), 0, 300, 2399, 1499), "a wide view is not stretched");
+
+    // the last picture of the zoom is the backdrop at the place where the race begins, also before a split race
+    for (const int mode : {0, 2}) {
+        Race race(game_dir, 2, mode);
+        const funk::Point target = race.picture.zoom_target();
+        check(target.x >= 0 && target.x <= 1600 && target.y >= 0 && target.y <= 1200, "inside the backdrop");
+        if (mode == 0) check(target.x == race.picture.scroll[0].x && target.y == race.picture.scroll[0].y, "the view");
+    }
+}
+
+RE_TEST_DATA(race_loop_every_track_has_a_loading_screen) {
+    const std::string data = game_dir + "/Data";
+    std::string error;
+    for (int number = 1; number <= 8; ++number) {
+        funk::sim::RaceIntro intro;
+        check(intro.load(data, number, error), error);
+    }
+    funk::sim::RaceIntro intro;
+    check(!intro.load(data, 0, error) && !intro.load(data, 9, error), "another track has none");
 }
