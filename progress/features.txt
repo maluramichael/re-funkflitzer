@@ -38,7 +38,7 @@ Menus | Typed cheats | -
 Controls | Game pads | gamepad_layout,driver_keys_from_keyboard_and_pad
 Controls | Mouse driving | -
 Controls | Joystick and wheel | -
-Controls | Chord binding | -
+Controls | Chord binding | controls_page_binds_a_chord
 
 Extras | Launcher | launcher_every_switch_has_a_control,launcher_every_setting_has_a_control,launcher_starts_the_game_as_chosen
 Extras | Setup program | setup_checks_the_game_folder
