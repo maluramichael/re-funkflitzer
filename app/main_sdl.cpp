@@ -55,6 +55,7 @@
 #include "sdl_race.h"
 #include "sim/race_picture.h"
 #include "sim/race_sim.h"
+#include "start_log.h"
 #include "ui/menu_screen.h"
 #include "ui/performance.h"
 #include "world/track.h"
@@ -416,6 +417,7 @@ int run_menu(const Options& o) {
     // players, settings of the option pages and bound keys; never the game folder
     const std::string save = !o.save.empty() || unattended ? o.save : dir + "/save";
     funk::SdlJoysticks joysticks;  // of the controls page; the race window has its own
+    re::log_line("step: opening the game data");
     funk::ui::MenuScreen screen(o.game, save, &runner, !settings.skip_intro);
     std::string error;
     if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
@@ -540,6 +542,7 @@ int main(int argc, char** argv) {
 #else
     re::log_open(program_dir() + "/funkflitzer.log");  // beside the program, as on Windows
 #endif
+    funk::log_start(o.game);
     if (!o.import_music.empty()) {
         const funk::audio::CdImport done = funk::audio::import_cue(o.import_music, o.game);
         re::log_line("music from %s: %d tracks copied, %d already there", o.import_music.c_str(), done.written,

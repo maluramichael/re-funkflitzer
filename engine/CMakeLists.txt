@@ -5,7 +5,7 @@
 # data, world and gfx need no window and run headless in the tests.
 add_library(funk_engine STATIC
   audio/cd_import.cpp audio/cd_import.h audio/effects.cpp audio/effects.h audio/mixer.cpp audio/mixer.h audio/music.cpp audio/music.h audio/sound_bank.cpp audio/sound_bank.h audio/sound_command.h audio/sound_system.cpp audio/sound_system.h
-  core/background.h core/settings.cpp core/settings.h
+  core/background.h core/elapsed.h core/settings.cpp core/settings.h
   flow/cup.cpp flow/cup.h flow/field.cpp flow/field.h flow/opponents.h flow/sort_entries.h flow/players.cpp flow/players.h flow/race_setup.cpp flow/prefs.cpp flow/prefs.h flow/race_setup.h flow/session.h flow/tracks.cpp flow/tracks.h
   data/tbanim.cpp data/tbanim.h data/tbfont.cpp data/tbfont.h data/tbpage.cpp data/tbpage.h
   data/avi.cpp data/avi.h

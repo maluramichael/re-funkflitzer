@@ -1,5 +1,6 @@
 #include "audio/music.h"
 #include "re/ci_path.h"
+#include "re/log.h"
 
 #include <algorithm>
 #include <cctype>
@@ -182,7 +183,10 @@ bool Music::play(int track) {
     track_ = track;
     if (volume_ == 0) return false;
     const std::string path = find_music_file(game_dir_, track);
-    if (path.empty()) return false;
+    if (path.empty()) {
+        re::log_line("music: track %02d not found, left out", track);  // not every edition has the tracks as files
+        return false;
+    }
     std::unique_ptr<MusicSource> source = open_music_file(path, error_);
     if (!source) return false;
     mixer_.set_music_percent(volume_);

@@ -1,5 +1,6 @@
 #include "data/controls.h"
 #include "re/ci_path.h"
+#include "re/log.h"
 
 #include <array>
 #include <cctype>
@@ -386,8 +387,10 @@ KeyBindings load_player_keys(const std::string& game_dir, const std::string& sav
 
 ControlBindings load_player_controls(const std::string& game_dir, const std::string& save_dir, int player) {
     IniFile ini;
-    return read_ini(player_file(game_dir, save_dir, player), ini) ? load_control_bindings(ini)
-                                                                  : default_control_bindings(player);
+    if (read_ini(player_file(game_dir, save_dir, player), ini)) return load_control_bindings(ini);
+    // not every edition has the control files: the keys of the original's defaults
+    re::log_line("control%d.ini not found, left out: default keys", player);
+    return default_control_bindings(player);
 }
 
 void set_keys(ControlBindings& bindings, const KeyBindings& keys) {

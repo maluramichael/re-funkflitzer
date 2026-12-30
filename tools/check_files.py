@@ -20,6 +20,10 @@ FORBIDDEN = {".exe", ".dll", ".iso", ".bin", ".cue", ".zip", ".7z", ".rar", ".rb
 SOURCE = {".c", ".h", ".cpp", ".hpp", ".inl"}
 # The matching code in src/ is written by hand too: pseudo code of a decompiler and naked assembly are refused.
 DECOMPILED = re.compile(rb"__declspec\(naked\)|\b(?:FUN|DAT|LAB|PTR|sub|loc|dword|byte)_[0-9a-fA-F]{6,8}\b|\bundefined[1248]\b|\b__thiscall\b|\bin_(?:EAX|ECX|EDX)\b")
+# Inline assembly of the original in the code folders (GitHub issue 1). engine/sim/x87.cpp has our own x87 instructions.
+ASSEMBLY = re.compile(rb"\b__asm\b|\b_emit\b")
+CODE_FOLDERS = ("src/", "engine/", "app/", "launcher/", "setup/")
+OWN_ASSEMBLY = {"engine/sim/x87.cpp"}
 
 
 def problem(path: str, data: bytes) -> str | None:
@@ -34,6 +38,8 @@ def problem(path: str, data: bytes) -> str | None:
         return "a binary file"
     if suffix in SOURCE and (found := DECOMPILED.search(data)):
         return f"'{found[0].decode()}' looks like decompiled code"
+    if suffix in SOURCE and path.startswith(CODE_FOLDERS) and path not in OWN_ASSEMBLY and ASSEMBLY.search(data):
+        return "inline assembly (__asm, _emit) does not belong in the code folders"
     return None
 
 

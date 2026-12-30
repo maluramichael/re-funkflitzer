@@ -103,12 +103,14 @@ void Anim::draw_frame(Canvas& canvas, const AnimFrame& f, int x, int y, int flag
 
 bool Resources::open(const std::string& game_dir, std::string& error) {
     game_dir_ = game_dir;
+    // the two files every edition has; the rest (films, music, control files) the menus do without
+    const std::string hint = " (the game folder holds RCRacers.exe and Data; choose it with -game)";
     if (!volume_.load(game_dir + "/RCRacers.tbv")) {
-        error = volume_.error();
+        error = volume_.error() + hint;
         return false;
     }
     if (!main_.load(game_dir + "/Data/main.rbx")) {
-        error = main_.error();
+        error = main_.error() + hint;
         return false;
     }
     return true;

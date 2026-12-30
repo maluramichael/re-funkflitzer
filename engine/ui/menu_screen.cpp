@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "re/log.h"
+
 namespace funk::ui {
 
 namespace {
@@ -122,6 +124,7 @@ void MenuScreen::start_film() {
     film_ = std::make_unique<AviFilm>();
     std::string error;
     if (!film_->load(game_dir_ + "/Intro.avi", error)) {  // PlayVideoFile: no file, no film
+        re::log_line("no intro film: %s", error.c_str());
         film_.reset();
         return;
     }

@@ -27,6 +27,7 @@
 
 #include "audio/sound_system.h"
 #include "core/background.h"
+#include "core/elapsed.h"
 #include "core/settings.h"
 #include "data/controls.h"
 #include "flow_record.h"
@@ -49,6 +50,7 @@
 #include "sim/race_sim.h"
 #include "sim/resync.h"
 #include "sim/sim_dump.h"
+#include "start_log.h"
 #include "ui/menu_screen.h"
 #include "ui/performance.h"
 #include "ui/shot.h"
@@ -585,7 +587,9 @@ int run_menu(const Options& o) {
         // players, settings of the option pages and bound keys: -save, else a folder next to the exe; never the game
         // folder. Unattended runs write nothing unless -save asks for it.
         const std::string save = !o.save.empty() || unattended ? o.save : exe_dir() + "save";
+        re::log_line("step: opening the game data");
         funk::ui::MenuScreen screen(o.game, save, &runner, !settings.skip_intro);
+        if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
         screen.set_sound(sound.get());
         // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
         // them
@@ -607,7 +611,6 @@ int run_menu(const Options& o) {
             if (!unattended) funk::save_settings(ini, settings);
         };
         screen.blur_borders = d.blur_borders;
-        if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
         funk::ui::InternalHost host;
         host.settings = [&] {
             funk::Settings now = settings;
@@ -641,7 +644,7 @@ int run_menu(const Options& o) {
         };
         while (window.pump() && !screen.quit()) {
             const DWORD now = GetTickCount();
-            if (o.seconds > 0 && now - began >= o.seconds * 1000.0) break;
+            if (o.seconds > 0 && funk::elapsed_ms(now, began) >= o.seconds * 1000.0) break;
             funk::WindowInput input = window.take_input();
             runner.devices.take(input);
             performance.take_keys(input);
@@ -652,7 +655,7 @@ int run_menu(const Options& o) {
                     for (const int vk : keys) input.keys.push_back({vk, 0, false, false});
                 }
             }
-            screen.update(input, now - last_tick);
+            screen.update(input, funk::elapsed_ms(now, last_tick));
             last_tick = now;
             const int w = window.client_width(), h = window.client_height();
             const bool drawn = w > 0 && h > 0 && presenter->draw(screen.frame(w, h));
@@ -697,6 +700,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     }
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
+    funk::log_start(o.game);
     if (!o.import_music.empty()) {
         std::string from = o.import_music;
         funk::audio::CdImport done;
@@ -807,7 +811,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         while (window.pump()) {
             if (race_picture) {
                 const DWORD now = GetTickCount();
-                owed += now - last_tick;
+                owed += funk::elapsed_ms(now, last_tick);
                 last_tick = now;
                 if (owed > 160) owed = 160;
                 // Vehicle::OnInput once per frame (message 0x1001), then the steps the clock owes (0x1002)

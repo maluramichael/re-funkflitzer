@@ -6,7 +6,7 @@ add_executable(funkflitzer_test test_data.cpp test_depth.cpp test_camera.cpp tes
     test_avi.cpp test_sim_sound.cpp test_flow.cpp test_script_draw.cpp test_menu.cpp
     test_broken_files.cpp test_cd_import.cpp test_pad.cpp test_film_sound.cpp test_internal_menu.cpp
     test_split_screen.cpp test_vehicle_picture.cpp test_field.cpp
-    test_performance.cpp test_race_loop.cpp ${CMAKE_SOURCE_DIR}/app/race_loop.cpp)
+    test_performance.cpp test_race_loop.cpp test_reports.cpp ${CMAKE_SOURCE_DIR}/app/race_loop.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_engine anvil::core)
 re_test_main(funkflitzer_test FUNKFLITZER Data/frogpond.rbx)
 # test_hud.cpp draws the race picture of the videos (app/video_race_picture.h), test_race_loop.cpp runs app/race_loop.
@@ -15,6 +15,8 @@ target_include_directories(funkflitzer_test PRIVATE ${CMAKE_SOURCE_DIR}/app)
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_CONTROLS_CPP="${CMAKE_SOURCE_DIR}/engine/data/controls.cpp")
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_SETTINGS_CPP="${CMAKE_SOURCE_DIR}/engine/core/settings.cpp")
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_MAIN_CPP="${CMAKE_SOURCE_DIR}/app/main.cpp")
+# test_reports.cpp looks through the code folders
+target_compile_definitions(funkflitzer_test PRIVATE FUNK_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 if(NOT WIN32)
   # the SDL program (Mac, Linux): keys, text and clicks come through anvil::sdl and app/sdl_input.cpp, the
   # game pad through app/sdl_gamepad.cpp, the joysticks through app/sdl_joystick.cpp

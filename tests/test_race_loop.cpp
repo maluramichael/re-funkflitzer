@@ -99,7 +99,7 @@ struct Race {
     explicit Race(const std::string& game_dir, int cars = 1)
         : picture(loaded(game_dir, cars), track, game_dir + "/Data"),
           session(game_dir, ""),
-          devices{session.bindings, {}},
+          devices{session.bindings, {}, false, false, {}},
           menu(game_dir, session, default_settings(), true) {
         picture.settle();
         session.key_down = [this](int vk) { return window.key_down(vk); };
@@ -181,6 +181,22 @@ RE_TEST_DATA(race_loop_steps_every_16_ms) {
         check(!race.run(), name + ": a closed window is no finish");
         check(race.sim.frames - before == 62, name + ": steps " + text(race.sim.frames - before));
         check(race.window.pictures == c.pictures, name + ": pictures " + std::to_string(race.window.pictures));
+    }
+}
+
+// A game froze after weeks of uptime (report kind "long uptime"): the clock of the loop starts 60 days after the start
+// of the system, past the 49.7 days of a counter of 32 bit, and the race steps as at zero.
+RE_TEST_DATA(report_long_uptime_race_loop) {
+    for (const long long hours : {0LL, 28LL * 24, 60LL * 24}) {
+        Race race(game_dir);
+        const Time base = Time{} + std::chrono::hours(hours);
+        race.window.now = base;
+        race.window.on_pass = [&] { return race.window.now - base < milliseconds(1000); };
+        race.options.zoom = nullptr;
+        const unsigned before = race.sim.frames;
+        race.run();
+        check(race.sim.frames - before == 62,
+              "after " + std::to_string(hours / 24) + " days: steps " + text(race.sim.frames - before));
     }
 }
 
