@@ -52,10 +52,13 @@ The volumes of the sound page are those of `funkflitzer.ini` `[sound]` in the wi
 
 ### Controls page
 
-The controls page (`prefs_controls.tbi`, opened by the main menu like the original) chooses the device of player 1 and 2 and binds it (`Session::bindings`): a click on a field waits five seconds for a key or for the mouse, and what it gets leaves every other driving and trick control of both players (`BindingCapture::Finish`, `0x00429ff0`).
+The controls page (`prefs_controls.tbi`, opened by the main menu like the original) chooses the device of player 1 and 2 and binds it (`Session::bindings`): a click on a field waits five seconds for a key, the mouse or the joystick, and what it gets leaves every other driving and trick control of both players (`BindingCapture::Finish`, `0x00429ff0`).
 "Save" writes `control<n>.ini` into the save folder, which `load_player_controls` reads over the game's own file. Like the original's `ControlMap::Save` (0x00450170) it holds one section per device and marks the active one (`data/controls`, `ControlBindings`); the race in the window gives the first human car the bindings of player 1 and the second (against a friend) those of player 2.
 "Defaults" of every option page also resets device and bindings (`SetDefaultControls`, `0x004216b0`).
-The page cannot bind a joystick yet: its button chooses the keyboard, as the original does when the device is not there (`SelectBindingPlayer`, `0x0042abb0`); the gamepad switches and the tuning page are hidden.
+The joystick button chooses the first joystick if it is there, else the keyboard stays (`SelectBindingPlayer`, `0x0042abb0`); joysticks 2 to 4 are not offered, as in the original, but a file may name them.
+With Joystick1 the page shows the switch "Game Pad" (`SelectDevice`, `0x0042aad0`); force feedback and the tuning page stay hidden.
+The switch (`OnSettingSwitch`, `0x0042ac40`) resets the bindings of the player, keeps the joystick active and is saved as `[Prefs] GamePad`; with it on, every input above 0.1 counts as 1 and the defaults are button1 accelerate, button2 brake, button8 fire (`Vehicle::OnInput`, `0x0041e7f0`, `SetDefaultControls`, `0x004216b0`).
+A field waiting for the joystick leaves out the axes that are off centre when it starts, takes an axis above 0.1, the hat and a button that goes down, which waits for its release like a mouse button (`BindingCapture::OnInput`, `0x0042a150`); meanwhile a gamepad sends no menu keys.
 A field binds one input or a chord ("Control 1"): after Shift, Control, Alt or a mouse button it waits for a second input or for the release, which binds the first alone (`BindingCapture::OnInput`, `0x0042a150`).
 The bars, the steering and the lamp of the page show how far the controls are held (`Session::control_value`, set by the window).
 

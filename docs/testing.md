@@ -32,7 +32,7 @@ For the circuit mode (qualifying, upgrades, rankings) there is a longer [video o
 
 ## What can be played
 
-A single race against the computer, probably the whole circuit mode from signing in to the winners' podium, and two players against each other (the keys are set on the page before the race, on the controls page or in the launcher). Two players have one half of the screen each, the page before the race chooses the sides. Not there yet: choosing a joystick on the controls page (it drives through `control1.ini`, see the [manual](manual.md)).
+A single race against the computer, probably the whole circuit mode from signing in to the winners' podium, and two players against each other (the keys are set on the page before the race, on the controls page or in the launcher). Two players have one half of the screen each, the page before the race chooses the sides. A joystick or wheel is chosen and bound on the controls page (see the [manual](manual.md)); nobody has tried it with a real one.
 
 ## What to look at
 
