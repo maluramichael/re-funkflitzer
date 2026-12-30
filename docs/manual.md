@@ -2,7 +2,7 @@
 
 ## Install
 
-On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest); on macOS and Linux, [build it](building.md).
+On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest); on Linux, take `re-funkflitzer-linux-x86_64.tar.gz` from the same page ([Linux](#linux)); on macOS, [build it](building.md).
 
 The setup installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. It is not signed, so SmartScreen may warn when you start it. Details: [installer](installer.md).
 
@@ -60,7 +60,7 @@ The Mac program is built from source ([building](building.md)). It takes the dat
 
 ## Linux
 
-The game and its launcher are built from source ([building](building.md)). Copy `funkflitzer` and `funkflitzer-launcher` from the `app` folder of the build into a copy of your game folder and start the launcher: it finds the data beside it and Play starts the game from there. Upper and lower case of the data file names does not matter.
+Releases carry `re-funkflitzer-linux-x86_64.tar.gz` (glibc 2.28 or newer): unpack it to a folder you may write to, start `funkflitzer-launcher` and choose a copy of your game folder; `README.txt` in the archive has the details. Built from source ([building](building.md)), the two programs are in the `app` folder of the build. Upper and lower case of the data file names does not matter.
 
 Window mode, window size, the borders around the menus, the volumes, intro films, original mode, keys, cheats, zoom and VSync work as on Windows. The renderer is greyed, and the other limits are those of macOS above. "Browse" opens the folder dialog of `zenity` or `kdialog`; without either, type the folder. The music CD is not read from a drive: choose the `.cue` of a CD image.
 
