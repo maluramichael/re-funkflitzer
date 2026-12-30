@@ -38,9 +38,9 @@ The setup is a GUI program, so PowerShell does not wait for it: use `Start-Proce
 - **No SHA-256 comparison.** The engine only reads data files and does not care which version of `RCRacers.exe` lies next to it. A hash check would report working installations as unknown, so only presence and a size above zero are checked. The playbook allows this. A damaged file shows up when the engine loads it.
 - **Per user, not next to the game.** The engine writes `funkflitzer.ini`, `funkflitzer.log` and `save` next to itself, which needs a writable folder. The game folder may lie under Program Files.
 - **Manifest `asInvoker`.** Without a manifest Windows takes a program with "setup" in its name for an installer and asks for admin rights.
-- **No own icon yet.** The engine has none, so shortcuts and `DisplayIcon` point at the launcher exe.
+- **Icon.** `setup/setup.rc` embeds `app/windows/funkflitzer.ico`. Shortcuts and `DisplayIcon` point at the launcher exe.
 - **Dialog code of its own.** The launcher is anvil's, the setup still has its own short Win32 dialog.
-- **Version.** `-DFUNKFLITZER_VERSION=x.y.z` at configure time, default `dev` (title bar and `DisplayVersion`). There is no `tools/build.ps1` in this repository yet; the release workflow of the other projects is not set up here.
+- **Version.** `-DFUNKFLITZER_VERSION=x.y.z` at configure time, default `dev` (title bar and `DisplayVersion`). `tools/build_setup.py --version x.y.z` builds the setup with it. `tools/release.py` tags `v<version>` from the `project()` line of `CMakeLists.txt`, and `.github/workflows/build.yml` publishes the setup for that tag.
 - **Unsigned.** SmartScreen warns the first time a downloaded copy starts: "More info", "Run anyway".
 
 ## Tests

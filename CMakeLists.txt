@@ -1,5 +1,5 @@
 # Own engine for Funk-Flitzer (engine/, app/, tests/), next to the matching decompilation in src/, which builds with
-# tools/build.py and Visual C++ 6.0 and is not part of this CMake project.
+# tools/build_match.py and Visual C++ 6.0 and is not part of this CMake project.
 # Windows XP SP3 (32 bit) and later: Visual Studio 2022 with toolset v141_xp, Win32, C++17, static runtime.
 #   cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
 #   cmake --build .local/build --config Release
@@ -8,7 +8,7 @@
 #   cmake --build .local/build-mac
 # Linux: the same SDL program and launcher as on the Mac (docs/building.md).
 cmake_minimum_required(VERSION 3.20)
-project(funkflitzer LANGUAGES CXX C)
+project(funkflitzer VERSION 0.1.0 LANGUAGES CXX C)
 
 # The check builds of tools/check.py (RE_CHECK = asan or leak) run with v143 and Ninja.
 if(MSVC)

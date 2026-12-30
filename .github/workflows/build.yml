@@ -1,22 +1,27 @@
-# Builds the own engine (engine/, app/, tests/) and runs the checks and tests without game data.
+# Builds the own engine (engine/, app/, tests/) and the setup and runs the checks and tests without game data.
+# A tag v* (tools/release.py) also makes the GitHub release.
 # The matching decompilation in src/ needs Visual C++ 6.0 and the original executable and is not built here.
-# Based on re-playbook/templates/.github/workflows/build.yml; installer and release follow later.
+# Based on re-playbook/templates/.github/workflows/build.yml.
 name: build
 
 on:
   push:
     branches: [master]
+    tags: ["v*"]
     paths-ignore: ["docs/**", "**.md", "src/**", "LICENSE", "NOTICE"]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # only for gh release create on a tag
 
 concurrency:
   group: build-${{ github.ref }}
   # On master a running build finishes and only the newest push waits: with many pushes in a row no run ever ended.
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  PROJECT: re-funkflitzer  # the setup is .local/bin/re-funkflitzer-setup.exe
 
 jobs:
   build:
@@ -27,6 +32,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # check.py compares with the state before the push
+
+      - name: Check progress
+        shell: pwsh
+        run: |
+          if ((Test-Path tools/progress.py) -and (Select-String -Quiet -SimpleMatch -- "--check" tools/progress.py)) { python -I tools/progress.py --check; if ($LASTEXITCODE -ne 0) { throw "progress is out of date" } }
 
       # No runner image has v141_xp and the Windows SDK 7.1A; installing takes a few minutes.
       - name: Install toolset v141_xp and SDK 7.1A
@@ -55,23 +65,29 @@ jobs:
           python -I tools/check.py --full --base $base
           if ($LASTEXITCODE -ne 0) { throw "tools/check.py failed" }
 
-      - name: Build engine, tests without game data
+      # On a tag v1.2.3 the version is 1.2.3, else dev-<commit>.
+      - name: Build engine and setup, tests without game data
         shell: pwsh
-        env:
-          FUNKFLITZER_BACKGROUND: "1"
         run: |
-          cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
-          if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
-          cmake --build .local/build --config Release -- /m /nologo /v:minimal /p:XPDeprecationWarning=false
-          if ($LASTEXITCODE -ne 0) { throw "build failed" }
-          .local/build/tests/Release/funkflitzer_test.exe .local/no-game-data
-          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
+          python -I tools/build_setup.py --version $version
+          if ($LASTEXITCODE -ne 0) { throw "setup build failed" }
 
+      # The setup holds engine and launcher as resources, the check looks into them.
       - name: Runs on Windows XP
-        run: python -I tools/xp_check.py .local/build/app/Release/funkflitzer.exe .local/build/app/Release/funkflitzer-launcher.exe
+        run: python -I tools/xp_check.py ".local/bin/${{ env.PROJECT }}-setup.exe"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: funkflitzer
-          path: .local/build/app/Release/funkflitzer.exe
+          name: ${{ env.PROJECT }}-setup
+          path: .local/bin/${{ env.PROJECT }}-setup.exe
           if-no-files-found: error
+
+      - name: Create the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME ".local/bin/$env:PROJECT-setup.exe" LICENSE NOTICE --title "$env:PROJECT $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file tools/release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
