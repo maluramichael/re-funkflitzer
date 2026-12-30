@@ -23,6 +23,7 @@ re-funkflitzer is a new engine in C++ for Funk-Flitzer (1999), next to a matchin
 | Tests | `.local/build/tests/Release/funkflitzer_test.exe <game folder>` |
 | Before a pull request | `uv run --no-project python -I tools/check.py` (macOS, Linux: `sh tools/check.sh`, format and lint only), `uv run --no-project python -I tools/check_files.py` |
 | Clean code ratchet, no file worse than `.sauber-basis.json` (clang-tidy part needs `tools/check.py --only tidy --all` once; macOS, Linux: add `--only text`) | `uv run --no-project python -I tools/sauber.py --gate` |
+| Progress list after a new feature (`progress/features.txt`); `--run` records a full run with game data (Windows) | `uv run --no-project python -I tools/progress.py [--run]`, `--check` in CI |
 | Matching code (Visual C++ 6.0) | `uv run tools/matching.py [address]` |
 
 Requirements: [docs/building.md](docs/building.md). Tests that need game data skip themselves without it, so "passed" with many skipped cases says little about the game: report the number of skipped cases. `tools/check.py` without `--full` builds no Debug build: after changes in `engine/` also run `--only asan,leak`, the Debug assertions on GitHub find accesses behind the end of a vector.

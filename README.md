@@ -14,7 +14,7 @@
 Radio controlled cars, eight tracks and whatever you can pick up on the way.<br>
 Bring your own copy of the game, the engine does the rest.
 
-[Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer) · [All our games](https://games.devnetik.de)
+[Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer) · [All our games](https://games.devnetik.de)
 
 </div>
 
@@ -36,6 +36,23 @@ Bring your own copy of the game, the engine does the rest.
 
 ## Status
 
+<!-- status:start -->
+**22 of 38 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
+
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
+<img src="docs/progress.svg" alt="22 of 38 known features tested" width="100%">
+</picture>
+</p>
+<!-- status:end -->
+
+Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
+
+Still missing in the engine: the mouse and joysticks of the original controls page. Music comes from a copy of the CD tracks.
+
+## Matching decompilation
+
 **257,292 of 326,488 bytes of game code match exactly (78.81 %), 1,500 of 1,741 functions.** As of 18 December 2026.
 
 The numbers count matching code, not how close the game feels to the original. In detail:
@@ -44,8 +61,6 @@ The numbers count matching code, not how close the game feels to the original. I
 - 192 drawing and sound routines (28,140 bytes, 8.6 % of the game code) were written in assembly by hand in the original. This repository has them in C++ only, so it contains no machine code of the game. `uv run tools/gen_asm.py <addresses>` writes the assembly back as `__asm` from your own `RCRacers.exe`, byte for byte (`uv run tools/strip_asm.py` removes it again); with it about 87 % of the bytes match.
 - The C runtime and the LZO library inside the executable are not part of these numbers.
 - The matching code also links to a program of its own that runs with the original game data, in C++ only: main menu, a race against the computer from the menu to the results screen, and saving and loading a cup. Where the original reads memory it does not own, the code is fixed and no longer matches (`Particles::Add`). Sound effects work; music does not, because the game plays CD audio tracks. LZO decompression is an own implementation of the format, not the original library.
-
-Still missing in the engine: the mouse and joysticks of the original controls page. Music comes from a copy of the CD tracks.
 
 Names of classes, functions and variables are invented, except where the executable gives them away.
 
