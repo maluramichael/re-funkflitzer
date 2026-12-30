@@ -8,6 +8,8 @@ This repository has two ways to the same game.
 The engine never compiles files from `src/`, loads no code from the original executable and uses no original DLLs.
 
 The engine reads every file format of the game and draws the race picture (backdrop, models, sprites, depth) at any window size.
+The sprites and props of the track scripts become draw calls in `engine/sim/script_draw`; the graphics options set the brightness of the track palette and leave out the ambient sprites.
+Escape and the pause key of a race are `RacePause` in `app/race_loop`.
 The simulation (`engine/sim`), the pickup boxes, the six weapons and the sound run, and so does the whole circuit mode (`flow/cup`).
 Mouse and joystick driving are missing.
 

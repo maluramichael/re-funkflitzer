@@ -14,14 +14,14 @@
 Radio controlled cars, eight tracks and whatever you can pick up on the way.<br>
 Bring your own copy of the game, the engine does the rest.
 
-[Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer) · [All our games](https://games.devnetik.de)
+**[Download](https://github.com/maluramichael/re-funkflitzer/releases/latest)** · [Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer) · [All our games](https://games.devnetik.de)
 
 </div>
 
 > [!WARNING]
 > **Brand new and barely tested.** We are pushing hard to get this playable, so expect bugs, crashes and things that feel wrong.
 >
-> **How far can you play?** Probably the whole circuit mode, from signing in to the winners' podium. There is no release yet, so you have to build it or grab the engine from the latest CI build.
+> **How far can you play?** Probably the whole circuit mode, from signing in to the winners' podium. Download the setup from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest) and try it with your own copy.
 >
 > **Testers and helpers wanted.** Do you remember how Funk-Flitzer (or 3-D Ultra Radio Control Racers) drove? Race a track next to the original and tell us what is off: the feel of the car, speeds, weapons, computer drivers or texts. You need your copy of the game, no code. [How to help with testing](docs/testing.md), or come and say hi on [Discord](https://malura.de/go/discord?ref=re-funkflitzer).
 
@@ -98,11 +98,15 @@ The pictures are from the engine itself and show data of the original game.
 
 ## Get started
 
-1. Get the engine: [build it](docs/building.md), or take `funkflitzer.exe` from the newest green run of the [build workflow](https://github.com/maluramichael/re-funkflitzer/actions/workflows/build.yml) (GitHub account needed, engine only, no launcher).
-2. Point it to your game: the folder with `Data` and `RCRacers.tbv`, for example `funkflitzer.exe -menu -game "E:\Funk Flitzer"`.
-3. Play. The launcher sets everything with the mouse.
+1. Download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest) and run it. The file is not signed, so Windows SmartScreen may warn: click "More info", then "Run anyway".
+2. Choose the folder of your game in the setup: the one with `RCRacers.exe`, `RCRacers.tbv` and `Data`.
+3. Start re-funkflitzer and press Play in the launcher.
 
-It is made for Windows XP and later and builds on macOS and Linux (there is no download for those yet; on Linux it has not been tried on a real desktop). It is developed against the German version, `RCRacers.exe` with SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`; other releases are not tested. An XP machine has not been tried yet. Everything else is in the [manual](docs/manual.md).
+**What runs where.** It is a 32 bit program for Windows XP SP3 and later, so 64 bit Windows 10 and 11 run it. An XP machine has not been tried yet. The download is for Windows; on macOS and Linux you build it from source for now ([building](docs/building.md)), and on Linux it has not been tried on a real desktop.
+
+**Which game.** It is developed against the German retail version, `RCRacers.exe` with SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`. Other editions are untried.
+
+**Something wrong?** [Open an issue](https://github.com/maluramichael/re-funkflitzer/issues/new/choose) and attach the log, `funkflitzer.log` beside the program. Everything else is in the [manual](docs/manual.md).
 
 ## Documentation
 

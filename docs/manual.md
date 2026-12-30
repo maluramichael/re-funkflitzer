@@ -2,9 +2,9 @@
 
 ## Install
 
-There is no release yet. [Build it](building.md), or take `funkflitzer.exe` from the newest green run of the [build workflow](https://github.com/maluramichael/re-funkflitzer/actions/workflows/build.yml).
+On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest); on macOS and Linux, [build it](building.md).
 
-Building the target `re-funkflitzer-setup` gives a setup that installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. It is not signed, so SmartScreen may warn when you start it. Details: [installer](installer.md).
+The setup installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. It is not signed, so SmartScreen may warn when you start it. Details: [installer](installer.md).
 
 The game folder is the one with `Data` and `RCRacers.tbv`. The engine only reads it: settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder.
 
@@ -24,9 +24,13 @@ The keys are those of the game (`control1.ini` and `control2.ini`); they can be 
 
 The mouse and the joystick buttons of the original controls page do nothing yet.
 
+In a race Escape asks before you leave, as in the original: J leaves, N or Escape drives on. The question is in German, like the game. Once every car has finished, Escape goes straight to the result. The pause key stops the race and starts it again: it is `PauseGame` in the section `[Keyboard]` of `game.ini` in the game folder, P if that is not set.
+
+The tracks have the sprites and props of the original, and the announcer says who has taken the lead.
+
 ## Options
 
-The options pages of the game (race, sound, graphics) work, and "Save" writes them into `RCRacers.ini` of the save folder. The picture settings of the launcher set window mode, window size, renderer (Direct3D 9 or GDI), zoom of the race view, the borders around the menus and VSync.
+The options pages of the game (race, sound, graphics) work, and "Save" writes them into `RCRacers.ini` of the save folder. The brightness slider of the graphics page changes the race picture, and "Animationen" switched off leaves out the ambient sprites of a track. The picture settings of the launcher set window mode, window size, renderer (Direct3D 9 or GDI), zoom of the race view, the borders around the menus and VSync.
 
 "Skip the intro films" is on by default. With it off, the logos and `Intro.avi` play first; a key or a click skips them. "Original mode" (`original = 1` in `funkflitzer.ini`, or `-original`) turns off what the engine adds: the films play, gamepads do nothing and the page before a race against a friend only shows the keys.
 
