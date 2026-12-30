@@ -13,14 +13,6 @@ Vec3 sub(const Vec3& a, const Vec3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-// GetKey, 0x004155c0: key frame `frame` (from 1, clamped to the last), none for frame 0.
-const ModelKey* key_of(const ModelPart& part, int frame) {
-    if (frame <= 0 || part.keys.empty()) return nullptr;
-    const int count = static_cast<int>(part.keys.size());
-    const int clamped = frame < count ? (frame <= 1 ? 1 : frame) : count;
-    return &part.keys[static_cast<std::size_t>(clamped) - 1];
-}
-
 // GetMesh, 0x00415610: the mesh of frame `frame` (from 1), none past the last or for frame 0.
 const ModelMesh* mesh_of(const ModelPart& part, int frame) {
     if (frame > 0 && frame <= static_cast<int>(part.frames.size())) {

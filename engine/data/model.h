@@ -66,4 +66,7 @@ struct Model {
 
 bool read_model(Blob mod, Model& out, std::string& error);
 
+// ModelData::GetKey (0x004155c0): key frame `frame` of a part (from 1, clamped to the last), none for frame 0.
+const ModelKey* key_of(const ModelPart& part, int frame);
+
 }  // namespace funk

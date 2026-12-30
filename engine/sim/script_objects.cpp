@@ -154,17 +154,12 @@ void ScriptVm::part_set_frame(TrackPart& part, int frame) {
     part.frame = clamp(frame, part.frame_count);
     part.position = part_center(sim_->track_model, part.part);
 
-    // ModelData::GetKey (0x004155c0): the key of the frame, the frame clamped to 1 .. key count
     const Model& model = sim_->track_model;
     if (part.part >= 0 && static_cast<std::size_t>(part.part) < model.parts.size()) {
-        const std::vector<ModelKey>& keys = model.parts[static_cast<std::size_t>(part.part)].keys;
-        if (part.frame > 0 && !keys.empty()) {
-            const auto count = static_cast<int>(keys.size());
-            const int clamped = part.frame < count ? (part.frame <= 1 ? 1 : part.frame) : count;
-            const Vec3& offset = keys[static_cast<std::size_t>(clamped - 1)].offset;
-            part.position.x = F(D(part.position.x) + offset.x);
-            part.position.y = F(D(part.position.y) + offset.y);
-            part.position.z = F(D(part.position.z) + offset.z);
+        if (const ModelKey* key = key_of(model.parts[static_cast<std::size_t>(part.part)], part.frame)) {
+            part.position.x = F(D(part.position.x) + key->offset.x);
+            part.position.y = F(D(part.position.y) + key->offset.y);
+            part.position.z = F(D(part.position.z) + key->offset.z);
         }
     }
 }

@@ -1,5 +1,6 @@
 #include "data/model.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace funk {
@@ -162,6 +163,11 @@ bool read_model(Blob mod, Model& out, std::string& error) {
         }
     }
     return true;
+}
+
+const ModelKey* key_of(const ModelPart& part, int frame) {
+    if (frame <= 0 || part.keys.empty()) return nullptr;
+    return &part.keys[std::min(static_cast<std::size_t>(frame), part.keys.size()) - 1];
 }
 
 }  // namespace funk
