@@ -439,6 +439,25 @@ RE_TEST(launcher_and_game_share_the_keys) {
     check(!rig.launcher.problems(false).empty() && !rig.launcher.save(), "no key is called Warp");
 }
 
+// While the mouse is active the keys are shown too, and a new one leaves the others.
+RE_TEST(launcher_keeps_the_keys_while_the_mouse_is_active) {
+    Rig rig;
+    check(write_file(join_path(rig.game, "control1.ini"), shipped("W", "Space")), "control1.ini");
+    rig.launcher.set("game_dir", rig.game);
+    const std::string save = join_path(rig.dir, "save");
+    funk::ControlBindings mouse = funk::load_player_controls(rig.game, save, 1);
+    mouse.device = funk::kMouseDevice;
+    check(funk::save_control_bindings(save, 1, mouse), "the game saves the mouse");
+    rig.launcher.reload();
+    check(rig.value("p1_fire") == "Space", "the keys next to the mouse: " + rig.value("p1_fire"));
+    rig.launcher.set("p1_accelerate", "K");
+    check(rig.launcher.save(), "save a key");
+    const funk::ControlBindings keyboard = funk::load_player_controls(rig.game, save, 1);
+    check(keyboard.device == funk::kKeyboardDevice && keyboard.active_words(funk::DriveControl::kAccelerate) == "K" &&
+              keyboard.active_words(funk::DriveControl::kFire) == "Space",
+          "the key makes the keyboard active");
+}
+
 // The files of a real installation, read by the launcher and by the engine.
 RE_TEST_DATA(launcher_shows_the_keys_of_the_installed_game) {
     Rig rig;

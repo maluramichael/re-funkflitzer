@@ -123,8 +123,7 @@ std::string binding_text(const std::vector<int>& keys);
 // an axis loses its sign ("yaxis" for "yaxis-") unless a button comes before it.
 std::string german_binding_text(const std::string& text);
 
-// The bindings of [Keyboard]; nothing if another device is the active one (a section with active=true), as
-// ControlMap::Load chooses m_device: the keyboard unless a section says otherwise.
+// The bindings of [Keyboard], also if another device is the active one.
 KeyBindings load_key_bindings(const IniFile& ini);
 // The same from a file; no keys if it cannot be read.
 KeyBindings load_key_bindings_file(const std::string& path);

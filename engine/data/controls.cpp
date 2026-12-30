@@ -357,7 +357,6 @@ bool KeyBindings::down(const std::vector<int>& keys, const std::function<bool(in
 KeyBindings load_key_bindings(const IniFile& ini) {
     const ControlBindings all = load_control_bindings(ini);
     KeyBindings b;
-    if (all.device != 0) return b;
     for (const KeyboardControl& control : kKeyboardView)
         b.*control.keys = parse_keys(all.words[0][control_index(control.name)]);
     return b;
@@ -388,7 +387,7 @@ ControlBindings load_player_controls(const std::string& game_dir, const std::str
 void set_keys(ControlBindings& bindings, const KeyBindings& keys) {
     bool any = false;
     for (const KeyboardControl& control : kKeyboardView) any = any || !(keys.*control.keys).empty();
-    // With another active device the callers hold no keys (load_key_bindings): that must not clear [Keyboard].
+    // no keys at all: the player drives with the other device, that must not clear [Keyboard]
     if (!any && bindings.device != 0) return;
     bindings.device = 0;
     for (const KeyboardControl& control : kKeyboardView) {

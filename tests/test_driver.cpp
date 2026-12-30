@@ -35,8 +35,8 @@ RE_TEST(key_bindings_of_control_ini) {
           "without an active key the keyboard is the device");
     check(keys_of("[Keyboard]\nactive=false\nAccelerate=W\n").accelerate.size() == 1,
           "active=false alone does not take the keyboard away");
-    check(keys_of("[Keyboard]\nactive=true\nAccelerate=W\n[Mouse]\nactive=true\n").accelerate.empty(),
-          "a later active device wins");
+    check(keys_of("[Keyboard]\nactive=true\nAccelerate=W\n[Mouse]\nactive=true\n").accelerate.size() == 1,
+          "the keys can be read while the mouse is active");
     check(funk::key_code("Control") == 0x11 && funk::key_code("1") == '1' && funk::key_code("Nope") == 0, "names");
 
     const auto only_w = [](int key) { return key == 'W'; };
