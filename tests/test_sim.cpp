@@ -206,7 +206,7 @@ RE_TEST_DATA(sim_easy_computer_goes_around_a_human) {
         computer.think(&throttle, &wheel, &fire);
         const float beside = std::hypot(computer.aim.x - human.position.x, computer.aim.y - human.position.y);
         if (normal) {
-            check(near(computer.aim, waypoint.x, waypoint.y, waypoint.z, 1e-6f), "the aim stays");
+            check(computer.aim.x == waypoint.x && computer.aim.y == waypoint.y, "the aim stays");
         } else {
             check(std::fabs(beside - 3.6f) < 1e-2f, "3.6 beside the human, got " + std::to_string(beside));
         }

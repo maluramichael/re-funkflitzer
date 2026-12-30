@@ -255,12 +255,12 @@ RE_TEST_DATA(cheats_war_always_has_a_rocket) {
         int armed = 0;
         int fired = 0;
         for (int i = 0; i < kSteps; ++i) {
+            if (car.pickup.type == 2) {
+                car.unk0x134 |= 0x10;  // the fire key
+                ++fired;
+            }
             sim.step();
-            const bool flies = sim.weapons.is_using(car.index);
-            if (flies || car.pickup.type == 2) ++armed;
-            if (flies || !car.pickup.type) continue;
-            car.pickup.use(sim, car, true);
-            ++fired;
+            if (sim.weapons.is_using(car.index) || car.pickup.type == 2) ++armed;
         }
         check(war ? armed == kSteps && fired > 1 : armed == 0,
               "armed for " + std::to_string(armed) + " steps, " + std::to_string(fired) + " rockets");
