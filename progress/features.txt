@@ -53,3 +53,4 @@ Extras | Video recording to mp4 | -
 Platforms | Windows XP | -
 Platforms | macOS build | -
 Platforms | Linux build | -
+Platforms | Linux download | -

@@ -68,4 +68,6 @@ Whoever sends a report that helps gets a place with their avatar in the [README]
 ## Also wanted
 
 - Does it run on a real Windows XP machine?
-- Does it run with your gamepad or wheel?
+- Does it run with your gamepad?
+- Do you have a wheel or a joystick? Choose it on the controls page, bind it, try the tuning page and drive a race. No real stick or wheel has been tried so far. Tell us the name of the device, which axes and buttons do what, and what happened.
+- Linux: does the download start on your real desktop, with picture and sound?

@@ -11,7 +11,7 @@ The engine reads every file format of the game and draws the race picture (backd
 The sprites and props of the track scripts become draw calls in `engine/sim/script_draw`; the graphics options set the brightness of the track palette and leave out the ambient sprites.
 Escape and the pause key of a race are `RacePause` in `app/race_loop`.
 The simulation (`engine/sim`), the pickup boxes, the six weapons and the sound run, and so does the whole circuit mode (`flow/cup`).
-The mouse drives as a stick (`sim/driver_input`, [race](architecture/race.md)); joystick driving through the bindings is missing.
+The mouse drives as a stick (`sim/driver_input`, [race](architecture/race.md)); joysticks and wheels drive through the bindings ([menus](architecture/menus.md#joysticks-and-wheels)).
 
 ## Layers
 
@@ -56,6 +56,13 @@ Three includes go against this order and are meant:
 | `launcher` | `funkflitzer-launcher.exe` and its controls (`funk_launcher`, below) | anvil launcher, core (settings), data (controls), platform (CD music) |
 | `setup` | `re-funkflitzer-setup.exe`, the installer (below) | anvil (background mode) |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
+
+## Input
+
+Each window fills a `WindowInput` per frame (`platform/input.h`): keys that went down and up, pointer, movement and whether the left and right button are held.
+The controls page needs the held buttons and releases to bind a chord.
+A race turns the device of each human into the driving keys with `driver_keys` (`sim/driver_input`): `control<n>.ini` names the active device, `DeviceInput` carries the mouse stick, the joystick and its tuning.
+Joysticks are read into a `JoystickState` by `platform/joystick` (winmm) or `app/sdl_joystick` (SDL).
 
 ## Data flow
 
@@ -168,8 +175,6 @@ For unattended runs `-background` with `-press <list>` (control ids, key names, 
 
 The sound of the race is the same as on Windows (`audio::SoundSystem`, pulled by `re::sdl::AudioOutput`, volumes from `[sound]` in `funkflitzer.ini` next to the program, `-background` opens no device, the mix runs on silently).
 When the intro film stops, both programs log `film sound: <s> given, <s> mixed, peak <n>`, so `-menu -original -background` shows whether the film is heard; the same holds on Windows, where `-seconds <n>` ends the hidden run (`tests/test_film_sound.cpp` starts both programs).
-What the Mac program lacks, unlike the Windows one: the exit question of the close box.
-
 ## Where things are
 
 | I want to | Look at |
