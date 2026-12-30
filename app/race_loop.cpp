@@ -78,7 +78,7 @@ private:
 // held keys instead.
 WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options) {
     WindowInput input = window.take_input();
-    if (options.mouse != nullptr) options.mouse->move(input.mouse_dx, input.mouse_dy);
+    if (options.devices != nullptr) options.devices->mouse.move(input.mouse_dx, input.mouse_dy);
     if (options.performance != nullptr) options.performance->take_keys(input);
     if (options.menu == nullptr) return input;
     if (options.menu->is_open()) {
@@ -93,8 +93,8 @@ void steer(RaceWindow& window, const WindowInput& input, sim::RaceSim& race, con
     const std::vector<int> players = race.players();
     sim::DeviceInput devices;
     devices.key_down = [&window](int vk) { return window.key_down(vk); };
-    if (options.mouse != nullptr) {
-        devices.mouse = *options.mouse;
+    if (options.devices != nullptr) {
+        devices.mouse = options.devices->mouse;
         devices.mouse_left = input.held;
         devices.mouse_right = input.right_held;
     }
@@ -102,7 +102,8 @@ void steer(RaceWindow& window, const WindowInput& input, sim::RaceSim& race, con
         sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[seat])];
         if (car.control == 2) continue;  // the autopilot drives it
         devices.pad = window.pad(static_cast<int>(seat));
-        car.on_input(sim::driver_keys(devices, options.controls != nullptr ? &(*options.controls)[seat] : nullptr));
+        car.on_input(
+            sim::driver_keys(devices, options.devices != nullptr ? &options.devices->bindings[seat] : nullptr));
     }
 }
 
@@ -153,7 +154,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
         const WindowInput input = take_input(window, options);
         if (options.menu != nullptr && options.menu->has_jump()) break;  // the teleporter leaves for another race
         const bool menu_open = options.menu != nullptr && options.menu->is_open();
-        if (options.controls != nullptr) {
+        if (options.devices != nullptr) {
             const bool pause_down =
                 KeyBindings::down(options.pause_keys, [&window](int vk) { return window.key_down(vk); });
             const RacePause::Outcome outcome = pause.update(input.keys, pause_down, menu_open);
@@ -178,7 +179,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
             stepped = true;
             if (options.sound != nullptr) options.sound->apply(race.sound.take());
         }
-        if (options.controls != nullptr && race.is_over()) {
+        if (options.devices != nullptr && race.is_over()) {
             if (!over_at || paused) over_at = now;
             if (now - *over_at > kFinishShown) break;
         }

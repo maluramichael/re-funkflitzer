@@ -590,16 +590,12 @@ int run_menu(const Options& o) {
         funk::Session& session = screen.flow().session();
         session.key_down = [&window](int vk) { return window.key_down(vk); };
         session.original = settings.original;
-        runner.controls = session.controls();
-        funk::Prefs& prefs = session.prefs;
-        prefs.sound_volume = settings.sound.sound;
-        prefs.engine_volume = settings.sound.engine;
-        prefs.announcer_volume = settings.sound.announcer;
-        prefs.music_volume = settings.sound.music;
+        runner.devices.bindings = session.controls();
+        session.prefs.set_volumes(settings.sound);
         screen.flow().on_prefs = [&](const funk::Prefs& p) {
-            settings.sound = {p.sound_volume, p.engine_volume, p.announcer_volume, p.music_volume};
+            settings.sound = p.volumes();
             if (sound) sound->set_volumes(volumes_of(settings.sound));
-            runner.controls = session.controls();
+            runner.devices.bindings = session.controls();
             if (!unattended) funk::save_settings(ini, settings);
         };
         screen.blur_borders = d.blur_borders;
@@ -616,7 +612,7 @@ int run_menu(const Options& o) {
             screen.blur_borders = settings.display.blur_borders;
             runner.zoom = settings.display.zoom;
             performance.apply(settings.display);
-            runner.controls = session.controls();
+            runner.devices.bindings = session.controls();
             if (sound) sound->set_volumes(volumes_of(settings.sound));
             if (!unattended) funk::save_settings(ini, settings);
         };
@@ -639,7 +635,7 @@ int run_menu(const Options& o) {
             const DWORD now = GetTickCount();
             if (o.seconds > 0 && now - began >= o.seconds * 1000.0) break;
             funk::WindowInput input = window.take_input();
-            runner.mouse.move(input.mouse_dx, input.mouse_dy);
+            runner.devices.mouse.move(input.mouse_dx, input.mouse_dy);
             performance.take_keys(input);
             if (!settings.original) {
                 for (const int vk : pad.menu_keys(window.hwnd())) input.keys.push_back({vk, 0, false, false});

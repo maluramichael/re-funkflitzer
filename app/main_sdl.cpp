@@ -434,7 +434,7 @@ int run_menu(const Options& o) {
         screen.blur_borders = settings.display.blur_borders;
         runner.zoom = settings.display.zoom;
         performance.apply(settings.display);
-        runner.controls = screen.flow().session().controls();
+        runner.devices.bindings = screen.flow().session().controls();
         sound.set_volumes(funk::volumes_of(settings.sound));
         if (!unattended) funk::save_settings(ini, settings);
     };
@@ -446,15 +446,11 @@ int run_menu(const Options& o) {
     funk::Session& session = screen.flow().session();
     session.key_down = [&window](int vk) { return window.key_down(vk); };
     session.original = settings.original;
-    runner.controls = session.controls();
-    funk::Prefs& prefs = session.prefs;
-    prefs.sound_volume = settings.sound.sound;
-    prefs.engine_volume = settings.sound.engine;
-    prefs.announcer_volume = settings.sound.announcer;
-    prefs.music_volume = settings.sound.music;
+    runner.devices.bindings = session.controls();
+    session.prefs.set_volumes(settings.sound);
     screen.flow().on_prefs = [&](const funk::Prefs& p) {
-        settings.sound = {p.sound_volume, p.engine_volume, p.announcer_volume, p.music_volume};
-        runner.controls = session.controls();
+        settings.sound = p.volumes();
+        runner.devices.bindings = session.controls();
         sound.set_volumes(funk::volumes_of(settings.sound));
         if (!unattended) funk::save_settings(ini, settings);
     };
@@ -478,7 +474,7 @@ int run_menu(const Options& o) {
         if (o.seconds > 0 && std::chrono::duration<double>(now - began).count() >= o.seconds) break;
         const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - began).count();
         funk::WindowInput frame_input = input.take(window);
-        runner.mouse.move(frame_input.mouse_dx, frame_input.mouse_dy);
+        runner.devices.mouse.move(frame_input.mouse_dx, frame_input.mouse_dy);
         performance.take_keys(frame_input);
         if (pad) {
             for (const int vk : pad->menu_keys(window)) frame_input.keys.push_back({vk, 0, false, false});

@@ -3,6 +3,8 @@
 // the race and the menus read. Defaults are SetDefaultSettings (0x42ef50).
 #include <string>
 
+#include "core/settings.h"
+
 namespace funk {
 
 struct Prefs {
@@ -29,6 +31,15 @@ struct Prefs {
     // SaveSettings (0x42ebf0): the [Prefs] section of <save_dir>/RCRacers.ini. The game's own file stays as it is.
     // false without a save folder or on a write error.
     bool save(const std::string& save_dir) const;
+
+    // The four volumes, which funkflitzer.ini [sound] keeps.
+    SoundSettings volumes() const { return {sound_volume, engine_volume, announcer_volume, music_volume}; }
+    void set_volumes(const SoundSettings& s) {
+        sound_volume = s.sound;
+        engine_volume = s.engine;
+        announcer_volume = s.announcer;
+        music_volume = s.music;
+    }
 };
 
 }  // namespace funk

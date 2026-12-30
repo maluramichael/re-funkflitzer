@@ -1,6 +1,7 @@
 #pragma once
 // What one human driver holds, from the active device of the player and the game pad. Both race windows (Windows, SDL)
 // use it.
+#include <array>
 #include <functional>
 
 #include "data/controls.h"
@@ -17,6 +18,12 @@ struct MouseStick {
     float y = 0;  // -1 to 1, down is positive
     // 100 pixels are a full deflection.
     void move(int dx, int dy);
+};
+
+// What player 1 and 2 drive with, kept from race to race.
+struct PlayerDevices {
+    std::array<ControlBindings, 2> bindings;
+    MouseStick mouse;  // the menus move it too
 };
 
 // The state of the devices in this pass.

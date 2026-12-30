@@ -1,12 +1,10 @@
 #pragma once
 // The race of the menu flow in the window: the field of the RaceSetup on the simulation, the keys of control1.ini for
 // the human car, the race picture scaled into the window. Returns when the race is over or the player leaves it.
-#include <array>
 #include <cstdint>
 #include <string>
 
 #include "audio/sound_system.h"
-#include "data/controls.h"
 #include "flow/race_setup.h"
 #include "platform/gamepad.h"
 #include "platform/presenter.h"
@@ -32,7 +30,7 @@ public:
     bool original = false;
     // the pads, shared with the menus; nullptr: no pads (original mode)
     Gamepad* pad = nullptr;
-    // the F10 menu; nullptr: none. It may change `zoom` and `controls` during a race.
+    // the F10 menu; nullptr: none. It may change `zoom` and `devices` during a race.
     ui::InternalMenu* menu = nullptr;
     Performance* performance = nullptr;  // Ctrl+F11 in the race; the presenter draws it
     float zoom;
@@ -42,8 +40,7 @@ public:
 
     // the bindings of the human cars, player 1 and 2: control<n>.ini of the game until the menus set those of the
     // controls page
-    std::array<ControlBindings, 2> controls;
-    sim::MouseStick mouse;  // the menus move it too
+    sim::PlayerDevices devices;
 
 private:
     bool racing_ = false;

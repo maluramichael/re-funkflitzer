@@ -48,12 +48,9 @@ public:
 };
 
 struct RaceLoopOptions {
-    // The bindings of the humans. nullptr: the race of -track, the arrows or W A S D drive, Escape and the pause key
-    // do nothing and the race stays after the finish.
-    const std::array<ControlBindings, 2>* controls = nullptr;
-    // Moved by the loop, drives the players whose active device is the mouse. It outlives the race: the original does
-    // not centre it for a new one. nullptr: no mouse.
-    sim::MouseStick* mouse = nullptr;
+    // The bindings of the humans and the mouse, which the loop moves. nullptr: the race of -track, the arrows or
+    // W A S D drive, Escape and the pause key do nothing and the race stays after the finish.
+    sim::PlayerDevices* devices = nullptr;
     std::vector<int> pause_keys{'P'};     // load_pause_keys
     ui::InternalMenu* menu = nullptr;     // the F10 menu, the race stands still while it is open
     Performance* performance = nullptr;   // gets Ctrl+F11
@@ -68,7 +65,7 @@ struct RaceLoopOptions {
     std::function<std::chrono::steady_clock::time_point()> clock = [] { return std::chrono::steady_clock::now(); };
 };
 
-// Runs the race until it is over (with `controls` two seconds longer, the finish stays on screen) or left: the
+// Runs the race until it is over (with `devices` two seconds longer, the finish stays on screen) or left: the
 // question after Escape, the closed window, the teleporter of the F10 menu, the end of `seconds`. true: it reached the
 // finish, however it ended.
 bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
