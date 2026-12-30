@@ -450,10 +450,12 @@ int run_menu(const Options& o) {
         [&](int index) { return joysticks.read(window, static_cast<std::size_t>(index)); });
     session.original = settings.original;
     runner.devices.bindings = session.bindings;
+    runner.devices.tuning = session.prefs.tuning;
     session.prefs.set_volumes(settings.sound);
     screen.flow().on_prefs = [&](const funk::Prefs& p) {
         settings.sound = p.volumes();
         runner.devices.bindings = session.bindings;
+        runner.devices.tuning = p.tuning;
         sound.set_volumes(funk::volumes_of(settings.sound));
         if (!unattended) funk::save_settings(ini, settings);
     };

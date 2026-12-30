@@ -52,18 +52,16 @@ bool is_down(const DeviceInput& input, int device, const Binding& binding) {
     return false;
 }
 
-// ControlMap::ScaleAxis (0x0044f810) with the 10 % and 100 % of g_controlInfo: nothing in the dead zone, 1 at the end.
-// Only the dead zone is stored as a float, the rest stays in registers.
-float scale_axis(float value) {
-    constexpr double kPercent = 0.01f;
-    constexpr float kDeadZone = static_cast<float>(10 * kPercent);
-    constexpr double kScale = 1.0 / (100 * kPercent - kDeadZone);
-    return static_cast<float>(std::max(0.0, std::fabs(static_cast<double>(value)) - kDeadZone) * kScale);
+// The tuning of a control; the others keep what g_controlInfo starts with.
+AxisTuning tuning_of(const Tuning& tuning, DriveControl control) {
+    const auto index = static_cast<std::size_t>(control);
+    return index < tuning.size() ? tuning[index] : AxisTuning{};
 }
 
 // ControlMap::GetControlValue (0x0044f8d0): every word of the active device has to be down, the first axis among them
 // gives the value.
 Held held_control(const DeviceInput& input, const ControlBindings& bindings, DriveControl control) {
+    const AxisTuning tuning = tuning_of(input.tuning, control);
     std::istringstream words(bindings.active_words(control));
     std::optional<float> axis;
     bool any = false;
@@ -74,12 +72,21 @@ Held held_control(const DeviceInput& input, const ControlBindings& bindings, Dri
         if (!is_down(input, bindings.device, *binding)) return {};
         any = true;
         if (!axis && binding->type == Binding::Type::kAxis)
-            axis = scale_axis(axis_value(input, bindings.device, *binding));
+            axis = scale_axis(axis_value(input, bindings.device, *binding), tuning.dead_spot, tuning.range);
     }
     return any ? Held{true, axis.value_or(1.0f)} : Held{};
 }
 
 }  // namespace
+
+// Only the dead zone is stored as a float, the rest stays in registers.
+float scale_axis(float value, int dead_spot, int range) {
+    constexpr double kPercent = 0.01f;
+    const float dead_zone = static_cast<float>(dead_spot * kPercent);
+    const double width = range * kPercent - dead_zone;
+    const double scale = width > 0.01f ? 1.0 / width : 100.0;  // as the original: a range that ends at the dead zone
+    return static_cast<float>(std::max(0.0, std::fabs(static_cast<double>(value)) - dead_zone) * scale);
+}
 
 void MouseStick::move(int dx, int dy) {
     // MoveAxis first stores the offset from the middle of the window and then overwrites it with this sum
@@ -98,7 +105,7 @@ void PlayerDevices::take(const WindowInput& input) {
 }
 
 DeviceInput PlayerDevices::state(std::function<bool(int)> key_down) const {
-    return {std::move(key_down), mouse, mouse_left, mouse_right, {}, {}};
+    return {std::move(key_down), mouse, mouse_left, mouse_right, {}, {}, tuning};
 }
 
 float control_value(const DeviceInput& input, const ControlBindings& bindings, DriveControl control) {

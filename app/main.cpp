@@ -597,11 +597,13 @@ int run_menu(const Options& o) {
             });
         session.original = settings.original;
         runner.devices.bindings = session.bindings;
+        runner.devices.tuning = session.prefs.tuning;
         session.prefs.set_volumes(settings.sound);
         screen.flow().on_prefs = [&](const funk::Prefs& p) {
             settings.sound = p.volumes();
             if (sound) sound->set_volumes(volumes_of(settings.sound));
             runner.devices.bindings = session.bindings;
+            runner.devices.tuning = p.tuning;
             if (!unattended) funk::save_settings(ini, settings);
         };
         screen.blur_borders = d.blur_borders;

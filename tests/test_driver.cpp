@@ -383,6 +383,56 @@ RE_TEST(driver_keys_from_the_joystick) {
     check(d.accelerate && d.right && d.fire, "with the keyboard the pad still drives");
 }
 
+// ControlMap::ScaleAxis (0x0044f810)
+RE_TEST(tuning_scale_axis) {
+    using funk::sim::scale_axis;
+    check(scale_axis(0.0f, 10, 100) == 0.0f && scale_axis(0.09f, 10, 100) == 0.0f, "nothing in the dead spot");
+    check(std::fabs(scale_axis(1.5f, 10, 100) - 1.5f / 0.9f + 0.1f / 0.9f) < 1e-4f,
+          "past the range it goes on, no clamp");
+    check(std::fabs(scale_axis(0.55f, 10, 100) - 0.5f) < 1e-5f, "linear between the dead spot and the range");
+    check(scale_axis(1.0f, 10, 100) == 1.0f, "1 at the range");
+    check(std::fabs(scale_axis(0.5f, 0, 50) - 1.0f) < 1e-5f, "a range of 50 is full at half");
+    check(std::fabs(scale_axis(0.3f, 20, 60) - 0.25f) < 1e-5f, "dead spot 20, range 60");
+    check(scale_axis(0.3f, 40, 40) == 0.0f && std::fabs(scale_axis(0.5f, 40, 40) - 10.0f) < 1e-3f,
+          "no width: the original's 100 times");
+    check(scale_axis(0.0f, 0, 100) == 0.0f, "no dead spot, no deflection");
+}
+
+RE_TEST(tuning_changes_what_the_joystick_holds) {
+    funk::ControlBindings bindings = funk::default_control_bindings(1);
+    bindings.device = 2;
+    funk::sim::DeviceInput input;
+    input.key_down = [](int) { return false; };
+    input.joystick.axis = {-0.55f, -1.0f};
+    funk::sim::DriverKeys d = funk::sim::driver_keys(input, &bindings);
+    check(std::fabs(d.left_value - 0.5f) < 1e-5f, "the defaults");
+    input.tuning[2] = {0, 50};  // TurnLeft
+    input.joystick.axis = {-0.5f, -1.0f};
+    d = funk::sim::driver_keys(input, &bindings);
+    check(std::fabs(d.left_value - 1.0f) < 1e-5f, "a range of 50 turns fully at 0.5");
+    check(d.accelerate_value == 1.0f, "accelerate has its own");
+    input.tuning[0] = {50, 100};  // Accelerate: -1 is at the end whatever the dead spot
+    input.joystick.axis = {0.0f, -0.75f};
+    d = funk::sim::driver_keys(input, &bindings);
+    check(std::fabs(d.accelerate_value - 0.5f) < 1e-5f, "the dead spot of accelerate");
+}
+
+// LoadSettings (0x42e830) and SaveSettings (0x42ebf0) keep [Tuning] of accelerate, brake and TurnLeft only
+RE_TEST(tuning_is_saved_without_turn_right) {
+    const std::string dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_tuning").string();
+    std::filesystem::remove_all(dir);
+    funk::Prefs prefs;
+    prefs.tuning = {funk::AxisTuning{20, 80}, funk::AxisTuning{30, 70}, funk::AxisTuning{40, 60},
+                    funk::AxisTuning{40, 60}};
+    check(prefs.save(dir), "save");
+    const funk::Prefs back = funk::Prefs::load("", dir);
+    check(back.tuning[0].dead_spot == 20 && back.tuning[0].range == 80, "accelerate");
+    check(back.tuning[1].dead_spot == 30 && back.tuning[1].range == 70, "brake");
+    check(back.tuning[2].dead_spot == 40 && back.tuning[2].range == 60, "TurnLeft");
+    check(back.tuning[3].dead_spot == 10 && back.tuning[3].range == 100, "TurnRight starts at the defaults");
+    std::filesystem::remove_all(dir);
+}
+
 RE_TEST(driver_keys_from_changed_joystick_bindings) {
     funk::ControlBindings bindings;
     bindings.device = 5;  // Joystick4

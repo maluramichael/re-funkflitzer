@@ -142,6 +142,7 @@ void connect_devices(Session& session, const sim::PlayerDevices& devices, std::f
     session.control_value = [&session, &devices](std::size_t player, DriveControl control) {
         const ControlBindings& bindings = session.bindings[player];
         sim::DeviceInput input = devices.state(session.key_down);
+        input.tuning = session.prefs.tuning;  // the tuning page shows what it sets before anything is saved
         if (bindings.device >= kFirstJoystick && session.joystick)
             input.joystick = session.joystick(bindings.device - kFirstJoystick);
         return sim::control_value(input, bindings, control);

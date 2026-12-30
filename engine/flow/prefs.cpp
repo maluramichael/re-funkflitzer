@@ -41,6 +41,11 @@ void read_into(Prefs& prefs, const std::string& path) {
     std::string error;
     if (bytes.empty() || !ini.parse({bytes.data(), bytes.size()}, error)) return;
     for (const auto& [key, field] : keys()) prefs.*field = ini.get_int("Prefs", key, prefs.*field);
+    for (std::size_t i = 0; i < kSavedTuning; ++i) {
+        const std::string name = kControlNames[i];
+        prefs.tuning[i].dead_spot = ini.get_int("Tuning", name + "DeadSpot", prefs.tuning[i].dead_spot);
+        prefs.tuning[i].range = ini.get_int("Tuning", name + "Range", prefs.tuning[i].range);
+    }
 }
 
 }  // namespace
@@ -59,6 +64,11 @@ bool Prefs::save(const std::string& save_dir) const {
     std::ofstream out(save_dir + "/RCRacers.ini", std::ios::binary);
     out << "[Prefs]\r\n";
     for (const auto& [key, field] : keys()) out << key << '=' << this->*field << "\r\n";
+    out << "\r\n[Tuning]\r\n";
+    for (std::size_t i = 0; i < kSavedTuning; ++i) {
+        out << kControlNames[i] << "DeadSpot=" << tuning[i].dead_spot << "\r\n";
+        out << kControlNames[i] << "Range=" << tuning[i].range << "\r\n";
+    }
     return static_cast<bool>(out);
 }
 

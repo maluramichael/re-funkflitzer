@@ -25,7 +25,7 @@ Sound | CD music from copied tracks | cd_image_tracks_become_music_files,audio_m
 Modes | Single race | menu_flow_from_main_menu_to_results_and_back,menu_flow_runs_a_simulated_race
 Modes | Race against a friend with split screen | split_screen_follows_both_players,split_screen_texts_of_both_players,menu_flow_keys_before_a_race_of_two
 Modes | Circuit mode with shop and podium | menu_flow_plays_a_whole_cup
-Modes | Tuning page | -
+Modes | Tuning page | tuning_page_sets_dead_spot_and_range,tuning_scale_axis,tuning_is_saved_without_turn_right
 
 Menus | Option pages | menu_flow_option_pages_save,menu_flow_option_pages_cancel
 Menus | Key binding | menu_flow_controls_page_binds_a_key,key_bindings_of_control_ini

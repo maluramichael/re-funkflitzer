@@ -29,6 +29,7 @@ struct DeviceInput {
     bool mouse_right = false;
     PadButtons pad;
     JoystickState joystick;  // the one the player drives with (ControlBindings::device), else at rest
+    Tuning tuning;           // the dead spots and ranges of the tuning page
 };
 
 // What player 1 and 2 drive with, kept from race to race.
@@ -37,11 +38,16 @@ struct PlayerDevices {
     MouseStick mouse;  // the menus move it too
     bool mouse_left = false;
     bool mouse_right = false;
+    Tuning tuning;  // the settings of the tuning page, kept by the window
     // The mouse since the last pass, in the menus and in a race.
     void take(const WindowInput& input);
     // The state for driver_keys and control_value, without the pad and the joystick.
     DeviceInput state(std::function<bool(int)> key_down) const;
 };
+
+// ControlMap::ScaleAxis (0x0044f810): how far an axis at `value` is held with the dead spot and range of its control in
+// percent: 0 up to the dead spot, 1 at the range and linear between.
+float scale_axis(float value, int dead_spot, int range);
 
 // ControlMap::GetValue (0x0044f980): how far the active device holds a control, 0 to 1.
 float control_value(const DeviceInput& input, const ControlBindings& bindings, DriveControl control);

@@ -60,6 +60,18 @@ inline constexpr std::array<const char*, 35> kControlNames{"Accelerate",
 // the controls the engine drives by, index into kControlNames
 enum class DriveControl { kAccelerate = 0, kBrake = 1, kTurnLeft = 2, kTurnRight = 3, kFire = 8 };
 
+// What the tuning page sets per axis control (ControlInfo::m_deadZone and m_saturation, g_controlInfo 0x0046dfa0), in
+// percent.
+struct AxisTuning {
+    int dead_spot = 10;  // nothing below it
+    int range = 100;     // the deflection that counts as full
+};
+// Accelerate, Brake, TurnLeft and TurnRight. The page shows one slider for both turns and gives both the value.
+using Tuning = std::array<AxisTuning, 4>;
+// the controls of the tuning that LoadSettings (0x42e830) and SaveSettings (0x42ebf0) keep: g_tunedControls is {1, 2,
+// 3} without TurnRight, which therefore starts every program at 10 and 100
+inline constexpr std::size_t kSavedTuning = 3;
+
 struct ControlBindings {
     int device = 0;  // the active one, index into kDeviceNames
     // per device and control (index into kControlNames) the words as the file has them, also unknown ones

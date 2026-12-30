@@ -603,6 +603,44 @@ struct JoystickPage {
     funk::ui::MenuFlow flow{resources, session, runner};
 };
 
+// The tuning button of the controls page (0x4ba, only with the joystick) opens prefs_tuning.tbi: a click on a slider
+// sets it, steering sets both turns, back goes to the controls page, defaults take them back.
+RE_TEST_DATA(tuning_page_sets_dead_spot_and_range) {
+    JoystickPage page(game_dir);
+    const auto hidden = [&] {
+        const funk::ui::Control* c = page.flow.current().page().find(0x4ba);
+        return c == nullptr || (c->flags & funk::ui::kFlagHidden) != 0;
+    };
+    check(hidden(), "the keyboard has no tuning");
+    check(click(page.flow, 0x4b9) == "prefs_controls.tbi" && !hidden(), "Joystick1 shows the tuning button");
+    check(click(page.flow, 0x4ba) == "prefs_tuning.tbi", "the tuning page: " + page.flow.page());
+    shot(page.flow, "prefs_tuning");
+    const auto at = [&](int id, int quarter) {
+        funk::ui::Control* c = page.flow.current().page().find(id);
+        check(c != nullptr, "the slider " + std::to_string(id));
+        if (c == nullptr) return;
+        MouseState m;
+        m.x = c->x + c->width * quarter / 4;
+        m.y = c->y + c->height / 2;
+        m.buttons = 2;
+        page.flow.step(m);
+        m.buttons = 0;
+        page.flow.step(m);
+    };
+    const funk::Tuning before = page.session.prefs.tuning;
+    check(before[0].dead_spot == 10 && before[0].range == 100, "the defaults");
+    at(0x643, 1);
+    at(0x645, 2);
+    at(0x644, 3);
+    const funk::Tuning& t = page.session.prefs.tuning;
+    check(t[0].dead_spot > 15 && t[0].dead_spot < 35, "accelerate dead spot at a quarter");
+    check(t[0].range > 40 && t[0].range < 60, "accelerate range at a half");
+    check(t[2].dead_spot > 65 && t[2].dead_spot < 85, "steering dead spot at three quarters");
+    check(t[3].dead_spot == t[2].dead_spot, "TurnRight follows TurnLeft");
+    check(t[1].dead_spot == 10, "the brake did not move");
+    check(click(page.flow, 0x641) == "prefs_controls.tbi", "back");
+}
+
 // The joystick button (OnDeviceButton, 0x42ab70) and the capture of an axis (BindingCapture::OnInput, 0x42a150).
 RE_TEST_DATA(controls_page_binds_a_joystick_axis) {
     JoystickPage page(game_dir);

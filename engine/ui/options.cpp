@@ -27,11 +27,16 @@ void PrefsPage::choice(const std::vector<int>& ids, int Prefs::* value, int offs
 }
 
 void PrefsPage::slider(int id, int Prefs::* value, int max) {
+    slider(id, [this, value]() -> int& { return session_.prefs.*value; }, max);
+}
+
+void PrefsPage::slider(int id, std::function<int&()> value, int max, std::function<void()> changed) {
     Control* c = page().find(id);
     if (c == nullptr) return;
     c->flags |= kFlagTick | kFlagFollow;
-    c->on_change = [this, value, max](Control& b, int in) {
-        int& v = session_.prefs.*value;
+    c->on_change = [this, value = std::move(value), max, changed = std::move(changed)](Control& b, int in) {
+        int& v = value();
+        const int before = v;
         if ((in & 1) && (page().mouse.buttons & 3) && b.width > 0)
             v = std::clamp((page().mouse.x - b.x) * (max + 1) / b.width, 0, max);
         const int count = static_cast<int>(b.frame_count);
@@ -45,6 +50,7 @@ void PrefsPage::slider(int id, int Prefs::* value, int max) {
         }
         b.frame = b.first_frame + static_cast<unsigned>(frame);
         b.redraw = 1;
+        if (changed && v != before) changed();
         return in;
     };
     c->on_change(*c, 0);
@@ -76,6 +82,51 @@ int PrefsPage::on_command(int id, int input) {
     return input;
 }
 
+float PrefsPage::value(DriveControl control) const {
+    return session_.control_value ? session_.control_value(static_cast<std::size_t>(session_.binding_player), control)
+                                  : 0.0f;
+}
+
+// DrawControlBar and DrawSteering show what the race reads: with the GamePad switch all or nothing
+float PrefsPage::level(DriveControl control) const {
+    const float held = value(control);
+    if (session_.prefs.game_pad == 0) return held;
+    return held > 0.1f ? 1.0f : 0.0f;
+}
+
+// The controls as they are held. The original rounds to the nearest pixel and frame (__ftol).
+void PrefsPage::show_controls(const Displays& ids) {
+    if (Control* steering = page().find(ids.steering)) {  // DrawSteering, 0x42a720
+        steering->on_draw = [this](Control& b, Canvas& canvas) {
+            const float left = level(DriveControl::kTurnLeft), right = level(DriveControl::kTurnRight);
+            const int half = static_cast<int>(b.frame_count) / 2;
+            const int turned = static_cast<int>(std::lrint(static_cast<float>(half) * (left > right ? -left : right)));
+            b.frame = b.first_frame +
+                      static_cast<unsigned>(std::clamp(turned + half, 0, static_cast<int>(b.frame_count) - 1));
+            b.draw(canvas);
+        };
+    }
+    // DrawAccelerateBar and DrawBrakeBar (0x42a6e0), DrawControlBar (0x42a320)
+    for (const auto& [id, control] :
+         {std::pair{ids.brake, DriveControl::kBrake}, {ids.accelerate, DriveControl::kAccelerate}}) {
+        Control* bar = page().find(id);
+        if (bar == nullptr) continue;
+        bar->on_draw = [this, control = control](Control& b, Canvas& canvas) {
+            const int height = static_cast<int>(std::lrint(static_cast<float>(b.height) * level(control)));
+            const int rest = b.height - std::clamp(height, 0, b.height - 1) - 1;
+            canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
+            canvas.fill_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
+            canvas.frame_rect(b.x, b.y, b.width, b.height, 0xb9);
+        };
+    }
+    if (Control* lamp = page().find(ids.lamp)) {  // DrawActionLamp, 0x42a820
+        lamp->on_draw = [this](Control& b, Canvas& canvas) {
+            b.frame = b.first_frame + (value(DriveControl::kFire) != 0.0f ? 1u : 0u);
+            b.draw(canvas);
+        };
+    }
+}
+
 namespace {
 
 // the fields of the controls and the control each one binds (SetupControlPrefs, OnControlPrefs)
@@ -88,8 +139,10 @@ constexpr std::pair<int, DriveControl> kFields[] = {{0x4c1, DriveControl::kAccel
 
 ControlPrefs::ControlPrefs(Resources& resources, Session& session)
     : PrefsPage(resources, session, "prefs_controls.tbi", {0, 0x4b4, 0x4b1, 0x4b2, 0x4bf, 0x4be, 0x4bd}),
-      fields_(session) {
+      fields_(session),
+      player_(session.binding_player) {
     if (!ok()) return;
+    player_ = 0;  // SelectBindingPlayer(0) in SetupControlPrefs
     std::vector<KeyFields::Field> fields;
     for (const auto& [id, control] : kFields) fields.push_back({id, control, player_});
     fields_.attach(page(), fields, resources.font("calculator.tbf"), {0x1d, 0xb9, 0xf4}, true);
@@ -106,14 +159,12 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
             c->on_change(*c, 0);
         }
     }
-    // the engine has no force feedback and no tuning page yet (SelectDevice would show them for Joystick1)
-    for (const int id : {0x4bc, 0x4ba}) {
-        if (Control* c = page().find(id)) c->flags |= kFlagHidden | kFlagPassive;
-    }
+    // the engine has no force feedback (SelectDevice would show it for Joystick1)
+    if (Control* c = page().find(0x4bc)) c->flags |= kFlagHidden | kFlagPassive;
     setup_game_pad_switch();
     select_player();
     setup_device_buttons();
-    setup_displays();
+    show_controls({0x4c0, 0x4c6, 0x4c7, 0x4c8});
     page().set_frame(0x4b3, 3);
     if (Control* tab = page().find(0x4b3)) tab->flags |= kFlagNoClick;
     open();
@@ -159,16 +210,18 @@ void ControlPrefs::setup_game_pad_switch() {
     c->on_change(*c, 0);
 }
 
-// SelectDevice (0x42aad0): the GamePad switch only shows for Joystick1
+// SelectDevice (0x42aad0): the GamePad switch and the tuning button only show for Joystick1
 void ControlPrefs::select_device(int device) {
     fields_.finish();
     bindings().device = device;
     use_present_device(bindings(), [this](int index) { return session_.joystick_present(index); });
     page().set_frame(0x4c9, bindings().device == kMouseDevice ? 1 : 0);
-    if (Control* game_pad = page().find(0x4bb)) {
+    for (const int id : {0x4bb, 0x4ba}) {
+        Control* c = page().find(id);
+        if (c == nullptr) continue;
         constexpr auto kOff = static_cast<std::uint32_t>(kFlagHidden | kFlagPassive);
-        game_pad->flags = bindings().device == kFirstJoystick ? game_pad->flags & ~kOff : game_pad->flags | kOff;
-        game_pad->redraw = 1;
+        c->flags = bindings().device == kFirstJoystick ? c->flags & ~kOff : c->flags | kOff;
+        c->redraw = 1;
     }
     fields_.show_player(player_);
 }
@@ -177,52 +230,13 @@ void ControlPrefs::select_player() {
     select_device(bindings().device);
 }
 
-float ControlPrefs::value(DriveControl control) const {
-    return session_.control_value ? session_.control_value(static_cast<std::size_t>(player_), control) : 0.0f;
-}
-
-// DrawControlBar and DrawSteering show what the race reads: with the GamePad switch all or nothing
-float ControlPrefs::level(DriveControl control) const {
-    const float held = value(control);
-    if (session_.prefs.game_pad == 0) return held;
-    return held > 0.1f ? 1.0f : 0.0f;
-}
-
-// The controls as they are held. The original rounds to the nearest pixel and frame (__ftol).
-void ControlPrefs::setup_displays() {
-    if (Control* steering = page().find(0x4c0)) {  // DrawSteering, 0x42a720
-        steering->on_draw = [this](Control& b, Canvas& canvas) {
-            const float left = level(DriveControl::kTurnLeft), right = level(DriveControl::kTurnRight);
-            const int half = static_cast<int>(b.frame_count) / 2;
-            const int turned = static_cast<int>(std::lrint(static_cast<float>(half) * (left > right ? -left : right)));
-            b.frame = b.first_frame +
-                      static_cast<unsigned>(std::clamp(turned + half, 0, static_cast<int>(b.frame_count) - 1));
-            b.draw(canvas);
-        };
-    }
-    // DrawAccelerateBar and DrawBrakeBar (0x42a6e0), DrawControlBar (0x42a320)
-    for (const auto& [id, control] : {std::pair{0x4c6, DriveControl::kBrake}, {0x4c7, DriveControl::kAccelerate}}) {
-        Control* bar = page().find(id);
-        if (bar == nullptr) continue;
-        bar->on_draw = [this, control = control](Control& b, Canvas& canvas) {
-            const int height = static_cast<int>(std::lrint(static_cast<float>(b.height) * level(control)));
-            const int rest = b.height - std::clamp(height, 0, b.height - 1) - 1;
-            canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
-            canvas.fill_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
-            canvas.frame_rect(b.x, b.y, b.width, b.height, 0xb9);
-        };
-    }
-    if (Control* lamp = page().find(0x4c8)) {  // DrawActionLamp, 0x42a820
-        lamp->on_draw = [this](Control& b, Canvas& canvas) {
-            b.frame = b.first_frame + (value(DriveControl::kFire) != 0.0f ? 1u : 0u);
-            b.draw(canvas);
-        };
-    }
-}
-
 int ControlPrefs::on_command(int id, int input) {
     if (fields_.start(id)) return input;
     fields_.finish();
+    if (id == 0x4ba) {  // OpenTuningPrefs
+        request_ = {Go::kOpen, 0, 0, "prefs_tuning.tbi", ""};
+        return input;
+    }
     const int out = PrefsPage::on_command(id, input);
     if (id == buttons_.defaults) select_player();
     return out;
@@ -294,6 +308,33 @@ GraphicsPrefs::GraphicsPrefs(Resources& resources, Session& session)
     page().set_frame(0x518, 3);
     if (Control* tab = page().find(0x518)) tab->flags |= kFlagNoClick;
     open();
+}
+
+// SetupTuningPrefs (0x42aed0), OnTuningPrefs (0x42b170)
+TuningPrefs::TuningPrefs(Resources& resources, Session& session)
+    : PrefsPage(resources, session, "prefs_tuning.tbi", {0, 0, 0, 0, 0, 0, 0}) {
+    if (!ok()) return;
+    show_controls({0x642, 0x649, 0x64a, 0x64b});
+    // the dead spot and the range of accelerate, brake and steering (OnAccelerateDeadZone 0x42b030 and the others)
+    const auto tuned = [this](int dead_spot_id, int range_id, std::size_t control) {
+        slider(dead_spot_id, [this, control]() -> int& { return session_.prefs.tuning[control].dead_spot; }, 100);
+        slider(range_id, [this, control]() -> int& { return session_.prefs.tuning[control].range; }, 100);
+    };
+    tuned(0x643, 0x645, 0);
+    tuned(0x647, 0x648, 1);
+    // left and right share one slider and the right one takes the value of the left one
+    slider(
+        0x644, [this]() -> int& { return session_.prefs.tuning[2].dead_spot; }, 100,
+        [this] { session_.prefs.tuning[3].dead_spot = session_.prefs.tuning[2].dead_spot; });
+    slider(
+        0x646, [this]() -> int& { return session_.prefs.tuning[2].range; }, 100,
+        [this] { session_.prefs.tuning[3].range = session_.prefs.tuning[2].range; });
+    open();
+}
+
+int TuningPrefs::on_command(int id, int input) {
+    if (id == -1 || id == 0x641) request_ = {Go::kOpen, 0, 0, "prefs_controls.tbi", ""};
+    return input;
 }
 
 }  // namespace funk::ui

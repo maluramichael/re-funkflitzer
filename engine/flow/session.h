@@ -52,6 +52,7 @@ struct Session {
     int cup_stage = 0;                 // the list heat_results.tbi shows: 0 qualifying, 1 heats, 2 the end of the cup
     int mode = 0;                      // 0 against the computer, 1 circuit, 2 against a friend, 4 the attract mode
     int human_count = 1;               // m_players: the humans of the race
+    int binding_player = 0;            // g_bindingPlayer: 0 or 1, the player the controls and tuning pages show
     int player = 1;                    // m_player: the seat that is choosing, from 1
     std::vector<PlayerFile> profiles;  // by seat - 1
     RaceSetup race;                    // filled in by the menus, run by the race
