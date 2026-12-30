@@ -36,7 +36,7 @@ anvil      shared code of all re projects (log, test frame), fetched on a fixed 
 Three includes go against this order and are meant:
 
 - `engine/sim/race_runner.h` includes `flow/race_setup.h`, it implements `RaceRunner`.
-- `engine/sim/driver_input.h` includes `platform/pad.h`, which is portable and has no system header.
+- `engine/sim/driver_input.h` includes `platform/pad.h` and `platform/input.h`, which are portable and have no system header.
 - `engine/data/avi.h` includes `gfx/image.h`.
 
 ## Modules
@@ -49,7 +49,7 @@ Three includes go against this order and are meant:
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
 | `engine/audio` | the software mixer (44100 Hz stereo, 16 channels like the original's DirectSound device), the volume rules and announcer queue of `soundfx.cpp`, the sound commands the simulation and the menus write, the sound bank (`sx_<n>.wav` from the track archive, `main.rbx`, `RCRacers.tbv`), the music files, `SoundSystem` that holds all of it | data, core, stb_vorbis |
 | `engine/platform` | window (windowed, borderless, Alt+Enter), presenters, the sound device (`audio_device`, waveOut, no XAudio2 or WASAPI so that Windows XP works), the XInput gamepad; portable, without any system header: `input.h`, the input of one frame, and `pad`, the layout of a gamepad | gfx, audio, data, core |
-| `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, audio (the command list only), flow (`race_setup.h`), platform (`pad.h`) |
+| `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, audio (the command list only), flow (`race_setup.h`), platform (`pad.h`, `input.h`) |
 | `engine/flow` | the menu session: player list and files (`players`), tracks (`tracks`), the preferences read from `RCRacers.ini` (`prefs`), the race description and result with the interface to the race (`race_setup`), the field of a race (`field`), the rules of a cup (`cup`) | data |
 | `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results, the cup pages in `cup_screens`) and `MenuFlow`, the way from the main menu to a race and back; `intro` the logos before the main menu when the intro is not skipped, after which `MenuScreen` plays `Intro.avi` (`data/avi`) | flow, data, gfx, platform, audio, core |
 | `app` | `funkflitzer.exe` (Windows, `main.cpp`) and `funkflitzer` (macOS arm64 and Linux, `main_sdl.cpp`) | everything |

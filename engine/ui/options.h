@@ -31,19 +31,27 @@ protected:
     Buttons buttons_;
 };
 
-// SetupControlPrefs (0x42a870): the keys of player 1 and 2. A click on a field waits five seconds for a key
-// (BindingCapture); that key is the control's and no other control's. Only the keyboard: the mouse and the joysticks
-// of the original are not part of the engine, their buttons stay on the keyboard.
+// SetupControlPrefs (0x42a870): the device of player 1 and 2 and what it is bound to. A click on a field waits five
+// seconds for a key, or a button or axis of the mouse (BindingCapture); that is the control's and no other control's.
+// The engine does not read the joysticks of the original: their button chooses the keyboard.
 class ControlPrefs : public PrefsPage {
 public:
     ControlPrefs(Resources& resources, Session& session);
     void step(const MouseState& state) override;
     void key(int vk, int ch, bool shift, bool ctrl) override;
     void key_up(int vk) override;
+    void mouse_input(const WindowInput& input) override { fields_.mouse(input); }
 
 private:
     int on_command(int id, int input) override;
-    bool wants_all_keys() const override { return fields_.waiting(); }
+    bool wants_all_keys() const override { return fields_.waits_for_key(); }
+    bool wants_mouse() const override { return fields_.waits_for_mouse(); }
+    void setup_device_buttons();
+    void setup_displays();            // the bars, the steering and the lamp
+    void select_device(int device);   // SelectDevice, 0x42aad0
+    void select_player();             // SelectBindingPlayer, 0x42abb0
+    float value(DriveControl) const;  // ControlMap::GetValue of the player shown
+    ControlBindings& bindings() const { return session_.bindings[static_cast<std::size_t>(player_)]; }
 
     KeyFields fields_;
     int player_ = 0;  // g_bindingPlayer

@@ -6,14 +6,13 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 
 #include "re/vk.h"
 
 namespace funk::sim {
 
 namespace {
-
-constexpr int kMouse = 1;  // index into kDeviceNames
 
 // A control as ControlMap sees it: down or not, and how far.
 struct Held {
@@ -23,7 +22,7 @@ struct Held {
 
 // Binding::GetAxisValue (0x0044cc10): the deflection in the direction of the binding, else 0
 float axis_value(const DeviceInput& input, int device, const Binding& binding) {
-    if (device != kMouse || binding.code > 1) return 0;
+    if (device != kMouseDevice || binding.code > 1) return 0;
     const float value = binding.code == 0 ? input.mouse.x : input.mouse.y;
     return (value < 0) == (binding.direction < 0) ? value : 0;
 }
@@ -35,7 +34,7 @@ bool is_down(const DeviceInput& input, int device, const Binding& binding) {
         case Binding::Type::kKey:
             return input.key_down(binding.code);
         case Binding::Type::kButton:
-            return device == kMouse &&
+            return device == kMouseDevice &&
                    ((binding.code == 0 && input.mouse_left) || (binding.code == 1 && input.mouse_right));
         case Binding::Type::kAxis:
             return std::fabs(axis_value(input, device, binding)) > kAxisDeadZone;
@@ -57,8 +56,7 @@ float scale_axis(float value) {
 // ControlMap::GetControlValue (0x0044f8d0): every word of the active device has to be down, the first axis among them
 // gives the value.
 Held held_control(const DeviceInput& input, const ControlBindings& bindings, DriveControl control) {
-    std::istringstream words(
-        bindings.words[static_cast<std::size_t>(bindings.device)][static_cast<std::size_t>(control)]);
+    std::istringstream words(bindings.active_words(control));
     std::optional<float> axis;
     bool any = false;
     for (std::string word; words >> word;) {
@@ -83,6 +81,20 @@ void MouseStick::move(int dx, int dy) {
     };
     x = push(x, dx);
     y = push(y, dy);
+}
+
+void PlayerDevices::take(const WindowInput& input) {
+    mouse.move(input.mouse_dx, input.mouse_dy);
+    mouse_left = input.held;
+    mouse_right = input.right_held;
+}
+
+DeviceInput PlayerDevices::state(std::function<bool(int)> key_down) const {
+    return {std::move(key_down), mouse, mouse_left, mouse_right, {}};
+}
+
+float control_value(const DeviceInput& input, const ControlBindings& bindings, DriveControl control) {
+    return held_control(input, bindings, control).value;
 }
 
 DriverKeys driver_keys(const DeviceInput& input, const ControlBindings* bindings) {

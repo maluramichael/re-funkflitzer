@@ -39,6 +39,7 @@
 #include "platform/gamepad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
+#include "race_loop.h"
 #include "re/log.h"
 #include "re/video_recorder.h"
 #include "record_sound.h"
@@ -588,14 +589,14 @@ int run_menu(const Options& o) {
         // the volumes of the option page are those of funkflitzer.ini [sound]; leaving the options applies and keeps
         // them
         funk::Session& session = screen.flow().session();
-        session.key_down = [&window](int vk) { return window.key_down(vk); };
+        funk::connect_devices(session, runner.devices, [&window](int vk) { return window.key_down(vk); });
         session.original = settings.original;
-        runner.devices.bindings = session.controls();
+        runner.devices.bindings = session.bindings;
         session.prefs.set_volumes(settings.sound);
         screen.flow().on_prefs = [&](const funk::Prefs& p) {
             settings.sound = p.volumes();
             if (sound) sound->set_volumes(volumes_of(settings.sound));
-            runner.devices.bindings = session.controls();
+            runner.devices.bindings = session.bindings;
             if (!unattended) funk::save_settings(ini, settings);
         };
         screen.blur_borders = d.blur_borders;
@@ -612,7 +613,7 @@ int run_menu(const Options& o) {
             screen.blur_borders = settings.display.blur_borders;
             runner.zoom = settings.display.zoom;
             performance.apply(settings.display);
-            runner.devices.bindings = session.controls();
+            runner.devices.bindings = session.bindings;
             if (sound) sound->set_volumes(volumes_of(settings.sound));
             if (!unattended) funk::save_settings(ini, settings);
         };
@@ -635,7 +636,7 @@ int run_menu(const Options& o) {
             const DWORD now = GetTickCount();
             if (o.seconds > 0 && now - began >= o.seconds * 1000.0) break;
             funk::WindowInput input = window.take_input();
-            runner.devices.mouse.move(input.mouse_dx, input.mouse_dy);
+            runner.devices.take(input);
             performance.take_keys(input);
             if (!settings.original) {
                 for (const int vk : pad.menu_keys(window.hwnd())) input.keys.push_back({vk, 0, false, false});

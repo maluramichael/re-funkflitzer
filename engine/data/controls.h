@@ -1,8 +1,8 @@
 #pragma once
 // control<n>.ini: the game controls of one player (VehicleControls::Load 0x00421630, ControlMap::Load 0x0044fff0 and
 // Save 0x00450170). One section per device, each with the binding words of every control; the engine drives by
-// [Keyboard] or [Mouse], the rest is kept for a save. KeyBindings is the keyboard as the menus change it. Several words
-// ("Control 1") are a chord.
+// [Keyboard] or [Mouse], the rest is kept for a save. KeyBindings is the keyboard as the launcher changes it. Several
+// words ("Control 1") are a chord.
 #include <array>
 #include <functional>
 #include <optional>
@@ -16,6 +16,9 @@ namespace funk {
 // g_deviceNames (0x0046da18): the sections of the file, the index is the device number
 inline constexpr std::array<const char*, 6> kDeviceNames{"Keyboard",  "Mouse",     "Joystick1",
                                                          "Joystick2", "Joystick3", "Joystick4"};
+inline constexpr int kKeyboardDevice = 0;
+inline constexpr int kMouseDevice = 1;
+
 // g_controlInfo (0x0046dfa0) without NoAction, in the order Save writes them
 inline constexpr std::array<const char*, 35> kControlNames{"Accelerate",
                                                            "Brake",
@@ -60,6 +63,14 @@ struct ControlBindings {
     int device = 0;  // the active one, index into kDeviceNames
     // per device and control (index into kControlNames) the words as the file has them, also unknown ones
     std::array<std::array<std::string, kControlNames.size()>, kDeviceNames.size()> words;
+
+    // the words of a control for the active device
+    std::string& active_words(DriveControl control) {
+        return words[static_cast<std::size_t>(device)][static_cast<std::size_t>(control)];
+    }
+    const std::string& active_words(DriveControl control) const {
+        return words[static_cast<std::size_t>(device)][static_cast<std::size_t>(control)];
+    }
 };
 
 // One binding word of a device (Binding::Parse, 0x0044ce10).
@@ -70,6 +81,13 @@ struct Binding {
     int direction = 1;  // of an axis: -1 or 1
 };
 std::optional<Binding> parse_binding(int device, const std::string& word);
+// ControlMap::GetBindingText (0x0044ff30): the words of `words` the device knows, as the original spells them.
+std::string binding_text(int device, const std::string& words);
+// The end of BindingCapture::Finish (0x00429ff0): what the active device of `player` (0 or 1) has on `control` leaves
+// every other driving and trick control of both players.
+void release_elsewhere(std::array<ControlBindings, 2>& players, std::size_t player, DriveControl control);
+// SelectBindingPlayer (0x0042abb0): a device the engine does not read gives way to the keyboard.
+void use_present_device(ControlBindings& bindings);
 
 // The active device (the last section with active=true wins) and the words of all sections.
 ControlBindings load_control_bindings(const IniFile& ini);
@@ -99,9 +117,10 @@ std::string key_name(int code);
 bool reserved_key(int code);
 // The codes of the key names of a binding text ("Control 1"), unknown words are left out.
 std::vector<int> parse_keys(const std::string& value);
-// ControlMap::GetBindingText: the names of the keys of a control, "Control 1" for a chord, empty if it is not bound.
+// The names of the keys of a control, "Control 1" for a chord, empty if it is not bound.
 std::string binding_text(const std::vector<int>& keys);
-// TranslateText (0x42b1c0): the words of a binding text in German ("Strg 1", "Leertaste"), Latin-1.
+// TranslateText (0x42b1c0): the words of a binding text in German ("Strg 1", "Leertaste"), Latin-1. As in the original
+// an axis loses its sign ("yaxis" for "yaxis-") unless a button comes before it.
 std::string german_binding_text(const std::string& text);
 
 // The bindings of [Keyboard]; nothing if another device is the active one (a section with active=true), as

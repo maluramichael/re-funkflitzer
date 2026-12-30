@@ -133,6 +133,7 @@ std::string control_file(const std::string& dir, int player) {
 
 // g_hatNames (0x0046da20)
 constexpr std::array<const char*, 5> kHatNames{"center", "up", "right", "down", "left"};
+constexpr std::string_view kAxisLetters = "xyzruv";
 
 struct KeyboardControl {
     const char* name;
@@ -162,6 +163,20 @@ bool starts_ignoring_case(const std::string& word, const char* start) {
     return equal_ignoring_case(word.substr(0, std::string(start).size()), start);
 }
 
+std::string binding_name(const Binding& binding) {  // Binding::GetName (gameinput.cpp)
+    switch (binding.type) {
+        case Binding::Type::kButton:
+            return "button" + std::to_string(binding.code + 1);
+        case Binding::Type::kAxis:
+            return std::string(1, kAxisLetters[static_cast<std::size_t>(binding.code)]) + "axis" +
+                   (binding.direction > 0 ? '+' : '-');
+        case Binding::Type::kHat:
+            return std::string("hat-") + kHatNames[static_cast<std::size_t>(binding.code)];
+        default:
+            return key_name(binding.code);
+    }
+}
+
 // the file a player's controls come from: the one of the save folder, else the game's own
 std::string player_file(const std::string& game_dir, const std::string& save_dir, int player) {
     if (!save_dir.empty() && !read_file(control_file(save_dir, player)).empty()) return control_file(save_dir, player);
@@ -186,10 +201,41 @@ std::optional<Binding> parse_binding(int device, const std::string& word) {
         }
     } else if (word.size() > 5 && equal_ignoring_case(word.substr(1, 4), "axis") &&
                (word[5] == '+' || word[5] == '-')) {
-        const std::size_t axis = std::string("xyzruv").find(word[0]);
-        if (axis != std::string::npos) return Binding{Type::kAxis, static_cast<int>(axis), word[5] == '+' ? 1 : -1};
+        const std::size_t axis = kAxisLetters.find(word[0]);
+        if (axis != std::string_view::npos)
+            return Binding{Type::kAxis, static_cast<int>(axis), word[5] == '+' ? 1 : -1};
     }
     return std::nullopt;
+}
+
+std::string binding_text(int device, const std::string& words) {
+    std::istringstream in(words);
+    std::string text;
+    for (std::string word; in >> word;) {
+        const std::optional<Binding> binding = parse_binding(device, word);
+        if (!binding) continue;
+        if (!text.empty()) text += ' ';
+        text += binding_name(*binding);
+    }
+    return text;
+}
+
+void release_elsewhere(std::array<ControlBindings, 2>& players, std::size_t player, DriveControl control) {
+    constexpr std::size_t kSharedControls = 19;  // Accelerate to CameraModeDec
+    const int device = players[player].device;
+    const std::string text = binding_text(device, players[player].active_words(control));
+    if (text.empty()) return;
+    for (std::size_t p = 0; p < players.size(); p++) {
+        for (std::size_t c = 0; c < kSharedControls; c++) {
+            if (p == player && c == static_cast<std::size_t>(control)) continue;
+            std::string& other = players[p].words[static_cast<std::size_t>(device)][c];
+            if (binding_text(device, other) == text) other.clear();
+        }
+    }
+}
+
+void use_present_device(ControlBindings& bindings) {
+    if (bindings.device != kMouseDevice) bindings.device = kKeyboardDevice;
 }
 
 ControlBindings load_control_bindings(const IniFile& ini) {
@@ -276,6 +322,8 @@ std::string binding_text(const std::vector<int>& keys) {
 }
 
 std::string german_binding_text(const std::string& text) {
+    if (const std::size_t button = text.find("button"); button != std::string::npos) return text.substr(button);
+    if (const std::size_t axis = text.find("axis"); axis != std::string::npos) return text.substr(0, axis + 4);
     std::istringstream words(text);
     std::string word, out;
     while (words >> word) {

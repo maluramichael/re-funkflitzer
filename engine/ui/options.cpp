@@ -1,6 +1,7 @@
 #include "ui/options.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "ui/widgets.h"
@@ -65,7 +66,9 @@ int PrefsPage::on_command(int id, int input) {
     } else if (id == -1 || id == buttons_.cancel) {  // LoadCurrentSettings
         request_ = {Go::kPrefsDone, 0, 0, "", ""};
     } else if (id == buttons_.defaults) {
-        session_.prefs = Prefs{};
+        session_.prefs = Prefs{};  // SetDefaultSettings (0x42ef50) resets the bindings too
+        for (std::size_t i = 0; i < session_.bindings.size(); ++i)
+            session_.bindings[i] = default_control_bindings(static_cast<int>(i) + 1);
         for (auto& c : page().controls()) {
             if (c->on_change) c->on_change(*c, 0);
         }
@@ -76,7 +79,11 @@ int PrefsPage::on_command(int id, int input) {
 namespace {
 
 // the fields of the controls and the control each one binds (SetupControlPrefs, OnControlPrefs)
-constexpr std::pair<int, int> kFields[] = {{0x4c1, 1}, {0x4c4, 2}, {0x4c2, 3}, {0x4c3, 4}, {0x4c5, 9}};
+constexpr std::pair<int, DriveControl> kFields[] = {{0x4c1, DriveControl::kAccelerate},
+                                                    {0x4c4, DriveControl::kBrake},
+                                                    {0x4c2, DriveControl::kTurnLeft},
+                                                    {0x4c3, DriveControl::kTurnRight},
+                                                    {0x4c5, DriveControl::kFire}};
 }  // namespace
 
 ControlPrefs::ControlPrefs(Resources& resources, Session& session)
@@ -93,70 +100,95 @@ ControlPrefs::ControlPrefs(Resources& resources, Session& session)
             c->on_change = [this, players](Control& b, int in) {
                 const int before = player_;
                 const int out = choice_input(b, in, players, player_, page().mouse.buttons);
-                if (player_ != before) fields_.show_player(player_);
+                if (player_ != before) select_player();
                 return out;
             };
             c->on_change(*c, 0);
         }
     }
-    // the device: always the keyboard (OnDeviceButton, 0x42ab70, on g_deviceChoices)
-    const std::vector<int> devices = {0x4b7, 0x4b8, 0x4b9};
-    for (const int id : devices) {
-        if (Control* c = page().find(id)) {
-            c->on_change = [devices](Control& b, int in) {
-                int device = 0;
-                return choice_input(b, in, devices, device, 0);
-            };
-            c->on_change(*c, 0);
-        }
-    }
-    // SelectDevice (0x42aad0) for the keyboard: the switches of a gamepad and its tuning are hidden
+    // SelectDevice for the keyboard and the mouse: the switches of a gamepad and its tuning are hidden
     for (const int id : {0x4bb, 0x4bc, 0x4ba}) {
         if (Control* c = page().find(id)) c->flags |= kFlagHidden | kFlagPassive;
     }
-    // the keys as they are held: DrawSteering (0x42a720), DrawAccelerateBar and DrawBrakeBar (0x42a6e0, DrawControlBar
-    // 0x42a320), DrawActionLamp (0x42a820); the keyboard is digital, a control is 0 or 1
-    const auto held = [this](int control) {
-        const std::vector<int>& keys = keys_of(session_.keys[static_cast<std::size_t>(player_)], control);
-        return session_.key_down && KeyBindings::down(keys, session_.key_down) ? 1 : 0;
-    };
-    if (Control* steering = page().find(0x4c0)) {
-        steering->on_draw = [held](Control& b, Canvas& canvas) {
-            int value = held(4);
-            if (held(3) > value) value = -held(3);
-            const int half = static_cast<int>(b.frame_count) / 2;
-            b.frame = b.first_frame +
-                      static_cast<unsigned>(std::clamp(half * value + half, 0, static_cast<int>(b.frame_count) - 1));
-            b.draw(canvas);
-        };
-    }
-    for (const auto& [id, control] : {std::pair<int, int>{0x4c6, 2}, {0x4c7, 1}}) {
-        if (Control* bar = page().find(id)) {
-            bar->on_draw = [held, control = control](Control& b, Canvas& canvas) {
-                const int level = std::clamp(b.height * held(control), 0, b.height - 1);
-                const int rest = b.height - level - 1;
-                canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
-                canvas.fill_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
-                canvas.frame_rect(b.x, b.y, b.width, b.height, 0xb9);
-            };
-        }
-    }
-    if (Control* lamp = page().find(0x4c8)) {
-        lamp->on_draw = [held](Control& b, Canvas& canvas) {
-            b.frame = b.first_frame + static_cast<unsigned>(held(9));
-            b.draw(canvas);
-        };
-    }
-    page().set_frame(0x4c9, 0);
+    select_player();
+    setup_device_buttons();
+    setup_displays();
     page().set_frame(0x4b3, 3);
     if (Control* tab = page().find(0x4b3)) tab->flags |= kFlagNoClick;
     open();
 }
 
+// OnDeviceButton (0x42ab70) on g_deviceChoices
+void ControlPrefs::setup_device_buttons() {
+    const std::vector<int> devices = {0x4b7, 0x4b8, 0x4b9};
+    for (const int id : devices) {
+        Control* c = page().find(id);
+        if (c == nullptr) continue;
+        c->on_change = [this, devices](Control& b, int in) {
+            int device = bindings().device;
+            const int out = choice_input(b, in, devices, device, page().mouse.buttons);
+            if (device != bindings().device) select_device(device);
+            return out;
+        };
+        c->on_change(*c, 0);
+    }
+}
+
+void ControlPrefs::select_device(int device) {
+    fields_.finish();
+    bindings().device = device;
+    use_present_device(bindings());
+    page().set_frame(0x4c9, bindings().device == kMouseDevice ? 1 : 0);
+    fields_.show_player(player_);
+}
+
+void ControlPrefs::select_player() {
+    select_device(bindings().device);
+}
+
+float ControlPrefs::value(DriveControl control) const {
+    return session_.control_value ? session_.control_value(static_cast<std::size_t>(player_), control) : 0.0f;
+}
+
+// The controls as they are held. The original rounds to the nearest pixel and frame (__ftol).
+void ControlPrefs::setup_displays() {
+    if (Control* steering = page().find(0x4c0)) {  // DrawSteering, 0x42a720
+        steering->on_draw = [this](Control& b, Canvas& canvas) {
+            const float left = value(DriveControl::kTurnLeft), right = value(DriveControl::kTurnRight);
+            const int half = static_cast<int>(b.frame_count) / 2;
+            const int turned = static_cast<int>(std::lrint(static_cast<float>(half) * (left > right ? -left : right)));
+            b.frame = b.first_frame +
+                      static_cast<unsigned>(std::clamp(turned + half, 0, static_cast<int>(b.frame_count) - 1));
+            b.draw(canvas);
+        };
+    }
+    // DrawAccelerateBar and DrawBrakeBar (0x42a6e0), DrawControlBar (0x42a320)
+    for (const auto& [id, control] : {std::pair{0x4c6, DriveControl::kBrake}, {0x4c7, DriveControl::kAccelerate}}) {
+        Control* bar = page().find(id);
+        if (bar == nullptr) continue;
+        bar->on_draw = [this, control = control](Control& b, Canvas& canvas) {
+            const int height = static_cast<int>(std::lrint(static_cast<float>(b.height) * value(control)));
+            const int level = std::clamp(height, 0, b.height - 1);
+            const int rest = b.height - level - 1;
+            canvas.fill_rect(b.x, b.y, b.width, b.height, 0x1d);
+            canvas.fill_rect(b.x, b.y + rest, b.width, b.height - rest, 0xa9);
+            canvas.frame_rect(b.x, b.y, b.width, b.height, 0xb9);
+        };
+    }
+    if (Control* lamp = page().find(0x4c8)) {  // DrawActionLamp, 0x42a820
+        lamp->on_draw = [this](Control& b, Canvas& canvas) {
+            b.frame = b.first_frame + (value(DriveControl::kFire) != 0.0f ? 1u : 0u);
+            b.draw(canvas);
+        };
+    }
+}
+
 int ControlPrefs::on_command(int id, int input) {
     if (fields_.start(id)) return input;
     fields_.finish();
-    return PrefsPage::on_command(id, input);
+    const int out = PrefsPage::on_command(id, input);
+    if (id == buttons_.defaults) select_player();
+    return out;
 }
 
 void ControlPrefs::step(const MouseState& state) {

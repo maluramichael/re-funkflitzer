@@ -26,25 +26,21 @@ struct Session {
           game_dir(game_dir),
           save_dir(save_dir),
           game_ini(read_game_ini(game_dir)),
-          keys{load_player_keys(game_dir, save_dir, 1), load_player_keys(game_dir, save_dir, 2)} {}
+          bindings{load_player_controls(game_dir, save_dir, 1), load_player_controls(game_dir, save_dir, 2)} {}
 
     PlayerBook players;
     TrackList tracks;
     Prefs prefs;
     std::string game_dir;
-    std::string save_dir;                         // where players and preferences are written, empty: nowhere
-    IniFile game_ini;                             // RCRacers.ini: the tracks of the cups, lap times of the computer
-    std::array<KeyBindings, 2> keys;              // of player 1 and 2, what the controls page changes
-    bool original = false;                        // original mode: the menus leave out what the engine adds
-    std::function<bool(int)> key_down;            // whether a virtual key is held, set by the window; none: no key
+    std::string save_dir;                     // where players and preferences are written, empty: nowhere
+    IniFile game_ini;                         // RCRacers.ini: the tracks of the cups, lap times of the computer
+    std::array<ControlBindings, 2> bindings;  // of player 1 and 2, what the controls page changes
+    bool original = false;                    // original mode: the menus leave out what the engine adds
+    std::function<bool(int)> key_down;        // whether a virtual key is held, set by the window; none: no key
+    // ControlMap::GetValue (0x0044f980): how far player 1 or 2 (0 or 1) holds a control, 0 to 1; set by the window,
+    // none: nothing is held
+    std::function<float(std::size_t, DriveControl)> control_value;
     std::mt19937 random{std::random_device{}()};  // the grid and the computer cars; tests seed it
-    // What the players drive with: control<n>.ini with the keys of now, which may not be saved.
-    std::array<ControlBindings, 2> controls() const {
-        std::array<ControlBindings, 2> all{load_player_controls(game_dir, save_dir, 1),
-                                           load_player_controls(game_dir, save_dir, 2)};
-        for (std::size_t i = 0; i < all.size(); ++i) set_keys(all[i], keys[i]);
-        return all;
-    }
     CupRules cup() { return CupRules(game_ini, random); }
     int cup_kind = 0x6a7;              // g_trackKind: the button of the cup kind chosen last
     bool play_intro_film = false;      // the logos ran without a skip: Intro.avi comes before the main menu

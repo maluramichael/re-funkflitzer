@@ -1,24 +1,22 @@
 #pragma once
-// The fields of a page that show the key of a control of the race and wait for a new one: DrawBindingField (0x42a4b0)
-// and BindingCapture (src/menus/controlprefs.cpp). Only the keyboard: the mouse and the joysticks of the original are
-// not part of the engine.
+// The fields of a page that show what a control of the race is bound to and wait for a new key, mouse button or mouse
+// axis, whichever device the player has: DrawBindingField (0x42a4b0) and BindingCapture (src/menus/controlprefs.cpp).
+#include <string>
 #include <vector>
 
 #include "data/tbfont.h"
 #include "flow/session.h"
+#include "platform/input.h"
 #include "ui/page.h"
 
 namespace funk::ui {
 
-// The keys of a control of the original: 1 accelerate, 2 brake, 3 left, 4 right, 9 fire.
-std::vector<int>& keys_of(KeyBindings& keys, int control);
-
 class KeyFields {
 public:
     struct Field {
-        int id;       // the control of the page
-        int control;  // what it binds, see keys_of
-        int player;   // 0 or 1
+        int id = 0;  // the control of the page
+        DriveControl control = DriveControl::kAccelerate;
+        int player = 0;  // 0 or 1
     };
     struct Colors {  // palette indices
         int fill, frame, text;
@@ -27,11 +25,12 @@ public:
 
     // Draws the fields and, with `can_bind`, makes a press on one its command, which goes to `start`.
     void attach(Page& page, std::vector<Field> fields, const TbFont* font, const Colors& colors, bool can_bind);
-    // All fields show the keys of this player from now on.
+    // All fields show the bindings of this player from now on.
     void show_player(int player);
-    // CaptureBinding (0x42ad20): the field `id` waits five seconds for a key. false if it is no field.
+    // CaptureBinding (0x42ad20): the field `id` waits five seconds for its device. false if it is no field.
     bool start(int id);
-    bool waiting() const { return capture_ != nullptr; }
+    bool waits_for_key() const { return capture_ != nullptr && !uses_mouse(waiting_); }
+    bool waits_for_mouse() const { return capture_ != nullptr && uses_mouse(waiting_); }
     // One step of time: the field blinks, the time runs out.
     void step();
     // A key went down (BindingCapture::OnInput, 0x42a150): it goes to the waiting field and leaves every other control
@@ -39,13 +38,20 @@ public:
     void key(int vk);
     // A key went up: a modifier that still waits is bound alone.
     void key_up(int vk);
+    // The mouse while a field waits for it: more than 10 pixels bind the axis they went along. A button waits for its
+    // release, which binds it alone, or for a second button or an axis, which makes a chord.
+    void mouse(const WindowInput& input);
     // BindingCapture::Finish, 0x429ff0
     void finish();
 
 private:
-    std::vector<int>& keys(const Field& field) {
-        return keys_of(session_.keys[static_cast<std::size_t>(field.player)], field.control);
+    ControlBindings& bindings(const Field& field) const {
+        return session_.bindings[static_cast<std::size_t>(field.player)];
     }
+    std::string& words(const Field& field) const { return bindings(field).active_words(field.control); }
+    bool uses_mouse(const Field& field) const { return bindings(field).device == kMouseDevice; }
+    // The input `name` of the device went down: it is bound, or waits as the first of a chord.
+    void bind(const std::string& name);
     void draw(const Field& field, const Control& box, Canvas& canvas);
     void redraw();
 
@@ -59,6 +65,7 @@ private:
     int steps_left_ = 0;          // m_timeout: five seconds
     int blink_steps_ = 0;         // m_blinkTime: a third of a second
     bool blink_ = false;
+    int moved_x_ = 0, moved_y_ = 0;  // of the mouse while the field waits, pixels
 };
 
 }  // namespace funk::ui

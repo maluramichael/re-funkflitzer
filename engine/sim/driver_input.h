@@ -5,6 +5,7 @@
 #include <functional>
 
 #include "data/controls.h"
+#include "platform/input.h"
 #include "platform/pad.h"
 #include "sim/vehicle.h"
 
@@ -20,12 +21,6 @@ struct MouseStick {
     void move(int dx, int dy);
 };
 
-// What player 1 and 2 drive with, kept from race to race.
-struct PlayerDevices {
-    std::array<ControlBindings, 2> bindings;
-    MouseStick mouse;  // the menus move it too
-};
-
 // The state of the devices in this pass.
 struct DeviceInput {
     std::function<bool(int)> key_down;  // answers for a virtual key code
@@ -34,6 +29,21 @@ struct DeviceInput {
     bool mouse_right = false;
     PadButtons pad;
 };
+
+// What player 1 and 2 drive with, kept from race to race.
+struct PlayerDevices {
+    std::array<ControlBindings, 2> bindings;
+    MouseStick mouse;  // the menus move it too
+    bool mouse_left = false;
+    bool mouse_right = false;
+    // The mouse since the last pass, in the menus and in a race.
+    void take(const WindowInput& input);
+    // The state for driver_keys and control_value, without the pad.
+    DeviceInput state(std::function<bool(int)> key_down) const;
+};
+
+// ControlMap::GetValue (0x0044f980): how far the active device holds a control, 0 to 1.
+float control_value(const DeviceInput& input, const ControlBindings& bindings, DriveControl control);
 
 // `bindings` nullptr: the arrows or W A S D and Space. What the active device holds counts, else the pad as far as it
 // is pressed.

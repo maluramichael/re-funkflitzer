@@ -1,6 +1,7 @@
 #include "ui/race_keys.h"
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
 #include "ui/text.h"
@@ -12,8 +13,14 @@ RaceKeys::RaceKeys(Resources& resources, Session& session)
     : Menu(resources, "race_setup.tbi"), session_(session), fields_(session) {
     if (!ok()) return;
     font_ = resources.font("race_setup.tbf");
-    // the device of each player: always the keyboard
-    for (const int id : {0xc81, 0xc82, 0xc93, 0xc94}) page().set_frame(id, 0);
+    // the device of each player
+    constexpr std::array<int, 2> kDevicePictures{0xc81, 0xc82}, kLabelPictures{0xc93, 0xc94};
+    for (std::size_t i = 0; i < session.bindings.size(); ++i) {
+        if (!session.original) use_present_device(session.bindings[i]);
+        const int device = session.bindings[i].device;
+        page().set_frame(kDevicePictures[i], device);
+        page().set_frame(kLabelPictures[i], device == kMouseDevice ? 1 : 0);
+    }
     for (const auto& [id, seat] : {std::pair<int, int>{0xc91, 1}, {0xc92, 2}}) {
         if (Control* c = page().find(id))
             c->on_draw = [this, seat = seat](Control& b, Canvas& canvas) { draw_name(b, seat, canvas); };
@@ -22,16 +29,16 @@ RaceKeys::RaceKeys(Resources& resources, Session& session)
     // keys, a click on them does nothing; binding them here is an addition that original mode turns off.
     const auto color = [this](std::uint32_t rgb) { return find_nearest(palette(), rgb, 10, 0xec); };
     fields_.attach(page(),
-                   {{0xc88, 1, 0},
-                    {0xc8a, 2, 0},
-                    {0xc87, 3, 0},
-                    {0xc89, 4, 0},
-                    {0xc8b, 9, 0},
-                    {0xc8c, 1, 1},
-                    {0xc8f, 2, 1},
-                    {0xc8d, 3, 1},
-                    {0xc8e, 4, 1},
-                    {0xc90, 9, 1}},
+                   {{0xc88, DriveControl::kAccelerate, 0},
+                    {0xc8a, DriveControl::kBrake, 0},
+                    {0xc87, DriveControl::kTurnLeft, 0},
+                    {0xc89, DriveControl::kTurnRight, 0},
+                    {0xc8b, DriveControl::kFire, 0},
+                    {0xc8c, DriveControl::kAccelerate, 1},
+                    {0xc8f, DriveControl::kBrake, 1},
+                    {0xc8d, DriveControl::kTurnLeft, 1},
+                    {0xc8e, DriveControl::kTurnRight, 1},
+                    {0xc90, DriveControl::kFire, 1}},
                    resources.font("calculator.tbf"), {color(0x004008), color(0x54e311), color(0xfcfcfc)},
                    !session.original);
     // OnSwapStatus (0x42fb80) on g_swapStatusChoices

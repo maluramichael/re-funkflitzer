@@ -101,6 +101,12 @@ MouseState MenuFlow::pointer() const {
     return s;
 }
 
+bool MenuFlow::mouse(const WindowInput& input) {
+    if (menus_.empty() || !current().wants_mouse()) return false;
+    current().mouse_input(input);
+    return true;
+}
+
 // HandleMenuKeys (0x409660) with FindKeyControl (0x43bed0). Return presses the focusable control under the pointer,
 // else the first one marked default (0x10); Escape the first one marked cancel (0x20) (FindControls, which asks for
 // nothing else). Tab and the arrows take the focus on (NextControl, FindControlInDirection) and ShowControl puts the
@@ -235,7 +241,7 @@ void MenuFlow::handle(const Request& request) {
             break;
         case Go::kSettings:  // OpenControlPrefs, 0x42aeb0
             prefs_before_ = session_.prefs;
-            keys_before_ = session_.keys;
+            bindings_before_ = session_.bindings;
             open("prefs_controls.tbi");
             break;
         case Go::kPrefsDone:
@@ -243,7 +249,7 @@ void MenuFlow::handle(const Request& request) {
                 save_settings();
             } else {
                 session_.prefs = prefs_before_;
-                session_.keys = keys_before_;
+                session_.bindings = bindings_before_;
             }
             open("MainMenu.tbi");
             break;
@@ -252,7 +258,7 @@ void MenuFlow::handle(const Request& request) {
                 save_settings();
                 run_race();
             } else {
-                session_.keys = keys_before_;
+                session_.bindings = bindings_before_;
                 open("MainMenu.tbi");
             }
             break;
@@ -264,7 +270,7 @@ void MenuFlow::handle(const Request& request) {
 
 void MenuFlow::save_settings() {
     session_.prefs.save(session_.save_dir);
-    for (int i = 0; i < 2; i++) save_player_keys(session_.game_dir, session_.save_dir, i + 1, session_.keys[i]);
+    for (int i = 0; i < 2; i++) save_control_bindings(session_.save_dir, i + 1, session_.bindings[i]);
     if (on_prefs) on_prefs(session_.prefs);
 }
 
@@ -320,7 +326,7 @@ void MenuFlow::go_on(int stage) {
                 break;
             }
             if (session_.mode == 2) {  // OpenRaceSetup, 0x42fcf0
-                keys_before_ = session_.keys;
+                bindings_before_ = session_.bindings;
                 open("race_setup.tbi");
                 break;
             }

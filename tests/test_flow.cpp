@@ -10,6 +10,7 @@
 #include "ui/menu_flow.h"
 #include "ui/menu_screen.h"
 
+using funk::DriveControl;
 using funk::ui::MouseState;
 using re::test::check;
 
@@ -40,9 +41,28 @@ void shot(funk::ui::MenuFlow& flow, const std::string& name) {
           "write " + name);
 }
 
+// What the active device of player 1 or 2 has on a control.
+std::string bound(const funk::Session& session, std::size_t player, DriveControl control) {
+    return session.bindings[player].active_words(control);
+}
+
 // A key goes down that types nothing.
 void key_down(funk::ui::MenuFlow& flow, int vk) {
     flow.key(vk, 0, false, false);
+}
+
+enum class Buttons { kNone, kLeftPressed, kLeftHeld, kRightPressed, kRightHeld };
+
+// The mouse moved by dx, dy with a button that has just gone down or was down before.
+funk::WindowInput mouse_at(int dx, int dy, Buttons buttons = Buttons::kNone) {
+    funk::WindowInput input;
+    input.mouse_dx = dx;
+    input.mouse_dy = dy;
+    input.pressed = buttons == Buttons::kLeftPressed;
+    input.held = input.pressed || buttons == Buttons::kLeftHeld;
+    input.right_pressed = buttons == Buttons::kRightPressed;
+    input.right_held = input.right_pressed || buttons == Buttons::kRightHeld;
+    return input;
 }
 
 std::string click(funk::ui::MenuFlow& flow, int id) {
@@ -434,26 +454,22 @@ RE_TEST_DATA(menu_flow_controls_page_binds_a_key) {
     funk::ui::MenuFlow flow(resources, session, runner);
     flow.start();
     check(click(flow, 0x83a) == "prefs_controls.tbi", "Optionen opens the controls: " + flow.page());
-    const std::vector<int> w = {'W'};
-    check(session.keys[0].accelerate == w, "W accelerates (control1.ini of the game)");
+    check(bound(session, 0, DriveControl::kAccelerate) == "W", "W accelerates (control1.ini of the game)");
     press(flow, 0x4c4);
     key_down(flow, 'W');
-    check(session.keys[0].brake == w && session.keys[0].accelerate.empty(), "W brakes now, accelerate is free");
+    check(bound(session, 0, DriveControl::kBrake) == "W" && bound(session, 0, DriveControl::kAccelerate).empty(),
+          "W brakes now, accelerate is free");
     press(flow, 0x4c1);
     key_down(flow, 0x1b);  // Escape is never bound
     key_down(flow, 0x26);
-    check(session.keys[0].accelerate == std::vector<int>{0x26}, "Up accelerates");
-    check(funk::german_binding_text(funk::binding_text(session.keys[0].accelerate)) == "Aufw\xe4rts", "German name");
+    check(bound(session, 0, DriveControl::kAccelerate) == "Up", "Up accelerates");
+    check(funk::german_binding_text(bound(session, 0, DriveControl::kAccelerate)) == "Aufw\xe4rts", "German name");
     check(click(flow, 0x4b4) == "prefs_race.tbi" && click(flow, 0x57b) == "prefs_controls.tbi", "the tabs");
-    if (const char* folder = std::getenv("FUNKFLITZER_SHEETS")) {  // a picture of the page for looking at it
-        funk::ui::Canvas canvas(flow.current().width(), flow.current().height());
-        flow.current().draw(canvas);
-        check(funk::save_bmp(canvas.to_image(flow.current().palette()), std::string(folder) + "/prefs_controls.bmp"),
-              "write prefs_controls.bmp");
-    }
+    shot(flow, "prefs_controls");
     check(click(flow, 0x4bf) == "MainMenu.tbi", "save");
     const funk::KeyBindings back = funk::load_player_keys(game_dir, save_dir, 1);
-    check(back.brake == w && back.accelerate == std::vector<int>{0x26} && back.fire == session.keys[0].fire,
+    check(back.brake == std::vector<int>{'W'} && back.accelerate == std::vector<int>{0x26} &&
+              back.fire == std::vector<int>{0x20},
           "control1.ini of the save folder");
     std::filesystem::remove_all(save_dir);
 }
@@ -470,28 +486,167 @@ RE_TEST_DATA(controls_page_binds_a_chord) {
     flow.start();
     check(click(flow, 0x83a) == "prefs_controls.tbi", "the controls page");
     constexpr int kShift = 0x10, kControl = 0x11;
-    const std::vector<int>& brake = session.keys[0].brake;
-    const auto german = [&] { return funk::german_binding_text(funk::binding_text(brake)); };
+    const std::string& brake = session.bindings[0].active_words(DriveControl::kBrake);
+    const auto german = [&] { return funk::german_binding_text(brake); };
 
     press(flow, 0x4c4);
     key_down(flow, kControl);
     key_down(flow, kControl);  // the key repeats
     check(flow.current().wants_all_keys(), "Control waits for more");
     key_down(flow, '1');
-    check(!flow.current().wants_all_keys() && brake == std::vector<int>{kControl, '1'}, "Control 1");
+    check(!flow.current().wants_all_keys() && brake == "Control 1", "Control 1");
     check(german() == "Strg 1", "German chord: " + german());
+    constexpr std::size_t kTrick2 = 10;  // index into kControlNames
+    check(session.bindings[0].words[funk::kKeyboardDevice][kTrick2].empty(), "Trick2 had the same chord and loses it");
 
     press(flow, 0x4c4);
     key_down(flow, kShift);
     flow.key_up('Q');  // another key going up changes nothing
     check(flow.current().wants_all_keys(), "Shift waits");
     flow.key_up(kShift);
-    check(!flow.current().wants_all_keys() && brake == std::vector<int>{kShift}, "Shift alone");
+    check(!flow.current().wants_all_keys() && brake == "Shift", "Shift alone");
 
     press(flow, 0x4c4);
     key_down(flow, kControl);
     for (int i = 0; i < 400; ++i) flow.step({});
     check(!flow.current().wants_all_keys() && brake.empty(), "too late, nothing is bound");
+}
+
+// The device buttons (OnDeviceButton 0x42ab70): the mouse is saved with its bindings and comes back.
+RE_TEST_DATA(controls_page_chooses_the_device) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    const std::string save_dir = (std::filesystem::temp_directory_path() / "funkflitzer_test_device").string();
+    std::filesystem::remove_all(save_dir);
+    funk::StubRaceRunner runner;
+    {
+        funk::Session session(game_dir, save_dir);
+        funk::ui::MenuFlow flow(resources, session, runner);
+        flow.start();
+        click(flow, 0x83a);
+        shot(flow, "controls_keyboard");
+        press(flow, 0x4b8);
+        const funk::ui::Control* device = flow.current().page().find(0x4c9);
+        check(session.bindings[0].device == funk::kMouseDevice, "the mouse is chosen");
+        check(device != nullptr && device->frame == device->first_frame + 1, "the picture of the mouse");
+        check(session.bindings[1].device == funk::kKeyboardDevice, "player 2 keeps the keyboard");
+        for (int i = 0; i < 5; ++i) flow.step({});
+        shot(flow, "controls_mouse");
+        press(flow, 0x4c5);
+        flow.mouse(mouse_at(0, 0, Buttons::kRightPressed));
+        flow.mouse(mouse_at(0, 0));
+        check(bound(session, 0, DriveControl::kFire) == "button2", "the right button fires");
+        check(click(flow, 0x4bf) == "MainMenu.tbi", "save");
+    }
+    funk::Session session(game_dir, save_dir);
+    check(session.bindings[0].device == funk::kMouseDevice && bound(session, 0, DriveControl::kFire) == "button2",
+          "the mouse is active again");
+    check(funk::german_binding_text(bound(session, 0, DriveControl::kAccelerate)) == "yaxis" &&
+              funk::german_binding_text(bound(session, 0, DriveControl::kFire)) == "button2",
+          "the names of the original");
+    std::filesystem::remove_all(save_dir);
+}
+
+// The joystick, which the engine does not read, gives the keyboard. "Defaults" resets device and bindings, "cancel"
+// takes everything back.
+RE_TEST_DATA(controls_page_resets_the_device) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::StubRaceRunner runner;
+    funk::Session session(game_dir, "");
+    session.bindings[0].device = funk::kMouseDevice;
+    session.bindings[0].active_words(DriveControl::kFire) = "button2";
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    click(flow, 0x83a);
+    press(flow, 0x4b7);
+    check(session.bindings[0].device == funk::kKeyboardDevice && bound(session, 0, DriveControl::kAccelerate) == "W",
+          "the keyboard with its keys");
+    press(flow, 0x4b8);
+    press(flow, 0x4b9);
+    check(session.bindings[0].device == funk::kKeyboardDevice, "no joystick: the keyboard");
+    press(flow, 0x4b8);
+    press(flow, 0x4bd);
+    for (int i = 0; i < 50 && session.bindings[0].device != funk::kKeyboardDevice; ++i) flow.step({});
+    check(session.bindings[0].device == funk::kKeyboardDevice && bound(session, 0, DriveControl::kAccelerate) == "Up" &&
+              session.bindings[0].words[funk::kMouseDevice][static_cast<std::size_t>(DriveControl::kFire)] == "button1",
+          "the defaults of SetDefaultControls");
+    check(click(flow, 0x4be) == "MainMenu.tbi" && session.bindings[0].device == funk::kMouseDevice,
+          "cancel takes it all back");
+}
+
+// BindingCapture::OnInput with the mouse: a movement of more than 10 pixels, a button when it goes up, both together.
+RE_TEST_DATA(controls_page_binds_the_mouse) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    funk::Session session(game_dir, "");
+    session.bindings[0].device = session.bindings[1].device = funk::kMouseDevice;
+    funk::StubRaceRunner runner;
+    funk::ui::MenuFlow flow(resources, session, runner);
+    flow.start();
+    click(flow, 0x83a);
+    const auto words = [&](DriveControl control) { return bound(session, 0, control); };
+
+    press(flow, 0x4c1);
+    flow.mouse(mouse_at(50, 0, Buttons::kLeftPressed));
+    flow.mouse(mouse_at(0, 0, Buttons::kLeftHeld));
+    check(flow.current().wants_mouse() && words(DriveControl::kAccelerate) == "button1", "a held button waits");
+    flow.mouse(mouse_at(0, 0));
+    check(!flow.current().wants_mouse() && words(DriveControl::kAccelerate) == "button1", "its release binds it");
+    check(words(DriveControl::kFire).empty() && bound(session, 1, DriveControl::kFire).empty(),
+          "it leaves the fire of both players");
+
+    press(flow, 0x4c4);
+    key_down(flow, 'K');
+    flow.mouse(mouse_at(4, 6));
+    flow.mouse(mouse_at(0, 4));
+    check(flow.current().wants_mouse() && words(DriveControl::kBrake).empty(), "neither a key nor 10 pixels");
+    flow.mouse(mouse_at(0, 1));
+    check(!flow.current().wants_mouse() && words(DriveControl::kBrake) == "yaxis+", "11 pixels down");
+
+    press(flow, 0x4c2);
+    flow.mouse(mouse_at(0, 0, Buttons::kRightPressed));
+    flow.mouse(mouse_at(-20, 3, Buttons::kRightHeld));
+    check(words(DriveControl::kTurnLeft) == "button2 xaxis-", "a chord: " + words(DriveControl::kTurnLeft));
+
+    press(flow, 0x4c3);
+    for (int i = 0; i < 400; ++i) flow.step({});
+    check(!flow.current().wants_mouse() && words(DriveControl::kTurnRight).empty(), "too late, nothing is bound");
+
+    // OnBindingField (0x42aab0) gives no command with the mouse: original mode only shows its bindings
+    session.original = true;
+    press(flow, 0x4c4);
+    check(!flow.current().wants_mouse() && words(DriveControl::kBrake) == "yaxis+", "original mode");
+}
+
+// Through the window: the click that opens a field does not bind itself, and the click that is bound presses nothing.
+RE_TEST_DATA(controls_page_takes_the_mouse_of_the_window) {
+    funk::StubRaceRunner runner;
+    funk::ui::MenuScreen screen(game_dir, "", &runner);
+    std::string error;
+    check(screen.ok(error), "open: " + error);
+    funk::Session& session = screen.flow().session();
+    session.bindings[0].device = funk::kMouseDevice;
+    click(screen.flow(), 0x83a);
+    screen.frame(800, 600);
+    const auto at = [&](int id, funk::WindowInput input) {
+        const funk::ui::Control* c = screen.flow().current().page().find(id);
+        if (c != nullptr) screen.to_window(c->x + c->width / 2, c->y + c->height / 2, input.mouse_x, input.mouse_y);
+        screen.update(input, 16);
+    };
+    at(0x4c5, mouse_at(300, 200));  // the way to the field
+    at(0x4c5, mouse_at(0, 0, Buttons::kLeftPressed));
+    at(0x4c5, mouse_at(30, 0, Buttons::kLeftHeld));  // moved while still down
+    at(0x4c5, mouse_at(0, 0));
+    check(screen.flow().current().wants_mouse() && bound(session, 0, DriveControl::kFire).empty(), "the field waits");
+    at(0x4be, mouse_at(0, 0, Buttons::kLeftPressed));  // over "cancel"
+    at(0x4be, mouse_at(0, 0));
+    for (int i = 0; i < 60; ++i) at(0x4be, mouse_at(0, 0));
+    check(bound(session, 0, DriveControl::kFire) == "button1", "the next click is bound");
+    check(screen.flow().page() == "prefs_controls.tbi", "and is no click: " + screen.flow().page());
 }
 
 // The list of the cup sign-in shows three players; its scroll bar brings the fourth into view.
@@ -616,7 +771,9 @@ RE_TEST_DATA(controls_page_shows_held_keys) {
     check(resources.open(game_dir, error), "open: " + error);
     funk::Session session(game_dir, "");
     bool brake = false;
-    session.key_down = [&](int vk) { return brake && vk == 'S'; };
+    session.control_value = [&](std::size_t player, DriveControl control) {
+        return brake && player == 0 && control == DriveControl::kBrake ? 1.0f : 0.0f;
+    };
     funk::StubRaceRunner runner;
     funk::ui::MenuFlow flow(resources, session, runner);
     flow.start();
@@ -891,14 +1048,14 @@ class KeyRunner : public funk::StubRaceRunner {
 public:
     explicit KeyRunner(const funk::Session& session) : session_(session) {}
     funk::RaceResult run(const funk::RaceSetup& setup) override {
-        keys = session_.keys;
+        bindings = session_.bindings;
         flip_view = setup.flip_view ? 1 : 0;
         for (std::size_t i = 0; i < names.size() && i < setup.entries.size(); ++i) {
             if (setup.entries[i].human) names[i] = setup.entries[i].name;
         }
         return StubRaceRunner::run(setup);
     }
-    std::array<funk::KeyBindings, 2> keys;
+    std::array<funk::ControlBindings, 2> bindings;
     int flip_view = -1;
     std::array<std::string, 2> names;  // of player 1 and 2
 
@@ -979,22 +1136,24 @@ RE_TEST_DATA(menu_flow_keys_before_a_race_of_two) {
     if (flow.page() != "race_setup.tbi") return;
     check(flow.races() == 0, "no race yet");
 
-    session.keys[0].fire = {'Q'};
+    session.bindings[0].active_words(DriveControl::kFire) = "Q";
     press(flow, 0xc90);  // player 2 fires
-    check(flow.current().wants_all_keys() && session.keys[1].fire.empty(), "the field waits");
+    check(flow.current().wants_all_keys() && bound(session, 1, DriveControl::kFire).empty(), "the field waits");
     key_down(flow, 'Q');
-    check(session.keys[1].fire == std::vector<int>{'Q'} && session.keys[0].fire.empty(), "Q changed the player");
+    check(bound(session, 1, DriveControl::kFire) == "Q" && bound(session, 0, DriveControl::kFire).empty(),
+          "Q changed the player");
     press(flow, 0xc88);  // player 1 accelerates
     key_down(flow, 0x0d);
-    check(session.keys[0].accelerate == std::vector<int>{0x0d} && flow.page() == "race_setup.tbi", "Return is bound");
+    check(bound(session, 0, DriveControl::kAccelerate) == "Enter" && flow.page() == "race_setup.tbi",
+          "Return is bound");
     press(flow, 0xc83);
     check(session.prefs.flip_view == 0, "player 1 on the left");
     shot(flow, "race_setup");
 
     check(click(flow, 0xc85) == "race_results.tbi" && flow.races() == 1, "Weiter starts the race: " + flow.page());
     check(told == 1, "the program hears of the keys before the race");
-    check(runner.keys[1].fire == std::vector<int>{'Q'} && runner.keys[0].accelerate == std::vector<int>{0x0d} &&
-              runner.flip_view == 0,
+    check(runner.bindings[1].active_words(DriveControl::kFire) == "Q" &&
+              runner.bindings[0].active_words(DriveControl::kAccelerate) == "Enter" && runner.flip_view == 0,
           "the race has the keys and the side");
     check(runner.names[0] == session.profile(1).name && runner.names[1] == session.profile(2).name,
           "and knows who is which player");
@@ -1017,12 +1176,12 @@ RE_TEST_DATA(menu_flow_keys_before_a_race_cancel_and_original) {
         flow.start();
         check(to_the_keys(flow) == "race_setup.tbi", "the page: " + flow.page());
         if (flow.page() != "race_setup.tbi") return;
-        const std::vector<int> before = session.keys[0].brake;
+        const std::string before = bound(session, 0, DriveControl::kBrake);
         press(flow, 0xc8a);
         check(flow.current().wants_all_keys() != original, original ? "only shown" : "waits for a key");
         key_down(flow, 'P');
-        check((session.keys[0].brake == std::vector<int>{'P'}) != original, "the brake");
+        check((bound(session, 0, DriveControl::kBrake) == "P") != original, "the brake");
         check(click(flow, 0xc86) == "MainMenu.tbi" && flow.races() == 0, "the main menu");
-        check(session.keys[0].brake == before, "the keys are as before");
+        check(bound(session, 0, DriveControl::kBrake) == before, "the keys are as before");
     }
 }

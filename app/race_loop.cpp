@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include <utility>
 
 #include "re/log.h"
 #include "re/vk.h"
@@ -78,7 +79,7 @@ private:
 // held keys instead.
 WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options) {
     WindowInput input = window.take_input();
-    if (options.devices != nullptr) options.devices->mouse.move(input.mouse_dx, input.mouse_dy);
+    if (options.devices != nullptr) options.devices->take(input);
     if (options.performance != nullptr) options.performance->take_keys(input);
     if (options.menu == nullptr) return input;
     if (options.menu->is_open()) {
@@ -89,15 +90,11 @@ WindowInput take_input(RaceWindow& window, const RaceLoopOptions& options) {
 }
 
 // OnInput: the devices and pads of the human cars, once per pass before the steps, as in the original
-void steer(RaceWindow& window, const WindowInput& input, sim::RaceSim& race, const RaceLoopOptions& options) {
+void steer(RaceWindow& window, sim::RaceSim& race, const RaceLoopOptions& options) {
     const std::vector<int> players = race.players();
-    sim::DeviceInput devices;
-    devices.key_down = [&window](int vk) { return window.key_down(vk); };
-    if (options.devices != nullptr) {
-        devices.mouse = options.devices->mouse;
-        devices.mouse_left = input.held;
-        devices.mouse_right = input.right_held;
-    }
+    const sim::PlayerDevices none;
+    sim::DeviceInput devices =
+        (options.devices != nullptr ? *options.devices : none).state([&window](int vk) { return window.key_down(vk); });
     for (std::size_t seat = 0; seat < players.size() && seat < 2; ++seat) {
         sim::Vehicle& car = race.vehicles[static_cast<std::size_t>(players[seat])];
         if (car.control == 2) continue;  // the autopilot drives it
@@ -135,6 +132,13 @@ IndexedImage draw_frame(sim::RacePicture& picture, const Track& track, const sim
 
 }  // namespace
 
+void connect_devices(Session& session, const sim::PlayerDevices& devices, std::function<bool(int)> key_down) {
+    session.key_down = std::move(key_down);
+    session.control_value = [&session, &devices](std::size_t player, DriveControl control) {
+        return sim::control_value(devices.state(session.key_down), session.bindings[player], control);
+    };
+}
+
 bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& picture, const Track& track,
                    const RaceLoopOptions& options) {
     using Clock = std::chrono::steady_clock;
@@ -169,7 +173,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
         if (!paused) owed = std::min<Clock::duration>(owed + (now - last), 10 * kStep);
         last = now;
 
-        steer(window, input, race, options);
+        steer(window, race, options);
         bool stepped = false;
         while (!paused && owed >= kStep && !race.is_over()) {
             blend.remember(race, picture.scroll);

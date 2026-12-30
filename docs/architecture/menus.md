@@ -52,10 +52,19 @@ The volumes of the sound page are those of `funkflitzer.ini` `[sound]` in the wi
 
 ### Controls page
 
-The controls page (`prefs_controls.tbi`, opened by the main menu like the original) binds the keys of player 1 and 2 (`Session::keys`): a click on a field waits five seconds for a key, which then leaves every other control.
-"Save" writes `control<n>.ini` into the save folder, which `load_player_keys` reads over the game's own file. Like the original's `ControlMap::Save` (0x00450170) it holds one section per device: the engine writes the five keys of `[Keyboard]` and keeps the rest (`data/controls`, `ControlBindings`); the race in the window gives the first human car the keys of player 1 and the second (against a friend) those of player 2.
-Only the keyboard: the mouse and joystick buttons of the page stay on the keyboard, the gamepad switches and the tuning page are hidden, a field binds a key or a chord ("Control 1"): after Shift, Control or Alt it waits for a second key or for the release, which binds the modifier alone (`BindingCapture::OnInput`, `0x0042a150`).
-The bars, the steering and the lamp of the page show the bound keys as they are held (`Session::key_down`, set by the window).
+The controls page (`prefs_controls.tbi`, opened by the main menu like the original) chooses the device of player 1 and 2 and binds it (`Session::bindings`): a click on a field waits five seconds for a key or for the mouse, and what it gets leaves every other driving and trick control of both players (`BindingCapture::Finish`, `0x00429ff0`).
+"Save" writes `control<n>.ini` into the save folder, which `load_player_controls` reads over the game's own file. Like the original's `ControlMap::Save` (0x00450170) it holds one section per device and marks the active one (`data/controls`, `ControlBindings`); the race in the window gives the first human car the bindings of player 1 and the second (against a friend) those of player 2.
+"Defaults" of every option page also resets device and bindings (`SetDefaultControls`, `0x004216b0`).
+The joystick button chooses the keyboard, as the original does when the device is not there (`SelectBindingPlayer`, `0x0042abb0`); the gamepad switches and the tuning page are hidden.
+A field binds one input or a chord ("Control 1"): after Shift, Control, Alt or a mouse button it waits for a second input or for the release, which binds the first alone (`BindingCapture::OnInput`, `0x0042a150`).
+The bars, the steering and the lamp of the page show how far the controls are held (`Session::control_value`, set by the window).
+
+The mouse on this page differs from the original in two points:
+
+- In the original its bindings cannot be changed: `OnBindingField` (`0x0042aab0`) turns a press into the command of the field for every device but the mouse, and it stands in for the control's own input (`ClickControl`, `0x00433240`), so nothing happens. Here the click opens the field; original mode keeps the dead fields.
+- `BindingCapture::Start` (`0x00429ee0`) notes the axes that are already deflected for joysticks only. The stick of the mouse keeps its deflection from the menus, so the first movement would bind whatever axis that is. Here a field counts the movement from its start and takes the axis after more than 10 pixels, which is the 0.1 of `AddBinding` (`0x0044fca0`).
+
+The names on the fields are those of the original, oddity included: `TranslateText` (`0x0042b1c0`) cuts the sign of an axis, so up and down both read "yaxis".
 
 ### Game pads
 
@@ -65,7 +74,7 @@ Besides the keys the race in the window reads XInput gamepads, the first for pla
 
 Before a race against a friend the flow opens `race_setup.tbi` (`ui/race_keys`, `OnRaceSetup` 0x0042fc60) with the names and keys of both players.
 In the original its key fields only show the keys: they carry the flag that ignores clicks (0x400) and `OnRaceSetup` has no case for them.
-Here a click binds a key as on the controls page (both use `ui/key_fields`), original mode leaves that out (`Session::original`).
+Here a click binds a key or the mouse as on the controls page (both use `ui/key_fields`), original mode leaves that out (`Session::original`).
 "Weiter" saves keys and preferences and starts the race, "Hauptmenü" takes the keys back.
 The two choices below set `flipView` (0 player 1 on the left, 1 on the right, the default), which places the two views of the original's split screen (0x0042fb80, `src/sim/splitview.cpp`); `RacePicture` draws these two views (`sim/race_picture`).
 

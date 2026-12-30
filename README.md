@@ -49,7 +49,7 @@ Bring your own copy of the game, the engine does the rest.
 
 Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Still missing in the engine: choosing the mouse on the original controls page (it already [drives](docs/manual.md)) and joysticks. Music comes from a copy of the CD tracks.
+Still missing in the engine: joysticks. Music comes from a copy of the CD tracks.
 
 ## Matching decompilation
 

@@ -13,7 +13,9 @@ public:
     void step(const MouseState& state) override;
     void key(int vk, int ch, bool shift, bool ctrl) override;
     void key_up(int vk) override;
-    bool wants_all_keys() const override { return fields_.waiting(); }
+    bool wants_all_keys() const override { return fields_.waits_for_key(); }
+    bool wants_mouse() const override { return fields_.waits_for_mouse(); }
+    void mouse_input(const WindowInput& input) override { fields_.mouse(input); }
 
 private:
     int on_command(int id, int input) override;              // OnRaceSetup, 0x42fc60

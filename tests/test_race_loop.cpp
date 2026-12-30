@@ -94,7 +94,7 @@ struct Race {
     explicit Race(const std::string& game_dir, int cars = 1)
         : picture(loaded(game_dir, cars), track, game_dir + "/Data"),
           session(game_dir, ""),
-          devices{session.controls(), {}},
+          devices{session.bindings, {}},
           menu(game_dir, session, default_settings(), true) {
         picture.settle();
         session.key_down = [this](int vk) { return window.key_down(vk); };

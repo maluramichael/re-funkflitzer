@@ -37,6 +37,7 @@ Menus | Typed cheats | -
 
 Controls | Game pads | gamepad_layout,driver_keys_from_keyboard_and_pad
 Controls | Mouse driving | mouse_stick_adds_up_and_stays,driver_keys_from_the_mouse,race_loop_mouse_drives_the_player_who_chose_it
+Controls | Choosing and binding the mouse | controls_page_chooses_the_device,controls_page_resets_the_device,controls_page_binds_the_mouse,controls_page_takes_the_mouse_of_the_window
 Controls | Joystick and wheel | -
 Controls | Chord binding | controls_page_binds_a_chord
 

@@ -158,9 +158,13 @@ RE_TEST_DATA(internal_menu_keys_change_settings_and_do_not_reach_the_game) {
     rig.press({kPageDown, kPageDown, kLeft});
     check(rig.settings.sound.sound == 95, "sound: " + std::to_string(rig.settings.sound.sound));
     check(rig.screen.flow().session().prefs.sound_volume == 95, "the option page shows it too");
+    // a key takes over from the mouse and leaves the other keys
+    funk::ControlBindings& bindings = rig.screen.flow().session().bindings[0];
+    bindings.device = funk::kMouseDevice;
     rig.press({kPageDown, kEnter, 'K'});
-    const std::vector<int>& accelerate = rig.screen.flow().session().keys[0].accelerate;
-    check(accelerate == std::vector<int>{'K'}, "P1 accelerate is K: " + rig.selected());
+    check(bindings.device == funk::kKeyboardDevice && bindings.active_words(funk::DriveControl::kAccelerate) == "K",
+          "P1 accelerate is K: " + rig.selected());
+    check(bindings.active_words(funk::DriveControl::kBrake) == "S", "the brake stays");
     check(std::filesystem::exists(rig.save + "/control1.ini"), "kept in the save folder");
 }
 

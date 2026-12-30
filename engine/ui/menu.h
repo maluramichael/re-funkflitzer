@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 
+#include "platform/input.h"
 #include "ui/page.h"
 
 namespace funk::ui {
@@ -54,6 +55,10 @@ public:
     virtual void key_up(int /*vk*/) {}
     // The menu takes every key itself (a field waiting for a key to bind): Return and Escape press nothing.
     virtual bool wants_all_keys() const { return false; }
+    // The menu takes the buttons of the mouse itself (a field waiting for a button or an axis to bind).
+    virtual bool wants_mouse() const { return false; }
+    // What the mouse did since the last call, while wants_mouse.
+    virtual void mouse_input(const WindowInput& /*input*/) {}
     void draw(Canvas& canvas) { page_->draw(canvas); }
     // What the page shows besides its controls, put on the page picture once it is in colours: the turning car models
     // (VehicleDisplay) have their own palette, so they cannot be drawn into the 8-bit canvas. Called by flow_picture.

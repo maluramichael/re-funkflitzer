@@ -76,6 +76,7 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
     if (internal_ && internal_->input(rest) && !internal_->has_jump()) return;
     for (const WindowInput::Key& k : rest.keys) flow_->key(k.vk, k.ch, k.shift, k.ctrl);
     for (const int vk : rest.released) flow_->key_up(vk);
+    const bool taken = flow_->mouse(rest);
     MouseState mouse;
     mouse.valid = to_page(rest.mouse_x, rest.mouse_y, mouse.x, mouse.y);
     if (mouse.valid && flow_->dialog_open()) {  // a dialog takes the pointer in its own pixels, nothing outside it
@@ -85,7 +86,7 @@ void MenuScreen::update(const WindowInput& input, std::uint32_t elapsed_ms) {
         mouse.valid = mouse.x >= 0 && mouse.y >= 0 && mouse.x < d.width() && mouse.y < d.height();
     }
     if (!mouse.valid) mouse.x = mouse.y = 0;
-    step(mouse, mouse.valid && rest.pressed, rest, elapsed_ms);
+    step(mouse, mouse.valid && rest.pressed && !taken, rest, elapsed_ms);
     // a jump of the teleporter, from here or out of the race of a step: run it, and the next one asked for in it
     while (internal_ && internal_->has_jump()) {
         repeating_ = false;

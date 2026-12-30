@@ -25,19 +25,19 @@ const char* const kKits[] = {"as carried", "as in a new game", "everything"};
 struct Bound {
     const char* id;
     const char* label;
-    int player;
-    std::vector<int> KeyBindings::* keys;
+    std::size_t player;
+    DriveControl control;
 };
-const Bound kBound[] = {{"p1_accelerate", "P1 accelerate", 0, &KeyBindings::accelerate},
-                        {"p1_brake", "P1 brake", 0, &KeyBindings::brake},
-                        {"p1_left", "P1 turn left", 0, &KeyBindings::turn_left},
-                        {"p1_right", "P1 turn right", 0, &KeyBindings::turn_right},
-                        {"p1_fire", "P1 fire", 0, &KeyBindings::fire},
-                        {"p2_accelerate", "P2 accelerate", 1, &KeyBindings::accelerate},
-                        {"p2_brake", "P2 brake", 1, &KeyBindings::brake},
-                        {"p2_left", "P2 turn left", 1, &KeyBindings::turn_left},
-                        {"p2_right", "P2 turn right", 1, &KeyBindings::turn_right},
-                        {"p2_fire", "P2 fire", 1, &KeyBindings::fire}};
+const Bound kBound[] = {{"p1_accelerate", "P1 accelerate", 0, DriveControl::kAccelerate},
+                        {"p1_brake", "P1 brake", 0, DriveControl::kBrake},
+                        {"p1_left", "P1 turn left", 0, DriveControl::kTurnLeft},
+                        {"p1_right", "P1 turn right", 0, DriveControl::kTurnRight},
+                        {"p1_fire", "P1 fire", 0, DriveControl::kFire},
+                        {"p2_accelerate", "P2 accelerate", 1, DriveControl::kAccelerate},
+                        {"p2_brake", "P2 brake", 1, DriveControl::kBrake},
+                        {"p2_left", "P2 turn left", 1, DriveControl::kTurnLeft},
+                        {"p2_right", "P2 turn right", 1, DriveControl::kTurnRight},
+                        {"p2_fire", "P2 fire", 1, DriveControl::kFire}};
 
 const std::pair<const char*, const char*> kLabels[] = {{"game", "Game"},
                                                        {"picture", "Picture"},
@@ -82,6 +82,13 @@ int zoom_index(float zoom) {
     for (int i = 0; i < static_cast<int>(std::size(kZooms)); ++i)
         if (std::strtof(kZooms[i], nullptr) == zoom) return i;
     return 2;  // "1"; an own value of the ini stays until the player changes the row
+}
+
+// The key of a row, whatever device the player drives with.
+int bound_key(const Session& session, const Bound& row) {
+    const std::vector<int> keys =
+        parse_keys(session.bindings[row.player].words[kKeyboardDevice][static_cast<std::size_t>(row.control)]);
+    return keys.empty() ? 0 : keys.front();  // ponytail: of a chord only its first key shows
 }
 
 int* volume(SoundSettings& s, const std::string& id) {
@@ -203,21 +210,16 @@ void InternalMenu::changed(const std::string& id, int value) {
     } else if (id == "vsync") {
         s.display.vsync = value != 0;
     } else {
-        // as the controls page of the original (BindingCapture::Finish, 0x429ff0): the key leaves every other control
-        for (KeyBindings& keys : session_.keys)
-            for (auto member : {&KeyBindings::accelerate, &KeyBindings::brake, &KeyBindings::turn_left,
-                                &KeyBindings::turn_right, &KeyBindings::fire})
-                if (keys.*member == std::vector<int>{value}) (keys.*member).clear();
+        // as the controls page: the key leaves every other control. It makes the keyboard the player's device.
         for (const Bound& b : kBound) {
-            if (id == b.id) session_.keys[static_cast<std::size_t>(b.player)].*b.keys = {value};
+            if (id != b.id) continue;
+            session_.bindings[b.player].device = kKeyboardDevice;
+            session_.bindings[b.player].active_words(b.control) = key_name(value);
+            release_elsewhere(session_.bindings, b.player, b.control);
         }
-        for (const Bound& b : kBound) {
-            const std::vector<int>& keys = session_.keys[static_cast<std::size_t>(b.player)].*b.keys;
-            menu_.set(b.id, keys.empty() ? 0 : keys.front());
-        }
+        for (const Bound& b : kBound) menu_.set(b.id, bound_key(session_, b));
         for (int seat = 0; seat < 2; ++seat)
-            save_player_keys(session_.game_dir, session_.save_dir, seat + 1,
-                             session_.keys[static_cast<std::size_t>(seat)]);
+            save_control_bindings(session_.save_dir, seat + 1, session_.bindings[static_cast<std::size_t>(seat)]);
     }
     host_.apply(s);
 }
@@ -243,10 +245,7 @@ void InternalMenu::open() {
     menu_.set("engine_volume", s.sound.engine);
     menu_.set("announcer_volume", s.sound.announcer);
     menu_.set("music_volume", s.sound.music);
-    for (const Bound& b : kBound) {
-        const std::vector<int>& keys = session_.keys[static_cast<std::size_t>(b.player)].*b.keys;
-        menu_.set(b.id, keys.empty() ? 0 : keys.front());  // ponytail: of a chord only its first key shows
-    }
+    for (const Bound& b : kBound) menu_.set(b.id, bound_key(session_, b));
     menu_.open();
 }
 

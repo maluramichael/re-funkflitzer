@@ -42,6 +42,8 @@ public:
     // 0x409660).
     void key(int vk, int ch, bool shift, bool ctrl);
     void key_up(int vk);
+    // The mouse for a field that waits for it; true: the menu took it, the press is no click.
+    bool mouse(const WindowInput& input);
     bool quit() const { return quit_; }
     // From any page straight into a single race against the computer. It saves nothing.
     void jump(const Jump& to);
@@ -58,7 +60,7 @@ public:
 private:
     void open(const std::string& page);
     void handle(const Request& request);
-    void save_settings();                    // SaveCurrentSettings: preferences and keys, then on_prefs
+    void save_settings();                    // SaveCurrentSettings: preferences and bindings, then on_prefs
     void start_game(int mode, int players);  // Unk0x00430350
     void go_on(int stage);                   // GoOn, 0x430550
     void go_back(int stage);                 // GoBack, 0x4304c0
@@ -74,8 +76,9 @@ private:
     std::string page_;
     std::string after_dialog_;
     Prefs prefs_before_;
-    std::array<KeyBindings, 2> keys_before_;  // the settings when the option pages were opened, what "cancel" goes back
-                                              // to; the keys also of the page before a race against a friend
+    // the settings when the option pages were opened, what "cancel" goes back to; the bindings also of the page before
+    // a race against a friend
+    std::array<ControlBindings, 2> bindings_before_;
     bool quit_ = false;
     int races_ = 0;
     std::optional<Jump> jump_;   // of the race the teleporter started, until the player goes on to another
