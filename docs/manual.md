@@ -2,11 +2,11 @@
 
 ## Install
 
-On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest); on macOS and Linux, [build it](building.md).
+On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest); for Linux the archive `re-funkflitzer-linux-x86_64.tar.gz` of the same page ([Linux](#linux)); on macOS, [build it](building.md).
 
 The setup installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. It is not signed, so SmartScreen may warn when you start it. Details: [installer](installer.md).
 
-The game folder is the one with `Data` and `RCRacers.tbv`. Without the launcher, the engine takes the folder given with `-game` (or `-data`), else its own folder if the game lies there, else the current folder, else the one the setup or the launcher wrote down. The engine only reads it: settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder.
+The game folder is the one with `Data` and `RCRacers.tbv`. The engine runs from any folder, also without the launcher: `funkflitzer.exe -data <folder>`. It takes the folder given with `-data` (or `-game`), else its own folder if the game lies there, else the current folder, else the one the setup or the launcher wrote down. The engine only reads it: settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder.
 
 ## Launcher
 
@@ -22,9 +22,9 @@ Started without switches, `funkflitzer.exe` opens the main menu, with the game n
 
 The keys are those of the game (`control1.ini` and `control2.ini`); they can be bound on the controls page of the game, before a race against a friend or on the Controls page of the launcher. Gamepads (XInput on Windows, SDL2 on the Mac) drive as well, with analog throttle, brake and steering like the joysticks of the original, also two against each other: the first pad is player 1 and works the menus, the second is player 2. A or the right trigger accelerates, B or the left trigger brakes, the left stick or the pad steers, X or the right shoulder button fires. The menus also take Tab, the arrows, Return and Escape.
 
-The mouse drives as in the original, as a stick that stays where you push it: 100 pixels up are full throttle, down brakes, left and right steer, the left button fires. Choose it with the mouse button of the controls page. To bind something else, click a field and move the mouse or press one of its two buttons; a button held while the mouse moves binds both together. In original mode the fields only show the mouse bindings, as in the original. Binding a key in the F10 menu or in the launcher makes the keyboard active again. The joystick button chooses the first connected joystick; without one the keyboard stays.
+The mouse drives as in the original, as a stick that stays where you push it: 100 pixels up are full throttle, down brakes, left and right steer, the left button fires. Choose the device of a player (keyboard, mouse or joystick) with the buttons of the controls page. To bind something else, click a field and move the mouse or press one of its two buttons; a button held while the mouse moves binds both together. In original mode the fields only show the mouse bindings, as in the original. Binding a key in the F10 menu or in the launcher makes the keyboard active again. The joystick button chooses the first connected joystick; without one the keyboard stays.
 
-A joystick or wheel drives when it is chosen on the controls page (or `control1.ini` or `control2.ini` in the save folder has `active=true` under `[Joystick1]`). By default its x and y axes steer, accelerate and brake and the first button fires. To bind something else, click a field and move an axis, press the hat or a button; a button held while something else moves binds both together. The switch "Game Pad" makes every input above 10 % count fully and resets the bindings to button 1 accelerate, button 2 brake and button 8 fire. There is no force feedback. Not tried with a real joystick or wheel so far.
+A joystick or wheel drives when it is chosen on the controls page (or `control1.ini` or `control2.ini` in the save folder has `active=true` under `[Joystick1]`). By default its x and y axes steer, accelerate and brake and the first button fires. To bind something else, click a field and move an axis, press the hat or a button; a button held while something else moves binds both together. The switch "Game Pad" makes every input above 10 % count fully and resets the bindings to button 1 accelerate, button 2 brake and button 8 fire. With a joystick chosen, the controls page has a button to the tuning page: a dead zone and a range for accelerate, brake and steering, in percent (10 and 100 at the start). Below the dead zone nothing happens, at the range the input is full. There is no force feedback. Not tried with a real joystick or wheel so far.
 
 In a race Escape asks before you leave, as in the original: J leaves, N or Escape drives on. The question is in German, like the game. Once every car has finished, Escape goes straight to the result. The pause key stops the race and starts it again: it is `PauseGame` in the section `[Keyboard]` of `game.ini` in the game folder, P if that is not set.
 
@@ -56,11 +56,11 @@ The music of the original comes from the game CD. The engine plays it from `musi
 
 ## macOS
 
-The Mac program is built from source ([building](building.md)). It takes the data files of the game, no `RCRacers.exe`. The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <folder>`. Option+Enter switches full screen. Videos and the exit question of the close box are missing there. Zoom and VSync work as on Windows; the launcher greys the renderer, the Mac program has only one.
+The Mac program is built from source ([building](building.md)). It takes the data files of the game, no `RCRacers.exe`. The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <folder>`. Option+Enter switches full screen. Videos are missing there. Zoom and VSync work as on Windows; the launcher greys the renderer, the Mac program has only one.
 
 ## Linux
 
-The game and its launcher are built from source ([building](building.md)). Copy `funkflitzer` and `funkflitzer-launcher` from the `app` folder of the build into a copy of your game folder and start the launcher: it finds the data beside it and Play starts the game from there. Upper and lower case of the data file names does not matter.
+Unpack `re-funkflitzer-linux-x86_64.tar.gz` of a release to a folder you may write to; settings, saves and logs stay there. Copy the folder of your installed game to the computer, start `./funkflitzer-launcher`, choose that folder and press Play. Without the launcher: `./funkflitzer -game <folder>`. It needs a 64 bit system with glibc 2.28 or newer and X11 or Wayland. You can also [build it](building.md). Upper and lower case of the data file names does not matter.
 
 Window mode, window size, the borders around the menus, the volumes, intro films, original mode, keys, cheats, zoom and VSync work as on Windows. The renderer is greyed, and the other limits are those of macOS above. "Browse" opens the folder dialog of `zenity` or `kdialog`; without either, type the folder. The music CD is not read from a drive: choose the `.cue` of a CD image.
 

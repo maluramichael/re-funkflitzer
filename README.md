@@ -31,25 +31,26 @@ Bring your own copy of the game, the engine does the rest.
 - **The original feel**: the race simulation computes bit for bit like the original.
 - **Modern screens**: any window size, borderless fullscreen, a zoom for the race view and the menus of the original scaled to fit.
 - **Gamepads and two players**, with analog throttle, brake and steering. Keys can be bound freely.
+- **Mouse, joystick and wheel**, chosen and bound on the controls page of the original, with dead zone and range for stick and wheel.
 - **A launcher** with a control for every setting. No admin rights needed.
 - **Videos** straight from the engine: a whole cup on autopilot as an mp4.
 
 ## Status
 
 <!-- status:start -->
-**35 of 42 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
+**35 of 43 known features tested.** As of 30 Dec 2026, details in [docs/progress.md](docs/progress.md).
 
 <p align="center">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
-<img src="docs/progress.svg" alt="35 of 42 known features tested" width="100%">
+<img src="docs/progress.svg" alt="35 of 43 known features tested" width="100%">
 </picture>
 </p>
 <!-- status:end -->
 
 Take these numbers with a grain of salt. "Known" is our own list of what the game can do, and we have surely missed things. "Tested" means an automated test passes, not that it feels like the original. Found something that is not on the list? Tell us.
 
-Still missing in the engine: joysticks. Music comes from a copy of the CD tracks.
+Still missing in the engine: the demo race, the loading screen and the typed cheats. Music comes from a copy of the CD tracks.
 
 ## Matching decompilation
 
@@ -104,7 +105,9 @@ The pictures are from the engine itself and show data of the original game.
 
 **Without an installer:** releases also carry `re-funkflitzer-<version>-portable.zip`. Unzip it anywhere you can write to, start `funkflitzer-launcher.exe` and point it to the folder of your game. Settings and saves stay in that folder; to remove it, delete the folder.
 
-**What runs where.** It is a 32 bit program for Windows XP SP3 and later, so 64 bit Windows 10 and 11 run it. An XP machine has not been tried yet. The download is for Windows; on macOS and Linux you build it from source for now ([building](docs/building.md)), and on Linux it has not been tried on a real desktop.
+**Linux** (x86_64): releases carry `re-funkflitzer-linux-x86_64.tar.gz`. Unpack it to a folder you may write to, copy the folder of your installed game to the computer, start `./funkflitzer-launcher` and choose that folder.
+
+**What runs where.** It is a 32 bit program for Windows XP SP3 and later, so 64 bit Windows 10 and 11 run it. An XP machine has not been tried yet. The Linux download needs glibc 2.28 or newer and has not been tried on a real desktop. On macOS you build from source for now ([building](docs/building.md)).
 
 **Which game.** It is developed against the German retail version, `RCRacers.exe` with SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`. Other editions are untried.
 

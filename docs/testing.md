@@ -6,7 +6,7 @@ The automated tests compare the race simulation with recordings of the original.
 
 ## How it works
 
-1. Get the game: download the setup from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest), choose the folder of your game in it and press Play in the launcher. On macOS and Linux, [build it](building.md).
+1. Get the game: download the setup from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest), choose the folder of your game in it and press Play in the launcher. Linux has a download there too ([manual](manual.md#linux)); on macOS, [build it](building.md).
 2. Pick a track from the table. To get there fast, turn on "Cheats: teleporter for testers" under Workshop in the launcher (or start with `-cheats`), press F10 and take the tab Teleporter: it starts a race on any track with the car and upgrades you choose.
 3. Race it next to the original: the real game if you can run it, otherwise the video.
 4. [Open an issue](https://github.com/maluramichael/re-funkflitzer/issues/new/choose) and tell us what differs. "Everything felt right" is a useful report too.
@@ -68,4 +68,6 @@ Whoever sends a report that helps gets a place with their avatar in the [README]
 ## Also wanted
 
 - Does it run on a real Windows XP machine?
-- Does it run with your gamepad or wheel?
+- Does it run with your gamepad?
+- Do you have a wheel or a joystick? Choose it on the controls page, bind it, try the tuning page and drive a race. No real stick or wheel has been tried so far. Tell us the name of the device, which axes and buttons do what, and what happened.
+- Linux: does the download start on your real desktop, with picture and sound?
