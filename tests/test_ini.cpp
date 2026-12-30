@@ -1,7 +1,11 @@
 // Ini files.
+#include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
 
+#include "core/settings.h"
 #include "data/inifile.h"
 #include "re/test.h"
 
@@ -38,6 +42,26 @@ RE_TEST(ini_follows_the_profile_functions) {
     check(ini.get_int("Other", "Key", 3) == 0, "text is 0 as a number");
     check(ini.has_section("OTHER") && !ini.has_section("Third"), "sections");
     check(!ini.parse(blob_of("no section here\r\n"), error), "a file without a section is rejected");
+}
+
+RE_TEST(ini_save_settings_changes_only_the_value) {
+    // every key the engine writes, so that nothing has to be added, plus what it does not know
+    const std::string before =
+        "; my comment\r\n[display]\r\nwindow=borderless\r\nwidth = 1280\r\nheight = 720\r\nrenderer = gdi\r\n"
+        "vsync = 0\r\nzoom = 1.5\r\nborders = black\r\nperformance_display = off\r\n"
+        "performance_corner = top_left\r\nskip_intro = 0\r\noriginal = 0\r\nmenu_key = F9\r\ncheats = 1\r\n"
+        "\r\n[mods]\r\nlist = a\r\n[sound]\r\nsound_volume = 40\r\nengine_volume = 50\r\n"
+        "announcer_volume = 60\r\nmusic_volume = 70\r\n";
+    const std::string path = (std::filesystem::temp_directory_path() / "funkflitzer_test_save.ini").string();
+    std::ofstream(path, std::ios::binary) << before;
+    funk::Settings s = funk::load_settings(path);
+    check(s.display.width == 1280 && s.sound.music == 70 && s.cheats, "read");
+    s.display.width = 1600;
+    check(funk::save_settings(path, s), "save");
+    std::string expected = before;
+    expected.replace(expected.find("width = 1280"), 12, "width = 1600");
+    check(slurp(path) == expected, "only the value changed: " + slurp(path));
+    std::remove(path.c_str());
 }
 
 RE_TEST_DATA(game_ini_files) {

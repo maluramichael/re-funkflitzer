@@ -1,11 +1,10 @@
 #include "core/settings.h"
 #include "core/folders.h"
 #include "re/ci_path.h"
+#include "re/ini.h"
 
 #include <cstdio>
 #include <cstdlib>
-#include <fstream>
-#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -14,31 +13,6 @@ namespace {
 
 constexpr char kSection[] = "display";
 constexpr char kSoundSection[] = "sound";
-
-std::string trim(const std::string& s) {
-    const auto b = s.find_first_not_of(" \t\r");
-    if (b == std::string::npos) return "";
-    const auto e = s.find_last_not_of(" \t\r");
-    return s.substr(b, e - b + 1);
-}
-
-std::vector<std::string> lines_of(std::istream& in) {
-    std::vector<std::string> lines;
-    std::string line;
-    while (std::getline(in, line)) lines.push_back(line);
-    return lines;
-}
-
-std::vector<std::string> read_lines(const std::string& path) {
-    std::ifstream in(re::ci_path(path));
-    return lines_of(in);
-}
-
-// Section name of a "[name]" line, empty otherwise.
-std::string section_of(const std::string& line) {
-    const std::string t = trim(line);
-    return t.size() > 2 && t.front() == '[' && t.back() == ']' ? trim(t.substr(1, t.size() - 2)) : "";
-}
 
 using Values = std::vector<std::pair<std::string, std::string>>;
 
@@ -135,44 +109,38 @@ bool parse_window_mode(const std::string& text, WindowMode& mode) {
 
 namespace {
 
-Settings settings_of(const std::vector<std::string>& lines) {
+Settings settings_of(const re::IniFile& ini) {
     Settings s;
-    std::string section;
-    for (const std::string& line : lines) {
-        const std::string name = section_of(line);
-        if (!name.empty()) {
-            section = name;
-            continue;
-        }
-        const auto eq = line.find('=');
-        if (eq == std::string::npos) continue;
-        if (section == kSection) apply(s, trim(line.substr(0, eq)), trim(line.substr(eq + 1)));
-        if (section == kSoundSection) apply_sound(s.sound, trim(line.substr(0, eq)), trim(line.substr(eq + 1)));
+    for (const SettingLine& line : setting_lines(Settings{})) {
+        const auto value = ini.get(line.section, line.key);
+        if (!value) continue;
+        if (line.section == kSection) apply(s, line.key, *value);
+        if (line.section == kSoundSection) apply_sound(s.sound, line.key, *value);
     }
     return s;
+}
+
+// A missing file reads as an empty one. ci_path: a file the player spelled differently is found on Linux too.
+re::IniFile read_ini(const std::string& path) {
+    re::IniFile ini;
+    ini.load(re::ci_path(path));
+    return ini;
 }
 
 }  // namespace
 
 std::string load_launcher_game(const std::string& path) {
-    std::string section;
-    for (const std::string& line : read_lines(path)) {
-        const std::string name = section_of(line);
-        if (!name.empty()) section = name;
-        const auto eq = line.find('=');
-        if (section == "launcher" && eq != std::string::npos && trim(line.substr(0, eq)) == "game")
-            return utf8_from_system_ansi(trim(line.substr(eq + 1)));
-    }
-    return "";
+    return utf8_from_system_ansi(read_ini(path).get("launcher", "game").value_or(""));
 }
 
 Settings load_settings(const std::string& path) {
-    return settings_of(read_lines(path));
+    return settings_of(read_ini(path));
 }
 
 Settings parse_settings(const std::string& text) {
-    std::istringstream in(text);
-    return settings_of(lines_of(in));
+    re::IniFile ini;
+    ini.parse(text);
+    return settings_of(ini);
 }
 
 std::vector<SettingLine> setting_lines(const Settings& settings) {
@@ -182,61 +150,10 @@ std::vector<SettingLine> setting_lines(const Settings& settings) {
     return out;
 }
 
-namespace {
-
-// The lines of the file with the keys of `values` written into `kind`; other lines stay as they are.
-std::string merge_section(const std::vector<std::string>& lines, const std::string& kind, const Values& values) {
-    std::vector<bool> written(values.size(), false);
-    std::ostringstream out;
-    std::string section;
-    bool seen = false;
-    // the keys not yet written go to the end of the section
-    auto flush = [&] {
-        for (std::size_t i = 0; i < values.size(); ++i)
-            if (!written[i]) out << values[i].first << " = " << values[i].second << "\n";
-        written.assign(values.size(), true);
-    };
-    for (const std::string& line : lines) {
-        const std::string name = section_of(line);
-        if (!name.empty()) {
-            if (section == kind) flush();
-            section = name;
-            seen = seen || name == kind;
-            out << line << "\n";
-            continue;
-        }
-        const auto eq = line.find('=');
-        if (section == kind && eq != std::string::npos) {
-            const std::string key = trim(line.substr(0, eq));
-            bool known = false;
-            for (std::size_t i = 0; i < values.size(); ++i) {
-                if (values[i].first != key) continue;
-                known = true;
-                if (!written[i]) out << key << " = " << values[i].second << "\n";
-                written[i] = true;
-            }
-            if (known) continue;
-        }
-        out << line << "\n";
-    }
-    if (section == kind) flush();
-    if (!seen) {
-        out << "[" << kind << "]\n";
-        flush();
-    }
-    return out.str();
-}
-
-}  // namespace
-
 bool save_settings(const std::string& path, const Settings& settings) {
-    const std::string display = merge_section(read_lines(path), kSection, known_values(settings));
-    std::vector<std::string> lines;
-    std::istringstream in(display);
-    for (std::string line; std::getline(in, line);) lines.push_back(line);
-    std::ofstream file(path, std::ios::trunc);
-    file << merge_section(lines, kSoundSection, sound_values(settings));
-    return static_cast<bool>(file);
+    re::IniFile ini = read_ini(path);
+    for (const SettingLine& line : setting_lines(settings)) ini.set(line.section, line.key, line.value);
+    return ini.save(path);
 }
 
 }  // namespace funk
