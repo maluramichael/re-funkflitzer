@@ -16,6 +16,7 @@
 #include "sim/race_runner.h"
 #include "sim/race_sim.h"
 #include "ui/menu_flow.h"
+#include "ui/menu_screen.h"
 #include "world/track.h"
 
 using re::test::check;
@@ -258,4 +259,27 @@ RE_TEST_DATA(demo_by_time_never_ends_by_itself) {
     constexpr int kSteps = 15000;  // a minute of 3600 steps, then the lap under way
     for (int step = 0; step < kSteps; ++step) demo.sim.step();
     check(demo.finished() == 4 && !demo.sim.is_over(), "all cars have finished, the race goes on");
+}
+
+RE_TEST_DATA(demo_wait_starts_again_with_another_program_and_a_new_window_size) {
+    RecordingRunner runner;
+    funk::ui::MenuScreen screen(game_dir, "", &runner);
+    funk::WindowInput input;
+    const auto wait = [&](int steps) {
+        for (int i = 0; i < steps; i += 10) screen.update(input, 160);  // ten steps of 16 ms
+    };
+    screen.frame(800, 600);
+    wait(kDemoSteps - 100);
+    input.focused = false;
+    wait(kDemoSteps - 100);
+    check(runner.races.empty(), "switching the program starts the 90 seconds again");
+    screen.frame(1024, 768);
+    wait(kDemoSteps - 100);
+    check(runner.races.empty(), "so does a new window size");
+    input.minimized = true;
+    wait(kDemoSteps * 2);
+    check(runner.races.empty(), "no demo while the window is minimised");
+    input.minimized = false;
+    wait(kDemoSteps + 100);
+    check(runner.races.size() == 1, "then it starts");
 }
