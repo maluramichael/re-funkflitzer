@@ -70,6 +70,22 @@ private:
     long long pictures_ = 0;
 };
 
+// The flag is set as long as this lives.
+struct Racing {
+    bool& flag;
+    explicit Racing(bool& f) : flag(f) { flag = true; }
+    ~Racing() { flag = false; }
+    Racing(const Racing&) = delete;
+    Racing& operator=(const Racing&) = delete;
+};
+
+void log_result(const sim::RaceSim& race, const RaceResult& result) {
+    for (const RacerResult& r : result.order) {
+        const sim::Vehicle& v = race.vehicles[static_cast<std::size_t>(r.entry)];
+        re::log_line("race over: %s place %d time %u laps %d", v.view_name.c_str(), v.view_rank, r.time, r.laps_done);
+    }
+}
+
 }  // namespace
 
 WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::string game_dir, float zoom,
@@ -85,11 +101,7 @@ WindowRaceRunner::WindowRaceRunner(Window& window, Presenter& presenter, std::st
 }
 
 RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
-    struct Racing {
-        bool& flag;
-        explicit Racing(bool& f) : flag(f) { flag = true; }
-        ~Racing() { flag = false; }
-    } racing(racing_);
+    const Racing racing(racing_);
     RaceResult result;
     std::string error;
     Track track;
@@ -139,10 +151,7 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     if (pad) pad->menu_keys(window_.hwnd());  // nor is a button still held at the finish
 
     result = sim::result_of(race, finished);
-    for (const RacerResult& r : result.order) {
-        const sim::Vehicle& v = race.vehicles[static_cast<std::size_t>(r.entry)];
-        re::log_line("race over: %s place %d time %u laps %d", v.view_name.c_str(), v.view_rank, r.time, r.laps_done);
-    }
+    log_result(race, result);
     seed = GetTickCount();
     return result;
 }
