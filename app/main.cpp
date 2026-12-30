@@ -1,12 +1,13 @@
 // funkflitzer.exe: the own engine. Today it shows the race picture of a track at the window size.
-//   funkflitzer [-game <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>] [-borders
+//   funkflitzer [-game|-data <dir>] [-track <name>] [-size <w>x<h>] [-mode windowed|borderless] [-zoom <f>] [-borders
 //   blur|black]
 //               [-view <x>,<y>] [-renderer auto|d3d9|gdi] [-shot <file.bmp>] [-quit] [-background]
 //               [-menu [-skipintro] [-original] [-save <dir>] [-seconds <n>]]
 //               [-scene <draw list>] [-oracle <dir>]
 // -menu runs the menus and the flow to a race and its results (see ui/menu_flow.h) instead of the track.
 // -seconds ends the menus after that time (for tests).
-// -game is the installed game (with the Data folder), default the current directory.
+// -game (or -data) is the installed game (with the Data folder), default the folder of the program, else the current
+// folder, else the one the launcher keeps (core/folders.h).
 // -scene draws the calls of a draw list (gfx/race_scene.h) over the backdrop, the view centred where the list was
 // taken. -oracle <dir> compares instead: it renders the list at the size and scroll it was taken at and compares
 // palette indices and depth with screen.bin and depth.bin in <dir>, writes engine.bmp, oracle.bmp, diff.bmp and
@@ -28,6 +29,7 @@
 #include "audio/sound_system.h"
 #include "core/background.h"
 #include "core/elapsed.h"
+#include "core/folders.h"
 #include "core/settings.h"
 #include "data/controls.h"
 #include "flow_record.h"
@@ -61,7 +63,7 @@
 namespace {
 
 struct Options {
-    std::string game = ".";
+    std::string game;  // "": core/folders.h finds it
     std::string track = "frogpond";
     std::string shot;
     std::string scene;
@@ -101,6 +103,7 @@ struct Options {
     std::string sound_volume, engine_volume, announcer_volume, music_volume;  // 0 to 100
 };
 
+// To the code page of the process: UTF-8 from Windows 10 1903 on (utf8.manifest).
 std::string narrow(const wchar_t* s) {
     const int n = WideCharToMultiByte(CP_ACP, 0, s, -1, nullptr, 0, nullptr, nullptr);
     std::string out(n > 0 ? static_cast<std::size_t>(n - 1) : 0, '\0');
@@ -212,6 +215,7 @@ bool parse(int argc, wchar_t** argv, Options& o, std::string& error) {
             continue;
         }
         std::string* target = a == L"-game"               ? &o.game
+                              : a == L"-data"             ? &o.game
                               : a == L"-track"            ? &o.track
                               : a == L"-simdump"          ? &o.simdump
                               : a == L"-frames"           ? &o.frames
@@ -301,9 +305,9 @@ bool apply(const Options& o, funk::DisplaySettings& d, std::string& error) {
 }
 
 std::string exe_dir() {
-    char exe[MAX_PATH] = {};
-    GetModuleFileNameA(nullptr, exe, MAX_PATH);
-    const std::string path = exe;
+    wchar_t exe[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    const std::string path = narrow(exe);
     return path.substr(0, path.find_last_of("\\/") + 1);
 }
 
@@ -693,14 +697,14 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     Options o;
     std::string error;
     if (!parse(__argc, __wargv, o, error)) return fail(error);
-    if (__argc <= 1) {
-        // started without switches (a double click): the main menu of the original, the game next to the engine
-        o.menu = true;
-        if (GetFileAttributesA((exe_dir() + "Data").c_str()) != INVALID_FILE_ATTRIBUTES) o.game = exe_dir();
-    }
+    if (__argc <= 1) o.menu = true;  // started without switches (a double click): the main menu of the original
+    const funk::GameFolder folder = funk::find_game_folder(
+        {exe_dir(), ".", o.game, funk::load_launcher_game(exe_dir() + "funkflitzer.ini")},
+        [](const std::string& file) { return GetFileAttributesA(file.c_str()) != INVALID_FILE_ATTRIBUTES; });
+    o.game = folder.path;
     dpi_aware();
     re::log_open(exe_dir() + "funkflitzer.log");
-    funk::log_start(o.game);
+    funk::log_start(folder);
     if (!o.import_music.empty()) {
         std::string from = o.import_music;
         funk::audio::CdImport done;

@@ -43,7 +43,7 @@ Three includes go against this order and are meant:
 
 | Folder | Responsibility | Depends on |
 |---|---|---|
-| `engine/core` | settings file, background mode | anvil |
+| `engine/core` | settings file, background mode, where the folder of the original is (`folders`) | anvil |
 | `engine/data` | resource blocks (`.rbx`), LZO1X, bitmap sets (`.bmx`), palettes (`.plx`), the intro film (`avi`: RIFF AVI, Cinepak decoder, PCM sound; fills a `gfx/image.h` Image, header only) | anvil, gfx (`image.h`) |
 | `engine/gfx` | 32-bit images, BMP output, the track camera, the software rasterizer of the original (triangles, textures, lines, sprites with depth), model drawing, the race picture from a draw list, the view with zoom, text over the picture with the game's own fonts (`hud`) | data |
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
@@ -106,6 +106,7 @@ It must sit in the folder of `funkflitzer.exe`; Play starts `funkflitzer.exe -me
 The pages are Game, Picture, Sound, Controls and Workshop (developer switches).
 
 It keeps the file of the launcher before it: `funkflitzer.ini` beside the program, ANSI, `[display]` and `[sound]` read exactly like the engine does (`parse_settings`), and `[launcher]` with game folder (`-game`), save folder (`-save`), laps, cup, music in the video and seed.
+From Windows 10 1903 on, game and launcher work in UTF-8 (`app/utf8.manifest`), so folders with any letters work; a `funkflitzer.ini` that the setup wrote in the code page of the system is read as such and the launcher rewrites it (`engine/core/folders.h`).
 Only changed values are written, everything else stays.
 Once-only switches (`-autopilot`, `-record`, `-shot`, `-quit`, `-background`) are never remembered.
 "Copy music from CD" copies the audio tracks of the game CD (drive, or the `.cue` chosen above the button) on a thread of its own, with a button to stop it.
@@ -158,7 +159,7 @@ The menus open a window of the size in `[display]` of `funkflitzer.ini` (1920 x 
 ### Linux, logs and tests
 
 Linux builds the same program and the launcher from the same sources; its log is `funkflitzer.log` beside the program.
-The game folder is the folder of the program if it has `Data/main.rbx`, else the current folder, else `~/Games/funk-flitzer`, or `-game <dir>`; the Mac holds the data files only (no `RCRacers.exe`).
+The game folder follows the rule of both programs (`find_game_folder`, `engine/core/folders.h`): `-game` or `-data <dir>`, else the folder of the program if it has `Data/main.rbx`, else the current folder, else `game` of `[launcher]` in `funkflitzer.ini`, else (not on Windows) `~/Games/funk-flitzer`; the Mac holds the data files only (no `RCRacers.exe`).
 The log is `~/Library/Logs/funkflitzer.log`.
 Tests: `.local/build-mac/tests/funkflitzer_test <game folder>` (without the window, launcher and setup tests of Windows).
 For unattended runs `-background` with `-press <list>` (control ids, key names, `text:<name>`) drives the menus and `-shot <file.bmp>` writes the last picture.

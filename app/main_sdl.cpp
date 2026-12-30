@@ -1,15 +1,15 @@
 // funkflitzer on the Mac (native arm64) and Linux (SDL2 through anvil): the menus of the original and its races, the
 // same engine as the Windows program (app/main.cpp); the window, the keys and the clock come from anvil::sdl and the
 // C++ standard library.
-//   funkflitzer [-game <dir>]
+//   funkflitzer [-game|-data <dir>]
 //               [-menu [-save <dir>] [-skipintro] [-original] [-autopilot] [-press <list>]]
 //               [-track <name>] [-cars <1..4>] [-laps <n>] [-aionly]
 //               [-shot <file.bmp> [-steps <n>] [-throttle <0..1>] [-wheel <-1..1>]] [-seconds <n>] [-quit]
 //               [-size <w>x<h>] [-seed <hex>] [-background]
 // Without any argument, or with -menu, the main menu opens. The other calls race on one track at once: you drive with
 // the arrows or W A S D, Space fires, Esc quits, the computer drives the other cars.
-// -game is the installed game (with the Data folder and RCRacers.ini): default the folder of the program, else the
-// current folder, else ~/Games/funk-flitzer.
+// -game (or -data) is the installed game (with the Data folder and RCRacers.ini): default the folder of the program,
+// else the current folder, else the one of [launcher] in funkflitzer.ini, else ~/Games/funk-flitzer (core/folders.h).
 // In the menus the keys of the controls page drive (W A S D and Space in the game's control1.ini), Esc leaves a race.
 // Game pads drive in both kinds of race and work the menus (sdl_gamepad.h), except with -original.
 // Alt+Enter (Option+Enter) switches full screen. Settings, players and keys go into funkflitzer.ini and save/ next to
@@ -42,6 +42,7 @@
 #include "audio/cd_import.h"
 #include "audio/sound_system.h"
 #include "core/background.h"
+#include "core/folders.h"
 #include "core/settings.h"
 #include "flow/players.h"
 #include "gfx/hud.h"
@@ -100,6 +101,18 @@ std::string program_dir() {
     return full.substr(0, full.find_last_of('/'));
 }
 
+// Where funkflitzer.ini and save/ are: next to the program. An .app is replaced on an update and signed as it is, so
+// it keeps them in the user's Library.
+std::string user_dir() {
+    std::string dir = program_dir();
+    const char* home = std::getenv("HOME");
+    if (dir.find(".app/Contents/MacOS") == std::string::npos || !home) return dir;
+    const std::string library = std::string(home) + "/Library/Application Support/funkflitzer";
+    std::error_code ignored;  // a folder that cannot be made shows up when saving
+    std::filesystem::create_directories(library, ignored);
+    return library;
+}
+
 bool parse(int argc, char** argv, Options& o, std::string& error) {
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -126,7 +139,7 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
             o.quit = true;
         } else if (a == "-background") {
             setenv("FUNKFLITZER_BACKGROUND", "1", 1);
-        } else if (a == "-game" && has_value) {
+        } else if ((a == "-game" || a == "-data") && has_value) {
             o.game = argv[++i];
         } else if (a == "-track" && has_value) {
             o.track = argv[++i];
@@ -167,37 +180,20 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
     }
     if (o.quit && o.shot.empty() && o.seconds <= 0) o.seconds = 1;  // the launcher: the menus come up once and end
     if (argc <= 1) o.menu = true;  // started without switches: the main menu of the original
-    if (o.game.empty()) {
-        // without arguments the game data lies next to the program; else the current folder, else ~/Games/funk-flitzer
-        const char* home = std::getenv("HOME");
-        const std::string beside = program_dir();
-        if (!beside.empty() && exists(beside + "/Data/main.rbx")) {
-            o.game = beside;
-        } else if (exists("Data/main.rbx") || !home) {
-            o.game = ".";
-        } else {
-            o.game = std::string(home) + "/Games/funk-flitzer";
-        }
-    }
     return true;
+}
+
+funk::GameFolder game_folder(const std::string& given) {
+    std::string remembered = funk::load_launcher_game(user_dir() + "/funkflitzer.ini");
+    const char* home = std::getenv("HOME");
+    if (remembered.empty() && home) remembered = std::string(home) + "/Games/funk-flitzer";
+    return funk::find_game_folder({program_dir(), ".", given, remembered}, exists);
 }
 
 int fail(const std::string& message) {
     re::log_line("error: %s", message.c_str());
     if (!funk::background_mode()) re::sdl::show_error_box("Funk-Flitzer", message.c_str());
     return 1;
-}
-
-// Where funkflitzer.ini and save/ are: next to the program. An .app is replaced on an update and signed as it is, so
-// it keeps them in the user's Library.
-std::string user_dir() {
-    std::string dir = program_dir();
-    const char* home = std::getenv("HOME");
-    if (dir.find(".app/Contents/MacOS") == std::string::npos || !home) return dir;
-    const std::string library = std::string(home) + "/Library/Application Support/funkflitzer";
-    std::error_code ignored;  // a folder that cannot be made shows up when saving
-    std::filesystem::create_directories(library, ignored);
-    return library;
 }
 
 bool start_race(const Options& o, funk::sim::RaceSim& sim, std::string& error) {
@@ -542,7 +538,9 @@ int main(int argc, char** argv) {
 #else
     re::log_open(program_dir() + "/funkflitzer.log");  // beside the program, as on Windows
 #endif
-    funk::log_start(o.game);
+    const funk::GameFolder folder = game_folder(o.game);
+    o.game = folder.path;
+    funk::log_start(folder);
     if (!o.import_music.empty()) {
         const funk::audio::CdImport done = funk::audio::import_cue(o.import_music, o.game);
         re::log_line("music from %s: %d tracks copied, %d already there", o.import_music.c_str(), done.written,

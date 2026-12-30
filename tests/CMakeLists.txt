@@ -36,7 +36,7 @@ target_compile_definitions(funkflitzer_test PRIVATE FUNK_PROGRAM="$<TARGET_FILE:
 if(WIN32)
   # the window and the setup exist on Windows only
   target_sources(funkflitzer_test PRIVATE test_display.cpp test_setup.cpp test_sound_system.cpp
-    test_vehicle_display.cpp)
+    test_vehicle_display.cpp ${CMAKE_SOURCE_DIR}/app/utf8.manifest)
   target_link_libraries(funkflitzer_test PRIVATE funk_setup_check)
   set_target_properties(funkflitzer_test PROPERTIES LINK_FLAGS "/SUBSYSTEM:CONSOLE,5.01 /LARGEADDRESSAWARE")
 endif()

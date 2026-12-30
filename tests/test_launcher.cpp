@@ -81,6 +81,7 @@ const std::vector<std::pair<std::string, const char*>> kNoControl = {
     {"-menu", "passed always"},
     {"-showcase-record", "the earlier name of -record"},
     {"-import-music", "the button on the Sound page copies the music itself"},
+    {"-data", "the second name of -game"},
     {"-renderer", "in funkflitzer.ini"},
     {"-mode", "in funkflitzer.ini"},
     {"-size", "in funkflitzer.ini"},

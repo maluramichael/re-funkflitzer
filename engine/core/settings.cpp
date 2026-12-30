@@ -1,4 +1,5 @@
 #include "core/settings.h"
+#include "core/folders.h"
 #include "re/ci_path.h"
 
 #include <cstdio>
@@ -152,6 +153,18 @@ Settings settings_of(const std::vector<std::string>& lines) {
 }
 
 }  // namespace
+
+std::string load_launcher_game(const std::string& path) {
+    std::string section;
+    for (const std::string& line : read_lines(path)) {
+        const std::string name = section_of(line);
+        if (!name.empty()) section = name;
+        const auto eq = line.find('=');
+        if (section == "launcher" && eq != std::string::npos && trim(line.substr(0, eq)) == "game")
+            return utf8_from_system_ansi(trim(line.substr(eq + 1)));
+    }
+    return "";
+}
 
 Settings load_settings(const std::string& path) {
     return settings_of(read_lines(path));

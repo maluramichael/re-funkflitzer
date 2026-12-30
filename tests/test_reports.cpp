@@ -8,19 +8,24 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "audio/sound_system.h"
 #include "core/elapsed.h"
+#include "core/folders.h"
+#include "core/settings.h"
 #include "data/avi.h"
+#include "flow/players.h"
 #include "gfx/letterbox.h"
 #include "gfx/view.h"
 #include "re/log.h"
 #include "re/test.h"
 #include "small_files.h"
 #include "ui/menu_screen.h"
+#include "world/track.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -35,6 +40,9 @@ namespace fs = std::filesystem;
 namespace {
 
 constexpr bool kWithIntro = true;  // the logos and the film come first, as in the original
+constexpr bool kNoIntro = false;
+// a folder name with spaces, German umlauts and Cyrillic letters, in UTF-8
+const char* const kOddName = "Spiele Ümlaut Кириллица";
 
 std::string slurp(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
@@ -50,7 +58,9 @@ void write_file(const fs::path& path, const Bytes& bytes) {
 // A game folder of the test: an empty one that the test removes at its end.
 struct TempFolder {
     fs::path path;
-    explicit TempFolder(const std::string& name) : path(fs::temp_directory_path() / ("funkflitzer_report_" + name)) {
+    // the name is UTF-8; a plain path would take it in the code page of the process
+    explicit TempFolder(const std::string& name)
+        : path(fs::temp_directory_path() / fs::u8path("funkflitzer_report_" + name)) {
         std::error_code ignored;
         fs::remove_all(path, ignored);
         fs::create_directories(path);
@@ -100,7 +110,74 @@ void bring_the_needed(const std::string& game_dir, const fs::path& to) {
     bring(game_dir, to, "Data/main.rbx");
 }
 
+// fs::is_empty trips the analyzer inside the header of Visual C++
+std::ptrdiff_t entries(const fs::path& folder) {
+    return std::distance(fs::directory_iterator(folder), fs::directory_iterator{});
+}
+
+// The whole game folder under another name: hard links, else copies.
+void bring_all(const std::string& game_dir, const fs::path& to) {
+    for (const auto& entry : fs::recursive_directory_iterator(game_dir))
+        if (entry.is_regular_file()) bring(game_dir, to, fs::relative(entry.path(), game_dir).string());
+}
+
 }  // namespace
+
+// A game has to run from any folder: the folder of the original is the given one, else the one the program lies in,
+// else the current one, else the one the launcher or the setup wrote down.
+RE_TEST(report_portable_rules) {
+    std::set<std::string> games;
+    const auto exists = [&games](const std::string& file) { return games.count(file) != 0; };
+    const auto find = [&exists](const std::string& given, const std::string& remembered) {
+        return funk::find_game_folder({"P/", "C", given, remembered}, exists);
+    };
+    games = {"P/Data/main.rbx", "C/Data/main.rbx"};
+    check(find("G", "L").path == "G", "a given folder wins");
+    check(find("", "L").path == "P/", "else the folder of the program, with or without a separator at its end");
+    games = {"C/Data/main.rbx"};
+    check(find("", "L").path == "C", "else the current folder");
+    games = {};
+    check(find("", "L").path == "L", "else the folder of the launcher");
+    check(find("", "").path == "C", "else the current folder, so that the message names a folder");
+    check(funk::find_game_folder({"", "C", "", ""}, exists).path == "C", "a program that cannot tell its folder");
+    for (const auto& found : {find("G", "L"), find("", "L"), find("", "")})
+        check(!found.reason.empty(), "every answer has a reason for the log");
+}
+
+#ifdef _WIN32
+// The setup and older launchers wrote the game folder in the code page of the system; the programs now work in UTF-8.
+RE_TEST(report_folder_names_ini_of_setup) {
+    const TempFolder folder("ansi_ini");
+    const std::string ini = (folder.path / "funkflitzer.ini").string();
+    {
+        // 0xDC: a letter with a mark in the code pages of Europe, alone no UTF-8
+        std::ofstream(ini, std::ios::binary) << "[launcher]\r\ngame = E:\\\xDCmlaut\r\n";
+    }
+    const std::string old = funk::load_launcher_game(ini);
+    check(old.size() > std::string("E:\\?mlaut").size() && old.find("mlaut") != std::string::npos,
+          "the code page of the system is read as UTF-8: " + old);
+    const std::string utf8 = std::string("E:\\") + kOddName;
+    {
+        std::ofstream(ini, std::ios::binary) << "[launcher]\r\ngame = " << utf8 << "\r\n";
+    }
+    check(funk::load_launcher_game(ini) == utf8, "UTF-8 stays as it is: " + funk::load_launcher_game(ini));
+}
+#endif
+
+// A player's folders have umlauts, Cyrillic letters and spaces: the menus, a track and a save from such a folder.
+RE_TEST_DATA(report_folder_names_game_loads) {
+    const TempFolder folder(kOddName);
+    bring_all(game_dir, folder.path);
+    const std::string dir = folder.path.string();
+    const funk::ui::MenuScreen screen(dir, "", nullptr, kNoIntro);
+    std::string error;
+    check(screen.ok(error), "Data/main.rbx loads: " + error);
+    funk::Track track;
+    check(funk::load_track(dir + "/Data", "frogpond", track, error), "a track loads: " + error);
+    const funk::PlayerBook book(dir, dir + "/save");
+    check(book.save(book.load(1)), "a player is saved");
+    check(entries(folder.path / "save") > 0, "in the folder of that name");
+}
 
 // A player of another game could not reach the edges of the picture at 3440x1440. Every window shape, every zoom, the
 // original's picture and ours: nothing lies outside the window, the click on a corner of the window lands on the
@@ -275,18 +352,20 @@ RE_TEST_DATA(report_other_edition) {
 #ifdef FUNK_PROGRAM
 namespace {
 
-// Runs the program with a folder that does not exist, hidden; false when it does not end within a minute (then it is
-// ended). `code` is its exit code.
-bool run_with_missing_folder(const std::string& folder, const fs::path& home, int& code) {
-    const std::string args = "-game \"" + folder + "\" -menu -background -size 800x600";
+// Runs a program hidden in the folder `from` and returns its exit code; none when it does not end within a minute
+// (then it is ended).
+std::optional<int> run_program(const fs::path& program, const std::string& args, const fs::path& from,
+                               const fs::path& home) {
 #ifdef _WIN32
-    static_cast<void>(home);
-    std::string command = "\"" FUNK_PROGRAM "\" " + args;
+    static_cast<void>(home);  // only the Mac program writes there
+    std::string command = "\"" + program.string() + "\" " + args;
+    const std::string folder = from.string();
     STARTUPINFOA startup{};
     startup.cb = sizeof startup;
     PROCESS_INFORMATION process{};
-    if (!CreateProcessA(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process))
-        return false;
+    if (!CreateProcessA(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &startup,
+                        &process))
+        return std::nullopt;
     DWORD exit = 1;
     const bool ended = WaitForSingleObject(process.hProcess, 60000) == WAIT_OBJECT_0;
     if (ended) {
@@ -296,36 +375,115 @@ bool run_with_missing_folder(const std::string& folder, const fs::path& home, in
     }
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
-    code = static_cast<int>(exit);
-    return ended;
+    if (!ended) return std::nullopt;
+    return static_cast<int>(exit);
 #else
-    const std::string command = "HOME='" + home.string() +
-                                "' SDL_AUDIODRIVER=dummy FUNKFLITZER_BACKGROUND=1 '" FUNK_PROGRAM "' " + args +
+    const std::string command = "cd '" + from.string() + "' && HOME='" + home.string() +
+                                "' SDL_AUDIODRIVER=dummy FUNKFLITZER_BACKGROUND=1 '" + program.string() + "' " + args +
                                 " </dev/null >/dev/null 2>&1";
     const int status = std::system(command.c_str());
-    code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;  // -1: ended by a signal, a crash
-    return true;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;  // -1: ended by a signal, a crash
 #endif
 }
 
+// funkflitzer.log of the program in `folder`: beside it, on the Mac in the Library of `home`.
+fs::path log_of(const fs::path& folder, const fs::path& home) {
+#ifdef __APPLE__
+    static_cast<void>(folder);
+    return home / "Library/Logs/funkflitzer.log";
+#else
+    static_cast<void>(home);
+    return folder / "funkflitzer.log";
+#endif
+}
+
+// The program as a player has it after unpacking: a copy of its own in `folder`.
+fs::path program_in(const fs::path& folder) {
+    const fs::path built = FUNK_PROGRAM;
+    const fs::path copy = folder / built.filename();
+    fs::create_directories(folder);
+    if (fs::exists(copy)) return copy;
+    std::error_code error;
+    fs::create_hard_link(built, copy, error);
+    if (error) fs::copy_file(built, copy, fs::copy_options::overwrite_existing);
+    return copy;
+}
+
+// Starts the menus of the program in `folder` for two seconds from the empty folder `from` and returns what it wrote
+// into its log; the run has to end well and leave `from` empty.
+std::string start_from_elsewhere(const fs::path& folder, const std::string& args, const fs::path& from) {
+    const fs::path home = from.parent_path() / "home";
+    fs::create_directories(from);
+    fs::create_directories(log_of(folder, home).parent_path());
+    std::error_code ignored;
+    fs::remove(log_of(folder, home), ignored);
+    const std::optional<int> code =
+        run_program(program_in(folder), args + " -menu -background -seconds 2 -size 800x600", from, home);
+    const std::string text = slurp(log_of(folder, home));
+    check(code == 0, "the program ends with 0, not " + std::to_string(code.value_or(-1)) + ": " + text);
+    check(entries(from) == 0, "nothing is written into the folder it was started from");
+    return text;
+}
+
+bool names_folder(const std::string& log, const fs::path& folder, const std::string& reason) {
+    const std::size_t at = log.find("game folder: ");
+    const std::string line = at == std::string::npos ? "" : log.substr(at, log.find('\n', at) - at);
+    return line.find(folder.string()) != std::string::npos && line.find(reason) != std::string::npos;
+}
+
 }  // namespace
+
+// Players unpack the game anywhere and start it without the launcher: the original's folder given by hand, the program
+// inside it, or the one the setup wrote down. Log (and settings) stay beside the program; a background run writes no
+// ini.
+RE_TEST_DATA(report_portable_game_runs_without_launcher) {
+    const TempFolder folder("portable");
+    const fs::path game = fs::absolute(game_dir);
+
+    const fs::path unpacked = folder.path / "program";
+    std::string log = start_from_elsewhere(unpacked, "-data \"" + game.string() + "\"", folder.path / "from");
+    check(names_folder(log, game, "command line"), "-data names the folder: " + log);
+
+    {
+        std::ofstream(unpacked / "funkflitzer.ini") << "[launcher]\ngame = " << game.string() << "\n";
+    }
+    log = start_from_elsewhere(unpacked, "", folder.path / "from");
+    check(names_folder(log, game, "launcher"), "without -data the folder of the setup counts: " + log);
+
+    const fs::path inside = folder.path / "inside";
+    bring_the_needed(game_dir, inside);
+    log = start_from_elsewhere(inside, "", folder.path / "from");
+    check(names_folder(log, inside, "beside the program"), "a program inside the game finds it: " + log);
+}
+
+// The same with umlauts, Cyrillic letters and spaces in the folders of the program and of the game.
+RE_TEST_DATA(report_folder_names_program_finds_itself) {
+    const TempFolder folder(kOddName);
+    bring_the_needed(game_dir, folder.path / "game");
+    std::string log = start_from_elsewhere(folder.path / "game", "", folder.path / "from");
+    check(names_folder(log, folder.path / "game", "beside the program"), "it finds itself: " + log);
+
+    const fs::path odd_game = folder.path / "game";
+    log = start_from_elsewhere(folder.path / "program", "-data \"" + odd_game.string() + "\"", folder.path / "from");
+    check(names_folder(log, odd_game, "command line"), "the folder arrives with all its letters: " + log);
+    check(log.find("error: ") == std::string::npos, "and the game opens it: " + log);
+}
 
 // The game ended right after Play and nobody could say why. A start that cannot find the game folder ends with an exit
 // code that says "refused" (not a crash), and funkflitzer.log, the file a player sends, says what it was: the build,
 // the system, the folder it tried and the last step before the end.
 RE_TEST(report_start_failure_log) {
     const fs::path home = fs::temp_directory_path() / "funkflitzer_report_start";
-#ifdef __APPLE__
-    const fs::path log = home / "Library/Logs/funkflitzer.log";
-#else
-    const fs::path log = fs::path(FUNK_PROGRAM).parent_path() / "funkflitzer.log";
-#endif
+    const fs::path program = FUNK_PROGRAM;
+    const fs::path log = log_of(program.parent_path(), home);
     fs::create_directories(log.parent_path());
     std::error_code ignored;
     fs::remove(log, ignored);
     const std::string missing = (fs::temp_directory_path() / "funkflitzer_report_no_such_game").string();
-    int code = -1;
-    check(run_with_missing_folder(missing, home, code), "the program ends");
+    const std::string args = "-game \"" + missing + "\" -menu -background -size 800x600";
+    const std::optional<int> ended = run_program(program, args, program.parent_path(), home);
+    check(ended.has_value(), "the program ends");
+    const int code = ended.value_or(-1);
     const std::string text = slurp(log);
     fs::remove_all(home, ignored);
     check(code == 1, "the exit code is 1 (refused), not a crash: " + std::to_string(code));

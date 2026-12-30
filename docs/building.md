@@ -67,7 +67,7 @@ On a Retina screen `-size` counts points: `-size 1920x1080` gave this window.
 ## Command line
 
 ```
-funkflitzer -menu [-skipintro] [-original] [-game <folder>] [-save <folder>]
+funkflitzer -menu [-skipintro] [-original] [-game|-data <folder>] [-save <folder>]
 funkflitzer -race FROGPOND -aionly [-count <n>] [-laps <n>]
 funkflitzer -menushot <page> -out <file.bmp>
 funkflitzer ... [-background] [-shot <file.bmp>] [-quit]

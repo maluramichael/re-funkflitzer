@@ -6,7 +6,7 @@ On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https:
 
 The setup installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. It is not signed, so SmartScreen may warn when you start it. Details: [installer](installer.md).
 
-The game folder is the one with `Data` and `RCRacers.tbv`. The engine only reads it: settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder.
+The game folder is the one with `Data` and `RCRacers.tbv`. Without the launcher, the engine takes the folder given with `-game` (or `-data`), else its own folder if the game lies there, else the current folder, else the one the setup or the launcher wrote down. The engine only reads it: settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder.
 
 ## Launcher
 

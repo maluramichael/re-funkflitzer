@@ -3,6 +3,7 @@
 // happened. Both programs write them right after the log is opened.
 #include <string>
 
+#include "core/folders.h"
 #include "re/log.h"
 
 #ifdef _WIN32
@@ -30,10 +31,10 @@ inline std::string system_name() {
 #endif
 }
 
-inline void log_start(const std::string& game_dir) {
+inline void log_start(const GameFolder& game) {
     re::log_line("funkflitzer %s", FUNKFLITZER_VERSION);
     re::log_line("system: %s", system_name().c_str());
-    re::log_line("game folder: %s", game_dir.empty() ? "(none)" : game_dir.c_str());
+    re::log_line("game folder: %s (%s)", game.path.c_str(), game.reason.c_str());
 }
 
 }  // namespace funk

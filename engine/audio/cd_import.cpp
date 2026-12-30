@@ -1,4 +1,5 @@
 #include "audio/cd_import.h"
+#include "core/folders.h"
 #include "re/ci_path.h"
 
 #include <algorithm>
@@ -239,7 +240,8 @@ CdImport import_cue(const std::string& cue_path, const std::string& game_dir, co
     const std::string folder = slash == std::string::npos ? "" : cue_path.substr(0, slash + 1);
     const auto full = [&folder](const std::string& name) {
         const bool absolute = name.find(':') != std::string::npos || (!name.empty() && (name[0] == '/'));
-        return absolute ? name : folder + name;
+        const std::string file = utf8_from_system_ansi(name);  // a cue sheet is written in the system's code page
+        return absolute ? file : folder + file;
     };
     const auto file_size = [&full](const std::string& name) -> std::uint64_t {
         File f(std::fopen(re::ci_path(full(name)).c_str(), "rb"));

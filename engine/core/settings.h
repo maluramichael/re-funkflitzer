@@ -57,6 +57,8 @@ std::vector<SettingLine> setting_lines(const Settings& settings);
 // Writes the known keys into their section and keeps all other lines. false on a write error.
 bool save_settings(const std::string& path, const Settings& settings);
 
+// The folder of the game as the setup and the launcher keep it ([launcher] game), "" if there is none.
+std::string load_launcher_game(const std::string& path);
 const char* to_string(WindowMode mode);
 bool parse_window_mode(const std::string& text, WindowMode& mode);
 

@@ -15,6 +15,7 @@
 #include <sstream>
 #include <utility>
 
+#include "core/folders.h"
 #include "core/settings.h"
 #include "data/controls.h"
 #include "platform/cd_drive.h"
@@ -149,7 +150,12 @@ ui::Theme theme() {
 void Launcher::declare() {
     texts.language = "en";  // the labels of this game have no other language yet, a mix of two reads badly
     IniSpec ini{"game", "funkflitzer.ini"};
-    ini.ansi = true;         // the engine and the setup use the ANSI functions
+    ini.ansi = true;  // the engine and the setup use the ANSI functions
+#ifdef _WIN32
+    // In UTF-8 (launcher.manifest, as the engine) the values are written as they are; read_value converts the ones of
+    // the setup and of older launchers.
+    ini.ansi = GetACP() != CP_UTF8;
+#endif
     ini.beside_only = true;  // the engine reads no other place
     add_ini(ini);
 
@@ -404,8 +410,9 @@ std::optional<std::string> Launcher::read_value(const Control& control, const In
         for (const Action& action : kActions)
             if (ref.key == action.key) return binding_text(keys.*action.keys);
     }
-    const std::optional<std::string> raw = ini.get(ref.section, ref.key);
+    std::optional<std::string> raw = ini.get(ref.section, ref.key);
     if (!raw) return std::nullopt;
+    raw = utf8_from_system_ansi(*raw);
     if (ref.section == "launcher") {  // hand-edited nonsense in laps or seed: start from the default
         Control probe = control;
         probe.value = *raw;
