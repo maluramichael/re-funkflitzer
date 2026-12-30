@@ -103,7 +103,7 @@ bool ends_demo(RaceWindow& window, const WindowInput& input) {
 // What leaves or stops the race, once per pass and the same on the loading screen as in the race.
 class LoopControls {
 public:
-    LoopControls(RaceWindow& window, const sim::RaceSim& race, const RaceLoopOptions& options)
+    LoopControls(RaceWindow& window, sim::RaceSim& race, const RaceLoopOptions& options)
         : window_(window), race_(race), options_(options), pause_(race) {}
 
     // false: the race is left, or over if finished().
@@ -113,6 +113,10 @@ public:
         if (demo && (race_.is_over() || ends_demo(window_, input_))) return false;
         if (options_.menu != nullptr && options_.menu->has_jump()) return false;  // the teleporter: another race
         if (options_.devices == nullptr || demo) return true;
+        // Application::Idle (0x004017e0) feeds the cheats with every key of a race of the menus
+        if (!menu_open()) {
+            for (const WindowInput::Key& key : input_.keys) race_.type_cheat(key.vk, key.ch);
+        }
         const bool pause_down = KeyBindings::down(options_.pause_keys, [this](int vk) { return window_.key_down(vk); });
         const RacePause::Outcome outcome = pause_.update(input_.keys, pause_down, menu_open());
         finished_ = outcome == RacePause::Outcome::Finish;
@@ -126,7 +130,7 @@ public:
 
 private:
     RaceWindow& window_;
-    const sim::RaceSim& race_;
+    sim::RaceSim& race_;
     const RaceLoopOptions& options_;
     RacePause pause_;
     WindowInput input_;

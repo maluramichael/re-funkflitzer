@@ -33,11 +33,12 @@ core       settings, background mode
 anvil      shared code of all re projects (log, test frame), fetched on a fixed tag, used by any layer
 ```
 
-Three includes go against this order and are meant:
+Four includes go against this order and are meant:
 
 - `engine/sim/race_runner.h` includes `flow/race_setup.h`, it implements `RaceRunner`.
 - `engine/sim/driver_input.h` includes `platform/pad.h` and `platform/input.h`, which are portable and have no system header.
 - `engine/data/avi.h` includes `gfx/image.h`.
+- `engine/sim/race_sim.h` includes `flow/cheats.h`, a race and the upgrade shop type the same words.
 
 ## Modules
 

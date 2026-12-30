@@ -89,3 +89,18 @@ All pictures lie in `main.rbx`.
 - **Additions of the engine:** a button of the game pad goes on too, the F10 menu stops the time, and a view that is not 4:3 begins the zoom with the largest part of its own shape.
 
 Read from the code, not compared with a recording of the original.
+
+## Cheat words
+
+The original takes eleven words typed while it runs (`Cheats::Type` 0x00427b90, words at 0x0046a588): `MONEY`, `WIN`, `BOUNCY`, `STICKY`, `SLIPPERY`, `TURBO`, `WAR`, `GHOST`, `HITME`, `MOON`, `HEAVY`. `Application::Idle` (0x004017e0) feeds every key to them, in races and menus. The engine has them as `flow/cheats`, for the races of the menus and the upgrade shop.
+
+- **Typing:** each word counts on its own how much of it is typed, in any case. A letter that does not fit starts that word over and is not taken as its first letter.
+- **Keys without a character** (arrows, Shift, F keys, Escape) start all words over: `HandleKeyMessage` (0x004393e0) keeps the key and the character together at 0x010dbf34, and a key alone arrives as character 0.
+- **Toggle:** a complete word switches the cheat on, the next time off, with `<WORD> aktiviert` or `deaktiviert` and sound 3014 or 3015.
+- **Message:** `Messages::Show` (0x00414dc0) for 180 frames of the race clock. `Messages::OnDraw` (0x00414e30) blinks it in the large font, centred, 100 pixels from the top. Only a race draws it.
+- **Cleared:** at every race start (`Vehicles::Load`) and when the upgrade shop opens (`SetupUpgradeShop`, 0x00431460).
+- **MONEY:** in the upgrade shop only, for a player named `i cheat`: 200 dollars, at most 999.99 (`OnUpgradeShop`, 0x004318d0, pays with the next message of the page, within a second by its timer; the engine pays at once).
+- **WIN:** for a player named `i cheat`: player 1 is first and finished, unless a car has finished already (`Vehicles::UpdateRanking`, 0x004228c0).
+- The other nine change driving, the engine does not read them yet.
+
+Read from the code, not compared with a recording of the original.

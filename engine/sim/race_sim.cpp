@@ -31,6 +31,8 @@ bool read_whole_file(const std::string& path, std::vector<std::uint8_t>& bytes) 
 // Vehicles::Load (0x004210b0) for computer vehicles, Race::Start (0x00413800) for the rules. The race starts in the
 // state the original has at the start of race state 5: the clock shows the frame before the first step of the sign.
 bool RaceSim::load(const SimOptions& options, std::string& error) {
+    cheats = {};  // Vehicles::Load clears them (0x00427b60)
+    message.clear();
     track_name = options.track;
     const std::string data_dir = options.game_dir + "/Data";
 
@@ -414,6 +416,8 @@ void RaceSim::update_ranking() {
         end_delay--;
     }
 
+    if (cheats.win) win_at_once();
+
     bool taken[6] = {false, false, false, false, false, false};
     Vehicle* order[4] = {nullptr, nullptr, nullptr, nullptr};
     std::size_t sorted = 0;
@@ -455,6 +459,26 @@ void RaceSim::update_ranking() {
     }
 
     announce_leader();
+}
+
+// WIN in Vehicles::UpdateRanking: player 1 wins the running race, unless a car has finished already
+void RaceSim::win_at_once() {
+    Vehicle& first = vehicles[static_cast<std::size_t>(player())];
+    if (!may_cheat(first.view_name)) return;
+    cheats.win = false;
+    const bool done = std::any_of(vehicles.begin(), vehicles.end(), [](const Vehicle& v) { return v.is_finished(); });
+    if (done || !running) return;
+    first.rank = 1;
+    first.finish();
+    end_delay = 0;
+}
+
+void RaceSim::type_cheat(int vk, int ch) {
+    Cheats::Toggle toggle = cheats.key(vk, ch);
+    if (toggle.message.empty()) return;
+    message = std::move(toggle.message);
+    message_end = frames + 180;  // Messages::Show(text, 180)
+    sound.start(toggle.sound);
 }
 
 // the end of Vehicles::UpdateRanking: one second after a human has taken the lead the announcer says so, but not when

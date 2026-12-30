@@ -39,6 +39,13 @@ public:
 
     milliseconds elapsed() const { return std::chrono::duration_cast<milliseconds>(now - Time{}); }
     void press(int vk) { input_.keys.push_back({vk, 0, false, false}); }
+    void type(const std::string& text) {
+        for (const char c : text) {
+            funk::WindowInput::Key key;
+            key.ch = static_cast<unsigned char>(c);
+            input_.keys.push_back(key);
+        }
+    }
     void move_joystick(std::size_t index, float x, float y) { joysticks_.at(index).axis = {x, y}; }
     void brake_with_the_pad() { pad_.brake_value = 1.0f; }
     void click() { input_.pressed = true; }
@@ -411,6 +418,27 @@ RE_TEST_DATA(race_loop_escape_does_nothing_in_a_race_of_track) {
     race.play(100);
     check(!race.run(), "no finish");
     check(race.window.elapsed() == milliseconds(100) && race.sim.frames > 1, "it runs until the window is closed");
+}
+
+// The cheats take what is typed in a race of the menus, not under the F10 menu and not in a race of -track.
+RE_TEST_DATA(cheats_typed_in_the_race_loop) {
+    for (const bool menus : {true, false}) {
+        Race race(game_dir);
+        if (!menus) race.options.devices = nullptr;
+        race.play(100, [&](long long ms) {
+            if (ms == 20) race.window.type("moon");
+        });
+        race.run();
+        check(race.sim.cheats.moon == menus, "MOON in a race of the menus only");
+        check((race.sim.message == "MOON aktiviert") == menus, race.sim.message);
+    }
+    Race race(game_dir);
+    race.press_at(20, re::kVkF10);
+    race.play(100, [&](long long ms) {
+        if (ms == 40) race.window.type("moon");
+    });
+    race.run();
+    check(!race.sim.cheats.moon, "the F10 menu has the keyboard");
 }
 
 // All cars have stopped, the end delay still runs.

@@ -7,6 +7,7 @@
 // them out. The lists start where the original puts their scroll bar, which moves them.
 #include <vector>
 
+#include "flow/cheats.h"
 #include "flow/session.h"
 #include "gfx/vehicle_display.h"
 #include "ui/menu.h"
@@ -85,6 +86,7 @@ class UpgradeShop : public Menu {
 public:
     UpgradeShop(Resources& resources, Session& session);
     void buy(int part);  // BuyUpgrade, 0x431a30
+    void key(int vk, int ch, bool shift, bool ctrl) override;
 
 private:
     int on_command(int id, int input) override;  // OnUpgradeShop, 0x4318d0
@@ -97,6 +99,7 @@ private:
     const TbFont* message_font_ = nullptr;
     const char* message_ = "";
     int message_time_ = 0;
+    Cheats cheats_;  // empty: SetupUpgradeShop clears them
 };
 
 class CupRanking : public Menu {

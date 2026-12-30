@@ -317,6 +317,31 @@ RE_TEST_DATA(menu_screen_button_edge_at_one_and_a_half) {
     check(wrong == 0, "window columns that hit another page pixel: " + std::to_string(wrong));
 }
 
+// MONEY typed in the upgrade shop gives the player 'i cheat' 200 dollars and nobody else.
+RE_TEST_DATA(cheats_money_in_the_upgrade_shop) {
+    funk::ui::Resources resources;
+    std::string error;
+    check(resources.open(game_dir, error), "open: " + error);
+    for (const bool cheater : {true, false}) {
+        funk::Session session(game_dir, "");
+        session.random.seed(3);
+        funk::StubRaceRunner runner;
+        funk::ui::MenuFlow flow(resources, session, runner);
+        flow.start();
+        click(flow, 0x838);
+        click(flow, 0x2712);
+        if (session.profile(1).cup.active) click(flow, 0x1fa6);
+        click(flow, 0x6a6);
+        click(flow, 0xa2f);
+        check(click(flow, 0xa98) == "upgrade.tbi", "the shop: " + flow.page());
+        session.profile(1).name = cheater ? "i cheat" : "Homer";
+        const int before = session.profile(1).cup.players.at(0).credits;
+        for (const char c : std::string("money")) flow.key(0, c, false, false);
+        const int gained = session.profile(1).cup.players.at(0).credits - before;
+        check(gained == (cheater ? std::min(20000, 99999 - before) : 0), "gained " + std::to_string(gained));
+    }
+}
+
 // A whole cup of the amateur tracks: sign-in, a new cup instead of the one under way, car and paint, then on every
 // track the upgrade shop, the ranking, the qualifying and the heat; at the end the final list and the rostrum.
 RE_TEST_DATA(menu_flow_plays_a_whole_cup) {

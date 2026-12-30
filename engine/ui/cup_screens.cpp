@@ -555,6 +555,20 @@ void UpgradeShop::show_levels() {
     page().set_frame(0xaf7, levels[1]);
 }
 
+// The typed characters of the shop: MONEY gives 'i cheat' 200 dollars (OnUpgradeShop, 0x4318d0; the original pays
+// within a second, with the next message of its timer).
+void UpgradeShop::key(int vk, int ch, bool /*shift*/, bool /*ctrl*/) {
+    const Cheats::Toggle toggle = cheats_.key(vk, ch);
+    if (toggle.message.empty()) return;
+    resources_.sound.start(toggle.sound);
+    PlayerFile& profile = session_.profile(1);
+    if (!cheats_.money || !may_cheat(profile.name) || profile.cup.players.empty()) return;
+    int& credits = profile.cup.players[0].credits;
+    credits = std::min(credits + 20000, 99999);
+    cheats_.money = false;
+    for (auto& c : page().controls()) c->redraw = 1;
+}
+
 void UpgradeShop::buy(int part) {
     PlayerFile& profile = session_.profile(1);
     if (profile.cup.players.empty()) return;

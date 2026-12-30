@@ -108,6 +108,12 @@ void draw_demo_message(Image& image, const HudFonts& fonts, const RaceSim& sim) 
           0, -1, fixed_color(16));
 }
 
+// Messages::OnDraw (0x00414e30): the line of a cheat blinks over the race
+void draw_message(Image& image, const HudFonts& fonts, const RaceSim& sim) {
+    if (sim.message.empty() || sim.frames > sim.message_end || ((sim.frames >> 4) & 1) == 0) return;
+    print(image, fonts.large, sim.message, 0, 100, fixed_color(16));
+}
+
 // The entry of the palette with exactly this colour, 0 if it has none.
 std::uint8_t exact_palette_index(const Palette& palette, std::uint32_t color) {
     for (std::size_t i = 0; i < palette.size(); ++i) {
@@ -197,6 +203,7 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, Ra
     if (!picture.is_split()) {
         const Vehicle& followed = car(views[0]);
         draw_race_hud(image, fonts, sim, followed, tags(0), views[0].text_right, picture.pickup_icon(followed));
+        draw_message(image, fonts, sim);
         draw_demo_message(image, fonts, sim);
         return;
     }
@@ -217,6 +224,7 @@ void draw_race_texts(Image& image, const HudFonts& fonts, const RaceSim& sim, Ra
         }
     }
     draw_time(image, fonts, sim, last_lap);
+    draw_message(image, fonts, sim);
 }
 
 void draw_race_texts(std::vector<std::uint8_t>& pixels, const Palette& palette, const HudFonts& fonts,

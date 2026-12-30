@@ -9,6 +9,7 @@
 #include "audio/sound_command.h"
 #include "data/inifile.h"
 #include "data/model.h"
+#include "flow/cheats.h"
 #include "sim/car_type.h"
 #include "sim/grid.h"
 #include "sim/pickups.h"
@@ -165,6 +166,12 @@ public:
     Random random;                    // g_random
     Random effect_random;             // g_effectRandom
 
+    Cheats cheats;                  // g_cheats, typed during the race
+    std::string message;            // Messages::Show (0x00414dc0): the line over the race
+    std::uint32_t message_end = 0;  // the clock at which it goes
+    // One entry of WindowInput::keys: a finished cheat word shows its message and asks for its sound.
+    void type_cheat(int vk, int ch);
+
     // The sounds the race asks for (StartSound, UpdateSound and the like of the original), in the order they are asked.
     // Off unless the app plays or records sound; it never changes the state of the race.
     audio::SoundLog sound;
@@ -192,6 +199,7 @@ public:
 
 private:
     void update_ranking();  // 0x004228c0
+    void win_at_once();
     void announce_leader();
     void estimate_finish_time(Vehicle& placed) const;
 };
