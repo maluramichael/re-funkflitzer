@@ -89,6 +89,41 @@ int control_in_direction(Page& page, int focus_id, int dx, int dy) {
     return best ? best->id : 0;
 }
 
+// Tab and the arrows: the control that takes the focus, 0 for none
+int focus_target(Page& page, int focus, int vk, bool shift) {
+    bool edit = false;  // left and right belong to a text field
+    for (const auto& c : page.controls()) edit = edit || c->type == 4 || c->type == 0x41;
+    switch (vk) {
+        case 0x09:
+            return next_control(page, focus, shift);  // Shift+Tab backwards (flag 4), a guess at g_keyModifiers
+        case 0x26:
+            return control_in_direction(page, focus, 0, -1);
+        case 0x28:
+            return control_in_direction(page, focus, 0, 1);
+        case 0x25:
+            return edit ? 0 : control_in_direction(page, focus, -1, 0);
+        case 0x27:
+            return edit ? 0 : control_in_direction(page, focus, 1, 0);
+        default:
+            return 0;
+    }
+}
+
+// Return: the focusable control under the pointer, else the first one marked default; Escape: the first one marked
+// cancel
+const Control* pressed_by_key(Page& page, const MouseState& at, int vk) {
+    if (vk == 0x0d && at.valid) {
+        for (const auto& c : page.controls()) {
+            if (focusable(*c) && c->contains(at.x, at.y)) return c.get();
+        }
+    }
+    const int mark = vk == 0x0d ? kFlagDefault : kFlagCancel;
+    for (const auto& c : page.controls()) {
+        if (c->flags & mark) return c.get();
+    }
+    return nullptr;
+}
+
 }  // namespace
 
 MouseState MenuFlow::pointer() const {
@@ -121,29 +156,8 @@ void MenuFlow::key(int vk, int ch, bool shift, bool ctrl) {
     current().key(vk, ch, shift, ctrl);
     if (all) return;
     Page& page = current().page();
-    bool edit = false;  // left and right belong to a text field
-    for (const auto& c : page.controls()) edit = edit || c->type == 4 || c->type == 0x41;
     if (page.find(focus_) == nullptr) focus_ = 0;
-    int to = 0;
-    switch (vk) {
-        case 0x09:
-            to = next_control(page, focus_, shift);  // Shift+Tab backwards (flag 4), a guess at g_keyModifiers
-            break;
-        case 0x26:
-            to = control_in_direction(page, focus_, 0, -1);
-            break;
-        case 0x28:
-            to = control_in_direction(page, focus_, 0, 1);
-            break;
-        case 0x25:
-            if (!edit) to = control_in_direction(page, focus_, -1, 0);
-            break;
-        case 0x27:
-            if (!edit) to = control_in_direction(page, focus_, 1, 0);
-            break;
-        default:
-            break;
-    }
+    const int to = focus_target(page, focus_, vk, shift);
     if (to != 0) {
         if (const Control* c = page.find(to)) {
             focus_ = to;
@@ -155,20 +169,7 @@ void MenuFlow::key(int vk, int ch, bool shift, bool ctrl) {
         return;
     }
     if (vk != 0x0d && vk != 0x1b) return;
-    const MouseState at = pointer();
-    const Control* found = nullptr;
-    if (vk == 0x0d && at.valid) {
-        for (const auto& c : page.controls()) {
-            if (focusable(*c) && c->contains(at.x, at.y)) {
-                found = c.get();
-                break;
-            }
-        }
-    }
-    const int mark = vk == 0x0d ? kFlagDefault : kFlagCancel;
-    for (const auto& c : page.controls()) {
-        if (found == nullptr && (c->flags & mark)) found = c.get();
-    }
+    const Control* found = pressed_by_key(page, pointer(), vk);
     if (found == nullptr) return;
     key_press_ = found->id;
     key_press_steps_ = 3;  // over it, pressed, let go over it
