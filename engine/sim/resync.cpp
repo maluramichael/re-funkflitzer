@@ -220,7 +220,7 @@ bool weapon_matches(const Weapon& w, const std::vector<std::uint32_t>& d) {
     if (type == 7 && !equal(5)) return false;
     if (type >= 1 && type <= 5 && !(equal(6) && equal(7) && equal(8))) return false;
     const bool moves = type == 3 || (type == 2 && w.timer < 600);
-    if (moves && !(velocity[0] == d[9] && velocity[1] == d[10] && velocity[2] == d[11])) return false;
+    if (moves && (velocity[0] != d[9] || velocity[1] != d[10] || velocity[2] != d[11])) return false;
     return type != 2 || w.waypoint == d[0x198 / 4];
 }
 
