@@ -391,24 +391,68 @@ int compare_with_oracle(const funk::RaceScene& scene, funk::Assets& assets, cons
     return 0;
 }
 
-// -race with -simdump, -frames or -resync: the simulation without a window, as fast as it goes.
-int run_race_headless(const Options& o) {
+funk::sim::SimOptions sim_options(const Options& o) {
     funk::sim::SimOptions options;
     options.game_dir = o.game;
     options.track = o.track;
     options.seed = o.seed;
-    if (!o.resync.empty() && !o.seed_given) {
-        // the random state of the first record: the start code of the script draws from the state before it
-        std::ifstream trace(o.resync);
-        std::string word;
-        while (trace >> word && word != "random") {
-        }
-        if (trace >> word) options.seed = static_cast<std::uint32_t>(std::stoul(word, nullptr, 16));
-    }
     options.vehicle_count = o.count;
     options.human = o.human;
     options.autopilot = o.autopilot;
     options.laps = o.laps;
+    return options;
+}
+
+// the random state of the first record: the start code of the script draws from the state before it
+std::uint32_t trace_seed(const std::string& path, std::uint32_t seed) {
+    std::ifstream trace(path);
+    std::string word;
+    while (trace >> word && word != "random") {
+    }
+    if (trace >> word) return static_cast<std::uint32_t>(std::stoul(word, nullptr, 16));
+    return seed;
+}
+
+// -fncheck and -resync: the report into -out, else <what>.txt next to the program; 0 when nothing differs
+int save_report(const Options& o, const char* what, const char* unit, const std::string& input,
+                const std::string& report, const funk::sim::ResyncResult& result) {
+    const std::string path = o.out.empty() ? exe_dir() + what + ".txt" : o.out;
+    std::ofstream(path) << report;
+    re::log_line("%s %s: %zu %s compared, %zu differ, report in %s", what, input.c_str(), result.steps, unit,
+                 result.differing, path.c_str());
+    return result.differing == 0 ? 0 : 1;
+}
+
+// -inject <step>:<vehicle>:<type>,...: the vehicle holds that pickup from this step on (for pictures of the weapons)
+struct Injection {
+    int step = 0;
+    unsigned vehicle = 0;
+    int type = 0;
+};
+
+std::vector<Injection> parse_injections(const std::string& text) {
+    std::vector<Injection> injections;
+    std::istringstream list(text);
+    std::string item;
+    while (std::getline(list, item, ',')) {
+        Injection in;
+        if (std::sscanf(item.c_str(), "%d:%u:%d", &in.step, &in.vehicle, &in.type) == 3) injections.push_back(in);
+    }
+    return injections;
+}
+
+void log_race_end(const Options& o, const funk::sim::RaceSim& sim) {
+    re::log_line("race %s: %d steps, %zu vehicles", o.track.c_str(), o.steps, sim.vehicles.size());
+    for (const funk::sim::Vehicle& v : sim.vehicles) {
+        re::log_line("  vehicle %d: lap %u waypoint %d at %.2f %.2f", v.index, v.lap, v.waypoint, v.position.x,
+                     v.position.y);
+    }
+}
+
+// -race with -simdump, -frames or -resync: the simulation without a window, as fast as it goes.
+int run_race_headless(const Options& o) {
+    funk::sim::SimOptions options = sim_options(o);
+    if (!o.resync.empty() && !o.seed_given) options.seed = trace_seed(o.resync, options.seed);
     options.collect_pickups = !o.no_collect;
     funk::sim::RaceSim sim;
     std::string error;
@@ -419,11 +463,7 @@ int run_race_headless(const Options& o) {
         if (!in) return fail("cannot open " + o.fncheck);
         std::ostringstream report;
         const funk::sim::ResyncResult result = funk::sim::run_fncheck(sim, in, o.fn, report, o.tolerance);
-        const std::string path = o.out.empty() ? exe_dir() + "fncheck.txt" : o.out;
-        std::ofstream(path) << report.str();
-        re::log_line("fncheck %s: %zu calls compared, %zu differ, report in %s", o.fncheck.c_str(), result.steps,
-                     result.differing, path.c_str());
-        return result.differing == 0 ? 0 : 1;
+        return save_report(o, "fncheck", "calls", o.fncheck, report.str(), result);
     }
 
     if (!o.resync.empty()) {
@@ -432,11 +472,7 @@ int run_race_headless(const Options& o) {
         std::ostringstream report;
         const funk::sim::ResyncResult result =
             funk::sim::run_resync(sim, in, report, o.tolerance, o.free_run, o.from, o.inject);
-        const std::string path = o.out.empty() ? exe_dir() + "resync.txt" : o.out;
-        std::ofstream(path) << report.str();
-        re::log_line("resync %s: %zu steps compared, %zu differ, report in %s", o.resync.c_str(), result.steps,
-                     result.differing, path.c_str());
-        return result.differing == 0 ? 0 : 1;
+        return save_report(o, "resync", "steps", o.resync, report.str(), result);
     }
 
     std::ofstream dump;
@@ -452,22 +488,7 @@ int run_race_headless(const Options& o) {
         picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
         picture->settle();
     }
-    // -inject <step>:<vehicle>:<type>,...: the vehicle holds that pickup from this step on (for pictures of the
-    // weapons)
-    struct Injection {
-        int step = 0;
-        unsigned vehicle = 0;
-        int type = 0;
-    };
-    std::vector<Injection> injections;
-    {
-        std::istringstream list(o.inject);
-        std::string item;
-        while (std::getline(list, item, ',')) {
-            Injection in;
-            if (std::sscanf(item.c_str(), "%d:%u:%d", &in.step, &in.vehicle, &in.type) == 3) injections.push_back(in);
-        }
-    }
+    const std::vector<Injection> injections = parse_injections(o.inject);
     for (int step = 0; step < o.steps; ++step) {
         for (const Injection& in : injections) {
             if (in.step == step && in.vehicle < sim.vehicles.size()) sim.vehicles[in.vehicle].pickup.fill(in.type);
@@ -487,11 +508,7 @@ int run_race_headless(const Options& o) {
         sim.step();
     }
     if (dump.is_open()) funk::sim::write_record(dump, sim, false);
-    re::log_line("race %s: %d steps, %zu vehicles", o.track.c_str(), o.steps, sim.vehicles.size());
-    for (const funk::sim::Vehicle& v : sim.vehicles) {
-        re::log_line("  vehicle %d: lap %u waypoint %d at %.2f %.2f", v.index, v.lap, v.waypoint, v.position.x,
-                     v.position.y);
-    }
+    log_race_end(o, sim);
     return 0;
 }
 
@@ -504,16 +521,8 @@ int run_race_record(const Options& o) {
     std::string error;
     funk::Track track;
     if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
-    funk::sim::SimOptions options;
-    options.game_dir = o.game;
-    options.track = o.track;
-    options.seed = o.seed;
-    options.vehicle_count = o.count;
-    options.human = o.human;
-    options.autopilot = o.autopilot;
-    options.laps = o.laps;
     funk::sim::RaceSim sim;
-    if (!sim.load(options, error)) return fail(error);
+    if (!sim.load(sim_options(o), error)) return fail(error);
     const funk::RaceView view = funk::race_view(kWidth, kHeight, track.backdrop.width, track.backdrop.height, 1.0f);
     funk::sim::RacePicture picture(sim, track, o.game + "/Data", view.width, view.height);
     picture.settle();
@@ -561,6 +570,221 @@ int run_race_record(const Options& o) {
     }
     return sim.is_over() ? 0 : 1;
 }
+// -import-music <file.cue|cd>: the music of the game CD into <game>/music
+int import_music(const Options& o) {
+    std::string from = o.import_music;
+    funk::audio::CdImport done;
+    if (from == "cd") {
+        const funk::CdDriveImport drive = funk::import_cd_drive(o.game);
+        if (drive.drive) from = std::string("drive ") + drive.drive + ":";
+        done = drive;
+    } else {
+        done = funk::audio::import_cue(from, o.game);
+    }
+    re::log_line("music from %s: %d tracks copied, %d already there", from.c_str(), done.written, done.kept);
+    return done.error.empty() ? 0 : fail("music: " + done.error);
+}
+
+funk::FlowRecordOptions flow_record_options(const Options& o) {
+    funk::FlowRecordOptions record;
+    record.game_dir = o.game;
+    record.save_dir = o.save;
+    record.out = o.record;
+    record.seed = o.seed;
+    record.laps = o.laps;
+    record.music = o.record_music;
+    record.cup = o.cup;
+    return record;
+}
+
+// What the window shows without the menus: a picture of the track and the point of it in the middle of the window.
+struct TrackPicture {
+    funk::IndexedImage image;
+    int cx = 0;
+    int cy = 0;
+};
+
+// -scene: the calls of a draw list over the whole backdrop, centred where the list was taken. Returns the exit code
+// when the program ends here: the list cannot be read, or -oracle compares it instead.
+std::optional<int> draw_scene(const Options& o, const funk::Track& track, TrackPicture& shown) {
+    std::string error;
+    std::ifstream in(o.scene);
+    funk::DrawList list;
+    if (!in || !funk::parse_draw_list(in, list, error)) return fail(o.scene + ": " + (in ? error : "cannot open"));
+    funk::Camera camera;
+    camera.set_model(track.model, track.backdrop.width, track.backdrop.height);
+    funk::Assets assets(o.game + "/Data");
+    const funk::RaceScene scene{track.backdrop, track.depth, camera, funk::find_color(track.palette, 0, 0, 0)};
+    if (!o.oracle.empty()) return compare_with_oracle(scene, assets, list, track.palette, o.oracle);
+    // drawn over the whole backdrop once; the stipple keeps the pattern it had in the view of the list
+    const int phase = (list.stipple_phase + list.scroll_x + list.scroll_y) & 1;
+    shown.image.pixels =
+        funk::render_race_view(scene, assets, list, track.backdrop.width, track.backdrop.height, 0, 0, phase).pixels;
+    if (!assets.error().empty()) re::log_line("assets: %s", assets.error().c_str());
+    shown.cx = list.scroll_x + list.width / 2;
+    shown.cy = list.scroll_y + list.height / 2;
+    return std::nullopt;
+}
+
+// -race in the window without the menus; the original runs a logic step every 16 ms
+struct WindowRace {
+    funk::sim::RaceSim sim;
+    std::unique_ptr<funk::sim::RacePicture> picture;
+    DWORD last_tick = 0;
+    DWORD owed = 0;
+    bool over = false;
+    float scale = 1.0f;
+};
+
+// Vehicle::OnInput once per frame (message 0x1001), then the steps the clock owes (0x1002)
+void advance_race(WindowRace& race, funk::Window& window, const funk::ControlBindings& bindings) {
+    const DWORD now = GetTickCount();
+    race.owed += funk::elapsed_ms(now, race.last_tick);
+    race.last_tick = now;
+    if (race.owed > 160) race.owed = 160;
+    funk::sim::RaceSim& sim = race.sim;
+    if (!sim.vehicles.empty() && sim.vehicles[0].is_human() && sim.vehicles[0].control != 2) {
+        funk::sim::DeviceInput devices;
+        devices.key_down = [&window](int key) { return window.key_down(key); };
+        sim.vehicles[0].on_input(funk::sim::driver_keys(devices, &bindings));
+    }
+    while (race.owed >= 16 && !race.over) {
+        sim.step();
+        race.picture->follow();
+        race.owed -= 16;
+        if (sim.is_over()) {
+            race.over = true;
+            for (const funk::sim::Vehicle& v : sim.vehicles) {
+                re::log_line("race over: vehicle %d place %d time %d laps %u", v.index, v.view_rank, v.view_time,
+                             v.view_laps);
+            }
+        }
+    }
+}
+
+// the view follows the window like the race of the menus
+void show_race(WindowRace& race, funk::Window& window, const funk::Track& track, float zoom, TrackPicture& shown) {
+    funk::sim::RacePicture& picture = *race.picture;
+    const int cw = window.width(), ch = window.height();
+    if (cw > 0 && ch > 0) {
+        const funk::RaceView view = funk::race_view(cw, ch, track.backdrop.width, track.backdrop.height, zoom);
+        if (view.width != picture.view_width || view.height != picture.view_height) {
+            picture.view_width = shown.image.width = view.width;
+            picture.view_height = shown.image.height = view.height;
+            picture.settle();
+            shown.cx = view.width / 2;
+            shown.cy = view.height / 2;
+        }
+        race.scale = view.scale;
+    }
+    shown.image.pixels = picture.render().pixels;
+}
+
+// Without -menu: the backdrop of the track in the window, with the calls of -scene or the race of -race on it.
+int run_track_window(const Options& o) {
+    std::string error;
+    const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
+    const std::string& ini = data().ini;
+    funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
+    if (!apply(o, settings.display, error)) return fail(error);
+    const funk::DisplaySettings& d = settings.display;
+
+    funk::Track track;
+    if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
+    TrackPicture shown{track.backdrop, track.backdrop.width / 2, track.backdrop.height / 2};
+    if (!o.scene.empty()) {
+        if (const std::optional<int> code = draw_scene(o, track, shown)) return *code;
+    }
+    WindowRace race;
+    if (o.race) {
+        if (!race.sim.load(sim_options(o), error)) return fail(error);
+        race.picture = std::make_unique<funk::sim::RacePicture>(race.sim, track, o.game + "/Data");
+        race.picture->settle();
+        shown.image.width = race.picture->view_width;
+        shown.image.height = race.picture->view_height;
+        shown.image.pixels.assign(static_cast<std::size_t>(shown.image.width) * shown.image.height, 0);
+        shown.cx = shown.image.width / 2;
+        shown.cy = shown.image.height / 2;
+    }
+    if (o.view_x >= 0) shown.cx = o.view_x;
+    if (o.view_y >= 0) shown.cy = o.view_y;
+    re::log_line("track %s: backdrop %dx%d, centre %d,%d", o.track.c_str(), track.backdrop.width, track.backdrop.height,
+                 shown.cx, shown.cy);
+
+    try {
+        funk::Window window("Funk-Flitzer", d.width, d.height, d.mode);
+        std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.handle(), d.vsync);
+        re::log_line("renderer: %s, %s", presenter->name().c_str(), funk::to_string(window.mode()));
+        bool shot_done = o.shot.empty();
+        race.last_tick = GetTickCount();
+        const funk::KeyBindings keys = funk::load_key_bindings_file(o.game + "/control1.ini");
+        funk::ControlBindings bindings;  // the keyboard only, whatever device the file has
+        funk::set_keys(bindings, keys);
+        if (o.human && !o.autopilot) {
+            re::log_line("control1.ini: %zu keys for Accelerate, Brake, TurnLeft, TurnRight, Fire",
+                         keys.accelerate.size() + keys.brake.size() + keys.turn_left.size() + keys.turn_right.size() +
+                             keys.fire.size());
+        }
+        while (window.pump_messages()) {
+            window.take_input();  // not used here, but it must not pile up
+            if (race.picture) {
+                advance_race(race, window, bindings);
+                show_race(race, window, track, d.zoom, shown);
+            }
+            if (window.take_mode_changed() && !unattended) {
+                settings.display.mode = window.mode();
+                funk::save_settings(ini, settings);
+            }
+            const int w = window.width(), h = window.height();
+            bool drawn = false;
+            if (w > 0 && h > 0) {
+                const float zoom =
+                    race.picture ? race.scale : funk::fill_zoom(w, h, shown.image.width, shown.image.height, d.zoom);
+                drawn = presenter->draw_view(shown.image, track.palette, w, h, shown.cx, shown.cy, zoom);
+            }
+            if (drawn && !shot_done) {
+                funk::Image back;
+                if (!presenter->read_back(back) || !funk::save_bmp(back, o.shot)) return fail("shot failed: " + o.shot);
+                re::log_line("shot %s (%dx%d)", o.shot.c_str(), back.width, back.height);
+                shot_done = true;
+            }
+            // with a human car (keys or autopilot) -quit waits for the end of the race
+            if (o.quit && shot_done && (!o.human || race.over)) break;
+            Sleep(drawn ? 1 : 15);
+        }
+    } catch (const std::exception& e) {
+        return fail(e.what());
+    }
+    return 0;
+}
+// -original, -skipintro and -cheats over the settings
+void apply_switches(const Options& o, funk::Settings& settings) {
+    if (o.original) settings.original = true;
+    if (settings.original) settings.skip_intro = false;  // the films play as in the original; -skipintro still skips
+    if (o.skipintro) settings.skip_intro = true;
+    if (o.cheats) settings.cheats = true;
+}
+
+// the game pad and the stick as arrow keys in the menus
+void add_pad_keys(funk::Win32Pads& pad, funk::Window& window, funk::ui::MenuScreen& screen, funk::WindowInput& input) {
+    const std::vector<int> keys = pad.menu_keys(window.handle());
+    // the same device may be what a field of the controls page waits for
+    if (screen.flow().current().wants_joystick()) return;
+    for (const int vk : keys) input.keys.push_back({vk, 0, false, false});
+}
+
+// where the controls of a new page are in the window, for drivers that click like a player
+void log_page_controls(funk::ui::MenuScreen& screen) {
+    std::string line = "menu page " + screen.flow().page() + ":";
+    for (const auto& c : screen.flow().current().page().controls()) {
+        int x = 0, y = 0;
+        screen.to_window(c->x + c->width / 2, c->y + c->height / 2, x, y);
+        char item[40];
+        std::snprintf(item, sizeof item, " %x@%d,%d", c->id, x, y);
+        line += item;
+    }
+    re::log_line("%s", line.c_str());
+}
 }  // namespace
 
 // The menus of the original in the window (-menu): from the main menu over name, track and car to a race (the stand-in
@@ -571,10 +795,7 @@ int run_menu(const Options& o) {
     const std::string& ini = data().ini;
     funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
     if (!apply(o, settings.display, error) || !apply(o, settings.sound, error)) return fail(error);
-    if (o.original) settings.original = true;
-    if (settings.original) settings.skip_intro = false;  // the films play as in the original; -skipintro still skips
-    if (o.skipintro) settings.skip_intro = true;
-    if (o.cheats) settings.cheats = true;
+    apply_switches(o, settings);
     try {
         const funk::DisplaySettings& d = settings.display;
         funk::Window window("Funk-Flitzer", d.width, d.height, d.mode);
@@ -674,32 +895,17 @@ int run_menu(const Options& o) {
             funk::WindowInput input = window.take_input();
             runner.devices.take(input);
             performance.take_keys(input);
-            if (!settings.original) {
-                const std::vector<int> keys = pad.menu_keys(window.handle());
-                // the same device may be what a field of the controls page waits for
-                if (!screen.flow().current().wants_joystick()) {
-                    for (const int vk : keys) input.keys.push_back({vk, 0, false, false});
-                }
-            }
+            if (!settings.original) add_pad_keys(pad, window, screen, input);
             screen.update(input, funk::elapsed_ms(now, last_tick));
             last_tick = now;
             keep_mode();
             const int w = window.width(), h = window.height();
             const bool drawn = w > 0 && h > 0 && presenter->draw(screen.frame(w, h));
             if (drawn && (screen.flow().page() != shown_page || w != shown_w || h != shown_h)) {
-                // where the controls of a new page are in the window, for drivers that click like a player
                 shown_page = screen.flow().page();
                 shown_w = w;
                 shown_h = h;
-                std::string line = "menu page " + shown_page + ":";
-                for (const auto& c : screen.flow().current().page().controls()) {
-                    int x = 0, y = 0;
-                    screen.to_window(c->x + c->width / 2, c->y + c->height / 2, x, y);
-                    char item[40];
-                    std::snprintf(item, sizeof item, " %x@%d,%d", c->id, x, y);
-                    line += item;
-                }
-                re::log_line("%s", line.c_str());
+                log_page_controls(screen);
             }
             if (drawn && !shot_done) {
                 funk::Image back;
@@ -729,177 +935,15 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     dpi_aware();
     re::log_open(data().log);
     funk::log_start(folder, data());
-    if (!o.import_music.empty()) {
-        std::string from = o.import_music;
-        funk::audio::CdImport done;
-        if (from == "cd") {
-            const funk::CdDriveImport drive = funk::import_cd_drive(o.game);
-            if (drive.drive) from = std::string("drive ") + drive.drive + ":";
-            done = drive;
-        } else {
-            done = funk::audio::import_cue(from, o.game);
-        }
-        re::log_line("music from %s: %d tracks copied, %d already there", from.c_str(), done.written, done.kept);
-        return done.error.empty() ? 0 : fail("music: " + done.error);
-    }
+    if (!o.import_music.empty()) return import_music(o);
     if (!o.menushot.empty()) {
         const std::string why = funk::ui::menu_shot(o.game, o.menushot, o.out);
-        if (!why.empty()) return fail(why);
-        return 0;
+        return why.empty() ? 0 : fail(why);
     }
-    if (o.menu && !o.record.empty()) {
-        funk::FlowRecordOptions record;
-        record.game_dir = o.game;
-        record.save_dir = o.save;
-        record.out = o.record;
-        record.seed = o.seed;
-        record.laps = o.laps;
-        record.music = o.record_music;
-        record.cup = o.cup;
-        return funk::run_flow_record(record);
-    }
+    if (o.menu && !o.record.empty()) return funk::run_flow_record(flow_record_options(o));
     if (o.menu) return run_menu(o);
     if (o.race && !o.record.empty()) return run_race_record(o);
     if (o.race && (!o.simdump.empty() || !o.frames.empty() || !o.resync.empty() || !o.fncheck.empty()))
         return run_race_headless(o);
-
-    const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
-    const std::string& ini = data().ini;
-    funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
-    if (!apply(o, settings.display, error)) return fail(error);
-    const funk::DisplaySettings& d = settings.display;
-
-    funk::Track track;
-    if (!funk::load_track(o.game + "/Data", o.track, track, error)) return fail(error);
-    // the race picture: the backdrop, with the calls of a draw list over it
-    funk::IndexedImage picture = track.backdrop;
-    int cx = track.backdrop.width / 2;
-    int cy = track.backdrop.height / 2;
-    if (!o.scene.empty()) {
-        std::ifstream in(o.scene);
-        funk::DrawList list;
-        if (!in || !funk::parse_draw_list(in, list, error)) return fail(o.scene + ": " + (in ? error : "cannot open"));
-        funk::Camera camera;
-        camera.set_model(track.model, track.backdrop.width, track.backdrop.height);
-        funk::Assets assets(o.game + "/Data");
-        const funk::RaceScene scene{track.backdrop, track.depth, camera, funk::find_color(track.palette, 0, 0, 0)};
-        if (!o.oracle.empty()) return compare_with_oracle(scene, assets, list, track.palette, o.oracle);
-        // drawn over the whole backdrop once; the stipple keeps the pattern it had in the view of the list
-        const int phase = (list.stipple_phase + list.scroll_x + list.scroll_y) & 1;
-        picture.pixels =
-            funk::render_race_view(scene, assets, list, track.backdrop.width, track.backdrop.height, 0, 0, phase)
-                .pixels;
-        if (!assets.error().empty()) re::log_line("assets: %s", assets.error().c_str());
-        cx = list.scroll_x + list.width / 2;
-        cy = list.scroll_y + list.height / 2;
-    }
-    funk::sim::RaceSim sim;
-    std::unique_ptr<funk::sim::RacePicture> race_picture;
-    if (o.race) {
-        funk::sim::SimOptions options;
-        options.game_dir = o.game;
-        options.track = o.track;
-        options.seed = o.seed;
-        options.vehicle_count = o.count;
-        options.human = o.human;
-        options.autopilot = o.autopilot;
-        options.laps = o.laps;
-        if (!sim.load(options, error)) return fail(error);
-        race_picture = std::make_unique<funk::sim::RacePicture>(sim, track, o.game + "/Data");
-        race_picture->settle();
-        picture.width = race_picture->view_width;
-        picture.height = race_picture->view_height;
-        picture.pixels.assign(static_cast<std::size_t>(picture.width) * picture.height, 0);
-        cx = picture.width / 2;
-        cy = picture.height / 2;
-    }
-    if (o.view_x >= 0) cx = o.view_x;
-    if (o.view_y >= 0) cy = o.view_y;
-    re::log_line("track %s: backdrop %dx%d, centre %d,%d", o.track.c_str(), track.backdrop.width, track.backdrop.height,
-                 cx, cy);
-
-    try {
-        funk::Window window("Funk-Flitzer", d.width, d.height, d.mode);
-        std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.handle(), d.vsync);
-        re::log_line("renderer: %s, %s", presenter->name().c_str(), funk::to_string(window.mode()));
-        bool shot_done = o.shot.empty();
-        // the original runs a logic step every 16 ms
-        DWORD last_tick = GetTickCount();
-        DWORD owed = 0;
-        const funk::KeyBindings keys = funk::load_key_bindings_file(o.game + "/control1.ini");
-        funk::ControlBindings bindings;  // the keyboard only, whatever device the file has
-        funk::set_keys(bindings, keys);
-        if (o.human && !o.autopilot) {
-            re::log_line("control1.ini: %zu keys for Accelerate, Brake, TurnLeft, TurnRight, Fire",
-                         keys.accelerate.size() + keys.brake.size() + keys.turn_left.size() + keys.turn_right.size() +
-                             keys.fire.size());
-        }
-        bool race_over = false;
-        float race_scale = 1.0f;
-        while (window.pump_messages()) {
-            window.take_input();  // not used here, but it must not pile up
-            if (race_picture) {
-                const DWORD now = GetTickCount();
-                owed += funk::elapsed_ms(now, last_tick);
-                last_tick = now;
-                if (owed > 160) owed = 160;
-                // Vehicle::OnInput once per frame (message 0x1001), then the steps the clock owes (0x1002)
-                if (!sim.vehicles.empty() && sim.vehicles[0].is_human() && sim.vehicles[0].control != 2) {
-                    funk::sim::DeviceInput devices;
-                    devices.key_down = [&window](int key) { return window.key_down(key); };
-                    sim.vehicles[0].on_input(funk::sim::driver_keys(devices, &bindings));
-                }
-                while (owed >= 16 && !race_over) {
-                    sim.step();
-                    race_picture->follow();
-                    owed -= 16;
-                    if (sim.is_over()) {
-                        race_over = true;
-                        for (const funk::sim::Vehicle& v : sim.vehicles) {
-                            re::log_line("race over: vehicle %d place %d time %d laps %u", v.index, v.view_rank,
-                                         v.view_time, v.view_laps);
-                        }
-                    }
-                }
-                // the view follows the window like the race of the menus
-                const int cw = window.width(), ch = window.height();
-                if (cw > 0 && ch > 0) {
-                    const funk::RaceView view =
-                        funk::race_view(cw, ch, track.backdrop.width, track.backdrop.height, d.zoom);
-                    if (view.width != race_picture->view_width || view.height != race_picture->view_height) {
-                        race_picture->view_width = picture.width = view.width;
-                        race_picture->view_height = picture.height = view.height;
-                        race_picture->settle();
-                        cx = view.width / 2;
-                        cy = view.height / 2;
-                    }
-                    race_scale = view.scale;
-                }
-                picture.pixels = race_picture->render().pixels;
-            }
-            if (window.take_mode_changed() && !unattended) {
-                settings.display.mode = window.mode();
-                funk::save_settings(ini, settings);
-            }
-            const int w = window.width(), h = window.height();
-            bool drawn = false;
-            if (w > 0 && h > 0) {
-                const float zoom =
-                    race_picture ? race_scale : funk::fill_zoom(w, h, picture.width, picture.height, d.zoom);
-                drawn = presenter->draw_view(picture, track.palette, w, h, cx, cy, zoom);
-            }
-            if (drawn && !shot_done) {
-                funk::Image back;
-                if (!presenter->read_back(back) || !funk::save_bmp(back, o.shot)) return fail("shot failed: " + o.shot);
-                re::log_line("shot %s (%dx%d)", o.shot.c_str(), back.width, back.height);
-                shot_done = true;
-            }
-            // with a human car (keys or autopilot) -quit waits for the end of the race
-            if (o.quit && shot_done && (!o.human || race_over)) break;
-            Sleep(drawn ? 1 : 15);
-        }
-    } catch (const std::exception& e) {
-        return fail(e.what());
-    }
-    return 0;
+    return run_track_window(o);
 }
