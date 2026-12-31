@@ -343,9 +343,12 @@
   "wave_pcm",
   "wave_rejects_bad_files",
   "window_alt_enter_switches_and_back",
+  "window_asks_before_it_closes",
   "window_background_is_off_screen",
+  "window_double_click",
   "window_fits_the_work_area",
   "window_held_buttons_movement_and_releases",
+  "window_keys_text_and_focus",
   "window_view_original_and_zoomed"
  ],
  "progress": {}
