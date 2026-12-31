@@ -1,5 +1,5 @@
-// What funkflitzer-launcher adds to the launcher of anvil (re::launcher): the controls of this game, its ini file, its
-// game folder, the keys of both players, the copy of the CD music and its pictures. One control per setting of
+// What re-funkflitzer-launcher adds to the launcher of anvil (re::launcher): the controls of this game, its ini file,
+// its game folder, the keys of both players, the copy of the CD music and its pictures. One control per setting of
 // funkflitzer.ini, per key of control<n>.ini and per start switch of funkflitzer.exe that the menus take
 // (tests/test_launcher.cpp holds this).
 #pragma once

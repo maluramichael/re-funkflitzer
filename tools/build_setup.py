@@ -38,7 +38,7 @@ BACKGROUND_ENV = "FUNKFLITZER_BACKGROUND"  # background mode (handbook 18)
 # The portable zip: file in the repo and its name in the zip, in this order. What the installer ships. README.txt is
 # added by itself: setup/portable-readme.txt, else the fixed sentences of readme().
 PORTABLE = ((".local/bin/funkflitzer.exe", "funkflitzer.exe"),
-            (".local/bin/funkflitzer-launcher.exe", "funkflitzer-launcher.exe"),
+            (".local/bin/re-funkflitzer-launcher.exe", "re-funkflitzer-launcher.exe"),
             ("LICENSE", "LICENSE.txt"), ("NOTICE", "NOTICE.txt"))
 
 

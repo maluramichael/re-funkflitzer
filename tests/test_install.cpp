@@ -49,6 +49,8 @@ const std::map<std::string, std::string> kOurFiles = {
     {"funkflitzer.exe", "the engine on Windows"},
     {"funkflitzer-launcher", "the launcher on the Mac"},
     {"funkflitzer-launcher.exe", "the launcher on Windows"},
+    {"re-funkflitzer-launcher", "the launcher on the Mac since 0.4"},
+    {"re-funkflitzer-launcher.exe", "the launcher on Windows since 0.4"},
     {"funkflitzer.log", "log of the engine"},
     {"funkflitzer-launcher.log", "log of the launcher"},
     {".re-commit", "the commit the installed programs were built from"},

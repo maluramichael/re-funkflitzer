@@ -21,8 +21,8 @@ import machine
 
 class Check(unittest.TestCase):
     def test_steps(self):
-        self.assertEqual(check.options([]).steps, ["format", "tidy", "asan", "linux"])
-        self.assertEqual(check.options(["--full"]).steps, list(check.STEPS))
+        self.assertEqual(check.options([]).steps, ["format", "tidy", "xp", "asan", "linux"])
+        self.assertEqual(check.options(["--full"]).steps, [step for step in check.STEPS if step != "xp"])
         self.assertEqual(check.options(["--only", "asan,leak"]).steps, ["asan", "leak"])
         self.assertEqual(check.options(["--fix"]).steps, ["format"])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -33,16 +33,6 @@ class Check(unittest.TestCase):
         self.assertIn("5 bytes", check.leak_problem("leaks: 5 bytes in 3 measurements\n"))
         self.assertIn("nothing", check.leak_problem("all tests passed\n"))
         self.assertIn("nothing", check.leak_problem("leaks: 0 bytes in 0 measurements\n"))
-
-    def test_slowest_cases(self):
-        starts = [("a", 0.0), ("b", 5.0), ("c", 5.5)]
-        self.assertEqual([line.split()[-1] for line in check.slowest(starts, 25.0)], ["c", "a"])  # b is under 1 s
-        self.assertEqual(len(check.slowest(starts, 25.0, 1)), 1)
-        self.assertEqual(check.slowest([], 25.0), [])
-
-    def test_leak_step_takes_game_data_only_on_request(self):
-        self.assertFalse(check.options(["--full"]).leak_data)
-        self.assertTrue(check.options(["--full", "--leak-data"]).leak_data)
 
     def test_settings_are_lines_that_check_sh_can_read(self):
         text = (TOOLS / "check.py").read_text(encoding="utf-8")

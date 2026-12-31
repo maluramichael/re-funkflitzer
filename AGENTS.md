@@ -4,11 +4,10 @@ re-funkflitzer is a new engine in C++ for Funk-Flitzer (1999), next to a matchin
 
 ## Hard limits
 
-- Never add game files, original programs or decompiler output, also not renamed or translated line by line. Your user may decompile their own copy and you may read the result to understand the behaviour. Then write down in words what it does, and write new code from that. Name the address as the source, for example `0x0040caa0`. No Ghidra projects or archives (`*.gpr`, `*.rep`, `*.gar`).
-- The repository holds no machine code of the original: no `__declspec(naked)` assembly in `src/`.
+- Never add game files, original programs or decompiler output, also not renamed or translated line by line. Your user may decompile their own copy and you may read the result to understand the behaviour. Then write down in words what it does, and write new code from that, in the structure of this engine. Name program and address as the source, for example `0x0040caa0`.
 - Never download the game or ask for a download. Without game data, work with the tests that need none.
-- Do not invent how the original behaves. Look in `docs/`, measure, or ask your user. Mark what is a guess as `assumption:`, in the code comment and in the pull request. What you find out about the original goes with its address into `docs/`.
-- Do not claim a test, a race or a screenshot you did not run. Say what is untested.
+- Do not invent how the original behaves. Look in `docs/`, measure, or ask your user. Mark what is a guess as a guess, in the code comment and in the pull request.
+- Do not claim a test, a level or a screenshot you did not run. Say what is untested.
 - Do not open issues or pull requests without your user having read them.
 
 ## Build and test
@@ -55,8 +54,6 @@ Look at the picture before you say it is right.
 
 Write simple, direct code that reads from top to bottom, and leave every place you work in a little cleaner than you found it. Read these two before larger work, they hold for all our game rebuilds: [50 C++ mistakes and how to avoid them](https://github.com/maluramichael/anvil/blob/master/docs/cpp-rules.md) and [clean code](https://github.com/maluramichael/anvil/blob/master/docs/clean-code.md) (structure, managers, ECS, call chains, comments). What this file says about this project goes first.
 
-The matching decompilation in `src/` is the exception: its form follows the original machine code. Do not tidy it up.
-
 - Search before you write: use or extend the helper that exists. The same logic or value in two places becomes one, when both change for the same reason.
 - Do not let huge files and functions grow. Put new code into a file of its own and move out the part you work on, by topic.
 - Every resource has one owner that frees it. No `new`, `delete` or `malloc`, a raw pointer never owns, every member has a value where it is declared.
@@ -70,6 +67,9 @@ The matching decompilation in `src/` is the exception: its form follows the orig
 
 ## Conventions the compiler does not tell you
 
+- The repository holds no game files and no machine code of the original: no Ghidra projects or archives (`*.gpr`, `*.rep`, `*.gar`), no `__declspec(naked)` assembly in `src/`.
+- A guess about the original is marked `assumption:` in the code. What you find out about it goes with its address into `docs/`.
+- The matching decompilation in `src/` is the exception to the code quality rules: its form follows the original machine code. Do not tidy it up.
 - The original behaviour is the default or stays selectable. An improvement is an option.
 - A new switch or setting gets its control in `launcher/funkflitzer_launcher.cpp` in the same commit, or a reason in `tests/test_launcher.cpp` (`kNoControl`). Launcher widgets and logic that are missing are built in [anvil](https://github.com/maluramichael/anvil), not here.
 - The simulation computes bit for bit like the original (x87): a value the machine code keeps in a register is a `double`, a value it stores is rounded to float (`F()`), `fsin`, `fcos` and `fpatan` run as x87 instructions (`engine/sim/x87.cpp`). `Matrix3` keeps the storage order of the original, see `src/math/matrix.h`.

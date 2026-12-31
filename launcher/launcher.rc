@@ -1,4 +1,4 @@
-// Icon and manifest of funkflitzer-launcher.exe (plain ASCII). The window draws itself, there is no dialog.
+// Icon and manifest of re-funkflitzer-launcher.exe (plain ASCII). The window draws itself, there is no dialog.
 #include <windows.h>
 
 1 ICON "../app/windows/funkflitzer.ico"

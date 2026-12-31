@@ -7,7 +7,7 @@ of your own installation (with Data and RCRacers.ini).
    Settings, save games and logs are kept there, beside the programs.
 2. Copy the folder of your installed game to this computer, for example to
    ~/Games/funk-flitzer. The game's files are only read.
-3. Start ./funkflitzer-launcher, choose that folder and press Play.
+3. Start ./re-funkflitzer-launcher, choose that folder and press Play.
 
 Without the launcher:  ./funkflitzer -game ~/Games/funk-flitzer
 

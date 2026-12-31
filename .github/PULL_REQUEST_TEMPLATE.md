@@ -8,7 +8,9 @@
 
 ## Tested
 
+<!-- game:start -->
 <!-- Track, language, system, version of the game. What did you not test? -->
+<!-- game:end -->
 
 ## Screenshots
 
@@ -16,6 +18,6 @@
 
 ## Please confirm
 
-- [ ] I wrote the code myself, it is not pasted or renamed decompiler output, and there are no game files in it
+- [ ] The code is written for this engine, not pasted or renamed decompiler output, and there are no game files in it
 - [ ] I ran it, or I wrote above what I did not run
-- [ ] My work may be released under the Apache License 2.0
+- [ ] My work may be released under the Apache-2.0 license

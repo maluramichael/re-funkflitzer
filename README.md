@@ -103,7 +103,7 @@ The pictures are from the engine itself and show data of the original game.
 2. Choose the folder of your game in the setup: the one with `RCRacers.exe`, `RCRacers.tbv` and `Data`.
 3. Start re-funkflitzer and press Play in the launcher.
 
-**Without an installer:** releases also carry `re-funkflitzer-<version>-portable.zip`. Unzip it anywhere you can write to, start `funkflitzer-launcher.exe` and point it to the folder of your game. Settings and saves stay in that folder; to remove it, delete the folder.
+**Without an installer:** releases also carry `re-funkflitzer-<version>-portable.zip`. Unzip it anywhere you can write to, start `re-funkflitzer-launcher.exe` and point it to the folder of your game. Settings and saves stay in that folder; to remove it, delete the folder.
 
 **What runs where.** It is a 32 bit program for Windows XP SP3 and later, so 64 bit Windows 10 and 11 run it. An XP machine has not been tried yet. Releases also carry `re-funkflitzer-linux-x86_64.tar.gz` for Linux (glibc 2.28 or newer), tried on a virtual display only, not on a real desktop. On macOS you build it from source for now ([building](docs/building.md)).
 

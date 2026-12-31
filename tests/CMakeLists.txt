@@ -28,9 +28,9 @@ if(NOT WIN32)
 endif()
 target_sources(funkflitzer_test PRIVATE test_launcher.cpp)
 target_link_libraries(funkflitzer_test PRIVATE funk_launcher)
-target_compile_definitions(funkflitzer_test PRIVATE FUNK_LAUNCHER="$<TARGET_FILE:funkflitzer-launcher>"
+target_compile_definitions(funkflitzer_test PRIVATE FUNK_LAUNCHER="$<TARGET_FILE:re-funkflitzer-launcher>"
   FUNK_SDL_MAIN_CPP="${CMAKE_SOURCE_DIR}/app/main_sdl.cpp")
-add_dependencies(funkflitzer_test funkflitzer funkflitzer-launcher)
+add_dependencies(funkflitzer_test funkflitzer re-funkflitzer-launcher)
 # test_film_sound.cpp starts the program itself
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_PROGRAM="$<TARGET_FILE:funkflitzer>")
 if(WIN32)

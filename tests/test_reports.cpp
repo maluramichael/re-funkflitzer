@@ -519,7 +519,8 @@ RE_TEST_CASE_(report_portable_zip, true, portable_zip()) {
     check(code == 0, "tar unpacks " + std::string(portable_zip()));
     check(entries(folder.path) == 1, "one top folder");
     const fs::path unpacked = folder.path / "re-funkflitzer";
-    for (const char* name : {"funkflitzer.exe", "funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt", "README.txt"})
+    for (const char* name :
+         {"funkflitzer.exe", "re-funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt", "README.txt"})
         check(fs::exists(unpacked / name), std::string("in the zip: ") + name);
     if (code != 0 || !fs::exists(unpacked / "funkflitzer.exe")) return;  // else the build is copied in and passes
 
@@ -577,6 +578,7 @@ RE_TEST(report_folder_names_no_write_rights) {
     program_in(program);
     const std::string settings = "[launcher]\r\ngame = nowhere\r\n";
     write_file(program / "funkflitzer.ini", Bytes(settings.begin(), settings.end()));
+    fs::create_directories(log_of(program, home).parent_path());  // ~/Library/Logs, every Mac has it
     fs::create_directories(home);
     const FakeUser user(home);
     const fs::path data = fs::u8path(re::user_dir(funk::kAppId));

@@ -4,7 +4,7 @@ This is re-funkflitzer without an installer: a new engine for the game Funk-Flit
 You need your own copy of the game (German version). It is not in this zip and is not changed.
 
 Unzip this folder anywhere you can write to, or unpack its files into the folder of the game.
-Start funkflitzer-launcher.exe and point it to the folder of your game (the one with RCRacers.tbv
+Start re-funkflitzer-launcher.exe and point it to the folder of your game (the one with RCRacers.tbv
 and Data), or start the engine directly: funkflitzer.exe -data <folder>
 
 Settings and saves stay in the folder of the programs. To remove it, delete the folder.

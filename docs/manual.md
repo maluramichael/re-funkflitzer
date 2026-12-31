@@ -16,7 +16,7 @@ When the game ends with an error within ten seconds after Play, the launcher sta
 
 ![The launcher: the title picture with Play, four groups of settings and the game folder](images/launcher.png)
 
-`funkflitzer-launcher.exe` shows the title picture with Play and one card for each group of settings (Game, Picture, Sound, Controls). It has a control for every setting and key (developer switches go through `-set -<switch>=<value>`). Beside an open group of settings stands the spine of the game's case: a click on it, "Back" or Esc leads back. Keys are bound by pressing them, Backspace clears one. It must sit in the folder of `funkflitzer.exe`.
+`re-funkflitzer-launcher.exe` shows the title picture with Play and one card for each group of settings (Game, Picture, Sound, Controls). It has a control for every setting and key (developer switches go through `-set -<switch>=<value>`). Beside an open group of settings stands the spine of the game's case: a click on it, "Back" or Esc leads back. Keys are bound by pressing them, Backspace clears one. It must sit in the folder of `funkflitzer.exe`.
 
 It can be driven without a mouse: `-game <folder>`, `-ini <file>`, `-set <id>=<value>`, `-save`, `-play`, `-tab <page or number>`, `-shot <file.png>` (a picture of the window), `-size <width>x<height>`, `-background`, `-quit`.
 
@@ -86,7 +86,7 @@ The Mac program is built from source ([building](building.md)). It takes the dat
 
 ## Linux
 
-Releases carry `re-funkflitzer-linux-x86_64.tar.gz` (glibc 2.28 or newer): unpack it to a folder you may write to, start `funkflitzer-launcher` and choose a copy of your game folder; `README.txt` in the archive has the details. Built from source ([building](building.md)), the two programs are in the `app` folder of the build. Upper and lower case of the data file names does not matter.
+Releases carry `re-funkflitzer-linux-x86_64.tar.gz` (glibc 2.28 or newer): unpack it to a folder you may write to, start `re-funkflitzer-launcher` and choose a copy of your game folder; `README.txt` in the archive has the details. Built from source ([building](building.md)), the two programs are in the `app` folder of the build. Upper and lower case of the data file names does not matter.
 
 Window mode, window size, the borders around the menus, the volumes, intro films, original mode, keys, cheats, zoom and VSync work as on Windows. The renderer is greyed, and the other limits are those of macOS above. "Browse" opens the folder dialog of `zenity` or `kdialog`; without either, type the folder. The music CD is not read from a drive: choose the `.cue` of a CD image.
 

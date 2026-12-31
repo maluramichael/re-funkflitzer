@@ -20,7 +20,7 @@ import check_names
 import machine
 from machine import REPO, run
 
-BUILT = ("app/Release/funkflitzer.exe", "app/Release/funkflitzer-launcher.exe",
+BUILT = ("app/Release/funkflitzer.exe", "app/Release/re-funkflitzer-launcher.exe",
          "tests/Release/funkflitzer_test.exe", "setup/Release/re-funkflitzer-setup.exe")
 
 

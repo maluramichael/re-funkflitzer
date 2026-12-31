@@ -2,9 +2,11 @@
 
 Follows section 12 of the re-playbook. The window, the command line, installing and uninstalling are `anvil::setup` ([docs/setup.md of anvil](https://github.com/maluramichael/anvil/blob/master/docs/setup.md)), the same for every rebuild. This game adds `setup/setup.cpp` (names, texts, the two hooks below) and `setup/game_check.*`.
 
+Releases up to 0.3.0 installed the launcher as `funkflitzer-launcher.exe`. An update removes that file, so one launcher is left and the shortcuts point to `re-funkflitzer-launcher.exe`; an uninstall removes both.
+
 ## What the setup does
 
-One English dialog, built like the engine (v141_xp, static runtime, subsystem 5.01, so it starts on Windows XP SP3). It carries `funkflitzer.exe` (`RCDATA` 2000), `funkflitzer-launcher.exe` (2001), `LICENSE.txt` (2002) and `NOTICE.txt` (2003, both with CRLF), no game files.
+One English dialog, built like the engine (v141_xp, static runtime, subsystem 5.01, so it starts on Windows XP SP3). It carries `funkflitzer.exe` (`RCDATA` 2000), `re-funkflitzer-launcher.exe` (2001), `LICENSE.txt` (2002) and `NOTICE.txt` (2003, both with CRLF), no game files.
 
 1. Game folder: the dialog presets the folder of the last installation (value `GameDir` of the own Apps entry), otherwise it stays empty and "Browse..." chooses one. No shop registry is read, none is known for this game.
 2. Check (`setup/game_check.cpp`): the folder must be a full path and hold `RCRacers.exe`, `RCRacers.tbv` and `Data\\main.rbx`, none of them empty. Otherwise the dialog names the missing file and "Install" stays off.

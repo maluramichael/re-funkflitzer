@@ -1,0 +1,9 @@
+# Exceptions of tools/check_family.py: <rule> <path or word>  <reason>
+layout src  the matching decompilation of the original, never tidied
+layout data  symbol and address lists of the matching decompilation
+layout reccmp-project.yml  settings of the matching tool reccmp
+layout pyproject.toml  Python packages of the matching tools in tools/
+layout uv.lock  locked versions of the packages of pyproject.toml
+readme Matching decompilation  the second half of this repo, readers have to see it
+names re-funkflitzer-setup  built by anvil_add_setup, which the check does not know
+gate reports  2026-12-31 FUN-7547

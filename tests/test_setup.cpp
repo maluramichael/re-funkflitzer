@@ -102,7 +102,7 @@ RE_TEST(setup_installs_updates_and_uninstalls) {
 
     check(run_setup(L"/S /desktop /game " + quoted(game) + where) == 0, "a silent installation");
     for (const char* name :
-         {"funkflitzer.exe", "funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt", "re-funkflitzer-setup.exe"})
+         {"funkflitzer.exe", "re-funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt", "re-funkflitzer-setup.exe"})
         check(fs::exists(app / name), std::string("installed: ") + name);
     check(fs::exists(menu) && fs::exists(desktop), "both shortcuts");
     check(funk::load_launcher_game(ini.u8string()) == game.u8string(),
@@ -115,7 +115,9 @@ RE_TEST(setup_installs_updates_and_uninstalls) {
     put(app / "save" / "player1.dat", "save");
     put(app / "funkflitzer.log", "log");
     put(app / "funkflitzer-launcher.log", "log");
+    put(app / "funkflitzer-launcher.exe", "the launcher of 0.3.0");
     check(run_setup(L"/S /force /game " + quoted(game) + where) == 0, "the update");
+    check(!fs::exists(app / "funkflitzer-launcher.exe"), "the old launcher is gone, one launcher is left");
     check(slurp(ini).find("vsync = 0") != std::string::npos, "the player's settings stay");
     check(funk::load_launcher_game(ini.u8string()) == game.u8string(), "and the game folder");
 
@@ -128,7 +130,7 @@ RE_TEST(setup_installs_updates_and_uninstalls) {
 
     check(run_setup(L"/S /uninstall" + where) == 0, "a silent uninstall");
     check(fs::exists(ini) && fs::exists(app / "save" / "player1.dat"), "settings and saves stay");
-    for (const char* name : {"funkflitzer.exe", "funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt",
+    for (const char* name : {"funkflitzer.exe", "re-funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt",
                              "re-funkflitzer-setup.exe", "funkflitzer.log", "funkflitzer-launcher.log"})
         check(!fs::exists(app / name), std::string("removed: ") + name);
     check(!fs::exists(menu) && !fs::exists(desktop), "no shortcut is left");

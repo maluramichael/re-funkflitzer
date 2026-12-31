@@ -18,7 +18,7 @@ at your choice (the license text is at the end of the file). The engine uses it
 to read the music files (Ogg Vorbis).
 
 The launcher draws its text and the name on its box (launcher/art/lettering.png)
-with the Archivo fonts, which anvil brings and funkflitzer-launcher.exe carries.
+with the Archivo fonts, which anvil brings and re-funkflitzer-launcher.exe carries.
 They are under the SIL Open Font License 1.1:
 
 Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)

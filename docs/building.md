@@ -11,9 +11,9 @@ cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp
 cmake --build .local/build --config Release
 ```
 
-The programs are in `.local/build/app/Release`: `funkflitzer.exe` and `funkflitzer-launcher.exe`. The setup is the target `re-funkflitzer-setup`.
+The programs are in `.local/build/app/Release`: `funkflitzer.exe` and `re-funkflitzer-launcher.exe`. The setup is the target `re-funkflitzer-setup`.
 
-Or in one step, which also copies `funkflitzer.exe`, `funkflitzer-launcher.exe`, `funkflitzer_test.exe` and `re-funkflitzer-setup.exe` to `.local/bin`:
+Or in one step, which also copies `funkflitzer.exe`, `re-funkflitzer-launcher.exe`, `funkflitzer_test.exe` and `re-funkflitzer-setup.exe` to `.local/bin`:
 
 ```
 uv run --no-project python -I tools/build.py [--no-test] [--version x.y.z] [--game <folder>]
@@ -39,7 +39,7 @@ cmake --build .local/build-linux
 
 The Linux download (`re-funkflitzer-linux-<machine>.tar.gz`, SDL2 built in, glibc 2.28 or newer) is built and started in Docker containers, on any host: `uv run --no-project python -I tools/linux_package.py build`, then `... try --image debian:12 [--data <game folder>]`. On GitHub the job `linux` of `build.yml` does the same for x86_64, and a release carries the archive.
 
-On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `funkflitzer-launcher`. The CI (`.github/workflows/platforms.yml`) builds them on Linux and runs the launcher tests and the tests of the SDL window (keys, menus, game pads).
+On macOS and Linux the programs are in the `app` folder of the build: `funkflitzer` and `re-funkflitzer-launcher`. The CI builds them on Linux (`.github/workflows/platforms.yml`), runs the launcher tests and the tests of the SDL window (keys, menus, game pads) and the tests without game data with the sanitizers of clang (`linux-tests.yml`).
 
 Raise the pinned tag of [anvil](https://github.com/maluramichael/anvil):
 
@@ -83,7 +83,7 @@ uv run --no-project python -I tools/check.py
 uv run --no-project python -I tools/check_files.py
 ```
 
-Without a game folder the tests that need game data skip themselves. `tools/check.py` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `--full` also for memory leaks and, if there is a game folder in `.local/game`, the game data cases under AddressSanitizer. The leak check leaves those cases out because they take very long there, `--leak-data` includes them. On macOS and Linux `sh tools/check.sh` checks format and lint (needs `uv`), `--fix` formats all files. `tools/check_files.py` refuses game files, programs and decompiled code.
+Without a game folder the tests that need game data skip themselves. `tools/check.py` checks format, lint and the tests under AddressSanitizer (and builds with clang in WSL if you have it), with `--full` also for memory leaks and, if there is a game folder in `.local/game`, the game data cases under AddressSanitizer and in the leak check (which takes very long with them). On macOS and Linux `sh tools/check.sh` checks format and lint, builds with AddressSanitizer and runs the tests that need no game data (needs `uv`), `--fix` formats all files. `tools/check_files.py` refuses game files, programs and decompiled code.
 
 ## The matching code
 

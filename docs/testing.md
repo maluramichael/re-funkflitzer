@@ -6,7 +6,7 @@ The automated tests compare the race simulation with recordings of the original.
 
 ## How it works
 
-1. Get the game: download the setup from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest), choose the folder of your game in it and press Play in the launcher. On Linux, unpack the `linux` archive of the same release and start `funkflitzer-launcher`. On macOS, [build it](building.md).
+1. Get the game: download the setup from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest), choose the folder of your game in it and press Play in the launcher. On Linux, unpack the `linux` archive of the same release and start `re-funkflitzer-launcher`. On macOS, [build it](building.md).
 2. Pick a track from the table. To get there fast, turn on "Cheats" on the page Game of the launcher (or start with `-cheats`), press F10 and take the tab Cheats: it starts a race on any track with the car and upgrades you choose.
 3. Race it next to the original: the real game if you can run it, otherwise the video.
 4. [Open an issue](https://github.com/maluramichael/re-funkflitzer/issues/new/choose) and tell us what differs. "Everything felt right" is a useful report too.

@@ -35,7 +35,7 @@ from machine import REPO, run
 
 # Project
 PROJECT = "re-funkflitzer"  # the one folder in the archive and the start of its name
-PROGRAMS = {"app/funkflitzer": "funkflitzer", "app/funkflitzer-launcher": "funkflitzer-launcher"}  # build path: name
+PROGRAMS = {"app/funkflitzer": "funkflitzer", "app/re-funkflitzer-launcher": "re-funkflitzer-launcher"}  # build path: name
 FILES = ("LICENSE", "NOTICE", "tools/linux/README.txt")  # further files of the repo, packed beside the programs
 VERSION_OPTION = "FUNKFLITZER_VERSION"  # CMake option that takes the version, "": none
 CMAKE_OPTIONS = ()  # further options of the build
@@ -43,7 +43,7 @@ NEWEST_GLIBC = (2, 28)  # what README.txt promises, the glibc of tools/linux/Doc
 TEST_PROGRAM = ("tests/funkflitzer_test", "/nonexistent")  # build path and arguments, run in the build container; (): none
 BACKGROUND_ENV = "FUNKFLITZER_BACKGROUND"  # background mode (handbook 18)
 # try: what runs and what counts as far enough. /try is the folder the pictures go to, /game the game data.
-LAUNCHER = ("funkflitzer-launcher", "-background", "-shot", "/try/launcher.png", "-quit")  # (): no launcher
+LAUNCHER = ("re-funkflitzer-launcher", "-background", "-shot", "/try/launcher.png", "-quit")  # (): no launcher
 GAME = ("funkflitzer", "-menu", "-background", "-skipintro", "-game", "/game", "-shot", "/try/game.bmp")
 DATA_ARGS = ()  # added with --data
 LOG = "funkflitzer.log"  # the log of the game beside the program
