@@ -127,6 +127,15 @@ void restore_model(RaceSim& sim, SimModel& m, int type, int state) {
     }
 }
 
+// the last entry of the record for that weapon slot
+const Record::WeaponRecord* find_weapon(const Record& record, std::size_t index) {
+    const Record::WeaponRecord* found = nullptr;
+    for (const Record::WeaponRecord& entry : record.weapons) {
+        if (entry.index == index) found = &entry;
+    }
+    return found;
+}
+
 // the pickups and the weapons of a record become the state of the engine (the single-step run)
 void load_pickups_and_weapons(RaceSim& sim, const Record& record) {
     const std::vector<std::uint32_t>& pickups = record.pickups;
@@ -145,10 +154,8 @@ void load_pickups_and_weapons(RaceSim& sim, const Record& record) {
     if (pickups.size() < kPickupWords) return;  // the weapons are dumped with the pickups
     for (std::size_t i = 0; i < sim.weapons.items.size(); i++) {
         Weapon& w = sim.weapons.items[i];
-        const std::vector<std::uint32_t>* words = nullptr;
-        for (const Record::WeaponRecord& entry : record.weapons) {
-            if (entry.index == i) words = &entry.words;
-        }
+        const Record::WeaponRecord* entry = find_weapon(record, i);
+        const std::vector<std::uint32_t>* words = entry ? &entry->words : nullptr;
         if (!words || words->size() < kWeaponWords + 22) {
             if (w.type) w.stop(sim);
             w = Weapon{};
@@ -188,6 +195,35 @@ void load_pickups_and_weapons(RaceSim& sim, const Record& record) {
     }
 }
 
+bool pickup_matches(const Pickup& p, const std::vector<std::uint32_t>& recorded, std::size_t i) {
+    std::uint32_t pos[3];
+    std::memcpy(pos, &p.position, 12);
+    return static_cast<std::uint32_t>(p.type) == recorded[i * 6] &&
+           static_cast<std::uint32_t>(p.time) == recorded[i * 6 + 1] && pos[0] == recorded[i * 6 + 2] &&
+           pos[1] == recorded[i * 6 + 3] && pos[2] == recorded[i * 6 + 4];
+}
+
+// A Weapon keeps what an earlier use of its slot left in the fields the new one does not set, so only the fields that
+// its type writes are compared.
+bool weapon_matches(const Weapon& w, const std::vector<std::uint32_t>& d) {
+    if (!w.type || d.size() < kWeaponWords) return false;
+    std::uint32_t mine[11] = {static_cast<std::uint32_t>(w.vehicle), static_cast<std::uint32_t>(w.type),
+                              static_cast<std::uint32_t>(w.state),   static_cast<std::uint32_t>(w.unk0x0c),
+                              static_cast<std::uint32_t>(w.timer),   static_cast<std::uint32_t>(w.sound)};
+    std::memcpy(&mine[6], &w.position, 12);
+    std::uint32_t velocity[3];
+    std::memcpy(velocity, &w.velocity, 12);
+    const unsigned type = static_cast<unsigned>(w.type);
+    auto equal = [&](std::size_t k) { return mine[k] == d[k]; };
+    if (!(equal(0) && equal(1) && equal(2) && equal(4))) return false;
+    if (type == 5 && !(equal(3) && equal(5))) return false;
+    if (type == 7 && !equal(5)) return false;
+    if (type >= 1 && type <= 5 && !(equal(6) && equal(7) && equal(8))) return false;
+    const bool moves = type == 3 || (type == 2 && w.timer < 600);
+    if (moves && !(velocity[0] == d[9] && velocity[1] == d[10] && velocity[2] == d[11])) return false;
+    return type != 2 || w.waypoint == d[0x198 / 4];
+}
+
 // the weapons and pickups of the engine against a record; the number of the differing things per kind
 void compare_world(const RaceSim& sim, const Record& next, Stats& stats, unsigned label, std::ostream& out,
                    std::size_t& printed, bool& differs) {
@@ -211,64 +247,38 @@ void compare_world(const RaceSim& sim, const Record& next, Stats& stats, unsigne
         std::snprintf(text, sizeof text, "recorded %08x engine %08x", next.random, sim.random.state);
         note("random", text);
     }
-    if (next.pickups.size() >= kPickupWords) {
-        for (std::size_t i = 0; i < sim.pickups.items.size(); i++) {
-            const Pickup& p = sim.pickups.items[i];
-            std::uint32_t pos[3];
-            std::memcpy(pos, &p.position, 12);
-            if (static_cast<std::uint32_t>(p.type) != next.pickups[i * 6] ||
-                static_cast<std::uint32_t>(p.time) != next.pickups[i * 6 + 1] || pos[0] != next.pickups[i * 6 + 2] ||
-                pos[1] != next.pickups[i * 6 + 3] || pos[2] != next.pickups[i * 6 + 4]) {
-                std::snprintf(text, sizeof text, "pickup %zu recorded type %u time %u engine type %d time %d", i,
-                              next.pickups[i * 6], next.pickups[i * 6 + 1], p.type, p.time);
-                note("pickups", text);
-            }
+    if (next.pickups.size() < kPickupWords) return;
+    for (std::size_t i = 0; i < sim.pickups.items.size(); i++) {
+        const Pickup& p = sim.pickups.items[i];
+        if (!pickup_matches(p, next.pickups, i)) {
+            std::snprintf(text, sizeof text, "pickup %zu recorded type %u time %u engine type %d time %d", i,
+                          next.pickups[i * 6], next.pickups[i * 6 + 1], p.type, p.time);
+            note("pickups", text);
         }
-        if (static_cast<std::uint32_t>(sim.pickups.frame) != next.pickups[0x1e0 / 4] ||
-            sim.pickups.next_frame != next.pickups[0x1e4 / 4]) {
-            note("pickups", "animation frame");
-        }
-        // the weapons: a type of 0 is not dumped
-        for (std::size_t i = 0; i < sim.weapons.items.size(); i++) {
-            const Weapon& w = sim.weapons.items[i];
-            const Record::WeaponRecord* r = nullptr;
-            for (const Record::WeaponRecord& candidate : next.weapons) {
-                if (candidate.index == i) r = &candidate;
-            }
-            if (!r) {
-                if (w.type) {
-                    std::snprintf(text, sizeof text, "weapon %zu engine type %d state %d, recorded none", i, w.type,
-                                  w.state);
-                    note("weapons", text);
-                }
-                continue;
-            }
-            const std::vector<std::uint32_t>& d = r->words;
-            std::uint32_t mine[11] = {static_cast<std::uint32_t>(w.vehicle), static_cast<std::uint32_t>(w.type),
-                                      static_cast<std::uint32_t>(w.state),   static_cast<std::uint32_t>(w.unk0x0c),
-                                      static_cast<std::uint32_t>(w.timer),   static_cast<std::uint32_t>(w.sound)};
-            std::memcpy(&mine[6], &w.position, 12);
-            std::uint32_t velocity[3];
-            std::memcpy(velocity, &w.velocity, 12);
-            // a Weapon keeps what an earlier use of its slot left in the fields the new one does not set, so only the
-            // fields that its type writes are compared
-            bool same = w.type && d.size() >= kWeaponWords;
-            const unsigned type = static_cast<unsigned>(w.type);
-            auto equal = [&](std::size_t k) { return mine[k] == d[k]; };
-            same = same && equal(0) && equal(1) && equal(2) && equal(4);
-            if (type == 5) same = same && equal(3) && equal(5);
-            if (type == 7) same = same && equal(5);
-            if (type >= 1 && type <= 5) same = same && equal(6) && equal(7) && equal(8);
-            const bool moves = type == 3 || (type == 2 && w.timer < 600);
-            if (moves) same = same && velocity[0] == d[9] && velocity[1] == d[10] && velocity[2] == d[11];
-            if (same && type == 2) same = w.waypoint == d[0x198 / 4];
-            if (!same) {
-                std::snprintf(text, sizeof text,
-                              "weapon %zu recorded type %u state %u timer %d engine type %d state %d timer %d", i,
-                              d.size() > 1 ? d[1] : 0, d.size() > 2 ? d[2] : 0,
-                              d.size() > 4 ? static_cast<int>(d[4]) : 0, w.type, w.state, w.timer);
+    }
+    if (static_cast<std::uint32_t>(sim.pickups.frame) != next.pickups[0x1e0 / 4] ||
+        sim.pickups.next_frame != next.pickups[0x1e4 / 4]) {
+        note("pickups", "animation frame");
+    }
+    // the weapons: a type of 0 is not dumped
+    for (std::size_t i = 0; i < sim.weapons.items.size(); i++) {
+        const Weapon& w = sim.weapons.items[i];
+        const Record::WeaponRecord* r = find_weapon(next, i);
+        if (!r) {
+            if (w.type) {
+                std::snprintf(text, sizeof text, "weapon %zu engine type %d state %d, recorded none", i, w.type,
+                              w.state);
                 note("weapons", text);
             }
+            continue;
+        }
+        const std::vector<std::uint32_t>& d = r->words;
+        if (!weapon_matches(w, d)) {
+            std::snprintf(text, sizeof text,
+                          "weapon %zu recorded type %u state %u timer %d engine type %d state %d timer %d", i,
+                          d.size() > 1 ? d[1] : 0, d.size() > 2 ? d[2] : 0, d.size() > 4 ? static_cast<int>(d[4]) : 0,
+                          w.type, w.state, w.timer);
+            note("weapons", text);
         }
     }
 }
@@ -348,70 +358,147 @@ void print_stats(const Stats& stats, std::ostream& out) {
     }
 }
 
-}  // namespace
-
-ResyncResult run_resync(RaceSim& sim, std::istream& trace, std::ostream& out, double tolerance, bool free_run,
-                        unsigned from, const std::string& inject) {
+std::vector<Injection> parse_injections(const std::string& inject) {
     std::vector<Injection> injections;
-    {
-        std::istringstream list(inject);
-        std::string item;
-        while (std::getline(list, item, ',')) {
-            unsigned long n = 0, v = 0;
-            int t = 0;
-            if (std::sscanf(item.c_str(), "%lu:%lu:%d", &n, &v, &t) == 3) injections.push_back({n, v, t});
-        }
+    std::istringstream list(inject);
+    std::string item;
+    while (std::getline(list, item, ',')) {
+        unsigned long n = 0, v = 0;
+        int t = 0;
+        if (std::sscanf(item.c_str(), "%lu:%lu:%d", &n, &v, &t) == 3) injections.push_back({n, v, t});
     }
+    return injections;
+}
+
+void read_step_value(const std::string& key, const std::string& token, Record& r) {
+    if (key == "passes") {
+        r.has_passes = true;
+        std::istringstream list(token);
+        std::string item;
+        while (token != "-" && std::getline(list, item, ',')) r.passes.push_back(std::stoi(item));
+        return;
+    }
+    const unsigned value = static_cast<unsigned>(std::stoul(token));
+    if (key == "draws") r.draws = value;
+    if (key == "flickers") {
+        r.flickers = value;
+        r.has_flickers = true;
+    }
+    if (key == "inputs") {
+        r.inputs = value;
+        r.has_frames = true;
+    }
+}
+
+Record parse_step_line(const std::string& line, std::size_t vehicles) {
+    std::istringstream in(line);
+    std::string word, random;
+    Record r;
+    in >> word >> r.label >> word >> r.running >> word >> r.race_time >> word >> random;
+    r.random = static_cast<std::uint32_t>(std::stoul(random, nullptr, 16));
+    std::string key, token;
+    while (in >> key >> token) read_step_value(key, token, r);
+    r.raw.resize(vehicles);
+    r.has_raw.assign(vehicles, false);
+    return r;
+}
+
+// a pickups, weapon or raw line that belongs to the step line before it
+void read_detail_line(const std::string& line, Record& r, std::size_t vehicles) {
+    if (line.compare(0, 8, "pickups ") == 0) {
+        r.pickups = parse_words(line.substr(8));
+    } else if (line.compare(0, 7, "weapon ") == 0) {
+        const std::size_t space = line.find(' ', 7);
+        if (space == std::string::npos) return;
+        Record::WeaponRecord w;
+        w.index = static_cast<std::size_t>(std::stoul(line.substr(7, space - 7)));
+        w.words = parse_words(line.substr(space + 1));
+        r.weapons.push_back(std::move(w));
+    } else if (line.compare(0, 4, "raw ") == 0) {
+        const std::size_t space = line.find(' ', 4);
+        if (space == std::string::npos) return;
+        const std::size_t index = static_cast<std::size_t>(std::stoul(line.substr(4, space - 4)));
+        if (index < vehicles && parse_raw(line.substr(space + 1), r.raw[index])) r.has_raw[index] = true;
+    }
+}
+
+std::vector<Record> read_records(std::istream& trace, std::size_t vehicles) {
     std::vector<Record> records;
     std::string line;
     while (std::getline(trace, line)) {
         if (line.compare(0, 5, "step ") == 0) {
-            std::istringstream in(line);
-            std::string word, random;
-            Record r;
-            in >> word >> r.label >> word >> r.running >> word >> r.race_time >> word >> random;
-            r.random = static_cast<std::uint32_t>(std::stoul(random, nullptr, 16));
-            std::string key, token;
-            while (in >> key >> token) {
-                if (key == "passes") {
-                    r.has_passes = true;
-                    std::istringstream list(token);
-                    std::string item;
-                    while (token != "-" && std::getline(list, item, ',')) r.passes.push_back(std::stoi(item));
-                    continue;
-                }
-                const unsigned value = static_cast<unsigned>(std::stoul(token));
-                if (key == "draws") r.draws = value;
-                if (key == "flickers") {
-                    r.flickers = value;
-                    r.has_flickers = true;
-                }
-                if (key == "inputs") {
-                    r.inputs = value;
-                    r.has_frames = true;
-                }
-            }
-            r.raw.resize(sim.vehicles.size());
-            r.has_raw.assign(sim.vehicles.size(), false);
-            records.push_back(std::move(r));
-        } else if (line.compare(0, 8, "pickups ") == 0 && !records.empty()) {
-            records.back().pickups = parse_words(line.substr(8));
-        } else if (line.compare(0, 7, "weapon ") == 0 && !records.empty()) {
-            const std::size_t space = line.find(' ', 7);
-            if (space == std::string::npos) continue;
-            Record::WeaponRecord w;
-            w.index = static_cast<std::size_t>(std::stoul(line.substr(7, space - 7)));
-            w.words = parse_words(line.substr(space + 1));
-            records.back().weapons.push_back(std::move(w));
-        } else if (line.compare(0, 4, "raw ") == 0 && !records.empty()) {
-            const std::size_t space = line.find(' ', 4);
-            if (space == std::string::npos) continue;
-            const std::size_t index = static_cast<std::size_t>(std::stoul(line.substr(4, space - 4)));
-            if (index < sim.vehicles.size() && parse_raw(line.substr(space + 1), records.back().raw[index])) {
-                records.back().has_raw[index] = true;
-            }
+            records.push_back(parse_step_line(line, vehicles));
+        } else if (!records.empty()) {
+            read_detail_line(line, records.back(), vehicles);
         }
     }
+    return records;
+}
+
+bool both_have_raw(const Record& now, const Record& next, std::size_t vehicles) {
+    for (std::size_t i = 0; i < vehicles; i++) {
+        if (!now.has_raw[i] || !next.has_raw[i]) return false;
+    }
+    return true;
+}
+
+void load_record(RaceSim& sim, const Record& now, bool free_run) {
+    sim.frames = now.label - 1;
+    sim.running = now.running != 0;
+    sim.race_time = now.race_time;
+    sim.random.state = now.random;
+    // a free run keeps the start sign of the loaded race, it starts the race by itself
+    if (!free_run) sim.sign_active = false;
+    for (std::size_t i = 0; i < sim.vehicles.size(); i++) vehicle_from_words(sim.vehicles[i], now.raw[i]);
+    load_pickups_and_weapons(sim, now);
+}
+
+// The input of a human driver is not simulated: it comes from the trace (wheel 0x12c, throttle 0x130 and the fire bit
+// 0x10 of 0x134, as Vehicle::OnInput left them before the step).
+void take_human_input(RaceSim& sim, const Record& now) {
+    for (std::size_t i = 0; i < sim.vehicles.size(); i++) {
+        Vehicle& v = sim.vehicles[i];
+        if (!v.is_human()) continue;
+        std::memcpy(&v.wheel, &now.raw[i][0x12c / 4], 4);
+        std::memcpy(&v.throttle, &now.raw[i][0x130 / 4], 4);
+        v.unk0x134 =
+            static_cast<int>((static_cast<std::uint32_t>(v.unk0x134) & ~0x10u) | (now.raw[i][0x134 / 4] & 0x10u));
+    }
+}
+
+// what lies between this step and the next in the original: the draws of the weapons and the frame start
+RaceSim::Gap gap_between(const Record& now, const Record& next) {
+    RaceSim::Gap gap;
+    if (!now.has_frames || !next.has_frames || next.label != now.label + 1) return gap;
+    gap.draws = static_cast<int>(next.draws - now.draws);
+    gap.frame_start = next.inputs != now.inputs;
+    if (now.has_flickers && next.has_flickers) gap.flickers = static_cast<int>(next.flickers - now.flickers);
+    if (now.has_passes) {
+        gap.draws = static_cast<int>(now.passes.size());
+        gap.pass_flickers = now.passes;
+    }
+    return gap;
+}
+
+// The slots the trace was made with: the debugger set them at the start of step N, before it dumped record N, so the
+// engine has them after the step that leads to record N.
+void inject_pickups(RaceSim& sim, const std::vector<Injection>& injections, std::size_t record) {
+    for (const Injection& in : injections) {
+        if (in.step == record && in.vehicle < sim.vehicles.size()) {
+            PickupSlot& slot = sim.vehicles[in.vehicle].pickup;
+            slot.type = in.type;
+            slot.cooldown = 0;
+            slot.count = 1;
+        }
+    }
+}
+
+}  // namespace
+
+ResyncResult run_resync(RaceSim& sim, std::istream& trace, std::ostream& out, double tolerance, bool free_run,
+                        unsigned from, const std::string& inject) {
+    const std::vector<Injection> injections = parse_injections(inject);
+    const std::vector<Record> records = read_records(trace, sim.vehicles.size());
 
     ResyncResult result;
     result.records = records.size();
@@ -421,55 +508,17 @@ ResyncResult run_resync(RaceSim& sim, std::istream& trace, std::ostream& out, do
     for (std::size_t t = 0; t + 1 < records.size(); t++) {
         const Record& now = records[t];
         const Record& next = records[t + 1];
-        bool complete = true;
-        for (std::size_t i = 0; i < sim.vehicles.size(); i++) complete = complete && now.has_raw[i] && next.has_raw[i];
-        if (!complete || next.label != now.label + 1 || now.label < from) continue;
+        if (!both_have_raw(now, next, sim.vehicles.size()) || next.label != now.label + 1 || now.label < from) continue;
 
         if (!free_run || result.steps == 0) {
-            sim.frames = now.label - 1;
-            sim.running = now.running != 0;
-            sim.race_time = now.race_time;
-            sim.random.state = now.random;
-            // a free run keeps the start sign of the loaded race, it starts the race by itself
-            if (!free_run) sim.sign_active = false;
-            for (std::size_t i = 0; i < sim.vehicles.size(); i++) vehicle_from_words(sim.vehicles[i], now.raw[i]);
-            load_pickups_and_weapons(sim, now);
+            load_record(sim, now, free_run);
         } else {
-            // the input of a human driver is not simulated: it comes from the trace (wheel 0x12c, throttle 0x130 and
-            // the fire bit 0x10 of 0x134, as Vehicle::OnInput left them before the step)
-            for (std::size_t i = 0; i < sim.vehicles.size(); i++) {
-                Vehicle& v = sim.vehicles[i];
-                if (!v.is_human()) continue;
-                std::memcpy(&v.wheel, &now.raw[i][0x12c / 4], 4);
-                std::memcpy(&v.throttle, &now.raw[i][0x130 / 4], 4);
-                v.unk0x134 = static_cast<int>((static_cast<std::uint32_t>(v.unk0x134) & ~0x10u) |
-                                              (now.raw[i][0x134 / 4] & 0x10u));
-            }
+            take_human_input(sim, now);
         }
-        // what lies between this step and the next in the original: the draws of the weapons and the frame start
-        sim.gap = RaceSim::Gap{};
-        if (now.has_frames && next.has_frames && next.label == now.label + 1) {
-            sim.gap.draws = static_cast<int>(next.draws - now.draws);
-            sim.gap.frame_start = next.inputs != now.inputs;
-            if (now.has_flickers && next.has_flickers)
-                sim.gap.flickers = static_cast<int>(next.flickers - now.flickers);
-            if (now.has_passes) {
-                sim.gap.draws = static_cast<int>(now.passes.size());
-                sim.gap.pass_flickers = now.passes;
-            }
-        }
+        sim.gap = gap_between(now, next);
         sim.step();
         result.steps++;
-        // the slots the trace was made with: the debugger set them at the start of step N, before it dumped record N,
-        // so the engine has them after the step that leads to record N
-        for (const Injection& in : injections) {
-            if (in.step == t + 2 && in.vehicle < sim.vehicles.size()) {
-                PickupSlot& slot = sim.vehicles[in.vehicle].pickup;
-                slot.type = in.type;
-                slot.cooldown = 0;
-                slot.count = 1;
-            }
-        }
+        inject_pickups(sim, injections, t + 2);
 
         bool differs = false;
         for (std::size_t i = 0; i < sim.vehicles.size(); i++) {
