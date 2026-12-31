@@ -413,13 +413,20 @@ std::uint32_t trace_seed(const std::string& path, std::uint32_t seed) {
     return seed;
 }
 
-// -fncheck and -resync: the report into -out, else <what>.txt next to the program; 0 when nothing differs
-int save_report(const Options& o, const char* what, const char* unit, const std::string& input,
-                const std::string& report, const funk::sim::ResyncResult& result) {
-    const std::string path = o.out.empty() ? exe_dir() + what + ".txt" : o.out;
+// -fncheck or -resync: its name, what it counts and the trace it read
+struct TraceCheck {
+    const char* what = "";
+    const char* unit = "";
+    std::string input;
+};
+
+// the report into -out, else <what>.txt next to the program; 0 when nothing differs
+int save_report(const Options& o, const TraceCheck& check, const std::string& report,
+                const funk::sim::ResyncResult& result) {
+    const std::string path = o.out.empty() ? exe_dir() + check.what + ".txt" : o.out;
     std::ofstream(path) << report;
-    re::log_line("%s %s: %zu %s compared, %zu differ, report in %s", what, input.c_str(), result.steps, unit,
-                 result.differing, path.c_str());
+    re::log_line("%s %s: %zu %s compared, %zu differ, report in %s", check.what, check.input.c_str(), result.steps,
+                 check.unit, result.differing, path.c_str());
     return result.differing == 0 ? 0 : 1;
 }
 
@@ -463,7 +470,7 @@ int run_race_headless(const Options& o) {
         if (!in) return fail("cannot open " + o.fncheck);
         std::ostringstream report;
         const funk::sim::ResyncResult result = funk::sim::run_fncheck(sim, in, o.fn, report, o.tolerance);
-        return save_report(o, "fncheck", "calls", o.fncheck, report.str(), result);
+        return save_report(o, {"fncheck", "calls", o.fncheck}, report.str(), result);
     }
 
     if (!o.resync.empty()) {
@@ -472,7 +479,7 @@ int run_race_headless(const Options& o) {
         std::ostringstream report;
         const funk::sim::ResyncResult result =
             funk::sim::run_resync(sim, in, report, o.tolerance, o.free_run, o.from, o.inject);
-        return save_report(o, "resync", "steps", o.resync, report.str(), result);
+        return save_report(o, {"resync", "steps", o.resync}, report.str(), result);
     }
 
     std::ofstream dump;
@@ -633,6 +640,7 @@ struct WindowRace {
     DWORD last_tick = 0;
     DWORD owed = 0;
     bool over = false;
+    float zoom = 1.0f;  // of the settings
     float scale = 1.0f;
 };
 
@@ -663,11 +671,11 @@ void advance_race(WindowRace& race, funk::Window& window, const funk::ControlBin
 }
 
 // the view follows the window like the race of the menus
-void show_race(WindowRace& race, funk::Window& window, const funk::Track& track, float zoom, TrackPicture& shown) {
+void show_race(WindowRace& race, funk::Window& window, const funk::Track& track, TrackPicture& shown) {
     funk::sim::RacePicture& picture = *race.picture;
     const int cw = window.width(), ch = window.height();
     if (cw > 0 && ch > 0) {
-        const funk::RaceView view = funk::race_view(cw, ch, track.backdrop.width, track.backdrop.height, zoom);
+        const funk::RaceView view = funk::race_view(cw, ch, track.backdrop.width, track.backdrop.height, race.zoom);
         if (view.width != picture.view_width || view.height != picture.view_height) {
             picture.view_width = shown.image.width = view.width;
             picture.view_height = shown.image.height = view.height;
@@ -700,6 +708,7 @@ int run_track_window(const Options& o) {
         if (!race.sim.load(sim_options(o), error)) return fail(error);
         race.picture = std::make_unique<funk::sim::RacePicture>(race.sim, track, o.game + "/Data");
         race.picture->settle();
+        race.zoom = d.zoom;
         shown.image.width = race.picture->view_width;
         shown.image.height = race.picture->view_height;
         shown.image.pixels.assign(static_cast<std::size_t>(shown.image.width) * shown.image.height, 0);
@@ -729,7 +738,7 @@ int run_track_window(const Options& o) {
             window.take_input();  // not used here, but it must not pile up
             if (race.picture) {
                 advance_race(race, window, bindings);
-                show_race(race, window, track, d.zoom, shown);
+                show_race(race, window, track, shown);
             }
             if (window.take_mode_changed() && !unattended) {
                 settings.display.mode = window.mode();
