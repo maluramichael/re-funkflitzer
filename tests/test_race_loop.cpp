@@ -651,9 +651,9 @@ RE_TEST_DATA(race_loop_begins_with_the_loading_screen) {
 
 RE_TEST_DATA(race_loop_loading_screen_asks_for_its_sounds_once) {
     struct Case {
-        const char* name;
+        const char* name = "";
         funk::RaceSetup setup;
-        const char* start;
+        const char* start = "";
     };
     for (const Case& c : {Case{"single", menu_race(), ""}, Case{"qualifying", cup_race(1, kQualifying), ", start 3228"},
                           Case{"heat", cup_race(0, "A-HAUPT"), ""}}) {

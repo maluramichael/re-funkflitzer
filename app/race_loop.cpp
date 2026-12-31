@@ -155,14 +155,16 @@ void steer(RaceWindow& window, sim::RaceSim& race, const RaceLoopOptions& option
     }
 }
 
-// The view follows the window and the zoom, else the camera keeps the car in the middle of the old size. A window
-// without a size keeps the view it had. true: the size of the picture changed.
-bool fit_view(const RaceWindow& window, const float* zoom, const Track& track, sim::RacePicture& picture,
-              RaceView& view) {
+// The view follows the window and the zoom. A window without a size keeps the view it had.
+void fit_view(const RaceWindow& window, const float* zoom, const Track& track, RaceView& view) {
     const int w = window.width(), h = window.height();
-    if (w <= 0 || h <= 0) return false;
+    if (w <= 0 || h <= 0) return;
     view =
         window_view(w, h, track.backdrop.width, track.backdrop.height, zoom != nullptr ? *zoom : 1.0f, zoom == nullptr);
+}
+
+// The picture gets the size of the view, else the camera keeps the car in the middle of the old one. true: it changed.
+bool resize(sim::RacePicture& picture, const RaceView& view) {
     if (view.width == picture.view_width && view.height == picture.view_height) return false;
     picture.view_width = view.width;
     picture.view_height = view.height;
@@ -207,7 +209,8 @@ bool run_intro(RaceWindow& window, LoopControls& controls, sim::RaceSim& race, s
         }
         if (intro.state() == State::Done) return true;
 
-        const bool resized = fit_view(window, options.zoom, track, picture, view);
+        fit_view(window, options.zoom, track, view);
+        const bool resized = resize(picture, view);
         const bool draws = options.draw_every_pass || menu_open || resized || frames > 0 || intro.state() != before;
         bool drawn = false;
         if (draws && intro.state() == State::Zoom) {
@@ -298,7 +301,8 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
             if (now - *over_at > kFinishShown) break;
         }
 
-        const bool resized = fit_view(window, options.zoom, track, picture, view);
+        fit_view(window, options.zoom, track, view);
+        const bool resized = resize(picture, view);
         if (resized) blend.remember(race, picture.scroll);
         // After the finish nothing steps any more: every pass draws, so that a closed F10 menu leaves the screen.
         const bool draws = options.draw_every_pass || stepped || paused || resized || race.is_over() ||
