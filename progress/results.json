@@ -273,6 +273,7 @@
   "settings_keep_unknown_lines",
   "settings_sound_volumes",
   "setup_checks_the_game_folder",
+  "setup_installs_updates_and_uninstalls",
   "sim_blend_shows_between_and_restores",
   "sim_computer_buggy_drives_the_course",
   "sim_easy_computer_goes_around_a_human",
