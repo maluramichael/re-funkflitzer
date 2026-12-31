@@ -1,20 +1,20 @@
-# Builds the own engine (engine/, app/, tests/), the setup and the Linux archive and runs the checks and tests
-# without game data.
-# A tag v* (tools/release.py) also makes the GitHub release.
-# The matching decompilation in src/ needs Visual C++ 6.0 and the original executable and is not built here.
-# Based on re-playbook/templates/.github/workflows/build.yml.
+# Baut Engine und Setup bei jedem Push und hängt das Setup als Artefakt an; ein Tag v* legt ein GitHub-Release
+# mit dem Setup an, mit LINUX_ARCHIVE: "1" auch mit dem Archiv für Linux. Vorlage: re-playbook/templates/.github/workflows/build.yml (HANDBUCH.md Abschnitt 13).
+# Im Projekt nur den Block env anpassen. Lokal baut tools/build_setup.py dasselbe, Tags setzt tools/release.py.
 name: build
 
 on:
+  # Gepusht wird erst am Ende einer Welle (HANDBUCH.md Abschnitt 15). Reine Doku-Pushes bauen nicht;
+  # für Tags wertet GitHub die Pfadfilter nicht aus, ein Tag baut also immer.
   push:
     branches: [master]
     tags: ["v*"]
-    paths-ignore: ["docs/**", "**.md", "src/**", "LICENSE", "NOTICE"]
+    paths-ignore: ["docs/**", "**.md", "progress/**", "LICENSE", "NOTICE"]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write  # only for gh release create on a tag
+  contents: write  # nur für gh release create beim Tag
 
 concurrency:
   group: build-${{ github.ref }}
@@ -23,60 +23,95 @@ concurrency:
 
 env:
   PROJECT: re-funkflitzer  # the setup is .local/bin/re-funkflitzer-setup.exe
+  XP_TOOLSET: "true"
+  XP_SKIP: ""
+  LINUX_ARCHIVE: "1"
 
 jobs:
   build:
-    # windows-2022 has Visual Studio 2022; windows-latest has no generator "Visual Studio 17 2022" any more.
+    # windows-2022 hat Visual Studio 2022 Enterprise (17.14). windows-latest ist seit 2026 Server 2025 mit
+    # Visual Studio 2026; dort gibt es den Generator "Visual Studio 17 2022" nicht.
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0  # check.py compares with the state before the push
+          fetch-depth: 0  # check.py vergleicht mit dem Stand vor dem Push
 
-      - name: Check progress
+      # Chart und Galerie müssen zum eingecheckten Stand passen (HANDBUCH.md Abschnitte 16 und 21). Beide Prüfungen
+      # brauchen keine Spieldaten; die Bilder selbst entstehen lokal am Ende einer Welle.
+      - name: Fortschritt und Galerie prüfen
         shell: pwsh
         run: |
-          if ((Test-Path tools/progress.py) -and (Select-String -Quiet -SimpleMatch -- "--check" tools/progress.py)) { python -I tools/progress.py --check; if ($LASTEXITCODE -ne 0) { throw "progress is out of date" } }
+          if ((Test-Path tools/progress.py) -and (Select-String -Quiet -SimpleMatch -- "--check" tools/progress.py)) { python -I tools/progress.py --check; if ($LASTEXITCODE -ne 0) { throw "Fortschritt veraltet" } }
+          if ((Test-Path tools/shots.py) -and (Test-Path docs/images/shots.txt)) { python -I tools/shots.py --check; if ($LASTEXITCODE -ne 0) { throw "Galerie veraltet" } }
 
-      # No runner image has v141_xp and the Windows SDK 7.1A; installing takes a few minutes.
-      - name: Install toolset v141_xp and SDK 7.1A
+      # The tools test themselves (handbook 26): every tools/test_*.py, so a new one is picked up by itself. All of them
+      # run, then the step fails with the list. Before the long steps: a red tool test ends the job in seconds.
+      - name: Test the tools
+        if: hashFiles('tools/test_*.py') != ''
+        shell: pwsh
+        run: |
+          $failed = @()
+          # The tests of the matching tools need the packages of pyproject.toml.
+          foreach ($test in Get-ChildItem tools/test_*.py | Where-Object Name -notin test_compare.py, test_permute.py, test_tricks.py) {
+            Write-Host "== $($test.Name)"
+            python -I $test.FullName
+            if ($LASTEXITCODE -ne 0) { $failed += $test.Name }
+          }
+          if ($failed) { throw "failed: $($failed -join ', ')" }
+
+      # Kein Runner-Image bringt v141_xp und das Windows SDK 7.1A mit (Liste der Komponenten in
+      # actions/runner-images, images/windows/Windows2022-Readme.md). Nachinstallieren dauert einige Minuten.
+      # Microsoft.VisualStudio.Component.WinXP bringt v141_xp und das SDK 7.1A (rc.exe, Header) mit.
+      - name: Toolset v141_xp und SDK 7.1A nachinstallieren
+        if: env.XP_TOOLSET == 'true'
         shell: pwsh
         run: |
           $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
           $vs = & "$installer\vswhere.exe" -latest -products * -version "[17.0,18.0)" -property installationPath
-          if (-not $vs) { throw "Visual Studio 2022 missing on the runner" }
+          if (-not $vs) { throw "Visual Studio 2022 fehlt auf dem Runner" }
           $add = "Microsoft.VisualStudio.Component.VC.v141.x86.x64", "Microsoft.VisualStudio.Component.WinXP"
           $argv = @("/c", "vs_installer.exe", "modify", "--installPath", "`"$vs`"") + ($add | ForEach-Object { "--add", $_ }) + @("--quiet", "--norestart", "--nocache")
           $p = Start-Process -FilePath cmd.exe -ArgumentList $argv -WorkingDirectory $installer -Wait -PassThru -WindowStyle Hidden
-          Write-Host "vs_installer: exit code $($p.ExitCode)"
+          Write-Host "vs_installer: Exitcode $($p.ExitCode)"
           $toolset = Join-Path $vs "MSBuild\Microsoft\VC\v150\Platforms\Win32\PlatformToolsets\v141_xp"
-          if (-not (Test-Path $toolset)) { throw "v141_xp missing after the installation ($toolset)" }
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows\v7.1A\Include\windows.h")) { throw "SDK 7.1A missing" }
+          $sdk = "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows\v7.1A"
+          if (-not (Test-Path $toolset)) { throw "v141_xp fehlt nach der Installation ($toolset)" }
+          if (-not (Test-Path "$sdk\Include\windows.h")) { throw "Windows SDK 7.1A fehlt nach der Installation ($sdk)" }
+          Write-Host "v141_xp: $toolset"
+          Write-Host "SDK 7.1A: $sdk"
 
-      # Format, lint of the changed files, tests with AddressSanitizer and the leak check.
-      - name: Check code
+      # Format, Lint der geänderten Dateien, Tests mit AddressSanitizer und Leckprüfung (HANDBUCH.md Abschnitt 26).
+      - name: Code prüfen
+        if: hashFiles('tools/check.py', 'tools/check.ps1') != ''
         shell: pwsh
         env:
           BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           $base = $env:BEFORE
           git cat-file -e "$base^{commit}" 2>$null
-          if (-not $base -or $LASTEXITCODE -ne 0) { $base = "HEAD~1" }
-          python -I tools/check.py --full --base $base
-          if ($LASTEXITCODE -ne 0) { throw "tools/check.py failed" }
+          if (-not $base -or $LASTEXITCODE -ne 0) { $base = "HEAD~1" }  # neuer Zweig, Tag, erzwungener Push
+          if (Test-Path tools/check.py) { python -I tools/check.py --full --base $base }
+          else { pwsh -File tools/check.ps1 -Full -Base $base }  # not ported yet
+          if ($LASTEXITCODE -ne 0) { throw "Code prüfen fehlgeschlagen" }
 
-      # On a tag v1.2.3 the version is 1.2.3, else dev-<commit>.
-      - name: Build engine and setup, tests without game data
+      # Version: beim Tag v1.2.3 "1.2.3", sonst "dev-<commit>".
+      - name: Engine und Setup bauen, Tests ohne Spieldaten
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
-          python -I tools/build_setup.py --version $version --portable
-          if ($LASTEXITCODE -ne 0) { throw "setup build failed" }
+          if (Test-Path tools/build_setup.py) { python -I tools/build_setup.py --version $version --portable }
+          else { pwsh -File tools/build-setup.ps1 -Version $version }  # not ported yet
+          if ($LASTEXITCODE -ne 0) { throw "Setup-Build fehlgeschlagen" }
 
-      # The setup holds engine and launcher as resources, the check looks into them.
-      - name: Runs on Windows XP
-        run: python -I tools/xp_check.py ".local/bin/${{ env.PROJECT }}-setup.exe"
+      # Setup samt eingebetteter PEs: x86, höchstens 5.1, nur Importe, die XP SP3 exportiert (HANDBUCH.md Abschnitt 1).
+      - name: XP-Prüfung des Setups
+        if: env.XP_TOOLSET == 'true' || hashFiles('tools/xp_check.py') != ''
+        shell: pwsh
+        run: |
+          python -I tools/xp_check.py --skip "$env:XP_SKIP" ".local/bin/$env:PROJECT-setup.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Setup läuft nicht auf XP" }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -90,16 +125,32 @@ jobs:
           path: .local/bin/${{ env.PROJECT }}-*-portable.zip
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results
+          path: .local/bin/test-results.json
+          if-no-files-found: ignore
+
+  # A job cannot read env in its "if", so this one hands the switch on.
+  switch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ env.LINUX_ARCHIVE }}
+    steps:
+      - run: "true"
 
   # The Linux download, built in a container with an old glibc and started on another distribution.
   linux:
+    needs: switch
+    if: needs.switch.outputs.linux == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Build the archive, tests without game data
         run: |
-          python3 -I tools/test_linux_package.py
           case "$GITHUB_REF" in refs/tags/v*) version=${GITHUB_REF_NAME#v} ;; *) version=dev-$(echo "$GITHUB_SHA" | cut -c 1-7) ;; esac
           python3 -I tools/linux_package.py build --version "$version"
       - name: Start it on Debian 12
@@ -110,10 +161,12 @@ jobs:
           path: .local/bin/${{ env.PROJECT }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
-  # Only a tag, and only when all downloads are there.
+  # Only a tag, and only when every download of the game is there: a skipped job linux is one the game does not have.
   release:
-    needs: [build, linux]
-    if: github.ref_type == 'tag'
+    needs: [build, switch, linux]
+    if: >-
+      !cancelled() && github.ref_type == 'tag' && needs.build.result == 'success' && needs.switch.result == 'success'
+      && (needs.linux.result == 'success' || needs.linux.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -123,8 +176,11 @@ jobs:
           pattern: ${{ env.PROJECT }}-*
           path: .local/bin
           merge-multiple: true
-      - name: Create the release
+      - name: Release anlegen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" ".local/bin/$PROJECT-linux-x86_64.tar.gz" LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md
+          if [ -f tools/release-notes.md ]; then set -- --notes-file tools/release-notes.md; else set -- --generate-notes; fi
+          if [ "$LINUX_ARCHIVE" = 1 ]; then set -- ".local/bin/$PROJECT-linux-x86_64.tar.gz" "$@"; fi
+          # LICENSE und NOTICE als eigene Assets: Apache-2.0 verlangt beide bei jeder Weitergabe (re-nfsu).
+          gh release create "$GITHUB_REF_NAME" ".local/bin/$PROJECT-setup.exe" ".local/bin/$PROJECT-${GITHUB_REF_NAME#v}-portable.zip" LICENSE NOTICE --title "$PROJECT ${GITHUB_REF_NAME#v}" "$@"

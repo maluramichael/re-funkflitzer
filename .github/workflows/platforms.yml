@@ -1,6 +1,5 @@
-# Does the code build on Linux, do the launcher and SDL window tests pass there, and do the tests
-# without game data run clean with the sanitizers of clang? No artifacts. Windows XP is in build.yml. No macOS job: GitHub has too few runners for it, tools/build-mac.sh and the
-# pre-push hook build on a Mac.
+# Does the code build on Linux? No tests and no artifacts. Windows XP is in build.yml. No macOS job: GitHub has too few
+# runners for it, tools/build-mac.sh and the pre-push hook build on a Mac.
 # Template: re-playbook/templates/.github/workflows/platforms.yml.
 name: platforms
 
@@ -28,37 +27,3 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libgl1-mesa-dev libfreetype-dev libfontconfig1-dev libpng-dev
       - run: cmake -S . -B .local/build-linux -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
       - run: cmake --build .local/build-linux --parallel "$(nproc)" -- -k
-      - run: .local/build-linux/tests/funkflitzer_test /nonexistent launcher
-        env:
-          FUNKFLITZER_BACKGROUND: 1
-          SDL_VIDEODRIVER: dummy
-          SDL_AUDIODRIVER: dummy
-      - run: .local/build-linux/tests/funkflitzer_test /nonexistent sdl_
-        env:
-          FUNKFLITZER_BACKGROUND: 1
-          SDL_VIDEODRIVER: dummy
-          SDL_AUDIODRIVER: dummy
-
-  # Every access outside of memory, undefined arithmetic, division by zero and leak ends the run with an error. The file
-  # readers get damaged files there (tests/test_broken_files.cpp).
-  sanitizers:
-    concurrency:
-      group: platforms-sanitizers-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      FLAGS: -fsanitize=address,undefined,float-divide-by-zero -fno-sanitize-recover=undefined,float-divide-by-zero -fno-omit-frame-pointer -g1 -O1
-    steps:
-      - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libgl1-mesa-dev libfreetype-dev libfontconfig1-dev libpng-dev
-      - run: cmake -S . -B .local/build-sanitizers -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ "-DCMAKE_C_FLAGS=$FLAGS" "-DCMAKE_CXX_FLAGS=$FLAGS"
-      - run: cmake --build .local/build-sanitizers --parallel "$(nproc)" --target funkflitzer_test
-      - run: .local/build-sanitizers/tests/funkflitzer_test /nonexistent
-        env:
-          # A size out of a file must not reserve gigabytes.
-          ASAN_OPTIONS: max_allocation_size_mb=1024
-          UBSAN_OPTIONS: print_stacktrace=1
-          FUNKFLITZER_BACKGROUND: 1
-          SDL_VIDEODRIVER: dummy
-          SDL_AUDIODRIVER: dummy

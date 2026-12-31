@@ -10275,6 +10275,8 @@ wininet.dll	227	InternetConfirmZoneCrossingA
 wininet.dll	228	InternetConfirmZoneCrossingW
 wininet.dll	229	InternetConnectA
 wininet.dll	230	InternetConnectW
+wininet.dll	231	InternetCrackUrlA
+wininet.dll	232	InternetCrackUrlW
 wininet.dll	233	InternetCreateUrlA
 wininet.dll	234	InternetCreateUrlW
 wininet.dll	235	InternetDial
