@@ -98,6 +98,7 @@ RE_TEST(window_held_buttons_movement_and_releases) {
     funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
     window.take_input();
     const HWND h = window.hwnd();  // sent, not posted: a pump would take the WM_QUIT of earlier windows
+    SendMessageW(h, WM_MOUSEMOVE, 0, MAKELPARAM(10, 20));
     SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 20));
     SendMessageW(h, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM(10, 20));
     funk::WindowInput in = window.take_input();
@@ -110,12 +111,88 @@ RE_TEST(window_held_buttons_movement_and_releases) {
 
     SendMessageW(h, WM_LBUTTONUP, 0, MAKELPARAM(-5, 50));
     SendMessageW(h, WM_RBUTTONUP, 0, MAKELPARAM(-5, 50));
+    SendMessageW(h, WM_KEYDOWN, VK_ESCAPE, 1);
+    SendMessageW(h, WM_SYSKEYDOWN, VK_F10, 1);
     SendMessageW(h, WM_KEYUP, VK_ESCAPE, 0);
     SendMessageW(h, WM_SYSKEYUP, VK_F10, 0);
     in = window.take_input();
     check(!in.held && !in.right_held, "both released");
     check(in.released == std::vector<int>{VK_ESCAPE, VK_F10}, "two keys went up");
     check(window.take_input().released.empty(), "a release is taken once");
+}
+
+RE_TEST(window_double_click) {
+    const bool visible = false;
+    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    const auto click = [&window](int x, int y) {
+        SendMessageW(window.hwnd(), WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y));
+        SendMessageW(window.hwnd(), WM_LBUTTONUP, 0, MAKELPARAM(x, y));
+        return window.take_input();
+    };
+    const funk::WindowInput first = click(100, 100);
+    check(first.pressed && !first.double_click && !first.held, "one click, both halves within one picture");
+    const funk::WindowInput second = click(101, 100);
+    check(second.pressed && second.double_click, "the second one close by is a double click");
+    check(!click(101, 100).double_click, "a third one starts anew");
+    check(!click(300, 100).double_click, "far away is no double click");
+    check(!window.take_input().pressed, "a press is taken once");
+}
+
+RE_TEST(window_keys_text_and_focus) {
+    const bool visible = false;
+    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    window.take_input();
+    const HWND h = window.hwnd();
+    constexpr LPARAM kAlt = 1 << 29;
+    SendMessageW(h, WM_KEYDOWN, 'A', 1);
+    SendMessageW(h, WM_CHAR, 'a', 1);
+    SendMessageW(h, WM_KEYDOWN, 'A', (1 << 30) | 1);
+    SendMessageW(h, WM_CHAR, 'a', (1 << 30) | 1);
+    SendMessageW(h, WM_KEYDOWN, VK_BACK, 1);
+    SendMessageW(h, WM_CHAR, VK_BACK, 1);  // a control code is no text
+    SendMessageW(h, WM_SYSKEYDOWN, VK_F10, 1);
+    check(window.key_down('A') && window.key_down(VK_F10) && !window.key_down('B'), "held keys");
+    check(!window.key_down(0) && !window.key_down(-1) && !window.key_down(256 + 'A'), "no such keys");
+    funk::WindowInput in = window.take_input();
+    std::string keys;
+    for (const auto& k : in.keys) keys += std::to_string(k.vk) + "/" + std::to_string(k.ch) + " ";
+    check(keys == "65/0 0/97 65/0 0/97 8/0 121/0 ", "keys and characters in order, with repeats: " + keys);
+
+    SendMessageW(h, WM_SYSKEYDOWN, VK_MENU, kAlt | 1);
+    SendMessageW(h, WM_SYSKEYDOWN, 'B', kAlt | 1);
+    SendMessageW(h, WM_SYSCHAR, 'b', kAlt | 1);
+    in = window.take_input();
+    check(in.keys.empty(), "Alt and what is pressed with it are for Windows");
+    SendMessageW(h, WM_SYSKEYUP, 'B', kAlt | 1);
+    SendMessageW(h, WM_KEYUP, VK_MENU, 1);
+    SendMessageW(h, WM_KEYDOWN, 'B', 1);
+    check(window.take_input().keys.size() == 1, "after Alt the keys count again");
+
+    SendMessageW(h, WM_KILLFOCUS, 0, 0);
+    in = window.take_input();
+    check(!in.focused && !window.key_down('A') && !window.key_down('B'), "without the focus no key is held");
+    check(!window.take_input().focused, "the focus stays away");
+    SendMessageW(h, WM_SETFOCUS, 0, 0);
+    check(window.take_input().focused, "and comes back");
+}
+
+RE_TEST(window_asks_before_it_closes) {
+    const bool visible = false;
+    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    int asked = 0;
+    bool answer = false;
+    window.on_close = [&] {
+        ++asked;
+        return answer;
+    };
+    SendMessageW(window.hwnd(), WM_CLOSE, 0, 0);
+    check(asked == 1 && IsWindow(window.hwnd()), "asked once, the window stays");
+    check(SendMessageW(window.hwnd(), WM_QUERYENDSESSION, 0, 0) != 0 && asked == 1,
+          "the end of the Windows session is not asked about and not held up");
+    answer = true;
+    SendMessageW(window.hwnd(), WM_CLOSE, 0, 0);
+    check(asked == 2 && !window.pump(), "closed");
+    check(!window.pump(), "and stays closed");
 }
 
 RE_TEST(presenter_d3d9_equals_gdi) {
