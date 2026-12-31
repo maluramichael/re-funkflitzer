@@ -26,6 +26,232 @@ bool read_whole_file(const std::string& path, std::vector<std::uint8_t>& bytes) 
     return true;
 }
 
+bool read_game_ini(const std::string& game_dir, IniFile& ini, std::string& error) {
+    std::vector<std::uint8_t> bytes;
+    if (!read_whole_file(game_dir + "/RCRacers.ini", bytes)) {
+        error = "cannot read " + game_dir + "/RCRacers.ini";
+        return false;
+    }
+    return ini.parse(Blob{bytes.data(), bytes.size()}, error);
+}
+
+// the archive of the track with its model and grid, and its script
+bool read_track(RaceSim& sim, const std::string& data_dir, ResBlock& block, ScriptData& script, std::string& error) {
+    const std::string& name = sim.track_name;
+    if (!block.load(data_dir + "/" + name + ".rbx")) {
+        error = block.error();
+        return false;
+    }
+    if (!read_model(block.find("track.mod"), sim.track_model, error)) {
+        error = name + ": track.mod: " + error;
+        return false;
+    }
+    TrackGrid raw_grid;
+    if (!read_grid(block.find("track.grd"), raw_grid, error)) {
+        error = name + ": track.grd: " + error;
+        return false;
+    }
+    sim.grid = Grid(std::move(raw_grid));
+
+    std::vector<std::uint8_t> script_bytes;
+    if (!read_whole_file(data_dir + "/" + name + ".cs", script_bytes)) {
+        error = "cannot read " + data_dir + "/" + name + ".cs";
+        return false;
+    }
+    if (!read_script(Blob{script_bytes.data(), script_bytes.size()}, script, error)) {
+        error = name + ".cs: " + error;
+        return false;
+    }
+    return true;
+}
+
+// the boxes of the option pages, or [Prefs] of RCRacers.ini
+void set_rules(RaceSim& sim, const SimOptions& options) {
+    const IniFile& ini = sim.game_ini;
+    sim.power_ups = (options.power_ups >= 0 ? options.power_ups : ini.get_int("Prefs", "powerUps", 1)) != 0;
+    sim.collect_pickups = options.collect_pickups;
+    sim.game_pad = (options.game_pad >= 0 ? options.game_pad : ini.get_int("Prefs", "GamePad", 0)) != 0;
+    sim.physics_mode = ini.get_int("Prefs", "physicsMode", 1);
+    RaceRules& race = sim.race;
+    race.mode = options.mode;
+    race.type = (options.race_type >= 0 ? options.race_type : ini.get_int("Prefs", "raceType", 0)) ? 0 : 1;
+    race.laps = options.laps > 0 ? options.laps : ini.get_int("Prefs", "raceLength", 1);
+    race.time =
+        static_cast<int>(static_cast<std::uint32_t>(race.laps) * 3600u);  // any number can stand in the settings
+}
+
+// the flicker draws of one draw pass between two steps, -1 if they are not known
+int flickers_of_pass(const RaceSim::Gap& gap, int pass) {
+    int flickers = -1;
+    if (gap.flickers >= 0 && gap.draws > 0)
+        flickers = gap.flickers / gap.draws + (pass == 0 ? gap.flickers % gap.draws : 0);
+    if (gap.pass_flickers.size() == static_cast<std::size_t>(gap.draws))
+        flickers = gap.pass_flickers[static_cast<std::size_t>(pass)];
+    return flickers;
+}
+
+// the field: from the menus, or as in the recorded runs
+std::vector<SimDriver> field_of(const SimOptions& options) {
+    std::vector<SimDriver> field = options.drivers;
+    if (field.empty()) {
+        const int n = options.vehicle_count < 1 ? 1 : (options.vehicle_count > 4 ? 4 : options.vehicle_count);
+        for (int i = 0; i < n; i++) {
+            SimDriver d;
+            d.name = "Homer";
+            if (options.human && i == 0) {
+                d.human = true;
+                d.name = options.human_name;
+                d.type = options.human_type;
+                d.paint = options.human_paint;
+                d.normal = options.human_difficulty != 0;
+                d.levels = options.human_levels;
+            }
+            field.push_back(d);
+        }
+    }
+    if (field.size() > 4) field.resize(4);
+    return field;
+}
+
+int clamp_level(int level) {
+    return level < 0 ? 0 : (level > 4 ? 4 : level);
+}
+
+void place_driver(RaceSim& sim, Vehicle& v, int index, const SimDriver& driver) {
+    v.sim = &sim;
+    v.index = index;
+    v.type = driver.type & 3;
+    v.unk0x08 = driver.paint;
+    v.unk0x0c = driver.normal ? 1 : 0;
+    v.view_number = driver.grid < 0 ? index : driver.grid;
+    v.view_name = driver.name;
+    v.view_flags = driver.human ? 0 : 2;
+    for (int& level : v.levels) level = 4;
+    if (!driver.human) return;
+    // race mode 0: the levels of the profile, at least the minimum of RaceComputer, then clamped to 0..4
+    const IniFile& ini = sim.game_ini;
+    const int minimum[3] = {ini.get_int("RaceComputer", "MinTires", 2), ini.get_int("RaceComputer", "MinShocks", 2),
+                            ini.get_int("RaceComputer", "MinMotor", 2)};
+    for (int k = 0; k < 3; k++) {
+        int level = driver.levels[static_cast<std::size_t>(k)];
+        if (sim.race.mode == 0 && level < minimum[k]) level = minimum[k];
+        v.levels[k] = clamp_level(level);
+    }
+}
+
+struct CarArchives {
+    const ResBlock& track;
+    const ResBlock& main;
+};
+
+// Vehicle::Setup looks for the model of the paint first and then for the one of the type
+Blob find_car_model(const std::string& base, const std::string& paint, const CarArchives& archives,
+                    const std::string& track_name, CarAssets& assets) {
+    Blob model;
+    for (const std::string& name : {base + paint + ".mod", base + ".mod"}) {
+        for (int from_track = 0; from_track < 2 && !model; from_track++) {
+            model = (from_track ? archives.track : archives.main).find(name);
+            if (model) {
+                assets.model_archive = from_track ? track_name + ".rbx" : "main.rbx";
+                assets.model_entry = name;
+            }
+        }
+        if (model) break;
+    }
+    return model;
+}
+
+bool load_car(RaceSim& sim, Vehicle& v, bool human, const CarArchives& archives, std::string& error) {
+    const std::size_t i = static_cast<std::size_t>(v.index);
+    const std::string base = sim.car_types[static_cast<std::size_t>(v.type & 3)].name;
+    const std::string paint(1, static_cast<char>(v.unk0x08 + 0x40));
+    CarAssets& assets = sim.car_assets[i];
+    const Blob model = find_car_model(base, paint, archives, sim.track_name, assets);
+    assets.shadow_entry = base + "_.mod";
+    assets.texture_archive = sim.track_name + ".rbx";
+    // a computer car has a lettered paint, a human one the numbered paint of the profile
+    const std::string paint_name = human ? std::to_string(v.unk0x08) : paint;
+    assets.texture_entry = base + paint_name + ".bmx";
+    assets.shadow_texture_entry = "sh" + std::to_string((v.type & 3) + 1) + "_" + paint_name + "_.bmx";
+    if (!read_model(model, sim.car_models[i], error)) {
+        error = base + ".mod: " + error;
+        return false;
+    }
+    v.model_index = v.index;
+    std::string ignored;
+    read_model(archives.main.find(base + "_.mod"), sim.shadow_models[i], ignored);
+    return true;
+}
+
+void start_on_grid(Vehicle& v, int splash_count) {
+    v.unk0x134 = 0;
+    v.waypoint = 0;
+    v.previous_waypoint = 0;
+    v.lap = 0;
+    v.score = 0;
+    v.progress = 0;
+    v.rank = 0;
+    v.previous_rank = 0;
+    v.rank_frame = 0;
+    v.progress_frame = 0;
+    v.drive_frame = 0;
+    v.splash_frames = splash_count;
+}
+
+// LoadUpgrades (0x0041d4b0) and the settings of the driver under its name, the easy ones for an easy race; the
+// autopilot keeps the car of the profile and drives with the settings of the driver "Homer"
+void load_driver_settings(Vehicle& v, const IniFile& ini, bool human) {
+    const std::string name = human ? std::string("Homer") : v.view_name;
+    const std::string easy = v.unk0x0c ? "" : "Easy";
+    if (!human) {
+        v.levels[0] = ini.get_int(name, easy + "Tires", 4);
+        v.levels[1] = ini.get_int(name, easy + "Shocks", 4);
+        v.levels[2] = ini.get_int(name, easy + "Motor", 4);
+        for (int& level : v.levels) level = clamp_level(level);
+    }
+    v.ai_delay = ini.get_int(name, easy + "AIDelay", 0);
+    v.ai_throttle = ini.get_float(name, easy + "AIThrottle", 1.0f);
+}
+
+bool load_script(RaceSim& sim, const ScriptData& data, const ResBlock& track_block, std::string& error) {
+    if (sim.script.load(sim, data, track_block, error)) return true;
+    error = sim.track_name + ".cs: " + error;
+    return false;
+}
+
+// Script::Load runs the start code of the track, and the script runs from the first frame of the race (368) on, after
+// the vehicles of the frame before: the recorded state of a frame already holds the script of that frame, so a step
+// here is the vehicles of frame n and then the script of frame n + 1. The start code uses random numbers too, and the
+// seed is the state the original had after it: a first load counts its draws, the random state goes back by as many
+// steps, and the second load draws the same numbers as the original. What the start code changed on the parts and
+// vehicles is undone in between.
+bool run_start_code(RaceSim& sim, const ScriptData& data, const ResBlock& track_block, std::string& error) {
+    const std::uint32_t seed_state = sim.random.state;
+    const std::vector<TrackPart> parts_before = sim.track_parts.parts;
+    const std::vector<Vehicle> vehicles_before = sim.vehicles;
+    sim.reset_models();
+    if (!load_script(sim, data, track_block, error)) return false;
+    Random counter(seed_state);
+    int draws = 0;
+    while (counter.state != sim.random.state && draws < 1000000) {
+        counter.step();
+        draws++;
+    }
+    if (draws > 0 && draws < 1000000) {
+        sim.track_parts.parts = parts_before;
+        sim.vehicles = vehicles_before;
+        sim.reset_models();
+        sim.random.state = seed_state;
+        for (int i = 0; i < draws; i++) sim.random.state = Random::back(sim.random.state);
+        if (!load_script(sim, data, track_block, error)) return false;
+    }
+    sim.script.run_frame(sim.frames + 1);
+    sim.random.state = seed_state;
+    sim.sound.commands.clear();  // what the start code asked for is not heard, the race starts later
+    sim.engine_sounds = {};
+    return true;
+}
+
 }  // namespace
 
 // Vehicles::Load (0x004210b0) for computer vehicles, Race::Start (0x00413800) for the rules. The race starts in the
@@ -36,52 +262,14 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     track_name = options.track;
     const std::string data_dir = options.game_dir + "/Data";
 
-    std::vector<std::uint8_t> ini_bytes;
-    if (!read_whole_file(options.game_dir + "/RCRacers.ini", ini_bytes)) {
-        error = "cannot read " + options.game_dir + "/RCRacers.ini";
-        return false;
-    }
-    if (!game_ini.parse(Blob{ini_bytes.data(), ini_bytes.size()}, error)) return false;
-
+    if (!read_game_ini(options.game_dir, game_ini, error)) return false;
     ResBlock track_block;
-    if (!track_block.load(data_dir + "/" + track_name + ".rbx")) {
-        error = track_block.error();
-        return false;
-    }
-    if (!read_model(track_block.find("track.mod"), track_model, error)) {
-        error = track_name + ": track.mod: " + error;
-        return false;
-    }
-    TrackGrid raw_grid;
-    if (!read_grid(track_block.find("track.grd"), raw_grid, error)) {
-        error = track_name + ": track.grd: " + error;
-        return false;
-    }
-    grid = Grid(std::move(raw_grid));
-
-    std::vector<std::uint8_t> script_bytes;
-    if (!read_whole_file(data_dir + "/" + track_name + ".cs", script_bytes)) {
-        error = "cannot read " + data_dir + "/" + track_name + ".cs";
-        return false;
-    }
     ScriptData script_data;
-    if (!read_script(Blob{script_bytes.data(), script_bytes.size()}, script_data, error)) {
-        error = track_name + ".cs: " + error;
-        return false;
-    }
+    if (!read_track(*this, data_dir, track_block, script_data, error)) return false;
     track_parts.load(script_data);
 
     track_assets.load(track_block);
-    power_ups = (options.power_ups >= 0 ? options.power_ups : game_ini.get_int("Prefs", "powerUps", 1)) != 0;
-    collect_pickups = options.collect_pickups;
-    game_pad = (options.game_pad >= 0 ? options.game_pad : game_ini.get_int("Prefs", "GamePad", 0)) != 0;
-    physics_mode = game_ini.get_int("Prefs", "physicsMode", 1);
-    race.mode = options.mode;
-    race.type = (options.race_type >= 0 ? options.race_type : game_ini.get_int("Prefs", "raceType", 0)) ? 0 : 1;
-    race.laps = options.laps > 0 ? options.laps : game_ini.get_int("Prefs", "raceLength", 1);
-    race.time =
-        static_cast<int>(static_cast<std::uint32_t>(race.laps) * 3600u);  // any number can stand in the settings
-
+    set_rules(*this, options);
     route.load(game_ini, track_name, track_model, race.type);
     car_types = init_car_types(game_ini, grid.scale(), race.mode);
 
@@ -103,161 +291,33 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     end_delay = -1;
 
     // the splash of the water, its frames are what Billboard::Next counts
-    int splash_count = 0;
     const Blob splash = track_block.find("splash.bmx");
-    if (splash) splash_count = frame_count(splash);
+    const int splash_count = splash ? frame_count(splash) : 0;
 
-    // the field: from the menus, or as in the recorded runs
-    std::vector<SimDriver> field = options.drivers;
-    if (field.empty()) {
-        const int n = options.vehicle_count < 1 ? 1 : (options.vehicle_count > 4 ? 4 : options.vehicle_count);
-        for (int i = 0; i < n; i++) {
-            SimDriver d;
-            d.name = "Homer";
-            if (options.human && i == 0) {
-                d.human = true;
-                d.name = options.human_name;
-                d.type = options.human_type;
-                d.paint = options.human_paint;
-                d.normal = options.human_difficulty != 0;
-                d.levels = options.human_levels;
-            }
-            field.push_back(d);
-        }
-    }
-    if (field.size() > 4) field.resize(4);
-    const int count = static_cast<int>(field.size());
-    vehicles.assign(static_cast<std::size_t>(count), Vehicle{});
-    car_models.assign(static_cast<std::size_t>(count), Model{});
-    car_assets.assign(static_cast<std::size_t>(count), CarAssets{});
-    shadow_models.assign(static_cast<std::size_t>(count), Model{});
+    const std::vector<SimDriver> field = field_of(options);
+    const std::size_t count = field.size();
+    vehicles.assign(count, Vehicle{});
+    car_models.assign(count, Model{});
+    car_assets.assign(count, CarAssets{});
+    shadow_models.assign(count, Model{});
 
-    for (int i = 0; i < count; i++) {
-        const SimDriver& driver = field[static_cast<std::size_t>(i)];
-        Vehicle& v = vehicles[static_cast<std::size_t>(i)];
-        v.sim = this;
-        v.index = i;
-        v.type = driver.type & 3;
-        v.unk0x08 = driver.paint;
-        v.unk0x0c = driver.normal ? 1 : 0;
-        v.view_number = driver.grid < 0 ? i : driver.grid;
-        v.view_name = driver.name;
-        const bool human = driver.human;
-        v.view_flags = human ? 0 : 2;
-        for (int& level : v.levels) level = 4;
-        if (human) {
-            // race mode 0: the levels of the profile, at least the minimum of RaceComputer, then clamped to 0..4
-            const int minimum[3] = {game_ini.get_int("RaceComputer", "MinTires", 2),
-                                    game_ini.get_int("RaceComputer", "MinShocks", 2),
-                                    game_ini.get_int("RaceComputer", "MinMotor", 2)};
-            for (int k = 0; k < 3; k++) {
-                int level = driver.levels[static_cast<std::size_t>(k)];
-                if (race.mode == 0 && level < minimum[k]) level = minimum[k];
-                v.levels[k] = level < 0 ? 0 : (level > 4 ? 4 : level);
-            }
-        }
-
-        // Vehicle::Setup looks for the model of the paint first and then for the one of the type
-        const std::string base = car_types[static_cast<std::size_t>(v.type & 3)].name;
-        const std::string paint(1, static_cast<char>(v.unk0x08 + 0x40));
-        CarAssets& assets = car_assets[static_cast<std::size_t>(i)];
-        Blob model;
-        for (const std::string& name : {base + paint + ".mod", base + ".mod"}) {
-            for (int from_track = 0; from_track < 2 && !model; from_track++) {
-                model = (from_track ? track_block : main_block).find(name);
-                if (model) {
-                    assets.model_archive = from_track ? track_name + ".rbx" : "main.rbx";
-                    assets.model_entry = name;
-                }
-            }
-            if (model) break;
-        }
-        assets.shadow_entry = base + "_.mod";
-        assets.texture_archive = track_name + ".rbx";
-        // a computer car has a lettered paint, a human one the numbered paint of the profile
-        const std::string paint_name = human ? std::to_string(v.unk0x08) : paint;
-        assets.texture_entry = base + paint_name + ".bmx";
-        assets.shadow_texture_entry = "sh" + std::to_string((v.type & 3) + 1) + "_" + paint_name + "_.bmx";
-        if (!read_model(model, car_models[static_cast<std::size_t>(i)], error)) {
-            error = base + ".mod: " + error;
-            return false;
-        }
-        v.model_index = i;
-        {
-            std::string ignored;
-            read_model(main_block.find(base + "_.mod"), shadow_models[static_cast<std::size_t>(i)], ignored);
-        }
+    const CarArchives archives{track_block, main_block};
+    for (std::size_t i = 0; i < count; i++) {
+        const SimDriver& driver = field[i];
+        Vehicle& v = vehicles[i];
+        place_driver(*this, v, static_cast<int>(i), driver);
+        if (!load_car(*this, v, driver.human, archives, error)) return false;
         v.setup();
-
-        v.unk0x134 = 0;
-        v.waypoint = 0;
-        v.previous_waypoint = 0;
-        v.lap = 0;
-        v.score = 0;
-        v.progress = 0;
-        v.rank = 0;
-        v.previous_rank = 0;
-        v.rank_frame = 0;
-        v.progress_frame = 0;
-        v.drive_frame = 0;
-        v.splash_frames = splash_count;
-
-        if (human && !options.autopilot) {
+        start_on_grid(v, splash_count);
+        if (driver.human && !options.autopilot) {
             v.control = 0;  // throttle and wheel; 1 (Trick1) steers by screen direction, which this port does not do
             continue;
         }
         v.control = 2;
         v.load_ai(game_ini);
-        // LoadUpgrades (0x0041d4b0) and the settings of the driver under its name, the easy ones for an easy race;
-        // the autopilot keeps the car of the profile and drives with the settings of the driver "Homer"
-        const std::string name = human ? std::string("Homer") : v.view_name;
-        const std::string easy = v.unk0x0c ? "" : "Easy";
-        if (!human) {
-            v.levels[0] = game_ini.get_int(name, easy + "Tires", 4);
-            v.levels[1] = game_ini.get_int(name, easy + "Shocks", 4);
-            v.levels[2] = game_ini.get_int(name, easy + "Motor", 4);
-            for (int& level : v.levels) level = level < 0 ? 0 : (level > 4 ? 4 : level);
-        }
-        v.ai_delay = game_ini.get_int(name, easy + "AIDelay", 0);
-        v.ai_throttle = game_ini.get_float(name, easy + "AIThrottle", 1.0f);
+        load_driver_settings(v, game_ini, driver.human);
     }
-
-    // Script::Load runs the start code of the track, and the script runs from the first frame of the race (368) on,
-    // after the vehicles of the frame before: the recorded state of a frame already holds the script of that frame, so
-    // a step here is the vehicles of frame n and then the script of frame n + 1. The start code uses random numbers
-    // too, and the seed is the state the original had after it: a first load counts its draws, the random state goes
-    // back by as many steps, and the second load draws the same numbers as the original. What the start code changed
-    // on the parts and vehicles is undone in between.
-    const std::uint32_t seed_state = random.state;
-    const std::vector<TrackPart> parts_before = track_parts.parts;
-    const std::vector<Vehicle> vehicles_before = vehicles;
-    reset_models();
-    if (!script.load(*this, script_data, track_block, error)) {
-        error = track_name + ".cs: " + error;
-        return false;
-    }
-    Random counter(seed_state);
-    int draws = 0;
-    while (counter.state != random.state && draws < 1000000) {
-        counter.step();
-        draws++;
-    }
-    if (draws > 0 && draws < 1000000) {
-        track_parts.parts = parts_before;
-        vehicles = vehicles_before;
-        reset_models();
-        random.state = seed_state;
-        for (int i = 0; i < draws; i++) random.state = Random::back(random.state);
-        if (!script.load(*this, script_data, track_block, error)) {
-            error = track_name + ".cs: " + error;
-            return false;
-        }
-    }
-    script.run_frame(frames + 1);
-    random.state = seed_state;
-    sound.commands.clear();  // what the start code asked for is not heard, the race starts later
-    engine_sounds = {};
-    return true;
+    return run_start_code(*this, script_data, track_block, error);
 }
 
 // 0x00422df0 Vehicles::OnStep (race state 5)
@@ -273,61 +333,52 @@ void RaceSim::step() {
         }
     }
 
-    if (sign_active) {
-        // the next sign comes after 90 frames, and not before the announcer has said the line of this one
-        if (frames >= step_frame && (!sound.announcer_done || sound.announcer_done())) {
-            static constexpr int kStartSounds[3] = {0xc81, 0xc82, 0xc83};
-            sign_no++;
-            if (sign_no >= 4) {
-                sign_active = false;
-                remove_model(0);  // g_models.Remove(g_startSign)
-            } else if (sign_no <= 0) {
-                sound.start(0xc84);
-                step_frame = frames + 90;
-            } else {
-                sound.start(kStartSounds[sign_no - 1]);
-                step_frame = frames + 90;
-                if (sign_no == 3) {
-                    running = true;
-                    sound.start(0xbba);
-                }
-            }
-        }
-    }
-
-    if (running) {
-        race_time++;
-        if (open_end > 0) {
-            open_end--;
-            if (race.type == 0) {
-                if (open_end == 0) sound.start(0xbbb);
-                if (open_end > 0 && open_end % 3600 == 0) {
-                    // the minutes left of an open end race
-                    static constexpr int kMinuteSounds[4][2] = {
-                        {0xc96, 0xc97}, {0xc94, 0xc95}, {0xc92, 0xc93}, {0xc90, 0xc91}};
-                    const int minutes = open_end / 3600;
-                    if ((minutes == race.time / 10800 || minutes == race.time / 7200) && minutes >= 1 && minutes <= 4) {
-                        sound.start(kMinuteSounds[minutes - 1][random.step() & 1]);
-                    }
-                }
-            }
-        }
-    }
+    // the next sign comes after 90 frames, and not before the announcer has said the line of this one
+    if (sign_active && frames >= step_frame && (!sound.announcer_done || sound.announcer_done())) next_start_sign();
+    if (running) count_race_time();
 
     update_ranking();
 
     // the end of the frame (WeaponList::Draw) and the start of the next one (Vehicle::OnInput) come before its script
-    for (int i = 0; i < gap.draws; i++) {
-        int flickers = -1;
-        if (gap.flickers >= 0 && gap.draws > 0)
-            flickers = gap.flickers / gap.draws + (i == 0 ? gap.flickers % gap.draws : 0);
-        if (gap.pass_flickers.size() == static_cast<std::size_t>(gap.draws))
-            flickers = gap.pass_flickers[static_cast<std::size_t>(i)];
-        draw_pass(flickers);
-    }
+    for (int i = 0; i < gap.draws; i++) draw_pass(flickers_of_pass(gap, i));
     if (gap.frame_start) begin_frame();
     script.run_frame(frames + 1);
     update_engine_sounds();
+}
+
+void RaceSim::next_start_sign() {
+    static constexpr int kStartSounds[3] = {0xc81, 0xc82, 0xc83};
+    sign_no++;
+    if (sign_no >= 4) {
+        sign_active = false;
+        remove_model(0);  // g_models.Remove(g_startSign)
+    } else if (sign_no <= 0) {
+        sound.start(0xc84);
+        step_frame = frames + 90;
+    } else {
+        sound.start(kStartSounds[sign_no - 1]);
+        step_frame = frames + 90;
+        if (sign_no == 3) {
+            running = true;
+            sound.start(0xbba);
+        }
+    }
+}
+
+void RaceSim::count_race_time() {
+    race_time++;
+    if (open_end <= 0) return;
+    open_end--;
+    if (race.type != 0) return;
+    if (open_end == 0) sound.start(0xbbb);
+    if (open_end > 0 && open_end % 3600 == 0) {
+        // the minutes left of an open end race
+        static constexpr int kMinuteSounds[4][2] = {{0xc96, 0xc97}, {0xc94, 0xc95}, {0xc92, 0xc93}, {0xc90, 0xc91}};
+        const int minutes = open_end / 3600;
+        if ((minutes == race.time / 10800 || minutes == race.time / 7200) && minutes >= 1 && minutes <= 4) {
+            sound.start(kMinuteSounds[minutes - 1][random.step() & 1]);
+        }
+    }
 }
 
 // VModelList::Add(0)

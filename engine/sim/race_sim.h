@@ -198,7 +198,9 @@ public:
     void update_engine_sounds();
 
 private:
-    void update_ranking();  // 0x004228c0
+    void next_start_sign();
+    void count_race_time();  // the race clock and the minutes left of an open end race
+    void update_ranking();   // 0x004228c0
     void win_at_once();
     void announce_leader();
     void estimate_finish_time(Vehicle& placed) const;
