@@ -35,7 +35,7 @@ struct SoundSettings {
     int master = 100;  // scales the whole mix, the original has no such slider
 };
 
-// The [sound] keys of the releases 0.1.0 to 0.3.0: still read, a save writes the name of today.
+// The [sound] keys of release 0.1.0: still read, a save writes the name of today.
 inline constexpr re::settings::OldKey kRenamedKeys[] = {
     {"sound_volume", re::settings::kVolumeKeys[2]},
     {"announcer_volume", re::settings::kVolumeKeys[3]},

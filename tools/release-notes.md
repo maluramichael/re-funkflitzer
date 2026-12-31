@@ -13,7 +13,8 @@ re-funkflitzer is a new engine for Funk-Flitzer (1999). Test build 0.3.0. No com
 - **Loading screen:** a race begins with the picture and music of its track, in a cup with the stage and the laps, and then zooms into the track. A key or the left mouse button goes on at once.
 - **Cheat words:** type them in a race: BOUNCY, STICKY, SLIPPERY, TURBO, WAR, GHOST, HITME, MOON, HEAVY and WIN. MONEY is typed in the upgrade shop. MONEY and WIN need the player name `i cheat`. The [manual](https://github.com/maluramichael/re-funkflitzer/blob/master/docs/manual.md#playing) says what each does.
 - **Computer drivers:** in an easy race they now go around your car, as in the original.
-- **Launcher:** the page "Workshop" with the developer switches is gone. "Cheats" (the teleporter) is now on the page "Game". Developer switches still work with `-set -<switch>=<value>`.
+- **Volume:** one master volume for everything, in the launcher and in the F10 menu.
+- **Launcher:** the page "Workshop" with the developer switches is gone. "Cheats" (the teleporter) is now on the page "Game". The menu key moved to the page "Controls". Developer switches still work with `-set -<switch>=<value>`.
 
 ## Not there yet
 
