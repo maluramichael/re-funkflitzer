@@ -1,7 +1,8 @@
 #pragma once
 // The menu behind F10, the same in every rebuild (anvil re/menu.h): the settings of the launcher while the game runs,
-// and for testers a teleporter into every track. The original has none of this. The teleporter shows with cheats on
-// ([display] cheats, the launcher) and never in original mode. The game stands still while the menu is open.
+// and for testers a teleporter into every track, on the tab Cheats. The original has
+// none of this. The teleporter shows with cheats on ([display] cheats, the launcher) and never in original mode. The
+// game stands still while the menu is open.
 #include <functional>
 #include <string>
 #include <vector>
@@ -42,11 +43,13 @@ public:
     void draw(Image& out);
     bool has_jump() const { return !jump_.track.empty(); }
     Jump take_jump();
+    // All rows, for the check against the family standard.
+    const std::vector<re::menu::Entry>& entries() const { return rows_; }
     // "tab/row = value" of the selection, for the log and the tests.
     std::string selected() const;
 
 private:
-    std::vector<re::menu::Entry> entries();
+    std::vector<re::menu::Entry> build_entries();
     re::menu::Hooks hooks();
     re::menu::Canvas canvas(Image* out) const;
     re::menu::Style style(int width, int height) const;
@@ -64,7 +67,8 @@ private:
     Jump jump_;
     int held_ = 0;                    // the key that opened or closed the menu, until it comes up
     int width_ = 800, height_ = 600;  // of the picture the menu was drawn over last
-    re::menu::Menu menu_;             // after all it reads in its constructor
+    std::vector<re::menu::Entry> rows_;
+    re::menu::Menu menu_;  // after all it reads in its constructor
 };
 
 }  // namespace funk::ui

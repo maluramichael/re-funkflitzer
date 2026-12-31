@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 
+#include "re/menu_standard.h"
 #include "re/test.h"
 #include "re/vk.h"
 #include "sim/race_sim.h"
@@ -78,10 +79,19 @@ constexpr int kF10 = re::kVkF10, kUp = re::kVkUp, kDown = re::kVkDown, kRight = 
 
 }  // namespace
 
+RE_TEST_DATA(internal_menu_follows_the_family_standard) {
+    const bool cheats = true;
+    Rig rig(game_dir, cheats);
+    const std::vector<re::menu::Entry>& rows = rig.screen.internal()->entries();
+    for (const std::string& problem : re::menu::standard_problems(rows.data(), rows.size())) check(false, problem);
+    for (const re::menu::Entry& row : rows)  // the check skips developer rows: the teleporter by hand
+        check(row.developer == (std::string(row.tab) == re::menu::kTabCheats), std::string("tab of ") + row.id);
+}
+
 RE_TEST_DATA(internal_menu_teleports) {
     Rig rig(game_dir, true);
     rig.press({kF10, kPageUp});
-    check(rig.selected().rfind("teleporter/track = ", 0) == 0, "the teleporter is the last tab: " + rig.selected());
+    check(rig.selected().rfind("Cheats/track = ", 0) == 0, "the teleporter is on the tab Cheats: " + rig.selected());
     rig.press({kRight, kDown, kDown, kRight, kRight, kDown, kEnter});  // second track, everything
     check(rig.races.races.size() == 1, "one race");
     const funk::RaceSetup& race = rig.races.races[0];
@@ -126,7 +136,7 @@ RE_TEST_DATA(internal_menu_teleporter_needs_cheats_and_the_menu_a_player) {
     for (const bool original : {false, true}) {
         Rig rig(game_dir, original, original);  // without cheats, and cheats in original mode
         rig.press({kF10, kPageUp});
-        check(rig.selected().rfind("controls/", 0) == 0, "no teleporter: " + rig.selected());
+        check(rig.selected().rfind("Controls/", 0) == 0, "no teleporter: " + rig.selected());
         rig.press({kEsc});
         check(rig.selected() == "closed", "Escape closes");
     }
@@ -178,7 +188,7 @@ RE_TEST_DATA(internal_menu_sets_the_performance_display) {
     check(rig.settings.display.performance_corner == re::perf::Corner::BottomLeft, rig.selected());
     rig.settings.display.performance = re::perf::Level::Detailed;  // as Ctrl+F11 does while the menu is open
     rig.press({kUp});
-    check(rig.selected() == "picture/performance_display = detailed", rig.selected());
+    check(rig.selected() == "Picture/performance_display = detailed", rig.selected());
 }
 
 #if defined(FUNK_PROGRAM) && defined(_WIN32)
@@ -272,17 +282,17 @@ RE_TEST_DATA(internal_menu_teleports_in_the_real_program) {
 
     // The menu logs its row once per picture, keys of one picture give one line: a slow build (Debug) has fewer lines,
     // so count before each key.
-    const std::size_t opened = program.count("internal menu: teleporter/go");
+    const std::size_t opened = program.count("internal menu: Cheats/go");
     program.press({VK_F10});
-    check(program.logged("internal menu: teleporter/go", opened + 1), "open in the second race: " + program.text());
+    check(program.logged("internal menu: Cheats/go", opened + 1), "open in the second race: " + program.text());
     const std::size_t closed = program.count("internal menu: closed");
     program.post(WM_KEYDOWN, VK_ESCAPE);
     program.post(WM_KEYDOWN, VK_ESCAPE, static_cast<LPARAM>(0x40000001u));  // held down
     program.post(WM_KEYUP, VK_ESCAPE, static_cast<LPARAM>(0xC0000001u));
     check(program.logged("internal menu: closed", closed + 1), "Escape closed the menu: " + program.text());
-    const std::size_t reopened = program.count("internal menu: teleporter/go");
+    const std::size_t reopened = program.count("internal menu: Cheats/go");
     program.press({VK_F10});
-    check(program.logged("internal menu: teleporter/go", reopened + 1), "and it opens again: " + program.text());
+    check(program.logged("internal menu: Cheats/go", reopened + 1), "and it opens again: " + program.text());
     check(program.count("race HILLBILLY: ") == 1, "the race still runs: " + program.text());
 
     PostMessageW(program.window, WM_CLOSE, 0, 0);

@@ -7,6 +7,7 @@
 
 #include "data/controls.h"
 #include "re/log.h"
+#include "re/menu_standard.h"
 #include "re/vk.h"
 
 namespace funk::ui {
@@ -39,12 +40,7 @@ const Bound kBound[] = {{"p1_accelerate", "P1 accelerate", 0, DriveControl::kAcc
                         {"p2_right", "P2 turn right", 1, DriveControl::kTurnRight},
                         {"p2_fire", "P2 fire", 1, DriveControl::kFire}};
 
-const std::pair<const char*, const char*> kLabels[] = {{"game", "Game"},
-                                                       {"picture", "Picture"},
-                                                       {"sound", "Sound"},
-                                                       {"controls", "Controls"},
-                                                       {"teleporter", "Teleporter"},
-                                                       {"menu_key", "Menu key"},
+const std::pair<const char*, const char*> kLabels[] = {{"menu_key", "Menu key"},
                                                        {"skip_intro", "Skip the intro films"},
                                                        {"original", "Original mode"},
                                                        {"window", "Window mode"},
@@ -104,7 +100,11 @@ int* volume(SoundSettings& s, const std::string& id) {
 }  // namespace
 
 InternalMenu::InternalMenu(const std::string& game_dir, Session& session, InternalHost host, bool allowed)
-    : session_(session), host_(std::move(host)), tracks_(game_tracks(game_dir)), menu_(entries(), hooks()) {
+    : session_(session),
+      host_(std::move(host)),
+      tracks_(game_tracks(game_dir)),
+      rows_(build_entries()),
+      menu_(rows_, hooks()) {
     std::string error;
     if (!fonts_.load(game_dir + "/Data", error)) {
         re::log_line("internal menu: %s", error.c_str());
@@ -113,9 +113,14 @@ InternalMenu::InternalMenu(const std::string& game_dir, Session& session, Intern
     menu_.set_allowed(allowed);
 }
 
-std::vector<re::menu::Entry> InternalMenu::entries() {
+std::vector<re::menu::Entry> InternalMenu::build_entries() {
     using re::menu::Entry;
     using re::menu::Kind;
+    using re::menu::kTabCheats;
+    using re::menu::kTabControls;
+    using re::menu::kTabGame;
+    using re::menu::kTabPicture;
+    using re::menu::kTabSound;
     const auto choice = [](const char* id, const char* tab, const char* const* names, std::size_t count, int def) {
         Entry e{id, tab, Kind::Choice};
         e.names = names;
@@ -124,30 +129,30 @@ std::vector<re::menu::Entry> InternalMenu::entries() {
         return e;
     };
     std::vector<Entry> out;
-    out.push_back(choice("menu_key", "game", kFunctionKeys, std::size(kFunctionKeys), 9));
-    out.push_back({"skip_intro", "game", Kind::Toggle});
-    out.push_back({"original", "game", Kind::Toggle});
-    out.push_back(choice("window", "picture", kWindowModes, std::size(kWindowModes), 0));
-    out.push_back(choice("zoom", "picture", kZooms, std::size(kZooms), 2));
-    out.push_back(choice("borders", "picture", kBorders, std::size(kBorders), 0));
+    out.push_back(choice("menu_key", kTabGame, kFunctionKeys, std::size(kFunctionKeys), 9));
+    out.push_back({"skip_intro", kTabGame, Kind::Toggle});
+    out.push_back({"original", kTabGame, Kind::Toggle});
+    out.push_back(choice("window", kTabPicture, kWindowModes, std::size(kWindowModes), 0));
+    out.push_back(choice("zoom", kTabPicture, kZooms, std::size(kZooms), 2));
+    out.push_back(choice("borders", kTabPicture, kBorders, std::size(kBorders), 0));
 #ifdef _WIN32  // the SDL program has one renderer
-    out.push_back(choice("renderer", "picture", kRenderers, std::size(kRenderers), 0));
+    out.push_back(choice("renderer", kTabPicture, kRenderers, std::size(kRenderers), 0));
 #endif
-    out.push_back({"vsync", "picture", Kind::Toggle});
-    for (const re::menu::Entry& e : re::perf::menu_entries("picture", "display")) out.push_back(e);
+    out.push_back({"vsync", kTabPicture, Kind::Toggle});
+    for (const re::menu::Entry& e : re::perf::menu_entries(kTabPicture, "display")) out.push_back(e);
     for (const char* id : {"master_volume", "sfx_volume", "engine_volume", "voice_volume", "music_volume"}) {
-        Entry e{id, "sound", Kind::Number};
+        Entry e{id, kTabSound, Kind::Number};
         e.max = 100;
         e.step = 5;
         out.push_back(e);
     }
-    for (const Bound& b : kBound) out.push_back({b.id, "controls", Kind::Key});
+    for (const Bound& b : kBound) out.push_back({b.id, kTabControls, Kind::Key});
     for (const TrackInfo& t : tracks_) titles_.push_back(t.title.c_str());
     if (!titles_.empty()) {
-        out.push_back(choice("track", "teleporter", titles_.data(), titles_.size(), 0));
-        out.push_back(choice("car", "teleporter", kCars, std::size(kCars), 0));
-        out.push_back(choice("kit", "teleporter", kKits, std::size(kKits), 0));
-        out.push_back({"go", "teleporter", Kind::Action});
+        out.push_back(choice("track", kTabCheats, titles_.data(), titles_.size(), 0));
+        out.push_back(choice("car", kTabCheats, kCars, std::size(kCars), 0));
+        out.push_back(choice("kit", kTabCheats, kKits, std::size(kKits), 0));
+        out.push_back({"go", kTabCheats, Kind::Action});
         for (std::size_t i = out.size() - 4; i < out.size(); ++i) out[i].developer = true;
     }
     return out;
