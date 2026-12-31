@@ -46,58 +46,59 @@ funk::Image test_pattern(int w, int h) {
 
 RE_TEST(window_background_is_off_screen) {
     check(funk::background_mode(), "test runs in background mode");
-    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed);
-    const bool off = MonitorFromWindow(window.hwnd(), MONITOR_DEFAULTTONULL) == nullptr;
-    const bool foreground = GetForegroundWindow() == window.hwnd();
+    funk::Window window("test", 640, 360, funk::WindowMode::Windowed);
+    const bool off = MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONULL) == nullptr;
+    const bool foreground = GetForegroundWindow() == window.handle();
     check(off, "visible window lies on no monitor");
     check(!foreground, "window is not in the foreground");
-    check(window.client_width() == 640 && window.client_height() == 360, "client area 640x360");
-    check(!window.set_mode(funk::WindowMode::Borderless), "no borderless for a visible window in background mode");
+    check(window.width() == 640 && window.height() == 360, "client area 640x360");
+    window.set_mode(funk::WindowMode::Borderless);
+    check(window.width() == 640 && window.height() == 360, "in background mode borderless is only recorded");
 }
 
 RE_TEST(window_fits_the_work_area) {
     // 1920x1080 client on a Full HD screen: frame and taskbar would put the window over the edge
-    funk::Window window(L"test", 20000, 20000, funk::WindowMode::Windowed, false);
+    funk::Window window("test", 20000, 20000, funk::WindowMode::Windowed, false);
     RECT work = {}, outer = {};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
-    GetWindowRect(window.hwnd(), &outer);
+    GetWindowRect(window.handle(), &outer);
     check(outer.right - outer.left <= work.right - work.left && outer.bottom - outer.top <= work.bottom - work.top,
           "window not bigger than the work area");
-    check(window.client_width() > 0 && window.client_height() > 0, "client area stays usable");
+    check(window.width() > 0 && window.height() > 0, "client area stays usable");
 }
 
 RE_TEST(window_alt_enter_switches_and_back) {
-    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, false);
-    RECT before = {};
-    GetWindowRect(window.hwnd(), &before);
-    SendMessageW(window.hwnd(), WM_SYSKEYDOWN, VK_RETURN, 1 << 29);
+    funk::Window window("test", 640, 360, funk::WindowMode::Windowed, false);
+    const re::Rect before = window.planned_rect();
+    SendMessageW(window.handle(), WM_SYSKEYDOWN, VK_RETURN, 1 << 29);
     const bool borderless = window.mode() == funk::WindowMode::Borderless;
     const bool changed = window.take_mode_changed();
     MONITORINFO mi = {};
     mi.cbSize = sizeof(mi);
-    GetMonitorInfoW(MonitorFromWindow(window.hwnd(), MONITOR_DEFAULTTONEAREST), &mi);
+    GetMonitorInfoW(MonitorFromWindow(window.handle(), MONITOR_DEFAULTTONEAREST), &mi);
     const int mw = mi.rcMonitor.right - mi.rcMonitor.left, mh = mi.rcMonitor.bottom - mi.rcMonitor.top;
-    const bool covers = window.client_width() == mw && window.client_height() == mh;
-    const bool hidden = !IsWindowVisible(window.hwnd());
+    const re::Rect full = window.planned_rect();  // an invisible window only records the mode
+    const bool covers = full.right - full.left == mw && full.bottom - full.top == mh;
+    const bool hidden = !IsWindowVisible(window.handle());
     check(borderless && changed, "Alt+Enter: borderless, change reported once");
     check(covers, "borderless covers the monitor " + std::to_string(mw) + "x" + std::to_string(mh));
     check(hidden, "invisible window stays invisible");
-    SendMessageW(window.hwnd(), WM_SYSKEYDOWN, VK_RETURN, (1 << 29) | (1 << 30));  // repeat: nothing
+    SendMessageW(window.handle(), WM_SYSKEYDOWN, VK_RETURN, (1 << 29) | (1 << 30));  // repeat: nothing
     check(window.mode() == funk::WindowMode::Borderless, "a repeated key does not switch");
-    SendMessageW(window.hwnd(), WM_SYSKEYDOWN, VK_RETURN, 1 << 29);
-    RECT after = {};
-    GetWindowRect(window.hwnd(), &after);
-    const bool same = EqualRect(&before, &after) != 0;
+    SendMessageW(window.handle(), WM_SYSKEYDOWN, VK_RETURN, 1 << 29);
+    const re::Rect after = window.planned_rect();
+    const bool same = before.left == after.left && before.top == after.top && before.right == after.right &&
+                      before.bottom == after.bottom;
     check(window.mode() == funk::WindowMode::Windowed && same, "back to the old placement");
-    check(window.client_width() == 640 && window.client_height() == 360, "client area 640x360 again");
-    check(SendMessageW(window.hwnd(), WM_SYSCHAR, VK_RETURN, 1 << 29) == 0, "Alt+Enter character swallowed");
+    check(window.width() == 640 && window.height() == 360, "client area 640x360 again");
+    check(SendMessageW(window.handle(), WM_SYSCHAR, VK_RETURN, 1 << 29) == 0, "Alt+Enter character swallowed");
 }
 
 RE_TEST(window_held_buttons_movement_and_releases) {
     const bool visible = false;
-    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    funk::Window window("test", 640, 360, funk::WindowMode::Windowed, visible);
     window.take_input();
-    const HWND h = window.hwnd();  // sent, not posted: a pump would take the WM_QUIT of earlier windows
+    const HWND h = window.handle();
     SendMessageW(h, WM_MOUSEMOVE, 0, MAKELPARAM(10, 20));
     SendMessageW(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(10, 20));
     SendMessageW(h, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM(10, 20));
@@ -123,10 +124,10 @@ RE_TEST(window_held_buttons_movement_and_releases) {
 
 RE_TEST(window_double_click) {
     const bool visible = false;
-    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    funk::Window window("test", 640, 360, funk::WindowMode::Windowed, visible);
     const auto click = [&window](int x, int y) {
-        SendMessageW(window.hwnd(), WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y));
-        SendMessageW(window.hwnd(), WM_LBUTTONUP, 0, MAKELPARAM(x, y));
+        SendMessageW(window.handle(), WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y));
+        SendMessageW(window.handle(), WM_LBUTTONUP, 0, MAKELPARAM(x, y));
         return window.take_input();
     };
     const funk::WindowInput first = click(100, 100);
@@ -140,9 +141,9 @@ RE_TEST(window_double_click) {
 
 RE_TEST(window_keys_text_and_focus) {
     const bool visible = false;
-    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    funk::Window window("test", 640, 360, funk::WindowMode::Windowed, visible);
     window.take_input();
-    const HWND h = window.hwnd();
+    const HWND h = window.handle();
     constexpr LPARAM kAlt = 1 << 29;
     SendMessageW(h, WM_KEYDOWN, 'A', 1);
     SendMessageW(h, WM_CHAR, 'a', 1);
@@ -178,21 +179,21 @@ RE_TEST(window_keys_text_and_focus) {
 
 RE_TEST(window_asks_before_it_closes) {
     const bool visible = false;
-    funk::Window window(L"test", 640, 360, funk::WindowMode::Windowed, visible);
+    funk::Window window("test", 640, 360, funk::WindowMode::Windowed, visible);
     int asked = 0;
     bool answer = false;
-    window.on_close = [&] {
+    window.set_close_query([&] {
         ++asked;
         return answer;
-    };
-    SendMessageW(window.hwnd(), WM_CLOSE, 0, 0);
-    check(asked == 1 && IsWindow(window.hwnd()), "asked once, the window stays");
-    check(SendMessageW(window.hwnd(), WM_QUERYENDSESSION, 0, 0) != 0 && asked == 1,
+    });
+    SendMessageW(window.handle(), WM_CLOSE, 0, 0);
+    check(window.pump_messages() && asked == 1, "asked once, the window stays");
+    check(SendMessageW(window.handle(), WM_QUERYENDSESSION, 0, 0) != 0 && asked == 1,
           "the end of the Windows session is not asked about and not held up");
     answer = true;
-    SendMessageW(window.hwnd(), WM_CLOSE, 0, 0);
-    check(asked == 2 && !window.pump(), "closed");
-    check(!window.pump(), "and stays closed");
+    SendMessageW(window.handle(), WM_CLOSE, 0, 0);
+    check(!window.pump_messages() && asked == 2, "closed");
+    check(!window.pump_messages(), "and stays closed");
 }
 
 RE_TEST(presenter_d3d9_equals_gdi) {

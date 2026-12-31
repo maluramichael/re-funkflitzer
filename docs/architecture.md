@@ -49,7 +49,7 @@ Four includes go against this order and are meant:
 | `engine/gfx` | 32-bit images, BMP output, the track camera, the software rasterizer of the original (triangles, textures, lines, sprites with depth), model drawing, the race picture from a draw list, the view with zoom, text over the picture with the game's own fonts (`hud`) | data |
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
 | `engine/audio` | the software mixer (44100 Hz stereo, 16 channels like the original's DirectSound device), the volume rules and announcer queue of `soundfx.cpp`, the sound commands the simulation and the menus write, the sound bank (`sx_<n>.wav` from the track archive, `main.rbx`, `RCRacers.tbv`), the music files, `SoundSystem` that holds all of it | data, core, stb_vorbis |
-| `engine/platform` | window (windowed, borderless, Alt+Enter), presenters, the XInput gamepad, joysticks and wheels (`joystick`, winmm); portable, without any system header: `input.h`, the input of one frame and the state of a joystick, and `pad`, the layout of a gamepad | gfx, audio, data, core |
+| `engine/platform` | window (the one of `anvil::win32` with the two modes of this game and its events as a `WindowInput`), presenters, the XInput gamepad, joysticks and wheels (`joystick`, winmm); portable, without any system header: `input.h`, the input of one frame and the state of a joystick, and `pad`, the layout of a gamepad | gfx, audio, data, core |
 | `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, audio (the command list only), flow (`race_setup.h`), platform (`pad.h`, `input.h`) |
 | `engine/flow` | the menu session: player list and files (`players`), tracks (`tracks`), the preferences read from `RCRacers.ini` (`prefs`), the race description and result with the interface to the race (`race_setup`), the field of a race (`field`), the rules of a cup (`cup`) | data |
 | `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results, the cup pages in `cup_screens`) and `MenuFlow`, the way from the main menu to a race and back; `intro` the logos before the main menu when the intro is not skipped, after which `MenuScreen` plays `Intro.avi` (`data/avi`) | flow, data, gfx, platform, audio, core |
@@ -140,7 +140,7 @@ The silent modes, exit codes and test switches are in [installer.md](installer.m
 - Only `platform` and `app` include `windows.h` for windows and devices.
   `platform` is built on Windows only, except `pad` and `input.h`; on the Mac the window, the keys, the gamepads, the joysticks and the picture output come from SDL2 (`anvil::sdl` and `app/`: `main_sdl`, `sdl_input`, `sdl_gamepad`, `sdl_joystick`, `sdl_race`), and everything below `app`, the menus included, is the same code on both systems.
 - `d3d9.dll` is loaded at run time, the exe starts without DirectX 9 and falls back to GDI.
-- Background mode (`FUNKFLITZER_BACKGROUND=1` or `-background`): window off all screens, never activated, no borderless mode, no settings file.
+- Background mode (`FUNKFLITZER_BACKGROUND=1` or `-background`): window off all screens, never activated, a change to borderless is only recorded, no settings file.
   The test program always runs in it.
 - On macOS and Linux `fsin`, `fcos` and `fpatan` are the C library functions (`engine/sim/x87.h`), so only the 32 bit Windows build computes bit for bit like the original, and `tools/oracle_check.py` is a Windows check.
 - Format, lint, AddressSanitizer and the leak check: `uv run --no-project python -I tools/check.py`.
@@ -191,7 +191,7 @@ When the intro film stops, both programs log `film sound: <s> given, <s> mixed, 
 | change the layout of the gamepad | `engine/platform/pad.cpp` (Windows and Mac) |
 | add a setting | `engine/core/settings.h`, then `known_values` and `apply` in `settings.cpp` |
 | read another file format | `engine/data/` |
-| change window modes | `engine/platform/window.cpp` |
+| change window modes | `engine/platform/window.h`, the window itself is `re::win32::Window` of anvil |
 | add or change a menu screen | `engine/ui/`, one file per screen, then `screens.cpp` and `menu_flow.cpp` |
 | change how a race of the menus is set up or scored | `engine/sim/race_runner.cpp` (`options_for`, `result_of`) |
 | change how models are drawn | `engine/gfx/model_draw.cpp`, rasterizer in `engine/gfx/surface.cpp` |

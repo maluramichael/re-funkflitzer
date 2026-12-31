@@ -562,14 +562,14 @@ int run_menu(const Options& o) {
     if (o.cheats) settings.cheats = true;
     try {
         const funk::DisplaySettings& d = settings.display;
-        funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
+        funk::Window window("Funk-Flitzer", d.width, d.height, d.mode);
         funk::Performance performance(unattended, o.autopilot);  // before the presenter that draws it
         performance.apply(d);
         performance.store = [&](re::perf::Level level) {
             settings.display.performance = level;
             if (!unattended) funk::save_settings(ini, settings);
         };
-        std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
+        std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.handle(), d.vsync);
         presenter->set_overlay(&performance.display);
         // Sound only for a person at the machine: -shot and -quit runs have none, background mode mixes it without a
         // device. The output is declared after the sound system, so that it stops pulling before that goes.
@@ -602,7 +602,7 @@ int run_menu(const Options& o) {
         funk::connect_devices(
             session, runner.devices, [&window](int vk) { return window.key_down(vk); },
             [&window](int index) {
-                return GetForegroundWindow() == window.hwnd() ? funk::read_joystick(index) : funk::JoystickState{};
+                return GetForegroundWindow() == window.handle() ? funk::read_joystick(index) : funk::JoystickState{};
             });
         session.original = settings.original;
         session.demo_allowed = !unattended && !o.autopilot;  // a demo would change the pictures of a scripted run
@@ -643,19 +643,24 @@ int run_menu(const Options& o) {
         DWORD last_tick = GetTickCount();
         const DWORD began = last_tick;
         // the close box asks like the original (WM_CLOSE -> ShowExitDialog); during a race it leaves at once
-        window.on_close = [&] {
+        window.set_close_query([&] {
             if (runner.racing() || screen.quit()) return true;
             screen.flow().ask_quit();
             return false;
+        });
+        const auto keep_mode = [&] {
+            if (!window.take_mode_changed() || unattended) return;
+            settings.display.mode = window.mode();
+            funk::save_settings(ini, settings);
         };
-        while (window.pump() && !screen.quit()) {
+        while (window.pump_messages() && !screen.quit()) {
             const DWORD now = GetTickCount();
             if (o.seconds > 0 && funk::elapsed_ms(now, began) >= o.seconds * 1000.0) break;
             funk::WindowInput input = window.take_input();
             runner.devices.take(input);
             performance.take_keys(input);
             if (!settings.original) {
-                const std::vector<int> keys = pad.menu_keys(window.hwnd());
+                const std::vector<int> keys = pad.menu_keys(window.handle());
                 // the same device may be what a field of the controls page waits for
                 if (!screen.flow().current().wants_joystick()) {
                     for (const int vk : keys) input.keys.push_back({vk, 0, false, false});
@@ -663,7 +668,8 @@ int run_menu(const Options& o) {
             }
             screen.update(input, funk::elapsed_ms(now, last_tick));
             last_tick = now;
-            const int w = window.client_width(), h = window.client_height();
+            keep_mode();
+            const int w = window.width(), h = window.height();
             const bool drawn = w > 0 && h > 0 && presenter->draw(screen.frame(w, h));
             if (drawn && (screen.flow().page() != shown_page || w != shown_w || h != shown_h)) {
                 // where the controls of a new page are in the window, for drivers that click like a player
@@ -688,7 +694,8 @@ int run_menu(const Options& o) {
             if (o.quit && shot_done) break;
             Sleep(drawn ? 1 : 15);
         }
-        window.on_close = nullptr;  // screen and runner go before the window
+        keep_mode();                      // of a race that ended with the close box
+        window.set_close_query(nullptr);  // screen and runner go before the window
     } catch (const std::exception& e) {
         return fail(e.what());
     }
@@ -797,8 +804,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                  cx, cy);
 
     try {
-        funk::Window window(L"Funk-Flitzer", d.width, d.height, d.mode);
-        std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
+        funk::Window window("Funk-Flitzer", d.width, d.height, d.mode);
+        std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.handle(), d.vsync);
         re::log_line("renderer: %s, %s", presenter->name().c_str(), funk::to_string(window.mode()));
         bool shot_done = o.shot.empty();
         // the original runs a logic step every 16 ms
@@ -814,7 +821,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         }
         bool race_over = false;
         float race_scale = 1.0f;
-        while (window.pump()) {
+        while (window.pump_messages()) {
+            window.take_input();  // not used here, but it must not pile up
             if (race_picture) {
                 const DWORD now = GetTickCount();
                 owed += funk::elapsed_ms(now, last_tick);
@@ -839,7 +847,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                     }
                 }
                 // the view follows the window like the race of the menus
-                const int cw = window.client_width(), ch = window.client_height();
+                const int cw = window.width(), ch = window.height();
                 if (cw > 0 && ch > 0) {
                     const funk::RaceView view =
                         funk::race_view(cw, ch, track.backdrop.width, track.backdrop.height, d.zoom);
@@ -858,7 +866,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
                 settings.display.mode = window.mode();
                 funk::save_settings(ini, settings);
             }
-            const int w = window.client_width(), h = window.client_height();
+            const int w = window.width(), h = window.height();
             bool drawn = false;
             if (w > 0 && h > 0) {
                 const float zoom =

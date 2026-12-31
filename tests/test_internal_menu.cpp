@@ -232,7 +232,7 @@ struct Program {
     }
     void find_window() {
         for (int i = 0; i < 200 && !window; ++i) {
-            for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"FunkFlitzer", nullptr)) != nullptr;) {
+            for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, nullptr, L"Funk-Flitzer")) != nullptr;) {
                 DWORD id = 0;
                 GetWindowThreadProcessId(w, &id);
                 if (id == process.dwProcessId) window = w;

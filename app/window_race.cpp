@@ -35,18 +35,18 @@ public:
     Win32RaceWindow(Win32RaceWindow&&) = delete;
     Win32RaceWindow& operator=(Win32RaceWindow&&) = delete;
 
-    bool pump() override { return window_.pump(); }
+    bool pump() override { return window_.pump_messages(); }
     WindowInput take_input() override { return window_.take_input(); }
     bool key_down(int vk) const override { return window_.key_down(vk); }
-    int width() const override { return window_.client_width(); }
-    int height() const override { return window_.client_height(); }
-    PadButtons pad(int seat) override { return pad_ != nullptr ? pad_->read(window_.hwnd(), seat) : PadButtons{}; }
+    int width() const override { return window_.width(); }
+    int height() const override { return window_.height(); }
+    PadButtons pad(int seat) override { return pad_ != nullptr ? pad_->read(window_.handle(), seat) : PadButtons{}; }
     // also in original mode, the original reads them too, and like it only in the foreground
     JoystickState joystick(int index) override {
-        return GetForegroundWindow() == window_.hwnd() ? read_joystick(index) : JoystickState{};
+        return GetForegroundWindow() == window_.handle() ? read_joystick(index) : JoystickState{};
     }
     std::vector<int> pad_menu_keys() override {
-        return pad_ != nullptr ? pad_->menu_keys(window_.hwnd()) : std::vector<int>{};
+        return pad_ != nullptr ? pad_->menu_keys(window_.handle()) : std::vector<int>{};
     }
     bool show(const IndexedImage& frame, const Palette& palette, const RaceView& view,
               ui::InternalMenu* open_menu) override {
@@ -112,8 +112,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
         return result;
     }
     // the original's 800x600 around the car, enlarged to the window; original mode shows exactly that, with bars
-    const RaceView view = window_view(window_.client_width(), window_.client_height(), track.backdrop.width,
-                                      track.backdrop.height, zoom, original);
+    const RaceView view =
+        window_view(window_.width(), window_.height(), track.backdrop.width, track.backdrop.height, zoom, original);
     // GammaOffset of game.ini: tenths of the slider per track
     apply_gamma(track.palette, setup.gamma + race.game_ini.get_int("GammaOffset", race.track_name, 0) * 10);
     sim::RacePicture picture(race, track, game_dir_ + "/Data", view.width, view.height);
@@ -147,8 +147,8 @@ RaceResult WindowRaceRunner::run(const RaceSetup& setup) {
     if (sound) sound->end_race(false);
     re::log_line("race %s: %lld pictures in %.1f s", setup.track.c_str(), race_window.pictures(),
                  std::chrono::duration<double>(Clock::now() - start).count());
-    window_.take_input();                     // the keys of the race are not for the menus
-    if (pad) pad->menu_keys(window_.hwnd());  // nor is a button still held at the finish
+    window_.take_input();                       // the keys of the race are not for the menus
+    if (pad) pad->menu_keys(window_.handle());  // nor is a button still held at the finish
 
     result = sim::result_of(race, finished);
     log_result(race, result);
