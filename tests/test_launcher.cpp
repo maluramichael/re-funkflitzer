@@ -158,7 +158,7 @@ RE_TEST(launcher_every_switch_has_a_control) {
 }
 
 RE_TEST(launcher_has_the_standard_pages) {
-    Rig rig;
+    const Rig rig;
     const std::vector<std::string> problems = standard_problems(rig.launcher.model);
     check(problems.empty(), listed(problems));
     const std::vector<std::string> spelled = setting_problems(rig.launcher.model);
@@ -174,7 +174,7 @@ RE_TEST(launcher_every_setting_has_a_control) {
         keys.emplace_back(line.section, line.key);
     }
     check(read == written && read.size() == 18, "the keys the engine reads are the ones it writes");
-    Rig rig;
+    const Rig rig;
     const std::vector<std::string> missing = rig.launcher.model.uncovered_keys("game", keys);
     check(missing.empty(), "no control for" + listed(missing));
     check(ui::theme_problems(funk::launcher::theme()).empty(), "the colours can be read");
@@ -215,7 +215,7 @@ RE_TEST(launcher_keeps_ini_files_of_players) {
 }
 
 RE_TEST(launcher_reads_what_the_engine_would_read) {
-    Rig rig("[display]\r\nwidth = 100\r\nrenderer = vulkan\r\nzoom = 99\r\n");
+    const Rig rig("[display]\r\nwidth = 100\r\nrenderer = vulkan\r\nzoom = 99\r\n");
     check(rig.value("window_size") == "1920x1080" && rig.value("renderer") == "auto" && rig.value("zoom") == "1",
           "defaults for what nobody would take: " + rig.value("window_size") + " " + rig.value("renderer"));
 }
@@ -355,7 +355,7 @@ RE_TEST(launcher_every_key_of_the_players_has_a_control) {
     for (const std::string& key : matches(FUNK_CONTROLS_CPP, "\\{\"([A-Za-z]+)\", &KeyBindings::"))
         keys.emplace_back("Keyboard", key);
     check(keys.size() == 5, "the reader of the engine was read: " + std::to_string(keys.size()));
-    Rig rig;
+    const Rig rig;
     for (const char* ini : {"control1", "control2"}) {
         const std::vector<std::string> missing = rig.launcher.model.uncovered_keys(ini, keys);
         check(missing.empty(), std::string(ini) + ": no control for" + listed(missing));
@@ -384,7 +384,7 @@ RE_TEST(launcher_and_game_share_the_keys) {
 
     const std::string save = join_path(rig.dir, "save");
     check(rig.launcher.save(), "save");
-    funk::KeyBindings one = funk::load_player_keys(rig.game, save, 1);
+    const funk::KeyBindings one = funk::load_player_keys(rig.game, save, 1);
     check(one.accelerate == std::vector<int>{'W'} && one.fire == std::vector<int>{VK_PRIOR} &&
               one.brake == std::vector<int>{VK_CONTROL} && one.turn_right == std::vector<int>{VK_OEM_COMMA},
           "the engine reads what the launcher wrote");
