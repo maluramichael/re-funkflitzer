@@ -110,7 +110,11 @@ private:
                 input.released.push_back(event.key);
                 break;
             case Type::Text:
-                if (event.value >= 0x20) input.keys.push_back({0, event.value, false, false});
+                if (event.value >= 0x20) {
+                    WindowInput::Key typed;
+                    typed.ch = event.value;
+                    input.keys.push_back(typed);
+                }
                 break;
             case Type::ButtonDown:
                 if (event.key == VK_LBUTTON) {

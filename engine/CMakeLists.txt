@@ -70,8 +70,7 @@ target_sources(funk_engine PRIVATE
     ui/shot.h ui/text.cpp ui/text.h ui/track_select.cpp ui/track_select.h ui/vehicle_select.cpp ui/vehicle_select.h
     ui/widgets.cpp ui/widgets.h platform/input.h platform/pad.cpp platform/pad.h)
 # The window of anvil::win32 with the input of the menus, the Direct3D 9 / GDI presenters and game pad; on the Mac
-# anvil::sdl has the window
-# (app/main_sdl.cpp).
+# anvil::sdl has the window (app/main_sdl.cpp).
 if(WIN32)
   target_sources(funk_engine PRIVATE
     platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp platform/view_ps.h platform/window.h

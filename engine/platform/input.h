@@ -6,7 +6,7 @@
 
 namespace funk {
 
-// What the user did since the last call of Window::take_input: the pointer in client pixels (-1 while it is outside),
+// What the user did since the last call of Window::take_input: the pointer in client pixels (-1 before it first came),
 // the presses and state of the left and right button (a double click is a second press close in time and place) and
 // the keys.
 struct WindowInput {
