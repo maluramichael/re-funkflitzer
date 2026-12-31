@@ -183,6 +183,29 @@ IndexedImage draw_frame(sim::RacePicture& picture, const Track& track, const sim
     return frame;
 }
 
+// The steps the clock owes, each remembered for the blend first; true when one ran.
+bool run_owed_steps(sim::RaceSim& race, sim::RacePicture& picture, sim::Blend& blend,
+                    std::chrono::steady_clock::duration& owed, audio::SoundSystem* sound) {
+    bool stepped = false;
+    while (owed >= kStep && !race.is_over()) {
+        blend.remember(race, picture.scroll);
+        race.step();
+        picture.follow();
+        owed -= kStep;
+        stepped = true;
+        if (sound != nullptr) sound->apply(race.sound.take());
+    }
+    return stepped;
+}
+
+void log_pictures(const sim::RaceSim& race, int pictures, std::chrono::steady_clock::duration spent,
+                  std::chrono::steady_clock::duration drawing) {
+    const sim::Vehicle& player = race.vehicles[static_cast<std::size_t>(race.player())];
+    re::log_line("%d pictures in %.1f s, %.2f ms each; player: lap %u, place %u", pictures,
+                 std::chrono::duration<double>(spent).count(),
+                 std::chrono::duration<double, std::milli>(drawing).count() / pictures, player.lap, player.rank);
+}
+
 // The loading screen and the zoom into the track. As in the original (Race::Draw, 0x00413b20) a pause or the question
 // after Escape does not stop it, the race then begins with it. false: the race is left.
 bool run_intro(RaceWindow& window, LoopControls& controls, sim::RaceSim& race, sim::RacePicture& picture,
@@ -287,15 +310,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
         last = now;
 
         steer(window, race, options);
-        bool stepped = false;
-        while (!paused && owed >= kStep && !race.is_over()) {
-            blend.remember(race, picture.scroll);
-            race.step();
-            picture.follow();
-            owed -= kStep;
-            stepped = true;
-            if (options.sound != nullptr) options.sound->apply(race.sound.take());
-        }
+        const bool stepped = !paused && run_owed_steps(race, picture, blend, owed, options.sound);
         if (options.devices != nullptr && race.is_over()) {
             if (!over_at || paused) over_at = now;
             if (now - *over_at > kFinishShown) break;
@@ -322,12 +337,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
         window.wait(drawn, paused);
     }
     if (options.sound != nullptr) options.sound->set_paused(false);
-    if (pictures > 0) {
-        const sim::Vehicle& player = race.vehicles[static_cast<std::size_t>(race.player())];
-        re::log_line("%d pictures in %.1f s, %.2f ms each; player: lap %u, place %u", pictures,
-                     std::chrono::duration<double>(options.clock() - began).count(),
-                     std::chrono::duration<double, std::milli>(drawing).count() / pictures, player.lap, player.rank);
-    }
+    if (pictures > 0) log_pictures(race, pictures, options.clock() - began, drawing);
     return controls.finished() || race.is_over();
 }
 
