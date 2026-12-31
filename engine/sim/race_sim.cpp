@@ -35,8 +35,8 @@ bool read_game_ini(const std::string& game_dir, IniFile& ini, std::string& error
     return ini.parse(Blob{bytes.data(), bytes.size()}, error);
 }
 
-// the archive of the track with its model and grid, and its script
-bool read_track(RaceSim& sim, const std::string& data_dir, ResBlock& block, ScriptData& script, std::string& error) {
+// the archive of the track with its model and grid
+bool read_track(RaceSim& sim, const std::string& data_dir, ResBlock& block, std::string& error) {
     const std::string& name = sim.track_name;
     if (!block.load(data_dir + "/" + name + ".rbx")) {
         error = block.error();
@@ -52,7 +52,11 @@ bool read_track(RaceSim& sim, const std::string& data_dir, ResBlock& block, Scri
         return false;
     }
     sim.grid = Grid(std::move(raw_grid));
+    return true;
+}
 
+// the script of the track
+bool read_track_script(const std::string& name, const std::string& data_dir, ScriptData& script, std::string& error) {
     std::vector<std::uint8_t> script_bytes;
     if (!read_whole_file(data_dir + "/" + name + ".cs", script_bytes)) {
         error = "cannot read " + data_dir + "/" + name + ".cs";
@@ -142,17 +146,17 @@ void place_driver(RaceSim& sim, Vehicle& v, int index, const SimDriver& driver) 
 struct CarArchives {
     const ResBlock& track;
     const ResBlock& main;
+    const std::string& track_name;
 };
 
 // Vehicle::Setup looks for the model of the paint first and then for the one of the type
-Blob find_car_model(const std::string& base, const std::string& paint, const CarArchives& archives,
-                    const std::string& track_name, CarAssets& assets) {
+Blob find_car_model(const std::string& base, const std::string& paint, const CarArchives& archives, CarAssets& assets) {
     Blob model;
     for (const std::string& name : {base + paint + ".mod", base + ".mod"}) {
         for (int from_track = 0; from_track < 2 && !model; from_track++) {
             model = (from_track ? archives.track : archives.main).find(name);
             if (model) {
-                assets.model_archive = from_track ? track_name + ".rbx" : "main.rbx";
+                assets.model_archive = from_track ? archives.track_name + ".rbx" : "main.rbx";
                 assets.model_entry = name;
             }
         }
@@ -161,16 +165,16 @@ Blob find_car_model(const std::string& base, const std::string& paint, const Car
     return model;
 }
 
-bool load_car(RaceSim& sim, Vehicle& v, bool human, const CarArchives& archives, std::string& error) {
+bool load_car(RaceSim& sim, Vehicle& v, const CarArchives& archives, std::string& error) {
     const std::size_t i = static_cast<std::size_t>(v.index);
     const std::string base = sim.car_types[static_cast<std::size_t>(v.type & 3)].name;
     const std::string paint(1, static_cast<char>(v.unk0x08 + 0x40));
     CarAssets& assets = sim.car_assets[i];
-    const Blob model = find_car_model(base, paint, archives, sim.track_name, assets);
+    const Blob model = find_car_model(base, paint, archives, assets);
     assets.shadow_entry = base + "_.mod";
     assets.texture_archive = sim.track_name + ".rbx";
     // a computer car has a lettered paint, a human one the numbered paint of the profile
-    const std::string paint_name = human ? std::to_string(v.unk0x08) : paint;
+    const std::string paint_name = v.is_human() ? std::to_string(v.unk0x08) : paint;
     assets.texture_entry = base + paint_name + ".bmx";
     assets.shadow_texture_entry = "sh" + std::to_string((v.type & 3) + 1) + "_" + paint_name + "_.bmx";
     if (!read_model(model, sim.car_models[i], error)) {
@@ -265,7 +269,8 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     if (!read_game_ini(options.game_dir, game_ini, error)) return false;
     ResBlock track_block;
     ScriptData script_data;
-    if (!read_track(*this, data_dir, track_block, script_data, error)) return false;
+    if (!read_track(*this, data_dir, track_block, error)) return false;
+    if (!read_track_script(track_name, data_dir, script_data, error)) return false;
     track_parts.load(script_data);
 
     track_assets.load(track_block);
@@ -301,12 +306,12 @@ bool RaceSim::load(const SimOptions& options, std::string& error) {
     car_assets.assign(count, CarAssets{});
     shadow_models.assign(count, Model{});
 
-    const CarArchives archives{track_block, main_block};
+    const CarArchives archives{track_block, main_block, track_name};
     for (std::size_t i = 0; i < count; i++) {
         const SimDriver& driver = field[i];
         Vehicle& v = vehicles[i];
         place_driver(*this, v, static_cast<int>(i), driver);
-        if (!load_car(*this, v, driver.human, archives, error)) return false;
+        if (!load_car(*this, v, archives, error)) return false;
         v.setup();
         start_on_grid(v, splash_count);
         if (driver.human && !options.autopilot) {
