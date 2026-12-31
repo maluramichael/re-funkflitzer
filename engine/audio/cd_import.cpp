@@ -82,6 +82,118 @@ std::uint32_t sector_size(const std::string& mode) {
     return size > 0 && size <= static_cast<int>(kCdSectorBytes) ? static_cast<std::uint32_t>(size) : 0;
 }
 
+// the files of a cue sheet and the tracks in them
+struct CueSheet {
+    std::vector<std::string> files;
+    std::vector<bool> binary;
+    std::vector<Entry> entries;
+};
+
+// FILE "name with spaces.bin" BINARY, or without quotes
+void read_file_line(const std::string& line, std::istringstream& words, CueSheet& sheet) {
+    const std::size_t open = line.find('"');
+    const std::size_t close = line.rfind('"');
+    std::string name, type;
+    if (open != std::string::npos && close > open) {
+        name = line.substr(open + 1, close - open - 1);
+        std::istringstream(line.substr(close + 1)) >> type;
+    } else {
+        words >> name >> type;
+    }
+    sheet.files.push_back(name);
+    sheet.binary.push_back(upper(type) == "BINARY");
+}
+
+bool read_track_line(const std::string& line, std::istringstream& words, CueSheet& sheet, std::string& error) {
+    Entry entry;
+    std::string mode;
+    words >> entry.number >> mode;
+    mode = upper(mode);
+    entry.audio = mode == "AUDIO";
+    entry.size = sector_size(mode);
+    entry.file = sheet.files.size() - 1;
+    if (entry.size == 0 || entry.number < 1 || entry.number > 99) {
+        error = "cue sheet: unknown track line: " + line;
+        return false;
+    }
+    sheet.entries.push_back(entry);
+    return true;
+}
+
+bool read_index_line(const std::string& line, std::istringstream& words, Entry& entry, std::string& error) {
+    int index = -1;
+    std::string time;
+    words >> index >> time;
+    if (index > 1) return true;
+    const long at = msf(time);
+    if (at < 0) {
+        error = "cue sheet: bad time: " + line;
+        return false;
+    }
+    if (index == 0 || entry.start < 0) entry.start = at;
+    if (index == 1) entry.data = at;
+    return true;
+}
+
+bool read_cue(const std::string& cue, CueSheet& sheet, std::string& error) {
+    std::istringstream lines(cue.compare(0, 3, "\xEF\xBB\xBF") == 0 ? cue.substr(3) : cue);
+    for (std::string line; std::getline(lines, line);) {
+        std::istringstream words(line);
+        std::string key;
+        words >> key;
+        key = upper(key);
+        if (key == "FILE") {
+            read_file_line(line, words, sheet);
+        } else if (key == "TRACK" && !sheet.files.empty()) {
+            if (!read_track_line(line, words, sheet, error)) return false;
+        } else if (key == "INDEX" && !sheet.entries.empty()) {
+            if (!read_index_line(line, words, sheet.entries.back(), error)) return false;
+        }
+    }
+    return true;
+}
+
+// Byte positions: sectors of a data track may be shorter than audio sectors, so they add up track by track.
+std::vector<CueTrack> audio_tracks(const CueSheet& sheet,
+                                   const std::function<std::uint64_t(const std::string&)>& file_size,
+                                   std::string& error) {
+    const std::vector<Entry>& entries = sheet.entries;
+    std::vector<CueTrack> tracks;
+    std::uint64_t begin = 0;  // of entries[i] with its pregap, in its file
+    for (std::size_t i = 0; i < entries.size(); i++) {
+        const Entry& e = entries[i];
+        if (e.data < e.start || e.start < 0) {
+            error = "cue sheet: track " + std::to_string(e.number) + " has no INDEX 01";
+            return {};
+        }
+        const std::string& file = sheet.files[e.file];
+        const bool first = i == 0 || entries[i - 1].file != e.file;
+        if (first) begin = static_cast<std::uint64_t>(e.start) * e.size;
+        const bool last = i + 1 == entries.size() || entries[i + 1].file != e.file;
+        std::uint64_t end = 0;
+        if (last) {
+            end = file_size(file);
+        } else if (entries[i + 1].start >= e.start) {
+            end = begin + static_cast<std::uint64_t>(entries[i + 1].start - e.start) * e.size;
+        }
+        const std::uint64_t data = begin + static_cast<std::uint64_t>(e.data - e.start) * e.size;
+        if (e.audio) {
+            if (!sheet.binary[e.file]) {
+                error = "cue sheet: " + file + " is not a BINARY file";
+                return {};
+            }
+            if (end < data + e.size || end > file_size(file)) {
+                error = "cue sheet: " + file + " is missing or too short";
+                return {};
+            }
+            tracks.push_back({e.number, file, data, static_cast<std::uint32_t>((end - data) / e.size)});
+        }
+        begin = end;
+    }
+    if (tracks.empty()) error = "no audio tracks in this image";
+    return tracks;
+}
+
 }  // namespace
 
 bool write_cd_track(const std::string& game_dir, int track, std::uint32_t sectors, const CdSectorReader& read,
@@ -139,91 +251,9 @@ bool write_cd_track(const std::string& game_dir, int track, std::uint32_t sector
 std::vector<CueTrack> cue_audio_tracks(const std::string& cue,
                                        const std::function<std::uint64_t(const std::string&)>& file_size,
                                        std::string& error) {
-    std::vector<std::string> files;
-    std::vector<bool> binary;
-    std::vector<Entry> entries;
-    std::istringstream lines(cue.compare(0, 3, "\xEF\xBB\xBF") == 0 ? cue.substr(3) : cue);
-    for (std::string line; std::getline(lines, line);) {
-        std::istringstream words(line);
-        std::string key;
-        words >> key;
-        key = upper(key);
-        if (key == "FILE") {
-            // FILE "name with spaces.bin" BINARY, or without quotes
-            const std::size_t open = line.find('"');
-            const std::size_t close = line.rfind('"');
-            std::string name, type;
-            if (open != std::string::npos && close > open) {
-                name = line.substr(open + 1, close - open - 1);
-                std::istringstream(line.substr(close + 1)) >> type;
-            } else {
-                words >> name >> type;
-            }
-            files.push_back(name);
-            binary.push_back(upper(type) == "BINARY");
-        } else if (key == "TRACK" && !files.empty()) {
-            Entry entry;
-            std::string mode;
-            words >> entry.number >> mode;
-            mode = upper(mode);
-            entry.audio = mode == "AUDIO";
-            entry.size = sector_size(mode);
-            entry.file = files.size() - 1;
-            if (entry.size == 0 || entry.number < 1 || entry.number > 99) {
-                error = "cue sheet: unknown track line: " + line;
-                return {};
-            }
-            entries.push_back(entry);
-        } else if (key == "INDEX" && !entries.empty()) {
-            int index = -1;
-            std::string time;
-            words >> index >> time;
-            if (index > 1) continue;
-            const long at = msf(time);
-            if (at < 0) {
-                error = "cue sheet: bad time: " + line;
-                return {};
-            }
-            Entry& entry = entries.back();
-            if (index == 0 || entry.start < 0) entry.start = at;
-            if (index == 1) entry.data = at;
-        }
-    }
-
-    // Byte positions: sectors of a data track may be shorter than audio sectors, so they add up track by track.
-    std::vector<CueTrack> tracks;
-    std::uint64_t begin = 0;  // of entries[i] with its pregap, in its file
-    for (std::size_t i = 0; i < entries.size(); i++) {
-        const Entry& e = entries[i];
-        if (e.data < e.start || e.start < 0) {
-            error = "cue sheet: track " + std::to_string(e.number) + " has no INDEX 01";
-            return {};
-        }
-        const bool first = i == 0 || entries[i - 1].file != e.file;
-        if (first) begin = static_cast<std::uint64_t>(e.start) * e.size;
-        const bool last = i + 1 == entries.size() || entries[i + 1].file != e.file;
-        std::uint64_t end = 0;
-        if (last) {
-            end = file_size(files[e.file]);
-        } else if (entries[i + 1].start >= e.start) {
-            end = begin + static_cast<std::uint64_t>(entries[i + 1].start - e.start) * e.size;
-        }
-        const std::uint64_t data = begin + static_cast<std::uint64_t>(e.data - e.start) * e.size;
-        if (e.audio) {
-            if (!binary[e.file]) {
-                error = "cue sheet: " + files[e.file] + " is not a BINARY file";
-                return {};
-            }
-            if (end < data + e.size || end > file_size(files[e.file])) {
-                error = "cue sheet: " + files[e.file] + " is missing or too short";
-                return {};
-            }
-            tracks.push_back({e.number, files[e.file], data, static_cast<std::uint32_t>((end - data) / e.size)});
-        }
-        begin = end;
-    }
-    if (tracks.empty()) error = "no audio tracks in this image";
-    return tracks;
+    CueSheet sheet;
+    if (!read_cue(cue, sheet, error)) return {};
+    return audio_tracks(sheet, file_size, error);
 }
 
 CdImport import_cue(const std::string& cue_path, const std::string& game_dir, const CdProgress& progress) {
