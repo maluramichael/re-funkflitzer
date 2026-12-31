@@ -86,7 +86,6 @@
  "engine/gfx/vehicle_display.h|readability-identifier-naming": 1,
  "engine/gfx/view.cpp|readability-function-size": 7,
  "engine/platform/cd_drive.cpp|readability-function-size": 1,
- "engine/platform/gamepad.h|cppcoreguidelines-special-member-functions": 2,
  "engine/platform/presenter.h|cppcoreguidelines-non-private-member-variables-in-classes": 1,
  "engine/platform/presenter_d3d9.cpp|cppcoreguidelines-prefer-member-initializer": 1,
  "engine/platform/presenter_d3d9.cpp|readability-function-size": 1,

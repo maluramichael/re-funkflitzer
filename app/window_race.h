@@ -1,12 +1,15 @@
 #pragma once
 // The race of the menu flow in the window: the field of the RaceSetup on the simulation, the keys of control1.ini for
 // the human car, the race picture scaled into the window. Returns when the race is over or the player leaves it.
+#include <windows.h>
+
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "audio/sound_system.h"
 #include "flow/race_setup.h"
-#include "platform/gamepad.h"
+#include "platform/pad.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
 #include "sim/driver_input.h"
@@ -14,6 +17,19 @@
 #include "ui/performance.h"
 
 namespace funk {
+
+// The XInput pads of the program with the layout of platform/pad.h. They count only while `window` has the focus and
+// never in background mode.
+class Win32Pads {
+public:
+    // The pad `index` among the connected ones (0 the first), all false if there is none.
+    static PadButtons read(HWND window, int index);
+    // The menu keys the first pad pressed since the last call (pad_menu_keys).
+    std::vector<int> menu_keys(HWND window);
+
+private:
+    PadButtons menu_before_;
+};
 
 class WindowRaceRunner : public RaceRunner {
 public:
@@ -29,7 +45,7 @@ public:
     // 1:1 at the zoom and shows more of the track
     bool original = false;
     // the pads, shared with the menus; nullptr: no pads (original mode)
-    Gamepad* pad = nullptr;
+    Win32Pads* pad = nullptr;
     // the F10 menu; nullptr: none. It may change `zoom` and `devices` during a race.
     ui::InternalMenu* menu = nullptr;
     Performance* performance = nullptr;  // Ctrl+F11 in the race; the presenter draws it

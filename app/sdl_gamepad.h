@@ -1,21 +1,17 @@
 #pragma once
-// The game pads of the Mac program through SDL2 (SDL_GameController), with the layout of platform/pad.h like the XInput
-// pads on Windows. Pads can come and go at any time. They count only while the window has the focus and never in
-// background mode.
+// The game pads of the SDL program (Mac, Linux), read by anvil, with the layout of platform/pad.h like the XInput pads
+// on Windows. Pads can come and go at any time. They count only while the window has the focus and never in background
+// mode.
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include "core/background.h"
 #include "platform/pad.h"
+#include "re/sdl/gamepad.h"
 #include "re/sdl/window.h"
 
-struct _SDL_GameController;
-
 namespace funk {
-
-// The axes of an SDL controller in the numbers of XInput: SDL has triggers 0..32767 and the stick positive downwards.
-int xinput_trigger(int sdl_value);
-int xinput_stick_y(int sdl_value);
 
 class SdlGamepad {
 public:
@@ -36,10 +32,7 @@ public:
     std::vector<int> menu_keys(const re::sdl::Window& window);
 
 private:
-    void find_pads();
-    bool enabled_;
-    int joysticks_ = 0;  // SDL_NumJoysticks at the last search
-    std::vector<_SDL_GameController*> pads_;
+    std::optional<re::sdl::Gamepads> pads_;  // empty: not enabled
     PadButtons menu_before_;
 };
 

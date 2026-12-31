@@ -12,6 +12,7 @@
 #include "platform/joystick.h"
 #include "race_loop.h"
 #include "re/log.h"
+#include "re/win32/gamepad.h"
 #include "sim/race_picture.h"
 #include "sim/race_runner.h"
 #include "sim/race_sim.h"
@@ -19,13 +20,25 @@
 
 namespace funk {
 
+PadButtons Win32Pads::read(HWND window, int index) {
+    const auto seat_state = [window](int seat) {
+        return re::win32::read_gamepad(seat, window, "FUNKFLITZER_BACKGROUND");
+    };
+    return pad_buttons(nth_pad(seat_state, 4, index));  // XInput has four seats
+}
+
+std::vector<int> Win32Pads::menu_keys(HWND window) {
+    const PadButtons now = read(window, 0);
+    return pad_menu_keys(std::exchange(menu_before_, now), now);
+}
+
 namespace {
 
 // The window, the presenter, the joysticks and the pads for run_race_loop. What it is given must outlive it.
 class Win32RaceWindow : public RaceWindow {
 public:
     // `pad` nullptr: no pads (original mode).
-    Win32RaceWindow(Window& window, Presenter& presenter, Gamepad* pad)
+    Win32RaceWindow(Window& window, Presenter& presenter, Win32Pads* pad)
         : window_(window), presenter_(presenter), pad_(pad) {
         timeBeginPeriod(1);  // the Sleep(1) of wait must not take a whole 15.6 ms timer tick
     }
@@ -40,7 +53,9 @@ public:
     bool key_down(int vk) const override { return window_.key_down(vk); }
     int width() const override { return window_.width(); }
     int height() const override { return window_.height(); }
-    PadButtons pad(int seat) override { return pad_ != nullptr ? pad_->read(window_.handle(), seat) : PadButtons{}; }
+    PadButtons pad(int seat) override {
+        return pad_ != nullptr ? Win32Pads::read(window_.handle(), seat) : PadButtons{};
+    }
     // also in original mode, the original reads them too, and like it only in the foreground
     JoystickState joystick(int index) override {
         return GetForegroundWindow() == window_.handle() ? read_joystick(index) : JoystickState{};
@@ -66,7 +81,7 @@ public:
 private:
     Window& window_;
     Presenter& presenter_;
-    Gamepad* pad_;
+    Win32Pads* pad_;
     long long pictures_ = 0;
 };
 

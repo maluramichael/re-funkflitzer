@@ -1,7 +1,9 @@
 #pragma once
-// The fixed layout of a game pad, the same for XInput (platform/gamepad.h) and SDL on the Mac (app/sdl_gamepad.h):
-// what the buttons, triggers and the stick do in a race and in the menus. No system header.
+// The fixed layout of a game pad, the same for XInput (app/window_race.h) and SDL (app/sdl_gamepad.h): what the
+// buttons, triggers and the stick do in a race and in the menus. The pad itself is the one of anvil. No system header.
 #include <vector>
+
+#include "re/gamepad.h"
 
 namespace funk {
 
@@ -23,33 +25,23 @@ struct PadButtons {
     float right_value = 0.0f;
 };
 
-// PadState::buttons, the bits of XINPUT_GAMEPAD
-enum PadBit : unsigned {
-    kPadUp = 0x0001,
-    kPadDown = 0x0002,
-    kPadLeft = 0x0004,
-    kPadRight = 0x0008,
-    kPadShoulderRight = 0x0200,
-    kPadA = 0x1000,
-    kPadB = 0x2000,
-    kPadX = 0x4000,
-};
-
-// XINPUT_GAMEPAD as numbers: buttons, triggers 0..255, stick -32768..32767
-struct PadState {
-    unsigned buttons = 0;
-    int left_trigger = 0;
-    int right_trigger = 0;
-    int stick_x = 0;
-    int stick_y = 0;  // up is positive
-};
-
 // The layout above; the triggers and the stick count past a third of their way (the "GamePad" switch of the original,
 // digital input, takes > 0.1; a third leaves the rest of a worn stick out).
-PadButtons pad_buttons(const PadState& state);
+PadButtons pad_buttons(const re::GamepadState& state);
 
 // The keys a pad presses in the menus, an addition of the engine: the pad and the stick are the arrows, A is Return
 // and B is Escape, each once when it goes down between `before` and `now`.
 std::vector<int> pad_menu_keys(const PadButtons& before, const PadButtons& now);
+
+// The pad `index` among the present ones (0 the first) of the `seats` seats a reader of anvil has; not present if there
+// are fewer. `read(seat)` gives the re::GamepadState of one seat.
+template <class Read>
+re::GamepadState nth_pad(Read read, int seats, int index) {
+    for (int seat = 0; seat < seats; ++seat) {
+        const re::GamepadState state = read(seat);
+        if (state.present && index-- == 0) return state;
+    }
+    return {};
+}
 
 }  // namespace funk

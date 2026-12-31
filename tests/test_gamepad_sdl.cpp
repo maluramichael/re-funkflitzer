@@ -59,11 +59,6 @@ bool near(float value, float wanted) {
 
 }  // namespace
 
-RE_TEST(sdl_pad_axes_in_xinput_numbers) {
-    check(funk::xinput_trigger(0) == 0 && funk::xinput_trigger(32767) == 255, "a trigger from 0 to 255");
-    check(funk::xinput_stick_y(32767) == -32767 && funk::xinput_stick_y(-32768) == 32767, "the stick, up is positive");
-}
-
 RE_TEST(sdl_pads_drive_and_work_the_menus) {
     setenv("FUNKFLITZER_BACKGROUND", "1", 1);
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");  // the window of the test never has the focus

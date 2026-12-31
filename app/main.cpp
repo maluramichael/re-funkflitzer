@@ -39,7 +39,6 @@
 #include "gfx/race_scene.h"
 #include "gfx/view.h"
 #include "platform/cd_drive.h"
-#include "platform/gamepad.h"
 #include "platform/joystick.h"
 #include "platform/presenter.h"
 #include "platform/window.h"
@@ -581,7 +580,7 @@ int run_menu(const Options& o) {
                 funk::audio::kMixRate, [&sound](std::int16_t* out, std::size_t frames) { sound->mix(out, frames); },
                 re::AudioOutputOptions{"FUNKFLITZER_BACKGROUND"});
         }
-        funk::Gamepad pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
+        funk::Win32Pads pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
         // the races of the menus run on the simulation in this window
         funk::WindowRaceRunner runner(window, *presenter, o.game, d.zoom, o.autopilot);
         runner.sound = sound.get();
