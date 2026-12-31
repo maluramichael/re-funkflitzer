@@ -21,6 +21,37 @@ const ModelMesh* mesh_of(const ModelPart& part, int frame) {
     return nullptr;
 }
 
+void draw_shadow(Surface& surface, const ModelMesh& mesh, std::vector<LinePoint>& screen, int color) {
+    surface.stipple = true;
+    for (const ModelFace& face : mesh.faces) {
+        LinePoint* points[3] = {&screen[face.vertex[0]], &screen[face.vertex[1]], &screen[face.vertex[2]]};
+        surface.fill_triangle(points, color);
+    }
+    surface.stipple = false;
+}
+
+// a model without faces is a line through its vertices: closed while a model is drawn, open otherwise
+void draw_outline(Surface& surface, const std::vector<LinePoint>& screen, bool closed, int color) {
+    const std::size_t count = screen.size();
+    if (count == 0) return;
+    if (closed) {
+        for (std::size_t i = 0; i < count; ++i) surface.draw_line(screen[i == 0 ? count - 1 : i - 1], screen[i], color);
+    } else {
+        for (std::size_t i = 1; i < count; ++i) surface.draw_line(screen[i - 1], screen[i], color);
+    }
+}
+
+void draw_wire_frame(Surface& surface, const ModelMesh& mesh, const std::vector<LinePoint>& screen, int color) {
+    for (const ModelFace& face : mesh.faces) {
+        const LinePoint* from = &screen[face.vertex[2]];
+        for (int j = 0; j < 3; ++j) {
+            const LinePoint* to = &screen[face.vertex[static_cast<std::size_t>(j)]];
+            surface.draw_line(*from, *to, color);
+            from = to;
+        }
+    }
+}
+
 }  // namespace
 
 int find_color(const Palette& palette, int red, int green, int blue) {
@@ -66,26 +97,13 @@ void draw_part(RaceTarget& target, const Model& model, int part_number, const Mo
 
     Surface& surface = target.surface;
     if (transform.shadow == 1) {
-        surface.stipple = true;
-        for (const ModelFace& face : mesh.faces) {
-            LinePoint* points[3] = {&screen[face.vertex[0]], &screen[face.vertex[1]], &screen[face.vertex[2]]};
-            surface.fill_triangle(points, target.shadow_color);
-        }
-        surface.stipple = false;
+        draw_shadow(surface, mesh, screen, target.shadow_color);
         return;
     }
     if (transform.shadow != 0) return;
 
     if (mesh.faces.empty()) {
-        // a model without faces is a line through its vertices: closed while a model is drawn, open otherwise
-        if (count == 0) return;
-        if (target.drawing_model) {
-            for (std::size_t i = 0; i < count; ++i) {
-                surface.draw_line(screen[i == 0 ? count - 1 : i - 1], screen[i], transform.color);
-            }
-        } else {
-            for (std::size_t i = 1; i < count; ++i) surface.draw_line(screen[i - 1], screen[i], transform.color);
-        }
+        draw_outline(surface, screen, target.drawing_model, transform.color);
     } else if (surface.has_texture() && !part.mesh.textures.empty() && !mesh.textures.empty()) {
         for (std::size_t i = 0; i < mesh.faces.size(); ++i) {
             const ModelFace& face = mesh.faces[i];
@@ -108,15 +126,7 @@ void draw_part(RaceTarget& target, const Model& model, int part_number, const Mo
             }
         }
     } else {
-        // wire frame
-        for (const ModelFace& face : mesh.faces) {
-            const LinePoint* from = &screen[face.vertex[2]];
-            for (int j = 0; j < 3; ++j) {
-                const LinePoint* to = &screen[face.vertex[static_cast<std::size_t>(j)]];
-                surface.draw_line(*from, *to, transform.color);
-                from = to;
-            }
-        }
+        draw_wire_frame(surface, mesh, screen, transform.color);
     }
 }
 
