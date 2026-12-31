@@ -118,6 +118,108 @@ void update_war(Vehicle& v) {
     if (!v.pickup.type && v.sim->cheats.war && !v.sim->weapons.is_using(v.index)) v.pickup.fill(2);
 }
 
+bool ahead_at_finish(const Vehicle& other, const Vehicle& self) {
+    const RaceSim& sim = *self.sim;
+    if (sim.race.type == 3 && other.view_time > self.score) return true;
+    if (other.view_laps > self.lap ||
+        (other.view_laps == self.lap && static_cast<unsigned>(other.view_time) < sim.race_time)) {
+        return true;
+    }
+    return other.index < self.index && other.view_laps == self.lap &&
+           static_cast<std::uint32_t>(other.view_time) == sim.race_time;
+}
+
+unsigned place_at_finish(const Vehicle& self) {
+    const RaceSim& sim = *self.sim;
+    unsigned place = 1;
+    for (const Vehicle& other : sim.vehicles) {
+        if (other.index == self.index) continue;
+        if (other.is_finished()) {
+            if (ahead_at_finish(other, self)) place++;
+        } else if (sim.race.type == 0 && other.lap >= self.lap) {
+            place++;
+        }
+    }
+    return place;
+}
+
+// the sound of the place at the end of a race over laps
+void place_sound_after_laps(Vehicle& v) {
+    RaceSim& sim = *v.sim;
+    if (v.rank <= 1) {
+        v.winner_sound();
+        return;
+    }
+    int gap = 0;
+    for (const Vehicle& other : sim.vehicles) {
+        if (other.rank == v.rank - 1) {
+            gap = v.view_time - other.view_time;
+            break;
+        }
+    }
+    if (v.rank == 3) {
+        if (sim.random.step() % 100 < 50) sim.sound.start(kBadSounds[sim.random.step() % 5]);
+    } else if (v.rank == 4 && gap >= 180) {
+        if (sim.random.step() % 100 < 50) sim.sound.start(kLastSounds[sim.random.step() % 3]);
+    }
+}
+
+// the sound of the place at the end of an open end race
+void place_sound_open_end(Vehicle& v) {
+    RaceSim& sim = *v.sim;
+    if (v.rank <= 1) {
+        sim.sound.start(kWinSounds[sim.random.step() & 7]);
+    } else if (v.rank >= 3 && sim.random.step() % 100 < 50) {
+        sim.sound.start(kBadSounds[sim.random.step() % 5]);
+    }
+}
+
+// the picture and sound of the lap; a spoken number of laps left takes a random one of its sounds
+void show_lap(Vehicle& v) {
+    RaceSim& sim = *v.sim;
+    const unsigned laps = static_cast<unsigned>(sim.race.laps);
+    const unsigned left = laps - v.lap;
+    char name[20] = "lap";  // the picture without a number, from lap 11 on
+    if (left == 1) {
+        std::snprintf(name, sizeof name, "lap_fin");
+    } else if (v.lap + 1 <= 10) {
+        std::snprintf(name, sizeof name, "lap_%02u", v.lap + 1);
+    }
+    v.show_picture("lap", name);
+    sim.sound.start(left == 1 ? 0xbbb : 0xbb9);
+    if ((left == 1 || v.lap == laps / 3 || v.lap == laps / 2) && left >= 1 && left <= 7) {
+        const LapSounds& said = kLapSounds[left - 1];
+        sim.sound.start(said.sounds[sim.random.step() % said.count]);
+    }
+}
+
+// the announcement of a new leader: a random choice for the own lead and for some named drivers
+void announce_new_leader(Vehicle& v) {
+    RaceSim& sim = *v.sim;
+    const Vehicle* leader = &v;
+    for (const Vehicle& other : sim.vehicles) {
+        if (other.is_finished()) {
+            leader = nullptr;
+            break;
+        }
+        if (other.rank < leader->rank) leader = &other;
+    }
+    if (leader && leader != sim.leader) {
+        if (leader == &v) {
+            sim.sound.start(kLeadSounds[sim.random.step() & 1]);
+        } else {
+            // g_nameSounds: the names with a second sound roll for it
+            for (const NameSounds& named : kNameSounds) {
+                if (equal_ignoring_case(leader->view_name, named.name)) {
+                    sim.sound.start(((sim.random.step() & 1) && named.other) ? named.other : named.sound);
+                    break;
+                }
+            }
+        }
+    }
+    sim.leader = leader;
+}
+
 }  // namespace
 
 // WinnerSound (inline in Finish): a close second place or a clear win
@@ -136,24 +238,7 @@ void Vehicle::winner_sound() {
 void Vehicle::finish() {
     if (is_finished()) return;
 
-    unsigned rank_no = 1;
-    for (const Vehicle& other : sim->vehicles) {
-        if (other.index == index) continue;
-        if (other.is_finished()) {
-            if (sim->race.type == 3 && other.view_time > score) {
-                rank_no++;
-            } else if (other.view_laps > lap ||
-                       (other.view_laps == lap && static_cast<unsigned>(other.view_time) < sim->race_time)) {
-                rank_no++;
-            } else if (other.index < index && other.view_laps == lap &&
-                       static_cast<std::uint32_t>(other.view_time) == sim->race_time) {
-                rank_no++;
-            }
-        } else if (sim->race.type == 0 && other.lap >= lap) {
-            rank_no++;
-        }
-    }
-
+    const unsigned rank_no = place_at_finish(*this);
     if (rank != rank_no) rank = rank_no;
 
     view_flags |= 1;
@@ -170,23 +255,7 @@ void Vehicle::finish() {
             view_time = static_cast<int>(sim->race_time);
             view_laps = static_cast<unsigned>(sim->race.laps);
             if (is_human()) {
-                // the sound of the place
-                if (rank > 1) {
-                    int gap = 0;
-                    for (const Vehicle& other : sim->vehicles) {
-                        if (other.rank == rank - 1) {
-                            gap = view_time - other.view_time;
-                            break;
-                        }
-                    }
-                    if (rank == 3) {
-                        if (sim->random.step() % 100 < 50) sim->sound.start(kBadSounds[sim->random.step() % 5]);
-                    } else if (rank == 4 && gap >= 180) {
-                        if (sim->random.step() % 100 < 50) sim->sound.start(kLastSounds[sim->random.step() % 3]);
-                    }
-                } else {
-                    winner_sound();
-                }
+                place_sound_after_laps(*this);
                 sim->end_delay = 180;
             } else if (sim->race.mode == 4) {
                 sim->end_delay = 180;
@@ -196,12 +265,7 @@ void Vehicle::finish() {
             view_time = static_cast<int>(sim->race_time);
             view_laps = lap;
             if (is_human()) {
-                if (rank > 1) {
-                    if (rank >= 3 && sim->random.step() % 100 < 50)
-                        sim->sound.start(kBadSounds[sim->random.step() % 5]);
-                } else {
-                    sim->sound.start(kWinSounds[sim->random.step() & 7]);
-                }
+                place_sound_open_end(*this);
                 sim->end_delay = 180;
             }
             break;
@@ -220,21 +284,7 @@ void Vehicle::count_lap() {
         if (lap >= static_cast<unsigned>(sim->race.laps)) {
             finish();
         } else if (is_human()) {
-            // the picture and sound of the lap; a spoken number of laps left takes a random one of its sounds
-            const unsigned laps = static_cast<unsigned>(sim->race.laps);
-            const unsigned left = laps - lap;
-            char name[20] = "lap";  // the picture without a number, from lap 11 on
-            if (left == 1) {
-                std::snprintf(name, sizeof name, "lap_fin");
-            } else if (lap + 1 <= 10) {
-                std::snprintf(name, sizeof name, "lap_%02u", lap + 1);
-            }
-            show_picture("lap", name);
-            sim->sound.start(left == 1 ? 0xbbb : 0xbb9);
-            if ((left == 1 || lap == laps / 3 || lap == laps / 2) && left >= 1 && left <= 7) {
-                const LapSounds& said = kLapSounds[left - 1];
-                sim->sound.start(said.sounds[sim->random.step() % said.count]);
-            }
+            show_lap(*this);
         } else {
             sim->sound.start_at(0xbb9, position.x, position.y, position.z);
         }
@@ -248,31 +298,7 @@ void Vehicle::count_lap() {
         }
     }
 
-    if (is_human() && sim->race.mode != 2) {
-        // the announcement of a new leader: a random choice for the own lead and for some named drivers
-        const Vehicle* leader = this;
-        for (const Vehicle& other : sim->vehicles) {
-            if (other.is_finished()) {
-                leader = nullptr;
-                break;
-            }
-            if (other.rank < leader->rank) leader = &other;
-        }
-        if (leader && leader != sim->leader) {
-            if (leader == this) {
-                sim->sound.start(kLeadSounds[sim->random.step() & 1]);
-            } else {
-                // g_nameSounds: the names with a second sound roll for it
-                for (const NameSounds& named : kNameSounds) {
-                    if (equal_ignoring_case(leader->view_name, named.name)) {
-                        sim->sound.start(((sim->random.step() & 1) && named.other) ? named.other : named.sound);
-                        break;
-                    }
-                }
-            }
-        }
-        sim->leader = leader;
-    }
+    if (is_human() && sim->race.mode != 2) announce_new_leader(*this);
 }
 
 // 0x0041e5e0
