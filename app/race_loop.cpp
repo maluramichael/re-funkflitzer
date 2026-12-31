@@ -183,15 +183,20 @@ IndexedImage draw_frame(sim::RacePicture& picture, const Track& track, const sim
     return frame;
 }
 
+// The time the clock owes the race, and the blend that draws the pictures between its steps.
+struct StepClock {
+    std::chrono::steady_clock::duration owed{0};
+    sim::Blend blend;
+};
+
 // The steps the clock owes, each remembered for the blend first; true when one ran.
-bool run_owed_steps(sim::RaceSim& race, sim::RacePicture& picture, sim::Blend& blend,
-                    std::chrono::steady_clock::duration& owed, audio::SoundSystem* sound) {
+bool run_owed_steps(sim::RaceSim& race, sim::RacePicture& picture, StepClock& clock, audio::SoundSystem* sound) {
     bool stepped = false;
-    while (owed >= kStep && !race.is_over()) {
-        blend.remember(race, picture.scroll);
+    while (clock.owed >= kStep && !race.is_over()) {
+        clock.blend.remember(race, picture.scroll);
         race.step();
         picture.follow();
-        owed -= kStep;
+        clock.owed -= kStep;
         stepped = true;
         if (sound != nullptr) sound->apply(race.sound.take());
     }
@@ -292,11 +297,11 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
     const Clock::time_point began = options.clock();
     Clock::time_point last = began;
     std::optional<Clock::time_point> over_at;
-    Clock::duration owed{0}, drawing{0};
+    Clock::duration drawing{0};
     int pictures = 0;
     RaceView view{picture.view_width, picture.view_height, 1.0f};
-    sim::Blend blend;
-    blend.remember(race, picture.scroll);  // for the pictures before the first step
+    StepClock steps;
+    steps.blend.remember(race, picture.scroll);  // for the pictures before the first step
     const RacePause& pause = controls.pause();
     while (window.pump()) {
         if (!controls.update()) break;
@@ -306,11 +311,11 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
         const Clock::time_point now = options.clock();
         if (options.seconds > 0 && std::chrono::duration<double>(now - began).count() >= options.seconds) break;
         // after a gap the race does not run to catch up
-        if (!paused) owed = std::min<Clock::duration>(owed + (now - last), 10 * kStep);
+        if (!paused) steps.owed = std::min<Clock::duration>(steps.owed + (now - last), 10 * kStep);
         last = now;
 
         steer(window, race, options);
-        const bool stepped = !paused && run_owed_steps(race, picture, blend, owed, options.sound);
+        const bool stepped = !paused && run_owed_steps(race, picture, steps, options.sound);
         if (options.devices != nullptr && race.is_over()) {
             if (!over_at || paused) over_at = now;
             if (now - *over_at > kFinishShown) break;
@@ -318,7 +323,7 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
 
         fit_view(window, options.zoom, track, view);
         const bool resized = resize(picture, view);
-        if (resized) blend.remember(race, picture.scroll);
+        if (resized) steps.blend.remember(race, picture.scroll);
         // After the finish nothing steps any more: every pass draws, so that a closed F10 menu leaves the screen.
         const bool draws = options.draw_every_pass || stepped || paused || resized || race.is_over() ||
                            sim::Blend::shows_between(race, original);
@@ -326,8 +331,8 @@ bool run_race_loop(RaceWindow& window, sim::RaceSim& race, sim::RacePicture& pic
         if (draws) {
             const Clock::time_point drawing_began = options.clock();
             IndexedImage frame;
-            blend.draw_between(race, picture.scroll, owed, original,
-                               [&] { frame = draw_frame(picture, track, race, options); });
+            steps.blend.draw_between(race, picture.scroll, steps.owed, original,
+                                     [&] { frame = draw_frame(picture, track, race, options); });
             if (pause.paused() && options.fonts != nullptr)
                 sim::draw_race_notice(frame, track.palette, *options.fonts, pause.notice());
             drawn = window.show(frame, track.palette, view, menu_open ? options.menu : nullptr);
