@@ -399,7 +399,7 @@ Record parse_step_line(const std::string& line, std::size_t vehicles) {
     std::string key, token;
     while (in >> key >> token) read_step_value(key, token, r);
     r.raw.resize(vehicles);
-    r.has_raw.assign(vehicles, false);
+    r.has_raw.resize(vehicles);
     return r;
 }
 
