@@ -59,12 +59,20 @@ struct BarState {
 constexpr unsigned kStepMs = 16;
 constexpr unsigned kRepeatDelay = 125;  // m_repeatDelay of the constructor, 0x408730
 
+// a part to hover and press: its first frame, the frames a press runs through and where it is on the page
+struct Part {
+    int frame = 0;
+    int count = 1;
+    Box rect;
+};
+
 // HandlePart, 0x4088e0: hover and press of one part; bit 0 the mouse is over it, 0x200 it fires (the press ran
 // through its frames), 0x100 it is held. (The original also counts a press that started inside, g_unk0x010dbf88.)
-int handle_part(Control& b, BarState& s, int frame, int count, const Box& rect, int& current) {
+int handle_part(Control& b, BarState& s, const Part& part, int& current) {
     Page& page = b.page;
+    const int frame = part.frame, count = part.count;
     const int buttons = page.mouse.buttons;
-    int result = rect.contains(page.mouse.x, page.mouse.y) ? 1 : 0;
+    int result = part.rect.contains(page.mouse.x, page.mouse.y) ? 1 : 0;
     const int previous = current;
     if (!(result & 1)) {
         if (!buttons) current = frame;
@@ -114,6 +122,18 @@ struct BarSetup {
     bool arrows = true;
 };
 
+// m_target and m_style of the page file: style 0x10 has no arrows
+BarSetup read_setup(const Control& bar, const ScrollRange& range) {
+    BarSetup setup;
+    setup.range = range;
+    if (setup.range.max <= 0) setup.range.max = 1;
+    int style = 0;
+    if (bar.data.extra.size >= 8) std::memcpy(&style, bar.data.extra.data + 4, 4);
+    if (bar.data.extra.size >= 16) std::memcpy(&setup.step, bar.data.extra.data + 12, 4);
+    setup.arrows = !(style & 0x10);
+    return setup;
+}
+
 // dragging: the value under the thumb, to the nearest
 int dragged_value(const Parts& p, float moved, int max, int value) {
     if (max > 0) {
@@ -123,18 +143,39 @@ int dragged_value(const Parts& p, float moved, int max, int value) {
     return value;
 }
 
+// MyScrollBar beyond its control: the setup from the page file, the value it moves and the state of its parts. The
+// input and the drawing of the control share one.
+class ScrollBar {
+public:
+    ScrollBar(const BarSetup& setup, int& value, std::function<void()> changed)
+        : setup_(setup), value_(value), changed_(std::move(changed)) {}
+
+    int input(Control& b, int in);
+    void draw(const Control& b, Canvas& canvas) const;
+
+private:
+    void handle_thumb(Control& b, const Parts& p, float thumb, int count);
+    void handle_track(Control& b, const Parts& p, float thumb);
+
+    BarSetup setup_;
+    int& value_;
+    std::function<void()> changed_;
+    BarState state_;
+};
+
 // The thumb: a press remembers where it took the thumb, holding it drags. Outside the picture the pointer has no
 // position and a dragged thumb stays where it is; the original has no such place.
-void handle_thumb(Control& b, BarState& s, const Parts& p, float thumb, int count, int& value, int max) {
+void ScrollBar::handle_thumb(Control& b, const Parts& p, float thumb, int count) {
+    BarState& s = state_;
     Box rect = frame_box(b, p.thumb);
     int& along = p.across ? rect.x : rect.y;
     along = static_cast<int>(static_cast<float>(along) + (thumb - static_cast<float>(p.inset)));
-    handle_part(b, s, p.thumb, count, rect, s.thumb);
+    handle_part(b, s, {p.thumb, count, rect}, s.thumb);
     if (p.thumb != s.pressed) return;
     const MouseState& mouse = b.page.mouse;
     const int at = p.across ? mouse.x : mouse.y;
     if (s.repeat_time && mouse.valid) {
-        value = dragged_value(p, static_cast<float>(at - s.drag_origin), max, value);
+        value_ = dragged_value(p, static_cast<float>(at - s.drag_origin), setup_.range.max, value_);
     } else if (!s.repeat_time) {
         s.repeat_time = 1;
         s.drag_origin = static_cast<int>(static_cast<float>(at) - thumb);
@@ -142,22 +183,24 @@ void handle_thumb(Control& b, BarState& s, const Parts& p, float thumb, int coun
 }
 
 // the track: a page towards the pointer, repeated while it is held
-void handle_track(Control& b, BarState& s, const Parts& p, float thumb, int& value, int page) {
+void ScrollBar::handle_track(Control& b, const Parts& p, float thumb) {
+    BarState& s = state_;
     const Box track = frame_box(b, p.track);
-    if (!(handle_part(b, s, p.track, 1, track, s.track) & 0x200) || !repeat_due(s)) return;
+    if (!(handle_part(b, s, {p.track, 1, track}, s.track) & 0x200) || !repeat_due(s)) return;
     const Box knob = frame_box(b, p.thumb);
     const int start = static_cast<int>(static_cast<float>(p.across ? track.x : track.y) + thumb);
     const int end =
         static_cast<int>(static_cast<float>((p.across ? knob.w : knob.h) + (p.across ? track.x : track.y)) + thumb);
     const int mouse = p.across ? b.page.mouse.x : b.page.mouse.y;
     if (mouse < start)
-        value -= page;
+        value_ -= setup_.range.page;
     else if (mouse > end)
-        value += page;
+        value_ += setup_.range.page;
 }
 
 // OnInput, 0x408ab0: the arrows, the thumb and the track in this order, each until one is held
-int bar_input(Control& b, BarState& s, const BarSetup& bar, int& value, const std::function<void()>& changed, int in) {
+int ScrollBar::input(Control& b, int in) {
+    BarState& s = state_;
     s.clock += kStepMs;
     const Parts p = measure(b);
     if (!s.measured) {
@@ -168,60 +211,51 @@ int bar_input(Control& b, BarState& s, const BarSetup& bar, int& value, const st
         s.thumb = p.thumb;
     }
     const int count = std::max(1, static_cast<int>(b.frame_count));
-    const int before = value;
-    const float thumb = thumb_at(p, value, bar.range.max);
-    if ((handle_part(b, s, p.up, count, frame_box(b, p.up), s.up) & 0x200) && bar.arrows && repeat_due(s))
-        value -= bar.step;
-    if (p.up != s.pressed && (handle_part(b, s, p.down, count, frame_box(b, p.down), s.down) & 0x200) && bar.arrows &&
-        repeat_due(s))
-        value += bar.step;
-    if (p.up != s.pressed && p.down != s.pressed) handle_thumb(b, s, p, thumb, count, value, bar.range.max);
-    if (p.up != s.pressed && p.down != s.pressed && p.thumb != s.pressed)
-        handle_track(b, s, p, thumb, value, bar.range.page);
-    value = std::clamp(value, bar.range.min, bar.range.max);
-    if (value != before) {
+    const int before = value_;
+    const float thumb = thumb_at(p, value_, setup_.range.max);
+    if ((handle_part(b, s, {p.up, count, frame_box(b, p.up)}, s.up) & 0x200) && setup_.arrows && repeat_due(s))
+        value_ -= setup_.step;
+    if (p.up != s.pressed && (handle_part(b, s, {p.down, count, frame_box(b, p.down)}, s.down) & 0x200) &&
+        setup_.arrows && repeat_due(s))
+        value_ += setup_.step;
+    if (p.up != s.pressed && p.down != s.pressed) handle_thumb(b, p, thumb, count);
+    if (p.up != s.pressed && p.down != s.pressed && p.thumb != s.pressed) handle_track(b, p, thumb);
+    value_ = std::clamp(value_, setup_.range.min, setup_.range.max);
+    if (value_ != before) {
         b.redraw = 1;
-        if (changed) changed();
+        if (changed_) changed_();
     }
     return s.pressed > 0 ? (in | 0x100) : in;
 }
 
 // Draw, 0x408fc0: the track, the arrows, the thumb where the value puts it, each in the frame it shows
-void draw_bar(const Control& b, const BarState& s, const BarSetup& bar, int value, Canvas& canvas) {
+void ScrollBar::draw(const Control& b, Canvas& canvas) const {
     const Anim* anim = b.page.anim();
     if ((b.flags & kFlagHidden) || anim == nullptr) return;
+    const BarState& s = state_;
     const Parts p = measure(b);
     const auto shown = [&s](int part, int now) { return static_cast<unsigned>(s.measured ? now : part); };
     const int x = b.origin_x + b.x, y = b.origin_y + b.y;
     anim->draw(canvas, shown(p.track, s.track), x, y, 0);
-    if (bar.arrows) {
+    if (setup_.arrows) {
         anim->draw(canvas, shown(p.up, s.up), x, y, 0);
         anim->draw(canvas, shown(p.down, s.down), x, y, 0);
     }
-    const int t = static_cast<int>(thumb_at(p, value, bar.range.max)) - p.inset;
+    const int t = static_cast<int>(thumb_at(p, value_, setup_.range.max)) - p.inset;
     anim->draw(canvas, shown(p.thumb, s.thumb), p.across ? x + t : x, p.across ? y : y + t, 0);
 }
 
 }  // namespace
 
-void attach_scroll_bar(Page& page, int id, const ScrollRange& r, int& value, std::function<void()> changed) {
-    Control* bar = page.find(id);
-    if (bar == nullptr || page.anim() == nullptr) return;
-    BarSetup setup;
-    setup.range = r;
-    if (setup.range.max <= 0) setup.range.max = 1;
+void attach_scroll_bar(Page& page, int id, const ScrollRange& range, int& value, std::function<void()> changed) {
+    Control* control = page.find(id);
+    if (control == nullptr || page.anim() == nullptr) return;
+    const BarSetup setup = read_setup(*control, range);
     value = std::clamp(value, setup.range.min, setup.range.max);
-    // m_target and m_style of the page file: style 0x10 has no arrows
-    int style = 0;
-    if (bar->data.extra.size >= 8) std::memcpy(&style, bar->data.extra.data + 4, 4);
-    if (bar->data.extra.size >= 16) std::memcpy(&setup.step, bar->data.extra.data + 12, 4);
-    setup.arrows = !(style & 0x10);
-    bar->flags |= kFlagTick;
-    auto state = std::make_shared<BarState>();
-    bar->on_change = [&value, setup, state, changed = std::move(changed)](Control& b, int in) {
-        return bar_input(b, *state, setup, value, changed, in);
-    };
-    bar->on_draw = [&value, setup, state](Control& b, Canvas& canvas) { draw_bar(b, *state, setup, value, canvas); };
+    control->flags |= kFlagTick;
+    auto bar = std::make_shared<ScrollBar>(setup, value, std::move(changed));
+    control->on_change = [bar](Control& b, int in) { return bar->input(b, in); };
+    control->on_draw = [bar](Control& b, Canvas& canvas) { bar->draw(b, canvas); };
 }
 
 }  // namespace funk::ui
