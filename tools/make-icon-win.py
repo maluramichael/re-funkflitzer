@@ -1,6 +1,7 @@
 """Makes app/windows/funkflitzer.ico from app/macos/funkflitzer.icns (same picture, own drawing, no game assets).
 
 The .ico is committed, so the Windows build does not need this tool.
+All sizes are 32 bit BMP with an AND mask (functions as in re-gruntz): Windows XP cannot read PNG entries and shows a white icon.
     uv run --no-project --with pillow tools/make-icon-win.py
 """
 import io
@@ -8,6 +9,27 @@ import struct
 from pathlib import Path
 
 from PIL import Image
+
+
+def bmp_entry(image: Image.Image) -> bytes:
+    """BITMAPINFOHEADER with double height, BGRA from the bottom up, then the AND mask with one bit per pixel."""
+    s = image.width
+    row = (s + 31) // 32 * 4
+    clear = image.getchannel("A").point(lambda a: 255 if a < 128 else 0).convert("1", dither=Image.Dither.NONE)
+    pixels = image.tobytes("raw", "BGRA", 0, -1)
+    return struct.pack("<IiiHHIIiiII", 40, s, 2 * s, 1, 32, 0, len(pixels) + row * s, 0, 0, 0, 0) + pixels + clear.tobytes(
+        "raw", "1", row, -1)
+
+
+def ico(frames: list[Image.Image]) -> bytes:
+    entries = [bmp_entry(image) for image in frames]
+    head, offset = struct.pack("<HHH", 0, 1, len(entries)), 6 + 16 * len(entries)
+    for image, entry in zip(frames, entries):
+        side = image.width % 256  # 0 means 256
+        head += struct.pack("<BBBBHHII", side, side, 0, 0, 1, 32, len(entry), offset)
+        offset += len(entry)
+    return head + b"".join(entries)
+
 
 root = Path(__file__).resolve().parent.parent
 icns = (root / "app/macos/funkflitzer.icns").read_bytes()
@@ -25,6 +47,6 @@ while pos < len(icns):
     pos += length
 assert best is not None and best.width >= 256, "no PNG of 256 px or more in the icns"
 
-sizes = [16, 24, 32, 48, 64, 128, 256]
-best.save(out, format="ICO", sizes=[(s, s) for s in sizes])
+sizes = [16, 24, 32, 48, 256]
+out.write_bytes(ico([best.resize((s, s), Image.Resampling.LANCZOS) for s in sizes]))
 print(f"wrote {out} from a {best.width} px picture, sizes {sizes}")
