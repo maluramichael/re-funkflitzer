@@ -31,8 +31,8 @@ inline std::string system_name() {
 #endif
 }
 
-inline void log_start(const GameFolder& game) {
-    re::log_line("funkflitzer %s", FUNKFLITZER_VERSION);
+inline void log_start(const GameFolder& game, const DataFolder& data) {
+    re::log_line("funkflitzer %s, data folder: %s (%s)", FUNKFLITZER_VERSION, data.dir.c_str(), data.reason.c_str());
     re::log_line("system: %s", system_name().c_str());
     re::log_line("game folder: %s (%s)", game.path.c_str(), game.reason.c_str());
 }

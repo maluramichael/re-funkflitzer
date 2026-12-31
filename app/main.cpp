@@ -12,8 +12,8 @@
 // taken. -oracle <dir> compares instead: it renders the list at the size and scroll it was taken at and compares
 // palette indices and depth with screen.bin and depth.bin in <dir>, writes engine.bmp, oracle.bmp, diff.bmp and
 // compare.txt there and ends.
-// Settings: command line before funkflitzer.ini (next to the exe) before default. -shot, -quit and background mode
-// do not read the ini.
+// Settings: command line before funkflitzer.ini (core/folders.h: data_folder) before default. -shot, -quit and
+// background mode do not read the ini.
 #include <windows.h>
 
 #include <algorithm>
@@ -311,6 +311,22 @@ std::string exe_dir() {
     return path.substr(0, path.find_last_of("\\/") + 1);
 }
 
+// data_folder() for the program: its paths in the code page the engine opens files with, the log in UTF-8 as anvil
+// takes it. Both are the same from Windows 10 1903 on.
+const funk::DataFolder& data() {
+    static const funk::DataFolder kData = [] {
+        wchar_t exe[MAX_PATH] = {};
+        GetModuleFileNameW(nullptr, exe, MAX_PATH);
+        const std::wstring path = exe;
+        funk::DataFolder out =
+            funk::data_folder(funk::utf8_from_wide(path.substr(0, path.find_last_of(L"\\/")).c_str()));
+        out.dir = funk::ansi_from_utf8(out.dir);
+        out.ini = funk::ansi_from_utf8(out.ini);
+        return out;
+    }();
+    return kData;
+}
+
 // Without this, Windows scales the window on a desktop with more than 100 % and the image is no longer 1:1.
 void dpi_aware() {
     using Fn = BOOL(WINAPI*)();
@@ -552,7 +568,7 @@ int run_race_record(const Options& o) {
 int run_menu(const Options& o) {
     std::string error;
     const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
-    const std::string ini = exe_dir() + "funkflitzer.ini";
+    const std::string& ini = data().ini;
     funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
     if (!apply(o, settings.display, error) || !apply(o, settings.sound, error)) return fail(error);
     if (o.original) settings.original = true;
@@ -588,9 +604,9 @@ int run_menu(const Options& o) {
         runner.original = settings.original;
         if (!settings.original) runner.pad = &pad;
         if (o.seed_given) runner.seed = o.seed;
-        // players, settings of the option pages and bound keys: -save, else a folder next to the exe; never the game
+        // players, settings of the option pages and bound keys: -save, else save/ of the data folder; never the game
         // folder. Unattended runs write nothing unless -save asks for it.
-        const std::string save = !o.save.empty() || unattended ? o.save : exe_dir() + "save";
+        const std::string save = !o.save.empty() || unattended ? o.save : data().dir + "\\save";
         re::log_line("step: opening the game data");
         funk::ui::MenuScreen screen(o.game, save, &runner, !settings.skip_intro);
         if (!screen.ok(error)) return fail(error.empty() ? "cannot open the game data" : error);
@@ -707,12 +723,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (!parse(__argc, __wargv, o, error)) return fail(error);
     if (__argc <= 1) o.menu = true;  // started without switches (a double click): the main menu of the original
     const funk::GameFolder folder = funk::find_game_folder(
-        {exe_dir(), ".", o.game, funk::load_launcher_game(exe_dir() + "funkflitzer.ini")},
+        {exe_dir(), ".", o.game, funk::load_launcher_game(data().ini)},
         [](const std::string& file) { return GetFileAttributesA(file.c_str()) != INVALID_FILE_ATTRIBUTES; });
     o.game = folder.path;
     dpi_aware();
-    re::log_open(exe_dir() + "funkflitzer.log");
-    funk::log_start(folder);
+    re::log_open(data().log);
+    funk::log_start(folder, data());
     if (!o.import_music.empty()) {
         std::string from = o.import_music;
         funk::audio::CdImport done;
@@ -748,7 +764,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         return run_race_headless(o);
 
     const bool unattended = !o.shot.empty() || o.quit || funk::background_mode();
-    const std::string ini = exe_dir() + "funkflitzer.ini";
+    const std::string& ini = data().ini;
     funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
     if (!apply(o, settings.display, error)) return fail(error);
     const funk::DisplaySettings& d = settings.display;

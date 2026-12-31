@@ -7,8 +7,7 @@
 
 #include <cstdlib>
 #endif
-#include <string>
-
+#include "core/folders.h"
 #include "funkflitzer_launcher.h"
 #include "re/launcher/system.h"
 #include "re/log.h"
@@ -16,9 +15,8 @@
 namespace {
 
 int launcher_main(int argc, char** argv) {
-    std::string log;
-    if (re::launcher::to_ansi(re::launcher::executable_dir(), &log))
-        re::log_open(re::launcher::join_path(log, "funkflitzer-launcher.log"));
+    re::log_open(
+        re::launcher::join_path(funk::data_folder(re::launcher::executable_dir()).dir, "funkflitzer-launcher.log"));
     funk::launcher::Box view(funk::launcher::theme());
     funk::launcher::Launcher launcher(funk::launcher::info(), view);
     return re::launcher::ui::run(launcher, view, argc, argv);

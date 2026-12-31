@@ -6,7 +6,11 @@ On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https:
 
 The setup installs the engine and the launcher for your user without admin rights, adds a Start menu entry and sets the game folder in the launcher. It is not signed, so SmartScreen may warn when you start it. Details: [installer](installer.md).
 
-The game folder is the one with `Data` and `RCRacers.tbv`. The engine runs from any folder, also without the launcher: `funkflitzer.exe -data <folder>`. It takes the folder given with `-data` (or `-game`), else its own folder if the game lies there, else the current folder, else the one the setup or the launcher wrote down. The engine only reads it: settings, bound keys and players go into `funkflitzer.ini` and the folder `save` next to the engine (or the save folder chosen in the launcher), never into the game folder.
+The game folder is the one with `Data` and `RCRacers.tbv`. The engine runs from any folder, also without the launcher: `funkflitzer.exe -data <folder>`. It takes the folder given with `-data` (or `-game`), else its own folder if the game lies there, else the current folder, else the one the setup or the launcher wrote down. The engine only reads it: settings, bound keys and players never go into the game folder.
+
+**Where settings, saves and log are.** `funkflitzer.ini`, the folder `save` (or the save folder chosen in the launcher) and `funkflitzer.log` lie next to the program. When that folder cannot be written (installed under Program Files, a read-only medium, a Mac `.app`), they go into your user folder instead: `%APPDATA%\funkflitzer` on Windows, `~/Library/Application Support/funkflitzer` on macOS, `~/.config/funkflitzer` on Linux. The first time, a `funkflitzer.ini` next to the program is copied there; saves next to a folder that cannot be written are not. The Mac keeps the log in `~/Library/Logs/funkflitzer.log`. The first line of the log says which folder was chosen and why.
+
+When the game ends with an error within ten seconds after Play, the launcher stays open, names the log and offers to open it.
 
 ## Launcher
 

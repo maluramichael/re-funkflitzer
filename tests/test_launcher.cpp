@@ -14,9 +14,11 @@
 #include <utility>
 #include <vector>
 
+#include "core/folders.h"
 #include "core/settings.h"
 #include "data/controls.h"
 #include "funkflitzer_launcher.h"
+#include "re/clock.h"
 #include "re/launcher/standard.h"
 #include "re/launcher/system.h"
 #include "re/test.h"
@@ -494,4 +496,45 @@ RE_TEST_DATA(launcher_starts_the_game_as_chosen) {
     check(stored.display.zoom == 2.0f && stored.display.renderer == "gdi", "the chosen settings are stored");
     check(content(ini).find("game = ") != std::string::npos || content(ini).find("game=") != std::string::npos,
           "the game folder is remembered: " + content(ini));
+}
+
+// The view, it also writes down what it is told.
+struct RecordingBox : funk::launcher::Box {
+    RecordingBox() : funk::launcher::Box(funk::launcher::theme()) {}
+    std::vector<std::string> told;
+
+    void message(Severity severity, const std::string& text) override {
+        told.push_back(text);
+        funk::launcher::Box::message(severity, text);
+    }
+    void offer(Severity severity, const std::string& text, const std::string& action,
+               const std::function<void()>& act) override {
+        told.push_back(text + " [" + action + "]");
+        funk::launcher::Box::offer(severity, text, action, act);
+    }
+};
+
+// The game ends right after Play: the launcher stays and says where the log is. The game folder passes the look of the
+// launcher and breaks the engine; a missing one would not let Play start a game at all. The window is never opened.
+RE_TEST(report_start_failure) {
+    const std::string folder = fresh_install(), game = join_path(folder, "game");
+    check(write_file(join_path(game, "Data/main.rbx"), "x"), "main.rbx");
+    RecordingBox view;
+    funk::launcher::Launcher launcher{funk::launcher::info(), view};
+    view.attach(launcher);
+    set_env("FUNKFLITZER_BACKGROUND", "");  // a launcher in background mode waits for the game instead
+    launcher.start(folder, {"-ini", join_path(folder, "funkflitzer.ini"), "-data", game});
+    set_env("FUNKFLITZER_BACKGROUND", "1");  // no window and no message box of the game
+    const bool started = launcher.play();
+    check(started, "the game starts");
+    const double until = re::now_seconds() + 30;
+    while (view.told.empty() && re::now_seconds() < until) view.tick(0.01), re::sleep_ms(5);
+    std::string told;
+    for (const std::string& line : view.told) told += line + "\n";
+    check(!view.closing(), "the launcher stays open");
+    check(launcher.engine_exit_code() == 1, "exit code " + std::to_string(launcher.engine_exit_code()));
+    check(told.find("The game ended right after the start. The log says why: ") != std::string::npos &&
+              told.find("funkflitzer.log [Open the log]") != std::string::npos,
+          "the sentence with the path of the log and its button: " + told);
+    check(launcher.info.log_file == funk::data_folder(executable_dir()).log, launcher.info.log_file);
 }

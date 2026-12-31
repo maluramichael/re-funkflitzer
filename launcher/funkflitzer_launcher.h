@@ -40,6 +40,7 @@ protected:
     bool write_value(const re::launcher::Control& control, re::launcher::IniFile& ini,
                      const std::string& ini_id) override;
     std::vector<std::string> arguments() override;
+    std::string ini_path(const re::launcher::IniSpec& spec) const override;
     bool ini_allowed(size_t index) const override;
     void loaded() override;
     void changed(const std::string& id) override;

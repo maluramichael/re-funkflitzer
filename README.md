@@ -109,7 +109,7 @@ The pictures are from the engine itself and show data of the original game.
 
 **Which game.** It is developed against the German retail version, `RCRacers.exe` with SHA-256 `3c4d9cc5dd8f5ca16105c71ce2a2241fc93d209525eafc99546111ba852fdb72`. Other editions are untried.
 
-**Something wrong?** [Open an issue](https://github.com/maluramichael/re-funkflitzer/issues/new/choose) and attach the log, `funkflitzer.log` beside the program. Everything else is in the [manual](docs/manual.md).
+**Something wrong?** [Open an issue](https://github.com/maluramichael/re-funkflitzer/issues/new/choose) and attach the log, `funkflitzer.log` beside the program (or in your user folder, see the [manual](docs/manual.md)). Everything else is in the [manual](docs/manual.md).
 
 ## Documentation
 

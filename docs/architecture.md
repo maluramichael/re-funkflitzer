@@ -119,7 +119,7 @@ this repository only declares what is particular to the game in `launcher/funkfl
 It must sit in the folder of `funkflitzer.exe`; Play starts `funkflitzer.exe -menu` from there.
 The pages are Game, Picture, Sound and Controls, the standard of anvil (`re/launcher/standard.h`). Developer switches have no control: `-set -<switch>=<value>` hands them to the game.
 
-It keeps the file of the launcher before it: `funkflitzer.ini` beside the program, ANSI, `[display]` and `[sound]` read exactly like the engine does (`parse_settings`), and `[launcher]` with game folder (`-game`) and save folder (`-save`).
+It keeps the file of the launcher before it: `funkflitzer.ini` of the data folder (`data_folder`, `engine/core/folders.h`: beside the program, else in the user folder), ANSI, `[display]` and `[sound]` read exactly like the engine does (`parse_settings`), and `[launcher]` with game folder (`-game`) and save folder (`-save`).
 From Windows 10 1903 on, game and launcher work in UTF-8 (`app/utf8.manifest`), so folders with any letters work; a `funkflitzer.ini` that the setup wrote in the code page of the system is read as such and the launcher rewrites it (`engine/core/folders.h`).
 Only changed values are written, everything else stays.
 Developer switches given with `-set` are never remembered.
@@ -165,14 +165,14 @@ The gamepads are read by anvil (`re/gamepad.h`: XInput on Windows, `SDL_GameCont
 
 ### Files and switches
 
-Settings, players and bound keys go into `funkflitzer.ini` and `save/` next to the program; an `.app` keeps them in `~/Library/Application Support/funkflitzer`.
+Settings, players and bound keys go into `funkflitzer.ini` and `save/` of the data folder (`data_folder`): next to the program, else in the user folder; an `.app` keeps them in `~/Library/Application Support/funkflitzer`.
 `-track <name>` (with `-cars 1..4`, `-laps n`, `-aionly`) races at once without menus (arrows or W A S D, Space fires, Esc quits).
 Option+Enter switches full screen.
 The menus open a window of the size in `[display]` of `funkflitzer.ini` (1920 x 1080 by default), unattended runs one of the largest whole multiple of 800 x 600 that fits.
 
 ### Linux, logs and tests
 
-Linux builds the same program and the launcher from the same sources; its log is `funkflitzer.log` beside the program.
+Linux builds the same program and the launcher from the same sources; its log is `funkflitzer.log` in the data folder.
 The game folder follows the rule of both programs (`find_game_folder`, `engine/core/folders.h`): `-game` or `-data <dir>`, else the folder of the program if it has `Data/main.rbx`, else the current folder, else `game` of `[launcher]` in `funkflitzer.ini`, else (not on Windows) `~/Games/funk-flitzer`; the Mac holds the data files only (no `RCRacers.exe`).
 The log is `~/Library/Logs/funkflitzer.log`.
 Tests: `.local/build-mac/tests/funkflitzer_test <game folder>` (without the window, launcher and setup tests of Windows).

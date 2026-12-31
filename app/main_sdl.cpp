@@ -101,16 +101,9 @@ std::string program_dir() {
     return full.substr(0, full.find_last_of('/'));
 }
 
-// Where funkflitzer.ini and save/ are: next to the program. An .app is replaced on an update and signed as it is, so
-// it keeps them in the user's Library.
-std::string user_dir() {
-    std::string dir = program_dir();
-    const char* home = std::getenv("HOME");
-    if (dir.find(".app/Contents/MacOS") == std::string::npos || !home) return dir;
-    const std::string library = std::string(home) + "/Library/Application Support/funkflitzer";
-    std::error_code ignored;  // a folder that cannot be made shows up when saving
-    std::filesystem::create_directories(library, ignored);
-    return library;
+const funk::DataFolder& data() {
+    static const funk::DataFolder kData = funk::data_folder(program_dir());
+    return kData;
 }
 
 bool parse(int argc, char** argv, Options& o, std::string& error) {
@@ -184,7 +177,7 @@ bool parse(int argc, char** argv, Options& o, std::string& error) {
 }
 
 funk::GameFolder game_folder(const std::string& given) {
-    std::string remembered = funk::load_launcher_game(user_dir() + "/funkflitzer.ini");
+    std::string remembered = funk::load_launcher_game(data().ini);
     const char* home = std::getenv("HOME");
     if (remembered.empty() && home) remembered = std::string(home) + "/Games/funk-flitzer";
     return funk::find_game_folder({program_dir(), ".", given, remembered}, exists);
@@ -273,7 +266,7 @@ int run_window(const Options& o) {
     if (!fonts.load(o.game + "/Data", error)) return fail(error);
     funk::sim::RacePicture picture(sim, track, o.game + "/Data");
     picture.settle();
-    const funk::Settings settings = funk::load_settings(user_dir() + "/funkflitzer.ini");
+    const funk::Settings settings = funk::load_settings(data().ini);
 
     int width = o.width, height = o.height;
     if (width <= 0) {
@@ -363,8 +356,8 @@ void press_event(const std::string& entry, re::sdl::Window& window, funk::SdlInp
 // The menus of the original in the window: from the main menu to the races, the cup and the options.
 int run_menu(const Options& o) {
     const bool unattended = !o.shot.empty() || funk::background_mode();
-    const std::string dir = user_dir();
-    const std::string ini = dir + "/funkflitzer.ini";
+    const std::string& dir = data().dir;
+    const std::string& ini = data().ini;
     funk::Settings settings = unattended ? funk::Settings{} : funk::load_settings(ini);
     if (o.original) {
         settings.original = true;
@@ -535,16 +528,10 @@ int main(int argc, char** argv) {
     Options o;
     std::string error;
     if (!parse(argc, argv, o, error)) return fail(error);
-#ifdef __APPLE__
-    // the log goes where the Mac keeps logs, not into the game folder (the installation test reads every file in there)
-    const char* home = std::getenv("HOME");
-    re::log_open(std::string(home ? home : ".") + "/Library/Logs/funkflitzer.log");
-#else
-    re::log_open(program_dir() + "/funkflitzer.log");  // beside the program, as on Windows
-#endif
+    re::log_open(data().log);
     const funk::GameFolder folder = game_folder(o.game);
     o.game = folder.path;
-    funk::log_start(folder);
+    funk::log_start(folder, data());
     if (!o.import_music.empty()) {
         const funk::audio::CdImport done = funk::audio::import_cue(o.import_music, o.game);
         re::log_line("music from %s: %d tracks copied, %d already there", o.import_music.c_str(), done.written,

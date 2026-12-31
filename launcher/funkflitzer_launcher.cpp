@@ -126,7 +126,9 @@ std::string Box::key_name(const ui::KeyInput& input) const {
 }
 
 Info info() {
-    return {"funkflitzer", "Funk-Flitzer", FUNKFLITZER_VERSION, "FUNKFLITZER", {"funkflitzer"}, true};
+    Info out{kAppId, "Funk-Flitzer", FUNKFLITZER_VERSION, "FUNKFLITZER", {"funkflitzer"}, true};
+    out.log_file = data_folder(re::launcher::executable_dir()).log;
+    return out;
 }
 
 ui::Theme theme() {
@@ -151,7 +153,7 @@ void Launcher::declare() {
     // the setup and of older launchers.
     ini.ansi = GetACP() != CP_UTF8;
 #endif
-    ini.beside_only = true;  // the engine reads no other place
+    ini.beside_only = true;  // no fallback: ini_path() already is the one place the engine reads
     add_ini(ini);
 
     const Settings defaults;
@@ -171,7 +173,9 @@ void Launcher::declare() {
     stored("game", Kind::Check, "original", "Original mode", "display")
         .with_help("The intro films, no gamepad, nothing the engine adds.");
     model.add("game", Kind::Path, "save_dir", "Save folder")
-        .with_help("Players and keys. Empty: the folder save next to the game program.")
+        .with_help(
+            "Players and keys. Empty: the folder save next to the game program, or in your user folder if that one "
+            "cannot be written.")
         .stored("game", "launcher", "save")
         .as_switch("-save");
 
@@ -270,16 +274,20 @@ FolderState Launcher::check_folder(const std::string& folder) {
     return re::launcher::Launcher::check_folder(where);
 }
 
+std::string Launcher::ini_path(const IniSpec& spec) const {
+    return spec.id == "game" ? data_folder(dir()).ini : re::launcher::Launcher::ini_path(spec);
+}
+
 bool Launcher::ini_allowed(size_t index) const {
     // The ini files after the first are control<n>.ini: anvil neither reads nor writes them.
     return index == 0 && re::launcher::Launcher::ini_allowed(index);
 }
 
 bool Launcher::key_folders(std::string* game, std::string* save) const {
-    // The game runs in the folder of the launcher and saves to the folder "save" there unless one is chosen.
+    // The game runs in the folder of the launcher and saves to save/ of the data folder unless one is chosen.
     const std::string chosen = model.value("save_dir");
     return to_ansi(join_path(dir(), folder()), game) &&
-           to_ansi(join_path(dir(), chosen.empty() ? "save" : chosen), save);
+           to_ansi(chosen.empty() ? join_path(data_folder(dir()).dir, "save") : join_path(dir(), chosen), save);
 }
 
 void Launcher::loaded() {

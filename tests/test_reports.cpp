@@ -23,6 +23,7 @@
 #include "gfx/view.h"
 #include "re/log.h"
 #include "re/test.h"
+#include "re/user_dir.h"
 #include "small_files.h"
 #include "ui/menu_screen.h"
 #include "world/track.h"
@@ -120,6 +121,61 @@ void bring_all(const std::string& game_dir, const fs::path& to) {
     for (const auto& entry : fs::recursive_directory_iterator(game_dir))
         if (entry.is_regular_file()) bring(game_dir, to, fs::relative(entry.path(), game_dir).string());
 }
+
+// An environment variable of this process, which the programs it starts inherit.
+void set_env(const char* name, const std::string& value) {
+#ifdef _WIN32
+    SetEnvironmentVariableW(fs::path(name).c_str(), fs::u8path(value).c_str());
+    _wputenv_s(fs::path(name).c_str(), fs::u8path(value).c_str());  // what re::user_dir reads
+#else
+    setenv(name, value.c_str(), 1);
+#endif
+}
+
+// The user folders of this process and its children lie below `home` as long as this lives, never the real ones.
+struct FakeUser {
+#ifdef _WIN32
+    static constexpr const char* kName = "APPDATA";
+#elif defined(__APPLE__)
+    static constexpr const char* kName = "HOME";
+#else
+    static constexpr const char* kName = "XDG_CONFIG_HOME";
+#endif
+    std::string before;
+    explicit FakeUser(const fs::path& home) {
+        const char* was = std::getenv(kName);
+        before = was ? was : "";
+        set_env(kName, home.u8string());
+    }
+    ~FakeUser() { set_env(kName, before); }
+    FakeUser(const FakeUser&) = delete;
+    FakeUser& operator=(const FakeUser&) = delete;
+    FakeUser(FakeUser&&) = delete;
+    FakeUser& operator=(FakeUser&&) = delete;
+};
+
+// Takes the write right from a folder while it lives. Only an entry in the access list does that on Windows, the
+// read-only attribute of a folder means nothing.
+struct ReadOnlyFolder {
+    fs::path path;
+    explicit ReadOnlyFolder(fs::path folder) : path(std::move(folder)) { allow(false); }
+    ~ReadOnlyFolder() { allow(true); }
+    ReadOnlyFolder(const ReadOnlyFolder&) = delete;
+    ReadOnlyFolder& operator=(const ReadOnlyFolder&) = delete;
+    ReadOnlyFolder(ReadOnlyFolder&&) = delete;
+    ReadOnlyFolder& operator=(ReadOnlyFolder&&) = delete;
+    void allow(bool write) const {
+#ifdef _WIN32
+        // *S-1-1-0: everyone, by number as its name is translated
+        const std::string command = "icacls \"" + path.string() + "\" " +
+                                    (write ? "/remove:d *S-1-1-0" : "/deny *S-1-1-0:(WD,AD)") + " >NUL 2>&1";
+        static_cast<void>(std::system(command.c_str()));
+#else
+        std::error_code ignored;
+        fs::permissions(path, write ? fs::perms::owner_all : fs::perms::owner_read | fs::perms::owner_exec, ignored);
+#endif
+    }
+};
 
 }  // namespace
 
@@ -507,6 +563,45 @@ RE_TEST_DATA(report_folder_names_program_finds_itself) {
     log = start_from_elsewhere(folder.path / "program", "-data \"" + odd_game.string() + "\"", folder.path / "from");
     check(names_folder(log, odd_game, "command line"), "the folder arrives with all its letters: " + log);
     check(log.find("error: ") == std::string::npos, "and the game opens it: " + log);
+}
+
+// Installed under Program Files or on a read-only medium: settings and log go to the user folder, else beside the
+// program.
+RE_TEST(report_folder_names_no_write_rights) {
+    constexpr bool kWritable = true;
+    check(re::choose_data_dir("P", "U", !kWritable) == "U" && re::choose_data_dir("P", "U", kWritable) == "P",
+          "the user folder only when the program folder cannot be written");
+
+    const TempFolder root("no_write_rights");
+    const fs::path program = root.path / "program", home = root.path / "home";
+    program_in(program);
+    const std::string settings = "[launcher]\r\ngame = nowhere\r\n";
+    write_file(program / "funkflitzer.ini", Bytes(settings.begin(), settings.end()));
+    fs::create_directories(home);
+    const FakeUser user(home);
+    const fs::path data = fs::u8path(re::user_dir(funk::kAppId));
+    check(data.u8string().rfind(home.u8string(), 0) == 0, "a test root, not the real user folder: " + data.u8string());
+
+    funk::DataFolder chosen = funk::data_folder(program.u8string());
+    check(chosen.dir == program.u8string() && !fs::exists(data), "writable: beside the program, " + chosen.dir);
+
+    const ReadOnlyFolder locked(program);
+    if (re::dir_writable(program.u8string())) return;  // root writes everywhere
+    const std::optional<int> ended = run_program(
+        program_in(program), "-game \"" + (root.path / "none").string() + "\" -menu -background", root.path, home);
+    check(ended.has_value(), "the program ends");
+    check(!fs::exists(program / "funkflitzer.log"), "nothing is written beside the program");
+    check(slurp(data / "funkflitzer.ini") == settings, "the settings are in the user folder");
+    chosen = funk::data_folder(program.u8string());
+    check(fs::u8path(chosen.dir) == data && fs::u8path(chosen.ini) == data / "funkflitzer.ini", chosen.ini);
+#ifdef __APPLE__
+    const fs::path log = log_of(program, home);
+#else
+    const fs::path log = data / "funkflitzer.log";
+#endif
+    const std::string text = slurp(log);
+    check(text.substr(0, text.find('\n')).find("cannot be written") != std::string::npos,
+          "the first line says which folder and why: " + text);
 }
 
 // The game ended right after Play and nobody could say why. A start that cannot find the game folder ends with an exit
