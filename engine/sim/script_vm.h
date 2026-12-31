@@ -82,9 +82,10 @@ private:
     int evaluate(int offset);                              // 0x00417e00 Script::Evaluate
     int evaluate_at(std::size_t at);
     int* operate(unsigned opcode, int* stack, int* low, int* high);  // 0x00417920 Script::Operate
-    int call(unsigned opcode, int* args);                            // 0x00417300 Script::Call
-    int get_value(int id);                                           // 0x00417250 Script::GetValue
-    void set_value(int id, int value);                               // 0x004172c0 Script::SetValue
+    int* operate_on_members(int* stack, int* low, int* high);
+    int call(unsigned opcode, int* args);  // 0x00417300 Script::Call
+    int get_value(int id);                 // 0x00417250 Script::GetValue
+    void set_value(int id, int value);     // 0x004172c0 Script::SetValue
 
     // tasks (src/sim/task.cpp)
     int task_get_value(Task& task, int id);  // 0x0041b2f0

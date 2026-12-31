@@ -28,6 +28,88 @@ inline int wrap_mul(int a, int b) {
     return static_cast<int>(static_cast<std::uint32_t>(a) * static_cast<std::uint32_t>(b));
 }
 
+// The operators with one operand: nullptr, or why the script stops.
+const char* unary_operator(unsigned code, int& value) {
+    switch (code) {
+        case 0x1031:
+            value = !value;
+            return nullptr;
+        case 0x1021:
+            value = ~value;
+            return nullptr;
+        case 0x1011:
+            value = wrap_sub(0, value);
+            return nullptr;
+        default:
+            return "unknown operator";
+    }
+}
+
+// The operators with two operands, `value` was pushed first and takes the result: nullptr, or why the script stops.
+const char* binary_operator(unsigned code, int& value, int operand) {
+    switch (code) {
+        case 0x2012:
+            value = wrap_add(value, operand);
+            break;
+        case 0x2022:
+            value = wrap_sub(value, operand);
+            break;
+        case 0x2032:
+            value = wrap_mul(value, operand);
+            break;
+        case 0x2042:
+            if (!operand || (operand == -1 && value == INT_MIN)) return "divide by zero";
+            value /= operand;
+            break;
+        case 0x2052:
+            if (!operand || (operand == -1 && value == INT_MIN)) return "divide by zero";
+            value %= operand;
+            break;
+        case 0x2062:
+            value &= operand;
+            break;
+        case 0x2072:
+            value ^= operand;
+            break;
+        case 0x2082:
+            value |= operand;
+            break;
+        case 0x2092:  // the machine's shift uses the low 5 bits of the count
+            value = static_cast<int>(static_cast<std::uint32_t>(value) << (operand & 31));
+            break;
+        case 0x20a2:
+            value >>= (operand & 31);
+            break;
+        case 0x3012:
+            value = value < operand;
+            break;
+        case 0x3022:
+            value = value <= operand;
+            break;
+        case 0x3032:
+            value = value > operand;
+            break;
+        case 0x3042:
+            value = value >= operand;
+            break;
+        case 0x3052:
+            value = value == operand;
+            break;
+        case 0x3062:
+            value = value != operand;
+            break;
+        case 0x4022:
+            value = value || operand;
+            break;
+        case 0x4012:
+            value = value && operand;
+            break;
+        default:
+            return "unknown operator";
+    }
+    return nullptr;
+}
+
 }  // namespace
 
 std::uint32_t ScriptVm::word(std::size_t at) {
@@ -419,20 +501,7 @@ int* ScriptVm::operate(unsigned opcode, int* stack, int* low, int* high) {
     switch (code & 0xf000) {
         case 0x1000:
             if (!has(1)) break;
-            switch (code) {
-                case 0x1031:
-                    *stack = !*stack;
-                    break;
-                case 0x1021:
-                    *stack = ~*stack;
-                    break;
-                case 0x1011:
-                    *stack = wrap_sub(0, *stack);
-                    break;
-                default:
-                    set_fault("unknown operator");
-                    break;
-            }
+            if (const char* why = unary_operator(code, *stack)) set_fault(why);
             return stack;
 
         default: {
@@ -445,117 +514,57 @@ int* ScriptVm::operate(unsigned opcode, int* stack, int* low, int* high) {
             return result;
         }
 
-        case 0x5000: {
-            // an operation on the members of a collection: the index, the function and the collection came last
-            if (!has(3)) break;
-            int result = 0;
-            const int index = stack[0];
-            const unsigned function = static_cast<unsigned short>(stack[1]);
-            stack += 2;
-            const int which = *stack;
-            const std::ptrdiff_t arguments = function & 0xf;
-            if (which < 0 || !has(arguments)) break;
-            const std::size_t collection = collections_ + 8 * static_cast<std::size_t>(which);
-            const std::size_t first = static_cast<std::size_t>(int_at(collection));
-            const int member_count = int_at(collection + 4);
-
-            if (index == 0) {
-                for (int i = 0; i < member_count && !faulted(); i++) {
-                    *stack = int_at(members_ + (first + static_cast<std::size_t>(i)) * 4);
-                    const int value = call(function, stack);
-                    if (!result) result = value;
-                }
-            } else {
-                const int i = evaluate(index);
-                if (i >= 0 && i < member_count) {
-                    *stack = int_at(members_ + (first + static_cast<std::size_t>(i)) * 4);
-                    result = call(function, stack);
-                }
-            }
-            stack += arguments - 1;
-            if (stack < low || stack >= high) break;
-            *stack = result;
-            return stack;
-        }
+        case 0x5000:
+            if (int* top = operate_on_members(stack, low, high)) return top;
+            break;
 
         case 0x2000:
         case 0x3000:
         case 0x4000: {
             if (!has(2)) break;
             const int value = *stack++;
-            switch (code) {
-                case 0x2012:
-                    *stack = wrap_add(*stack, value);
-                    break;
-                case 0x2022:
-                    *stack = wrap_sub(*stack, value);
-                    break;
-                case 0x2032:
-                    *stack = wrap_mul(*stack, value);
-                    break;
-                case 0x2042:
-                    if (!value || (value == -1 && *stack == INT_MIN)) {
-                        set_fault("divide by zero");
-                    } else {
-                        *stack /= value;
-                    }
-                    break;
-                case 0x2052:
-                    if (!value || (value == -1 && *stack == INT_MIN)) {
-                        set_fault("divide by zero");
-                    } else {
-                        *stack %= value;
-                    }
-                    break;
-                case 0x2062:
-                    *stack &= value;
-                    break;
-                case 0x2072:
-                    *stack ^= value;
-                    break;
-                case 0x2082:
-                    *stack |= value;
-                    break;
-                case 0x2092:  // the machine's shift uses the low 5 bits of the count
-                    *stack = static_cast<int>(static_cast<std::uint32_t>(*stack) << (value & 31));
-                    break;
-                case 0x20a2:
-                    *stack >>= (value & 31);
-                    break;
-                case 0x3012:
-                    *stack = *stack < value;
-                    break;
-                case 0x3022:
-                    *stack = *stack <= value;
-                    break;
-                case 0x3032:
-                    *stack = *stack > value;
-                    break;
-                case 0x3042:
-                    *stack = *stack >= value;
-                    break;
-                case 0x3052:
-                    *stack = *stack == value;
-                    break;
-                case 0x3062:
-                    *stack = *stack != value;
-                    break;
-                case 0x4022:
-                    *stack = *stack || value;
-                    break;
-                case 0x4012:
-                    *stack = *stack && value;
-                    break;
-                default:
-                    set_fault("unknown operator");
-                    break;
-            }
+            if (const char* why = binary_operator(code, *stack, value)) set_fault(why);
             return stack;
         }
     }
 
     set_fault("expression stack overflow");
     return high - 1;
+}
+
+// An operation on the members of a collection: the index, the function and the collection came last. Returns the new
+// top, nullptr when the stack holds too few values.
+int* ScriptVm::operate_on_members(int* stack, int* low, int* high) {
+    const auto has = [&](std::ptrdiff_t n) { return stack >= low && stack + n <= high; };
+    if (!has(3)) return nullptr;
+    int result = 0;
+    const int index = stack[0];
+    const unsigned function = static_cast<unsigned short>(stack[1]);
+    stack += 2;
+    const int which = *stack;
+    const std::ptrdiff_t arguments = function & 0xf;
+    if (which < 0 || !has(arguments)) return nullptr;
+    const std::size_t collection = collections_ + 8 * static_cast<std::size_t>(which);
+    const std::size_t first = static_cast<std::size_t>(int_at(collection));
+    const int member_count = int_at(collection + 4);
+
+    if (index == 0) {
+        for (int i = 0; i < member_count && !faulted(); i++) {
+            *stack = int_at(members_ + (first + static_cast<std::size_t>(i)) * 4);
+            const int value = call(function, stack);
+            if (!result) result = value;
+        }
+    } else {
+        const int i = evaluate(index);
+        if (i >= 0 && i < member_count) {
+            *stack = int_at(members_ + (first + static_cast<std::size_t>(i)) * 4);
+            result = call(function, stack);
+        }
+    }
+    stack += arguments - 1;
+    if (stack < low || stack >= high) return nullptr;
+    *stack = result;
+    return stack;
 }
 
 // 0x00417250 Script::GetValue
