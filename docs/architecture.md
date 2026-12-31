@@ -55,7 +55,7 @@ Four includes go against this order and are meant:
 | `engine/ui` | the original's GUI: pages, controls, the canvas they draw on, fonts and text, the screens (main menu, name, track, car, paint, results, the cup pages in `cup_screens`) and `MenuFlow`, the way from the main menu to a race and back; `intro` the logos before the main menu when the intro is not skipped, after which `MenuScreen` plays `Intro.avi` (`data/avi`) | flow, data, gfx, platform, audio, core |
 | `app` | `funkflitzer.exe` (Windows, `main.cpp`) and `funkflitzer` (macOS arm64 and Linux, `main_sdl.cpp`) | everything |
 | `launcher` | `funkflitzer-launcher.exe` and its controls (`funk_launcher`, below) | anvil launcher, core (settings), data (controls), platform (CD music) |
-| `setup` | `re-funkflitzer-setup.exe`, the installer (below) | anvil (background mode) |
+| `setup` | `re-funkflitzer-setup.exe`, the installer (below) | anvil setup, core (ini) |
 | `tests` | `funkflitzer_test.exe`, runs without game data (data cases are skipped) | everything |
 
 ## Input
@@ -129,7 +129,7 @@ Switches for runs without a mouse: `-game <dir>`, `-ini <file>`, `-set <id>=<val
 
 ## Setup
 
-`re-funkflitzer-setup.exe` (`setup/`, target `re-funkflitzer-setup`) is a small Win32 installer built like the engine (v141_xp, static runtime, no admin rights).
+`re-funkflitzer-setup.exe` (`setup/`, target `re-funkflitzer-setup`) is `anvil::setup` with what belongs to this game (`setup/setup.cpp`), built like the engine (v141_xp, static runtime, no admin rights).
 It carries `funkflitzer.exe`, `funkflitzer-launcher.exe`, `LICENSE` and `NOTICE` as `RCDATA` and no game files, installs them per user to `%LOCALAPPDATA%\Programs\re-funkflitzer` with a Start menu shortcut to the launcher and an Apps entry, and writes the chosen game folder into `[launcher]` of `funkflitzer.ini` so the launcher starts ready to play.
 The check of the game folder (`setup/game_check.*`, three non-empty files, no hash of the exe because the engine only reads data) is a static library that `tests/test_setup.cpp` runs too.
 The silent modes, exit codes and test switches are in [installer.md](installer.md).

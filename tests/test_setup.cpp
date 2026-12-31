@@ -41,8 +41,10 @@ std::optional<int> run_setup(const std::wstring& args) {
         return std::nullopt;
     DWORD exit = 1;
     const bool ended = WaitForSingleObject(process.hProcess, 60000) == WAIT_OBJECT_0;
-    if (ended) GetExitCodeProcess(process.hProcess, &exit);
-    else TerminateProcess(process.hProcess, 1);
+    if (ended)
+        GetExitCodeProcess(process.hProcess, &exit);
+    else
+        TerminateProcess(process.hProcess, 1);
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     return ended ? std::optional<int>(static_cast<int>(exit)) : std::nullopt;
@@ -99,21 +101,30 @@ RE_TEST(setup_installs_updates_and_uninstalls) {
     check(!fs::exists(app / "funkflitzer.exe"), "and nothing is installed");
 
     check(run_setup(L"/S /desktop /game " + quoted(game) + where) == 0, "a silent installation");
-    for (const char* name : {"funkflitzer.exe", "funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt",
-                             "re-funkflitzer-setup.exe"})
+    for (const char* name :
+         {"funkflitzer.exe", "funkflitzer-launcher.exe", "LICENSE.txt", "NOTICE.txt", "re-funkflitzer-setup.exe"})
         check(fs::exists(app / name), std::string("installed: ") + name);
     check(fs::exists(menu) && fs::exists(desktop), "both shortcuts");
     check(funk::load_launcher_game(ini.u8string()) == game.u8string(),
           "the game reads its folder back: " + funk::load_launcher_game(ini.u8string()));
 
     // The player's own values, a save and the logs of a run; then the next version over it.
-    { std::ofstream(ini, std::ios::binary | std::ios::app) << "[display]\r\nvsync = 0\r\n"; }
+    {
+        std::ofstream(ini, std::ios::binary | std::ios::app) << "[display]\r\nvsync = 0\r\n";
+    }
     put(app / "save" / "player1.dat", "save");
     put(app / "funkflitzer.log", "log");
     put(app / "funkflitzer-launcher.log", "log");
     check(run_setup(L"/S /force /game " + quoted(game) + where) == 0, "the update");
     check(slurp(ini).find("vsync = 0") != std::string::npos, "the player's settings stay");
     check(funk::load_launcher_game(ini.u8string()) == game.u8string(), "and the game folder");
+
+    // Letters the code page of a western Windows lacks: the game reads them too.
+    const fs::path other = base / fs::u8path("\xd0\x98\xd0\xb3\xd1\x80\xd1\x8b");
+    fs::copy(game, other, fs::copy_options::recursive);
+    check(run_setup(L"/S /game " + quoted(other) + where) == 0, "another game folder");
+    check(funk::load_launcher_game(ini.u8string()) == other.u8string(),
+          "the game reads it back: " + funk::load_launcher_game(ini.u8string()));
 
     check(run_setup(L"/S /uninstall" + where) == 0, "a silent uninstall");
     check(fs::exists(ini) && fs::exists(app / "save" / "player1.dat"), "settings and saves stay");
