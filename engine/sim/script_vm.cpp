@@ -534,7 +534,7 @@ int* ScriptVm::operate(unsigned opcode, int* stack, int* low, int* high) {
 
 // An operation on the members of a collection: the index, the function and the collection came last. Returns the new
 // top, nullptr when the stack holds too few values.
-int* ScriptVm::operate_on_members(int* stack, int* low, int* high) {
+int* ScriptVm::operate_on_members(int* stack, const int* low, const int* high) {
     const auto has = [&](std::ptrdiff_t n) { return stack >= low && stack + n <= high; };
     if (!has(3)) return nullptr;
     int result = 0;
