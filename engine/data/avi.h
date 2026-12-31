@@ -52,6 +52,8 @@ private:
     class Cinepak;  // the decoder, in avi.cpp
 
     bool parse(std::string& error);
+    bool read_video_format(std::size_t format, std::uint32_t format_size, std::string& error);
+    bool read_audio_format(std::size_t format, std::uint32_t format_size, std::string& error);
 
     std::vector<std::uint8_t> owned_;
     Blob bytes_;

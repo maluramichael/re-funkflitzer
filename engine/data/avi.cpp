@@ -338,6 +338,36 @@ bool read_movi(Blob b, std::size_t from, std::size_t to, int depth, int video, i
     return true;
 }
 
+// hdrl comes first, movi follows and refers to the streams by number; idx1 behind it is not needed
+bool read_lists(Blob b, const Chunk& riff, std::vector<Stream>& streams, Chunk& movi, std::string& error) {
+    const std::size_t end = riff.data + riff.size;
+    for (std::size_t at = riff.data + 4; at < end;) {
+        Chunk c;
+        if (!read_chunk(b, at, end, c)) {
+            error = "AVI file is cut short";
+            return false;
+        }
+        at = c.next;
+        if (c.tag != kList || c.size < 4) continue;
+        const std::uint32_t kind = le32(b.data + c.data);
+        if (kind == kHdrl && !read_streams(b, c, streams, error)) return false;
+        if (kind == kMovi) {
+            movi = c;
+            return true;
+        }
+    }
+    error = "no movi list";
+    return false;
+}
+
+// the number of the first stream of that type, -1 if there is none
+int first_stream(const std::vector<Stream>& streams, std::uint32_t type) {
+    for (std::size_t i = 0; i < streams.size(); ++i) {
+        if (streams[i].type == type) return static_cast<int>(i);
+    }
+    return -1;
+}
+
 }  // namespace
 
 AviFilm::AviFilm() = default;
@@ -404,38 +434,12 @@ bool AviFilm::parse(std::string& error) {
         error = "AVI file is cut short";
         return false;
     }
-
-    // hdrl comes first, movi follows and refers to the streams by number; idx1 behind it is not needed
     std::vector<Stream> streams;
     Chunk movi;
-    bool have_movi = false;
-    const std::size_t end = riff.data + riff.size;
-    for (std::size_t at = riff.data + 4; at < end && !have_movi;) {
-        Chunk c;
-        if (!read_chunk(bytes_, at, end, c)) {
-            error = "AVI file is cut short";
-            return false;
-        }
-        at = c.next;
-        if (c.tag != kList || c.size < 4) continue;
-        const std::uint32_t kind = le32(bytes_.data + c.data);
-        if (kind == kHdrl && !read_streams(bytes_, c, streams, error)) return false;
-        if (kind == kMovi) {
-            movi = c;
-            have_movi = true;
-        }
-    }
-    if (!have_movi) {
-        error = "no movi list";
-        return false;
-    }
+    if (!read_lists(bytes_, riff, streams, movi, error)) return false;
 
-    int video = -1;
-    int audio = -1;
-    for (std::size_t i = 0; i < streams.size(); ++i) {
-        if (streams[i].type == kVids && video < 0) video = static_cast<int>(i);
-        if (streams[i].type == kAuds && audio < 0) audio = static_cast<int>(i);
-    }
+    const int video = first_stream(streams, kVids);
+    const int audio = first_stream(streams, kAuds);
     if (video < 0) {
         error = "no video stream";
         return false;
@@ -449,15 +453,31 @@ bool AviFilm::parse(std::string& error) {
         error = "bad video header";
         return false;
     }
+    if (!read_video_format(v.format, v.format_size, error)) return false;
+    fps_ = static_cast<double>(v.rate) / v.scale;
+    if (audio >= 0) {
+        const Stream& a = streams[static_cast<std::size_t>(audio)];
+        if (!read_audio_format(a.format, a.format_size, error)) return false;
+    }
 
-    // BITMAPINFOHEADER: size, width, height (negative: top down), planes, bits, compression, ..., colors used
-    const std::uint8_t* bih = bytes_.data + v.format;
+    if (!read_movi(bytes_, movi.data + 4, movi.data + movi.size, 0, video, audio, frames_, audio_, error)) return false;
+    if (frames_.empty()) {
+        error = "no video frames";
+        return false;
+    }
+    rewind();
+    return true;
+}
+
+// BITMAPINFOHEADER: size, width, height (negative: top down), planes, bits, compression, ..., colors used
+bool AviFilm::read_video_format(std::size_t format, std::uint32_t format_size, std::string& error) {
+    const std::uint8_t* bih = bytes_.data + format;
     const std::uint32_t header_size = le32(bih);
     const std::int32_t w = static_cast<std::int32_t>(le32(bih + 4));
     const std::int32_t h = static_cast<std::int32_t>(le32(bih + 8));
     bit_count_ = static_cast<int>(le16(bih + 14));
     if (w <= 0 || w > kMaxSize || h == 0 || h < -kMaxSize || h > kMaxSize || header_size < 40 ||
-        header_size > v.format_size) {
+        header_size > format_size) {
         error = "bad video size";
         return false;
     }
@@ -469,8 +489,7 @@ bool AviFilm::parse(std::string& error) {
     if (bit_count_ == 8) {
         // the palette (blue, green, red, spare) follows the header; entries beyond it stay black
         const std::uint32_t used = std::min<std::uint32_t>(le32(bih + 32) ? le32(bih + 32) : 256, 256);
-        for (std::uint32_t i = 0; i < used && static_cast<std::size_t>(header_size) + (i + 1) * 4 <= v.format_size;
-             ++i) {
+        for (std::uint32_t i = 0; i < used && static_cast<std::size_t>(header_size) + (i + 1) * 4 <= format_size; ++i) {
             const std::uint8_t* c = bih + header_size + i * 4;
             palette_[i] =
                 0xFF000000u | static_cast<std::uint32_t>(c[2]) << 16 | static_cast<std::uint32_t>(c[1]) << 8 | c[0];
@@ -478,34 +497,26 @@ bool AviFilm::parse(std::string& error) {
     }
     width_ = w;
     height_ = rows;
-    fps_ = static_cast<double>(v.rate) / v.scale;
+    return true;
+}
 
-    if (audio >= 0) {
-        // WAVEFORMATEX: tag, channels, rate, bytes per second, block align, bits
-        const Stream& a = streams[static_cast<std::size_t>(audio)];
-        if (a.format_size < 16) {
-            error = "bad audio header";
-            return false;
-        }
-        const std::uint8_t* wf = bytes_.data + a.format;
-        if (le16(wf) != 1 || le16(wf + 14) != 16 || le16(wf + 2) < 1 || le16(wf + 2) > 8 || le32(wf + 4) == 0) {
-            error = "the sound is not 16-bit PCM";
-            return false;
-        }
-        if (le32(wf + 4) > kMaxSampleRate) {
-            error = "sample rate of the sound";
-            return false;
-        }
-        audio_channels_ = static_cast<int>(le16(wf + 2));
-        audio_rate_ = static_cast<int>(le32(wf + 4));
-    }
-
-    if (!read_movi(bytes_, movi.data + 4, movi.data + movi.size, 0, video, audio, frames_, audio_, error)) return false;
-    if (frames_.empty()) {
-        error = "no video frames";
+// WAVEFORMATEX: tag, channels, rate, bytes per second, block align, bits
+bool AviFilm::read_audio_format(std::size_t format, std::uint32_t format_size, std::string& error) {
+    if (format_size < 16) {
+        error = "bad audio header";
         return false;
     }
-    rewind();
+    const std::uint8_t* wf = bytes_.data + format;
+    if (le16(wf) != 1 || le16(wf + 14) != 16 || le16(wf + 2) < 1 || le16(wf + 2) > 8 || le32(wf + 4) == 0) {
+        error = "the sound is not 16-bit PCM";
+        return false;
+    }
+    if (le32(wf + 4) > kMaxSampleRate) {
+        error = "sample rate of the sound";
+        return false;
+    }
+    audio_channels_ = static_cast<int>(le16(wf + 2));
+    audio_rate_ = static_cast<int>(le32(wf + 4));
     return true;
 }
 
