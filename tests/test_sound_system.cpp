@@ -2,16 +2,18 @@
 // of the menus and the results.
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <map>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "audio/sound_system.h"
 #include "flow/race_setup.h"
-#include "platform/audio_device.h"
 #include "re/test.h"
+#include "re/win32/audio_output.h"
 #include "ui/menu_flow.h"
 
 using funk::audio::SoundCommand;
@@ -151,18 +153,20 @@ RE_TEST_DATA(menu_buttons_play_their_sounds_once_per_frame) {
     check(plays() == once, "and not again while the button stays as it is");
 }
 
-// Background mode (the test program always runs in it) opens no device, whatever the machine has.
-// In background mode no device is opened, yet the mix is pulled at the pace of the clock.
-RE_TEST(audio_device_pulls_silently_in_background_mode) {
+// In background mode no device is opened, yet the mix is pulled at the pace of the clock (the intro film times itself
+// by it).
+RE_TEST(audio_output_pulls_silently_in_background_mode) {
     std::atomic<std::size_t> pulled{0};
-    funk::AudioDevice device;
-    check(device.open([&pulled](std::int16_t*, std::size_t frames) { pulled += frames; }), "open: " + device.error());
-    Sleep(500);
-    device.close();
+    {
+        const re::win32::AudioOutput output(
+            funk::audio::kMixRate, [&pulled](std::int16_t*, std::size_t n) { pulled += n; },
+            re::AudioOutputOptions{"FUNKFLITZER_BACKGROUND"});
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        check(!output.has_output(), "no device");
+    }
     const std::size_t frames = pulled;
-    check(!device.is_open(), "closed");
     // half a second at 44100 Hz, with room for a slow machine
     check(frames > 11000 && frames < 30000, "as much as half a second holds: " + std::to_string(frames));
-    Sleep(50);
-    check(pulled == frames, "nothing after close");
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    check(pulled == frames, "nothing after the output is gone");
 }

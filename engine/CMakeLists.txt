@@ -69,13 +69,13 @@ target_sources(funk_engine PRIVATE
     ui/resources.cpp ui/resources.h ui/screens.cpp ui/screens.h ui/scroll_bar.cpp ui/scroll_bar.h ui/shot.cpp
     ui/shot.h ui/text.cpp ui/text.h ui/track_select.cpp ui/track_select.h ui/vehicle_select.cpp ui/vehicle_select.h
     ui/widgets.cpp ui/widgets.h platform/input.h platform/pad.cpp platform/pad.h)
-# The Win32 window, the Direct3D 9 / GDI presenters, sound device and game pad; on the Mac anvil::sdl has the window
+# The Win32 window, the Direct3D 9 / GDI presenters and game pad; on the Mac anvil::sdl has the window
 # (app/main_sdl.cpp).
 if(WIN32)
   target_sources(funk_engine PRIVATE
     platform/presenter.h platform/presenter_d3d9.cpp platform/presenter_gdi.cpp platform/view_ps.h platform/window.cpp
     platform/window.h
-    platform/audio_device.cpp platform/audio_device.h platform/gamepad.cpp platform/gamepad.h platform/joystick.cpp
+    platform/gamepad.cpp platform/gamepad.h platform/joystick.cpp
     platform/joystick.h
     platform/cd_drive.cpp platform/cd_drive.h)
 else()
@@ -84,5 +84,5 @@ endif()
 target_include_directories(funk_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(funk_engine PUBLIC anvil::core stb_vorbis)
 if(WIN32)
-  target_link_libraries(funk_engine PUBLIC winmm)
+  target_link_libraries(funk_engine PUBLIC anvil::win32 winmm)
 endif()

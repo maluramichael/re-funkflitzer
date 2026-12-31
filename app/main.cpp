@@ -22,6 +22,7 @@
 #include <cwchar>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -37,7 +38,6 @@
 #include "gfx/model_draw.h"
 #include "gfx/race_scene.h"
 #include "gfx/view.h"
-#include "platform/audio_device.h"
 #include "platform/cd_drive.h"
 #include "platform/gamepad.h"
 #include "platform/joystick.h"
@@ -46,6 +46,7 @@
 #include "race_loop.h"
 #include "re/log.h"
 #include "re/video_recorder.h"
+#include "re/win32/audio_output.h"
 #include "record_sound.h"
 #include "sim/driver_input.h"
 #include "sim/race_picture.h"
@@ -571,15 +572,14 @@ int run_menu(const Options& o) {
         std::unique_ptr<funk::Presenter> presenter = funk::make_presenter(d.renderer, window.hwnd(), d.vsync);
         presenter->set_overlay(&performance.display);
         // Sound only for a person at the machine: -shot and -quit runs have none, background mode mixes it without a
-        // device. The device goes before everything that talks to the system and after nothing that it pulls from.
+        // device. The output is declared after the sound system, so that it stops pulling before that goes.
         std::unique_ptr<funk::audio::SoundSystem> sound;
-        funk::AudioDevice device;
+        std::optional<re::win32::AudioOutput> output;
         if (!unattended || funk::background_mode()) {
             sound = std::make_unique<funk::audio::SoundSystem>(o.game, volumes_of(settings.sound));
-            if (!device.open([&sound](std::int16_t* out, std::size_t frames) { sound->mix(out, frames); })) {
-                re::log_line("sound: %s", device.error().c_str());
-                sound.reset();
-            }
+            output.emplace(
+                funk::audio::kMixRate, [&sound](std::int16_t* out, std::size_t frames) { sound->mix(out, frames); },
+                re::AudioOutputOptions{"FUNKFLITZER_BACKGROUND"});
         }
         funk::Gamepad pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape
         // the races of the menus run on the simulation in this window

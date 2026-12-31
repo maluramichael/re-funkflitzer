@@ -294,7 +294,8 @@ int run_window(const Options& o) {
     sound.begin_race(o.track, sim.game_ini.get_int(sim.track_name, "MusicID", 0));
     std::atomic<int> peak{0};  // of everything mixed, for the log
     // declared after the sound system: the device stops pulling before that goes
-    const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak), "FUNKFLITZER_BACKGROUND");
+    const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak),
+                                      re::AudioOutputOptions{"FUNKFLITZER_BACKGROUND"});
 
     std::optional<funk::SdlGamepad> pad;
     const bool original = o.original || settings.original;
@@ -398,7 +399,8 @@ int run_menu(const Options& o) {
 
     funk::audio::SoundSystem sound(o.game, funk::volumes_of(settings.sound));
     std::atomic<int> peak{0};
-    const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak), "FUNKFLITZER_BACKGROUND");
+    const re::sdl::AudioOutput output(funk::audio::kMixRate, mixer_of(sound, peak),
+                                      re::AudioOutputOptions{"FUNKFLITZER_BACKGROUND"});
 
     funk::SdlInput input;
     std::optional<funk::SdlGamepad> pad;  // in the menus too: the pad and the stick are the arrows, A Return, B Escape

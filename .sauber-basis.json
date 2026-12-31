@@ -85,7 +85,6 @@
  "engine/gfx/vehicle_display.h|readability-convert-member-functions-to-static": 2,
  "engine/gfx/vehicle_display.h|readability-identifier-naming": 1,
  "engine/gfx/view.cpp|readability-function-size": 7,
- "engine/platform/audio_device.h|cppcoreguidelines-special-member-functions": 1,
  "engine/platform/cd_drive.cpp|readability-function-size": 1,
  "engine/platform/gamepad.h|cppcoreguidelines-special-member-functions": 2,
  "engine/platform/presenter.h|cppcoreguidelines-non-private-member-variables-in-classes": 1,
