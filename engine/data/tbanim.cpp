@@ -47,6 +47,62 @@ int anim_command_words(unsigned command) {
     return command < 9 ? kCommandWords[command] : 0;
 }
 
+namespace {
+
+// The command offsets are 16 bit and only grow; a smaller value means the next 64k words.
+void read_frames(Reader& r, int version, std::vector<AnimFrame>& frames) {
+    std::size_t base = 0;
+    std::size_t previous = 0;
+    for (AnimFrame& f : frames) {
+        f.x = r.w16();
+        f.y = r.w16();
+        f.width = r.w16();
+        f.height = r.w16();
+        const std::size_t offset = r.u16();
+        if (offset < previous) base += 0x10000;
+        previous = offset;
+        f.commands = offset + base;
+        if (version >= 1002) r.skip(2);
+    }
+}
+
+// Every command up to the stop must be known. Before version 1002 the mirror flags meant something else.
+bool check_commands(AnimData& out, std::string& error) {
+    for (std::size_t at = 0; at < out.words.size() && out.words[at] != kAnimStop;) {
+        const int n = anim_command_words(out.words[at]);
+        if (n == 0) {
+            error = "unknown animation command " + std::to_string(out.words[at]);
+            return false;
+        }
+        if (out.words[at] == kAnimImage && out.version < 1002 && at + 5 < out.words.size() && out.words[at + 5] &&
+            out.words[at + 5] != 3) {
+            out.words[at + 5] ^= 3;
+        }
+        at += static_cast<std::size_t>(n);
+    }
+    return true;
+}
+
+// The tables: the TAG: chunk after the animation lists them by number.
+void read_tables(Blob tag, std::vector<std::string>& tables) {
+    Reader t(tag);
+    const int count = t.u16();
+    tables.assign(1, std::string());
+    for (int i = 0; i < count && !t.bad(); ++i) {
+        const std::size_t id = t.u16();
+        std::string name;
+        while (t.left() > 0 && *t.here() != 0) {
+            name.push_back(static_cast<char>(*t.here()));
+            t.skip(1);
+        }
+        t.skip(1);
+        if (tables.size() <= id) tables.resize(id + 1);
+        tables[id] = name;
+    }
+}
+
+}  // namespace
+
 int AnimData::sequence_start(int id) const {
     if (id == -1) return count();
     if (sequences.empty()) return 0;
@@ -94,22 +150,8 @@ bool read_anim(Blob file, AnimData& out, std::string& error) {
     if (out.version >= 1002) r.skip(6);
     out.remap.resize(static_cast<std::size_t>(map_count));
     for (auto& m : out.remap) m = r.u16();
-    // The command offsets are 16 bit and only grow; a smaller value means the next 64k words.
-    std::vector<std::size_t> offsets;
-    std::size_t base = 0;
-    std::size_t previous = 0;
     out.frames.resize(static_cast<std::size_t>(frame_count));
-    for (AnimFrame& f : out.frames) {
-        f.x = r.w16();
-        f.y = r.w16();
-        f.width = r.w16();
-        f.height = r.w16();
-        const std::size_t offset = r.u16();
-        if (offset < previous) base += 0x10000;
-        previous = offset;
-        f.commands = offset + base;
-        if (out.version >= 1002) r.skip(2);
-    }
+    read_frames(r, out.version, out.frames);
     out.sequences.resize(static_cast<std::size_t>(sequence_count));
     for (AnimSequence& s : out.sequences) {
         s.start = r.u16();
@@ -124,36 +166,8 @@ bool read_anim(Blob file, AnimData& out, std::string& error) {
     out.words.resize(data_size / 2);
     if (!out.words.empty()) std::memcpy(out.words.data(), r.here(), out.words.size() * 2);
     r.skip(data_size);
-    for (std::size_t at = 0; at < out.words.size() && out.words[at] != kAnimStop;) {
-        const int n = anim_command_words(out.words[at]);
-        if (n == 0) {
-            error = "unknown animation command " + std::to_string(out.words[at]);
-            return false;
-        }
-        // before version 1002 the mirror flags meant something else
-        if (out.words[at] == kAnimImage && out.version < 1002 && at + 5 < out.words.size() && out.words[at + 5] &&
-            out.words[at + 5] != 3) {
-            out.words[at + 5] ^= 3;
-        }
-        at += static_cast<std::size_t>(n);
-    }
-    // The tables: the TAG: chunk after the animation lists them by number.
-    if (const Chunk* tag = find_chunk(chunks, "TAG:")) {
-        Reader t(tag->data);
-        const int count = t.u16();
-        out.tables.assign(1, std::string());
-        for (int i = 0; i < count && !t.bad(); ++i) {
-            const std::size_t id = t.u16();
-            std::string name;
-            while (t.left() > 0 && *t.here() != 0) {
-                name.push_back(static_cast<char>(*t.here()));
-                t.skip(1);
-            }
-            t.skip(1);
-            if (out.tables.size() <= id) out.tables.resize(id + 1);
-            out.tables[id] = name;
-        }
-    }
+    if (!check_commands(out, error)) return false;
+    if (const Chunk* tag = find_chunk(chunks, "TAG:")) read_tables(tag->data, out.tables);
     return true;
 }
 
