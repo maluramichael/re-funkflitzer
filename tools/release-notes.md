@@ -34,16 +34,14 @@ re-funkflitzer is a new engine for Funk-Flitzer (1999). Test build 0.3.0. No com
 3. Click "Install". re-funkflitzer goes to `%LOCALAPPDATA%\Programs\re-funkflitzer`, for your user only, no admin rights. Your game folder is only read, never changed.
 4. Start "re-funkflitzer" from the Start menu and press Play in the launcher.
 
-**Linux:** unpack `re-funkflitzer-linux-x86_64.tar.gz`, copy your installed game folder to the computer, start `./funkflitzer-launcher`, choose that folder and press Play.
-
-## Portable
-
-`re-funkflitzer-0.3.0-portable.zip` holds the same programs as the setup. Unzip it anywhere you can write to, start `funkflitzer-launcher.exe` and choose your game folder.
-
-## Good to know
+**Linux:** unpack `re-funkflitzer-linux-x86_64.tar.gz`, copy your installed game folder to the computer, start `./re-funkflitzer-launcher`, choose that folder and press Play.
 
 - Music needs the CD tracks copied once: the launcher button "Copy music from CD" on the Sound page.
 - The log is `funkflitzer.log` beside the program. Please attach it when you [report a problem](https://github.com/maluramichael/re-funkflitzer/issues/new/choose).
 - If you used the setup, uninstall it through Windows "Installed apps". Settings and saved players are kept.
+
+## Portable
+
+`re-funkflitzer-0.3.0-portable.zip` holds the same programs as the setup. Unzip it anywhere you can write to, start `re-funkflitzer-launcher.exe` and choose your game folder.
 
 Funk-Flitzer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).
