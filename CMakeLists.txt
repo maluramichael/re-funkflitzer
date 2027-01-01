@@ -52,12 +52,9 @@ endif()
 
 # Shared code of the rebuilds, always on a fixed tag. Local checkout: -DFETCHCONTENT_SOURCE_DIR_ANVIL=<path>.
 include(FetchContent)
-FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.55.1)
+FetchContent_Declare(anvil GIT_REPOSITORY https://github.com/maluramichael/anvil.git GIT_TAG v0.59.0)
 set(ANVIL_BUILD_TESTS OFF)
 FetchContent_MakeAvailable(anvil)
-
-# Code of others (stb_vorbis, public domain), compiled before our warnings as errors apply.
-add_subdirectory(third_party/stb_vorbis)
 
 # Warnings as errors for our own code only (after anvil, which sets its own).
 if(MSVC)

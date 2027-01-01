@@ -1,16 +1,17 @@
 #include "audio/music.h"
 #include "re/ci_path.h"
 #include "re/log.h"
+#include "re/vorbis.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <memory>
+#include <stdexcept>
 
 #include "data/blob.h"
 #include "data/wave.h"
-
-#include "stb_vorbis_api.h"
 
 namespace funk::audio {
 
@@ -46,39 +47,30 @@ std::string lowercase(std::string s) {
 
 class OggSource : public MusicSource {
 public:
-    ~OggSource() override {
-        if (vorbis_) stb_vorbis_close(vorbis_);
-    }
     bool open(std::vector<std::uint8_t> bytes, std::string& error) {
         bytes_ = std::move(bytes);
-        int code = 0;
-        vorbis_ = stb_vorbis_open_memory(bytes_.data(), static_cast<int>(bytes_.size()), &code, nullptr);
-        if (!vorbis_) {
-            error = "not an Ogg Vorbis file (stb_vorbis error " + std::to_string(code) + ")";
+        try {
+            decoder_ = std::make_unique<re::VorbisDecoder>(re::ByteView{bytes_.data(), bytes_.size()});
+        } catch (const std::runtime_error& e) {
+            error = e.what();
             return false;
         }
-        const stb_vorbis_info info = stb_vorbis_get_info(vorbis_);
-        rate_ = static_cast<int>(info.sample_rate);
-        if (rate_ <= 0) error = "Ogg Vorbis file without a sample rate";
-        return rate_ > 0;
+        return true;
     }
-    int rate() const override { return rate_; }
+    int rate() const override { return static_cast<int>(decoder_->rate()); }
     std::size_t read(std::int16_t* stereo, std::size_t frames) override {
-        std::size_t done = 0;
-        while (done < frames) {
-            const int got = stb_vorbis_get_samples_short_interleaved(vorbis_, 2, stereo + done * 2,
-                                                                     static_cast<int>((frames - done) * 2));
-            if (got <= 0) break;
-            done += static_cast<std::size_t>(got);
+        const std::size_t done = decoder_->read(stereo, frames);
+        // A mono file goes to both sides. From the back, because the samples are spread out in place.
+        if (decoder_->channels() == 1) {
+            for (std::size_t i = done; i > 0; i--) stereo[i * 2 - 1] = stereo[i * 2 - 2] = stereo[i - 1];
         }
         return done;
     }
-    void rewind() override { stb_vorbis_seek_start(vorbis_); }
+    void rewind() override { decoder_->rewind(); }
 
 private:
     std::vector<std::uint8_t> bytes_;
-    stb_vorbis* vorbis_ = nullptr;
-    int rate_ = 44100;
+    std::unique_ptr<re::VorbisDecoder> decoder_;  // reads from bytes_
 };
 
 class WavSource : public MusicSource {

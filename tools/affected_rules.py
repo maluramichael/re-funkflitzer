@@ -8,7 +8,7 @@ EVERYTHING = "*"
 # The C++ of the engine and its programs, read for the include graph. src/ is the matching decompilation, built with
 # Visual C++ 6.0 by tools/build_match.py and not part of the CMake project: RULES handle it.
 SOURCES = r"(engine|app|launcher|setup|tests|third_party)/.+\.(cpp|c|h)$"
-INCLUDE_DIRS = ("engine", "app", "launcher", "setup", "third_party/stb_vorbis", "")  # after the including file's folder
+INCLUDE_DIRS = ("engine", "app", "launcher", "setup", "")  # after the including file's folder
 TESTS = r"tests/[^/]+\.cpp$"  # the test sources, each with its cases
 # RE_TEST_CASE_(name, needs data, needs path) in test_reports.cpp; RE_TEST_NEEDS(name, path) of anvil.
 CASE = r"^(?:RE_TEST|RE_TEST_DATA|RE_TEST_NEEDS|RE_TEST_CASE_)\((\w+)[,)]"

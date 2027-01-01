@@ -163,7 +163,8 @@ RE_TEST(launcher_has_the_standard_pages) {
     const Rig rig;
     const std::vector<std::string> problems = standard_problems(rig.launcher.model);
     check(problems.empty(), listed(problems));
-    const std::vector<std::string> spelled = setting_problems(rig.launcher.model);
+    // zoom is the scale of the race view (0.25 to 8), not the whole factor of the picture that anvil means by it
+    const std::vector<std::string> spelled = setting_problems(rig.launcher.model, {"zoom"});
     check(spelled.empty(), listed(spelled));
 }
 

@@ -48,7 +48,7 @@ Four includes go against this order and are meant:
 | `engine/data` | resource blocks (`.rbx`), LZO1X, bitmap sets (`.bmx`), palettes (`.plx`), the intro film (`avi`: RIFF AVI, Cinepak decoder, PCM sound; fills a `gfx/image.h` Image, header only) | anvil, gfx (`image.h`) |
 | `engine/gfx` | 32-bit images, BMP output, the track camera, the software rasterizer of the original (triangles, textures, lines, sprites with depth), model drawing, the race picture from a draw list, the view with zoom, text over the picture with the game's own fonts (`hud`) | data |
 | `engine/world` | loading a track: backdrop, palette, depth image and track model | data |
-| `engine/audio` | the software mixer (44100 Hz stereo, 16 channels like the original's DirectSound device), the volume rules and announcer queue of `soundfx.cpp`, the sound commands the simulation and the menus write, the sound bank (`sx_<n>.wav` from the track archive, `main.rbx`, `RCRacers.tbv`), the music files, `SoundSystem` that holds all of it | data, core, stb_vorbis |
+| `engine/audio` | the software mixer (44100 Hz stereo, 16 channels like the original's DirectSound device), the volume rules and announcer queue of `soundfx.cpp`, the sound commands the simulation and the menus write, the sound bank (`sx_<n>.wav` from the track archive, `main.rbx`, `RCRacers.tbv`), the music files, `SoundSystem` that holds all of it | data, core, anvil (`anvil::vorbis`) |
 | `engine/platform` | window (the one of `anvil::win32` with the two modes of this game and its events as a `WindowInput`), presenters, joysticks and wheels (`joystick`, winmm); portable, without any system header: `input.h`, the input of one frame and the state of a joystick, and `pad`, the layout of a gamepad | gfx, audio, data, core |
 | `engine/sim` | the race simulation on a fixed logic step: random numbers, the route and its waypoints, the height grid, track parts, car types, the vehicle with its driving, collision and progress, the race clock and ranking, state dump and resync, the race picture from the simulation | world, gfx, data, audio (the command list only), flow (`race_setup.h`), platform (`pad.h`, `input.h`) |
 | `engine/flow` | the menu session: player list and files (`players`), tracks (`tracks`), the preferences read from `RCRacers.ini` (`prefs`), the race description and result with the interface to the race (`race_setup`), the field of a race (`field`), the rules of a cup (`cup`) | data |
@@ -98,7 +98,7 @@ The leader line is the end of `UpdateRanking` (0x004228c0): one second after a h
 The music is `music/track<NN>.ogg` or `.wav` in the game folder (the original played the CD: track 10 in the menus, 11 for results, `MusicID % 1000 + 1` of `RCRacers.ini` in a race); a missing file is silence, a track repeats at its end.
 `audio/cd_import` writes these files from a `.cue` image of the CD, `platform/cd_drive` (Windows) from a CD drive, real or emulated: track NN of the disc becomes `music/trackNN.wav`, a track that has a file stays, a half copied one is removed.
 Switch: `-import-music <file.cue|cd>` (`cd` on Windows only).
-Ogg Vorbis comes from `third_party/stb_vorbis` (unchanged, public domain or MIT).
+Ogg Vorbis is decoded by `anvil::vorbis` (stb_vorbis inside, public domain or MIT).
 
 ### Volumes and unattended runs
 

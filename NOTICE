@@ -12,10 +12,10 @@ this license.
 This project is not affiliated with or endorsed by Sierra, Dynamix or their
 successors. This repository ships no game files and no original executable.
 
-third_party/stb_vorbis/stb_vorbis.c is stb_vorbis 1.25 by Sean Barrett and
-contributors (https://github.com/nothings/stb), unchanged, public domain or MIT
-at your choice (the license text is at the end of the file). The engine uses it
-to read the music files (Ogg Vorbis).
+The music files (Ogg Vorbis) are read with stb_vorbis by Sean Barrett and
+contributors (https://github.com/nothings/stb), public domain or MIT at your
+choice. It comes with anvil, where the license text is at the end of its source
+file.
 
 The launcher draws its text and the name on its box (launcher/art/lettering.png)
 with the Archivo fonts, which anvil brings and re-funkflitzer-launcher.exe carries.
