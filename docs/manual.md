@@ -1,5 +1,7 @@
 # Manual
 
+re-funkflitzer is an unofficial fan-made engine for Funk-Flitzer. It brings no game files, you play with your own copy of the game.
+
 ## Install
 
 On Windows, download `re-funkflitzer-setup.exe` from the [latest release](https://github.com/maluramichael/re-funkflitzer/releases/latest); on Linux, take `re-funkflitzer-linux-x86_64.tar.gz` from the same page ([Linux](#linux)); on macOS, [build it](building.md).

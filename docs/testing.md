@@ -1,6 +1,6 @@
 # Help us test
 
-You need your own copy of the game and an evening. No code. The best testers are people who remember how Funk-Flitzer drove.
+re-funkflitzer is an unofficial fan-made engine for Funk-Flitzer, and it gets better with every fan who tries it. You need your own copy of the game and an evening. No code. The best testers are people who remember how Funk-Flitzer drove.
 
 The automated tests compare the race simulation with recordings of the original. They do not know whether the game feels right on your screen. That is what we ask you for.
 

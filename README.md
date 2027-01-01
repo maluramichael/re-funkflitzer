@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.jpg" alt="Funk-Flitzer, open-source engine. A radio controlled buggy chased by another car, from the intro film" width="100%">
+<img src="docs/images/banner.jpg" alt="Funk-Flitzer, unofficial fan-made engine. A radio controlled buggy chased by another car, from the intro film" width="100%">
 
 # re-funkflitzer
 
@@ -9,7 +9,9 @@
 <!-- links:end -->
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**An open-source engine for Funk-Flitzer (1999), written in C++, next to a matching decompilation of the original.**
+**An unofficial fan-made engine for Funk-Flitzer (1999), open source and written in C++, next to a matching decompilation of the original.**
+
+Built by fans of the game, with no connection to the original developers or publishers.
 
 Radio controlled cars, eight tracks and whatever you can pick up on the way.<br>
 Bring your own copy of the game, the engine does the rest.
@@ -17,6 +19,11 @@ Bring your own copy of the game, the engine does the rest.
 **[Download](https://github.com/maluramichael/re-funkflitzer/releases/latest)** · [Manual](docs/manual.md) · [Help test](docs/testing.md) · [Build it](docs/building.md) · [Progress](docs/progress.md) · [Discord](https://malura.de/go/discord?ref=re-funkflitzer) · [Roadmap](https://github.com/maluramichael/re-games) · [All our games](https://games.devnetik.de)
 
 </div>
+
+> [!NOTE]
+> **This is an unofficial fan project.** It is not affiliated with or endorsed by the original developers or publishers. All game names and trademarks belong to their owners.
+>
+> The engine is our own C++ code. The [matching decompilation](#matching-decompilation) beside it is a separate part. This repository contains no game files: the engine reads your own copy of the game.
 
 > [!WARNING]
 > **Brand new and barely tested.** We are pushing hard to get this playable, so expect bugs, crashes and things that feel wrong.
@@ -139,7 +146,7 @@ AI tools are welcome, for code, texts and research. The same rules hold as witho
 
 ## More games
 
-Funk-Flitzer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de). The [roadmap](https://github.com/maluramichael/re-games) shows what works in which game and what is planned.
+Funk-Flitzer is one of the classics we write fan engines for. You can find all of them on [games.devnetik.de](https://games.devnetik.de). The [roadmap](https://github.com/maluramichael/re-games) shows what works in which game and what is planned.
 
 ## Legal
 

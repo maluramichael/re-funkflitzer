@@ -1,7 +1,7 @@
 # Contributing
 
 <!-- game:start -->
-You do not have to write code. Racing a track and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md). All documents are listed in [docs/README.md](docs/README.md).
+re-funkflitzer is an unofficial fan project, and everyone who likes the game can help. You do not have to write code. Racing a track and telling us what is off is the most useful thing right now: [docs/testing.md](docs/testing.md). All documents are listed in [docs/README.md](docs/README.md).
 <!-- game:end -->
 
 <!-- game:start -->

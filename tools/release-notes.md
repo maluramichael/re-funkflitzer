@@ -44,4 +44,4 @@ re-funkflitzer is a new engine for Funk-Flitzer (1999). Test build 0.3.0. No com
 
 `re-funkflitzer-0.3.0-portable.zip` holds the same programs as the setup. Unzip it anywhere you can write to, start `re-funkflitzer-launcher.exe` and choose your game folder.
 
-Funk-Flitzer is one of the classics we are rebuilding. You can find all of them on [games.devnetik.de](https://games.devnetik.de).
+Funk-Flitzer is one of the classics we write fan engines for. You can find all of them on [games.devnetik.de](https://games.devnetik.de).

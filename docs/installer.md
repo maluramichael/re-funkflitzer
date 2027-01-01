@@ -1,6 +1,6 @@
 # Setup (re-funkflitzer-setup.exe)
 
-Follows section 12 of the re-playbook. The window, the command line, installing and uninstalling are `anvil::setup` ([docs/setup.md of anvil](https://github.com/maluramichael/anvil/blob/master/docs/setup.md)), the same for every rebuild. This game adds `setup/setup.cpp` (names, texts, the two hooks below) and `setup/game_check.*`.
+Follows section 12 of the re-playbook. The window, the command line, installing and uninstalling are `anvil::setup` ([docs/setup.md of anvil](https://github.com/maluramichael/anvil/blob/master/docs/setup.md)), the same for all our fan engines. This game adds `setup/setup.cpp` (names, texts, the two hooks below) and `setup/game_check.*`.
 
 Releases up to 0.3.0 installed the launcher as `funkflitzer-launcher.exe`. An update removes that file, so one launcher is left and the shortcuts point to `re-funkflitzer-launcher.exe`; an uninstall removes both.
 

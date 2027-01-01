@@ -1,6 +1,6 @@
 # For coding agents
 
-re-funkflitzer is a new engine in C++ for Funk-Flitzer (1999), next to a matching decompilation of the original `RCRacers.exe`. The engine reads the data files of the player's own copy and has to behave like the original game. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
+re-funkflitzer is an unofficial fan-made engine for Funk-Flitzer (1999), written in C++, next to a matching decompilation of the original `RCRacers.exe`. The engine reads the data files of the player's own copy and has to behave like the original game. People read [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for you, plus what you would otherwise search for.
 
 ## Hard limits
 

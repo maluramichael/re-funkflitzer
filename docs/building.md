@@ -1,5 +1,7 @@
 # Building
 
+How to build re-funkflitzer, an unofficial fan-made engine for Funk-Flitzer, from source.
+
 The repository has two builds: the engine that plays the game, and the matching code of the decompilation.
 
 ## The engine

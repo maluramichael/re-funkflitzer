@@ -1,5 +1,7 @@
 # Documentation index
 
+The documentation of re-funkflitzer, an unofficial fan-made engine for Funk-Flitzer.
+
 Start with the file that matches what you want to do. Each file is named once, with what it covers and who it is for.
 
 | File | What is in it | Who it is for |

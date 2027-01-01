@@ -4,7 +4,7 @@ All documents are listed in the [index](README.md).
 
 This repository has two ways to the same game.
 `src/` is the matching decompilation: C++ that Visual C++ 6.0 compiles to the same machine code as the original `RCRacers.exe`, checked function by function with `tools/matching.py` (`tools/check.py` checks the engine).
-`engine/`, `app/` and `tests/` are an own engine in modern C++17 that reads the data files of an installed copy of the game and takes the game's rules from `src/`, rewritten for readability.
+`engine/`, `app/` and `tests/` are the fan-made engine, in modern C++17, that reads the data files of an installed copy of the game and takes the game's rules from `src/`, rewritten for readability.
 The engine never compiles files from `src/`, loads no code from the original executable and uses no original DLLs.
 
 The engine reads every file format of the game and draws the race picture (backdrop, models, sprites, depth) at any window size.
