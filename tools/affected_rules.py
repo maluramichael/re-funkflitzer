@@ -25,7 +25,7 @@ SMOKE = (r"^report_no_original_content$",)
 # Cases that share a file of a fixed name run one after another, never at the same time: the save folder of the
 # internal menu tests (test_internal_menu.cpp Rig) and funkflitzer.log beside the built game, which these cases remove
 # and read while the game they start writes it.
-SERIAL = (r"^internal_menu_", r"^film_sound_of_the_real_program$", r"^report_start_failure_log$")
+SERIAL = (r"^internal_menu_|^film_sound_of_the_real_program$|^report_start_failure_log$",)  # one pattern: one group
 STARTED = ("tests/test_film_sound.cpp", "tests/test_internal_menu.cpp", "tests/test_reports.cpp",
            "tests/test_launcher.cpp", "tests/test_setup.cpp")  # the test sources that start a program of STARTS
 
