@@ -21,7 +21,7 @@ import machine
 
 class Check(unittest.TestCase):
     def test_steps(self):
-        self.assertEqual(check.options([]).steps, ["format", "tidy", "xp", "asan", "linux"])
+        self.assertEqual(check.options([]).steps, ["format", "tidy", "xp", "asan", "affected", "linux"])
         self.assertEqual(check.options(["--full"]).steps, [step for step in check.STEPS if step != "xp"])
         self.assertEqual(check.options(["--only", "asan,leak"]).steps, ["asan", "leak"])
         self.assertEqual(check.options(["--fix"]).steps, ["format"])
