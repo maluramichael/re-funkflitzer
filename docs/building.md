@@ -16,11 +16,11 @@ The programs are in `.local/build/app/Release`: `funkflitzer.exe` and `re-funkfl
 Or in one step, which also copies `funkflitzer.exe`, `re-funkflitzer-launcher.exe`, `funkflitzer_test.exe` and `re-funkflitzer-setup.exe` to `.local/bin`:
 
 ```
-uv run --no-project python -I tools/build.py [--no-test] [--version x.y.z] [--game <folder>]
+uv run --no-project python -I tools/build.py [--no-test] [--version x.y.z] [--game <folder>] [--filter <text>]
 uv run --no-project python -I tools/build_setup.py [--version x.y.z]
 ```
 
-`build.py` runs the tests unless you pass `--no-test`, with the game data of `--game` or `.local/game`. `build_setup.py` builds the same and runs the tests without game data, as for a release.
+`build.py` runs the tests unless you pass `--no-test`, with the game data of `--game` or `.local/game`. `--filter race_loop` runs only the cases whose name contains `race_loop`, for the change at hand; the full run without it is the one to run before a push. `build_setup.py` builds the same and runs the tests without game data, as for a release.
 
 macOS (Apple Silicon): Apple clang, CMake and SDL2 from Homebrew.
 

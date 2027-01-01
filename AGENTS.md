@@ -15,7 +15,7 @@ re-funkflitzer is a new engine in C++ for Funk-Flitzer (1999), next to a matchin
 | What | Command |
 |---|---|
 | Engine, Windows | `cmake -S . -B .local/build -G "Visual Studio 17 2022" -A Win32 -T v141_xp`, then `cmake --build .local/build --config Release` |
-| Engine and tests in one step (Windows) | `uv run --no-project python -I tools/build.py [--no-test]`, programs in `.local/bin` |
+| Engine and tests in one step (Windows) | `uv run --no-project python -I tools/build.py [--no-test] [--filter <text>]`, programs in `.local/bin`; `--filter` runs only the cases whose name contains the text |
 | Raise the anvil pin (macOS: `--cmd "sh tools/check.sh"`). Without `--cmd` the call does not work in this repo (its default check configures without `-A Win32 -T v141_xp`). | `uv run --no-project python -I tools/anvil_bump.py --to <tag> --cmd "uv run --no-project python -I tools/build.py"` |
 | Setup (Windows) | `uv run --no-project python -I tools/build_setup.py [--version x.y.z]` |
 | Engine, macOS | `cmake -S . -B .local/build-mac -DCMAKE_BUILD_TYPE=Release`, then `cmake --build .local/build-mac` |
