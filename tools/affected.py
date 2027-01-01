@@ -415,7 +415,7 @@ def make_record(game: str, log: Path) -> bool:
 
     last = nearest_record()
     with ThreadPoolExecutor(JOBS) as pool:
-        for case, code, files, seconds_taken in pool.map(one, longest_first(names, last.seconds if last else {})):
+        for case, code, files, seconds_taken in in_turn(pool, one, chains(names, last.seconds if last else {})):
             cases[case] = sorted(files)
             times[case] = round(seconds_taken, 1)
             if code != 0:
@@ -619,6 +619,21 @@ def longest_first(cases: list[str], seconds: dict[str, float]) -> list[str]:
     return sorted(cases, key=lambda c: -seconds.get(c, 1e9))
 
 
+def chains(cases: list[str], seconds: dict[str, float]) -> list[list[str]]:
+    """longest_first as lists that one process slot runs one after another: the cases of SERIAL of the project share a
+    file of a fixed name and form one list, every other case is a list of its own."""
+    order = longest_first(cases, seconds)
+    serial = [c for c in order if any(re.search(p, c) for p in setting("SERIAL", ()))]
+    rest = [[c] for c in order if c not in serial]
+    return sorted(rest + ([serial] if serial else []), key=lambda chain: -sum(seconds.get(c, 1e9) for c in chain))
+
+
+def in_turn(pool: ThreadPoolExecutor, one, lists: list[list[str]]):
+    """The results of one(case) for every case of `lists`, JOBS lists at once."""
+    for results in pool.map(lambda cases: [one(case) for case in cases], lists):
+        yield from results
+
+
 def within(cases: list[str], seconds: dict[str, float], budget: float) -> tuple[list[str], list[str]]:
     """(the cheapest cases that JOBS processes finish in `budget` seconds by the times of the record, the others)."""
     left, chosen = budget * JOBS, []
@@ -669,7 +684,7 @@ def run(cases: list[str] | None, log: Path, budget: float = 0) -> tuple[bool, li
         return (case, *run_program([game if case in need_data else str(empty_game()), f"={case}"], seconds))
 
     with ThreadPoolExecutor(JOBS) as pool:
-        for case, code, text in pool.map(one, longest_first(chosen, seconds_of)):
+        for case, code, text in in_turn(pool, one, chains(chosen, seconds_of)):
             with log.open("a", encoding="utf-8") as out:
                 out.write(f"\n==== {case}: exit {code}\n{text}")
             if code != 0:

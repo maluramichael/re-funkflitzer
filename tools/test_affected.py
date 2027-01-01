@@ -235,6 +235,18 @@ class Budget(Repo):
         self.assertEqual(len(chosen) + len(left), 100)
         self.assertLess(len(chosen), 10)
 
+    def test_cases_that_share_a_file_run_one_after_another(self):
+        project = self.engine.project
+        self.addCleanup(setattr, project, "SERIAL", getattr(project, "SERIAL", ()))
+        seconds = {"menu_a": 2.0, "menu_b": 3.0, "ship": 4.0, "core": 1.0}
+        project.SERIAL = ()
+        self.assertEqual(self.engine.chains(["core", "menu_a", "ship"], seconds), [["ship"], ["menu_a"], ["core"]])
+        project.SERIAL = (r"^menu_",)
+        chains = self.engine.chains(["core", "menu_a", "ship", "menu_b"], seconds)
+        self.assertEqual(chains, [["menu_b", "menu_a"], ["ship"], ["core"]])
+        with self.engine.ThreadPoolExecutor(self.engine.JOBS) as pool:
+            self.assertEqual(list(self.engine.in_turn(pool, str.upper, chains)), ["MENU_B", "MENU_A", "SHIP", "CORE"])
+
     def test_a_green_state_counts_before_and_after_its_commit(self):
         self.write("src/new.cpp", "int fresh() { return 1; }\n")
         os.remove(self.repo / "src/menu.cpp")
