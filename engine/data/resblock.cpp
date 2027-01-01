@@ -44,7 +44,11 @@ bool ResBlock::load(const std::string& path) {
     // several times.
     const std::streamoff size = in.tellg();
     if (size < 0) return fail("cannot read " + path);
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    std::vector<std::uint8_t> bytes;
+    // The Win32 size_t has 32 bits: the size of a file of 4 GiB would wrap in the cast below, and read() would be
+    // asked for more than the buffer holds.
+    if (static_cast<std::uintmax_t>(size) > bytes.max_size()) return fail(path + " is too large");
+    bytes.resize(static_cast<std::size_t>(size));
     in.seekg(0);
     if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) return fail("cannot read " + path);
     if (!parse(std::move(bytes))) return fail(path + ": " + error_);

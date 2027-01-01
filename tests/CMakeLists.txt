@@ -34,9 +34,9 @@ add_dependencies(funkflitzer_test funkflitzer re-funkflitzer-launcher)
 # test_film_sound.cpp starts the program itself
 target_compile_definitions(funkflitzer_test PRIVATE FUNK_PROGRAM="$<TARGET_FILE:funkflitzer>")
 if(WIN32)
-  # the window and the setup exist on Windows only
+  # the window and the setup exist on Windows only, and only the Win32 build has a 32-bit size_t
   target_sources(funkflitzer_test PRIVATE test_display.cpp test_setup.cpp test_sound_system.cpp
-    test_vehicle_display.cpp ${CMAKE_SOURCE_DIR}/app/utf8.manifest)
+    test_vehicle_display.cpp test_large_files.cpp ${CMAKE_SOURCE_DIR}/app/utf8.manifest)
   target_link_libraries(funkflitzer_test PRIVATE funk_setup_check)
   # test_setup.cpp installs with the built setup
   target_compile_definitions(funkflitzer_test PRIVATE FUNK_SETUP="$<TARGET_FILE:re-funkflitzer-setup>")
