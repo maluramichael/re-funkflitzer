@@ -85,8 +85,8 @@ RE_TEST(resblock_load_reads_the_whole_file) {
     const std::string path = (folder / "small.rbx").string();
     const funk::test::Bytes last{7, 8, 9};
     const funk::test::Bytes file = funk::test::small_resblock({{"A.PLX", funk::test::Bytes(16, 1)}, {"B.BMX", last}});
-    std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(file.data()),
-                                                static_cast<std::streamsize>(file.size()));
+    std::ofstream(path, std::ios::binary)
+        .write(reinterpret_cast<const char*>(file.data()), static_cast<std::streamsize>(file.size()));
     funk::ResBlock block;
     // The result first: the message is put together before or after the call, as the compiler likes.
     const bool loaded = block.load(path);
