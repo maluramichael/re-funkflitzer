@@ -1,11 +1,14 @@
 // Readers of the file formats, without game data.
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 
 #include "data/bitmap.h"
 #include "data/lzo.h"
 #include "data/resblock.h"
 #include "gfx/view.h"
 #include "re/test.h"
+#include "small_files.h"
 
 using re::test::check;
 
@@ -70,6 +73,35 @@ RE_TEST(resblock_finds_entries) {
     check(!block.find("missing.bmx"), "missing entry");
     b[8 + 12] = 0xff;  // offset of the first entry far behind the end
     check(!block.parse(b), "entry beyond the end is rejected");
+}
+
+// load() from a file, the way every archive of the game is read. The last entry ends at the end of the file, so a
+// read that stops short leaves it behind the end.
+RE_TEST(resblock_load_reads_the_whole_file) {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "funkflitzer_resblock_load";
+    fs::remove_all(folder);
+    fs::create_directories(folder);
+    const std::string path = (folder / "small.rbx").string();
+    const funk::test::Bytes last{7, 8, 9};
+    const funk::test::Bytes file = funk::test::small_resblock({{"A.PLX", funk::test::Bytes(16, 1)}, {"B.BMX", last}});
+    std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(file.data()),
+                                                static_cast<std::streamsize>(file.size()));
+    funk::ResBlock block;
+    // The result first: the message is put together before or after the call, as the compiler likes.
+    const bool loaded = block.load(path);
+    check(loaded, "load: " + block.error());
+    const funk::Blob found = block.find("b.bmx");
+    check(block.count() == 2 && found.size == last.size() && std::memcmp(found.data, last.data(), last.size()) == 0,
+          "both entries, the last one up to the end of the file");
+    const bool missing = block.load((folder / "missing.rbx").string());
+    check(!missing && block.error().find("cannot open") != std::string::npos, "a missing file: " + block.error());
+    const bool a_folder = block.load(folder.string());
+    check(!a_folder && block.count() == 0, "a folder is no archive: " + block.error());
+    std::ofstream(folder / "empty.rbx", std::ios::binary).close();
+    const bool empty = block.load((folder / "empty.rbx").string());
+    check(!empty, "an empty file is no archive: " + block.error());
+    fs::remove_all(folder);
 }
 
 RE_TEST(view_is_clamped_to_the_backdrop) {
