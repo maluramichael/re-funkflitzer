@@ -20,7 +20,7 @@ re-funkflitzer is a new engine in C++ for Funk-Flitzer (1999), next to a matchin
 | Setup (Windows) | `uv run --no-project python -I tools/build_setup.py [--version x.y.z]` |
 | Engine, macOS | `cmake -S . -B .local/build-mac -DCMAKE_BUILD_TYPE=Release`, then `cmake --build .local/build-mac` |
 | Engine, Linux | `cmake -S . -B .local/build-linux -DCMAKE_BUILD_TYPE=Release`, then `cmake --build .local/build-linux` |
-| Tests | `.local/build/tests/Release/funkflitzer_test.exe <game folder>` |
+| Tests | `.local/build/tests/Release/funkflitzer_test.exe <game folder> [<text>]`, the text picks cases as `build.py --filter` does, without a build of the other programs |
 | Before a pull request | `uv run --no-project python -I tools/check.py` (macOS, Linux: `sh tools/check.sh`, format and lint only), `uv run --no-project python -I tools/check_files.py` |
 | Clean code ratchet, no file worse than `.sauber-basis.json` (clang-tidy part needs `tools/check.py --only tidy --all` once; macOS, Linux: add `--only text`) | `uv run --no-project python -I tools/sauber.py --gate` |
 | Progress list after a new feature (`progress/features.txt`); `--run` records a full run with game data (Windows) | `uv run --no-project python -I tools/progress.py [--run]`, `--check` in CI |
