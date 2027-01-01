@@ -6,7 +6,6 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 
 namespace funk {
 namespace {
@@ -39,10 +38,15 @@ bool ResBlock::fail(const std::string& why) {
 bool ResBlock::load(const std::string& path) {
     // A stream opens a folder on Linux and throws at the first read, so ask first (an empty block name).
     const std::string file = re::ci_path(path);
-    std::ifstream in(file, std::ios::binary);
+    std::ifstream in(file, std::ios::binary | std::ios::ate);
     if (!in || std::filesystem::is_directory(file)) return fail("cannot open " + path);
-    std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (in.bad()) return fail("cannot read " + path);
+    // In one read: byte by byte through a stream iterator took 5 ms per MB, 75 ms for main.rbx, which a race loads
+    // several times.
+    const std::streamoff size = in.tellg();
+    if (size < 0) return fail("cannot read " + path);
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    in.seekg(0);
+    if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) return fail("cannot read " + path);
     if (!parse(std::move(bytes))) return fail(path + ": " + error_);
     return true;
 }
